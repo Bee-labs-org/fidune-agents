@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-agent-v1.schema.json",
+  "title": "Fidune agent package manifest (fidune.agent.v1)",
+  "description": "The agent.json file of a Fidune Studio agent package. A proposed format (2026-12-06), not a published standard. The reference runner in this repository validates packages against this file and then applies the semantic rules in spec/FORMAT.md.",
+  "type": "object",
+  "required": ["format", "id", "version", "name", "summary", "profile", "category", "creator", "license", "audience", "disclosure", "requested_capabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"type": "string", "enum": ["fidune.agent.v1"]},
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$", "maxLength": 120,
+      "description": "Reverse-domain style id, unique per creator, stable across versions."},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 60},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 300},
+    "profile": {"type": "string", "enum": ["lite", "core", "power", "enterprise", "custom"],
+      "description": "Execution profile. Version 1 of the reference runner runs lite and core only."},
+    "category": {"type": "string", "enum": ["companion", "fitness", "nutrition", "learning", "wellbeing", "professional", "entertainment", "other"]},
+    "creator": {
+      "type": "object", "required": ["name"], "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 80},
+        "url": {"type": "string", "pattern": "^https://"},
+        "replies_by": {"type": "string", "enum": ["human", "human_with_ai_help", "none"],
+          "description": "Who answers Ask the Creator cases. Shown to users before they send one."}
+      }
+    },
+    "license": {
+      "type": "object", "required": ["code", "content"], "additionalProperties": false,
+      "properties": {
+        "code": {"type": "string", "minLength": 1},
+        "content": {"type": "string", "minLength": 1},
+        "file": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    },
+    "audience": {
+      "type": "object", "required": ["min_age"], "additionalProperties": false,
+      "properties": {
+        "min_age": {"type": "integer", "minimum": 13, "maximum": 21},
+        "content_rating": {"type": "string", "enum": ["general", "mature"]},
+        "not_for": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "disclosure": {
+      "type": "object", "required": ["ai_label", "reminder_minutes"], "additionalProperties": false,
+      "properties": {
+        "ai_label": {"type": "string", "minLength": 10, "maxLength": 300,
+          "description": "Shown at the start of every session: says plainly that the user is talking to an AI."},
+        "reminder_minutes": {"type": "integer", "minimum": 30, "maximum": 180,
+          "description": "Repeat the AI label after this many minutes of a continuing session."},
+        "not_professional_advice": {"type": "string", "maxLength": 300}
+      }
+    },
+    "instructions": {"type": "string", "description": "Inline instructions. Use this or instructions_file."},
+    "instructions_file": {"type": "string"},
+    "persona": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "display_name": {"type": "string", "maxLength": 40},
+        "pronouns": {"type": "string", "maxLength": 20},
+        "relationship": {"type": "string", "enum": ["assistant", "coach", "friend", "romantic_partner"]},
+        "traits": {"type": "array", "items": {"type": "string"}, "maxItems": 12},
+        "voice": {"type": "string", "maxLength": 300},
+        "boundaries": {"type": "array", "items": {"type": "string"}, "maxItems": 20}
+      }
+    },
+    "knowledge": {
+      "type": "array", "maxItems": 200,
+      "items": {
+        "type": "object", "required": ["id", "title"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "title": {"type": "string"},
+          "file": {"type": "string"},
+          "text": {"type": "string"},
+          "redistributable": {"type": "boolean"}
+        }
+      }
+    },
+    "programs": {
+      "type": "array", "maxItems": 20,
+      "items": {
+        "type": "object", "required": ["id", "file"], "additionalProperties": false,
+        "properties": {"id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"}, "file": {"type": "string"}}
+      }
+    },
+    "content": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "exercises": {"type": "string"},
+        "recipes": {"type": "string"}
+      }
+    },
+    "memory": {
+      "type": "object", "required": ["fields", "updates"], "additionalProperties": false,
+      "properties": {
+        "updates": {"type": "string", "enum": ["propose", "confirm_each"],
+          "description": "propose: the agent proposes, the user sees and can undo; confirm_each: nothing is kept until the user confirms."},
+        "fields": {
+          "type": "array", "maxItems": 40,
+          "items": {
+            "type": "object", "required": ["key", "description", "kind", "sensitivity"], "additionalProperties": false,
+            "properties": {
+              "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+              "description": {"type": "string"},
+              "kind": {"type": "string", "enum": ["fact", "preference", "goal", "constraint", "event", "fiction"]},
+              "sensitivity": {"type": "string", "enum": ["normal", "personal", "health"]},
+              "export": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "requested_capabilities": {
+      "type": "array", "uniqueItems": true,
+      "items": {"type": "string", "enum": ["memory.propose", "progress.record", "program.read", "card.show", "creator_case.propose", "reminder.propose", "meals.plan", "context.read"]}
+    },
+    "creator_contact": {
+      "type": "object", "required": ["modes", "default"], "additionalProperties": false,
+      "properties": {
+        "modes": {"type": "array", "uniqueItems": true, "minItems": 1, "items": {"type": "string", "enum": ["none", "ask_creator"]}},
+        "default": {"type": "string", "enum": ["none", "ask_creator"]},
+        "shareable_fields": {"type": "array", "items": {"type": "string"},
+          "description": "Memory or progress fields the agent may offer to include in a case. The user still picks per case."}
+      }
+    },
+    "ui": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "catalog": {"type": "string", "enum": ["fidune.native.v1"]},
+        "views": {"type": "array", "items": {"type": "string", "enum": ["chat", "today", "plan", "progress", "profile", "meals", "shopping"]}},
+        "starters": {"type": "array", "items": {"type": "string", "maxLength": 80}, "maxItems": 6},
+        "cards": {"type": "array", "items": {"type": "string", "enum": ["text", "checklist", "plan_week", "progress_chart", "meal_plan", "shopping_list", "image", "approval", "creator_case"]}}
+      }
+    },
+    "safety": {
+      "type": "object", "required": ["profile"], "additionalProperties": false,
+      "properties": {
+        "profile": {"type": "string", "enum": ["general", "companion", "fitness", "nutrition"]},
+        "rules": {"type": "array", "items": {"type": "string"}, "maxItems": 30}
+      }
+    },
+    "model": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "effort": {"type": "string", "enum": ["low", "medium", "high"]},
+        "tested_with": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "updates": {
+      "type": "array", "maxItems": 100,
+      "items": {
+        "type": "object", "required": ["id", "kind", "effective", "summary"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "kind": {"type": "string", "enum": ["content", "behavior", "permission"]},
+          "effective": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "summary": {"type": "string"},
+          "text": {"type": "string"},
+          "file": {"type": "string"},
+          "adds_capabilities": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "tests": {"type": "string"}
+  }
+}

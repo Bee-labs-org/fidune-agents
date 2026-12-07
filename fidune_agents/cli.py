@@ -1,0 +1,208 @@
+"""Command line for the reference runner.
+
+    python -m fidune_agents validate agents/fitness-coach
+    python -m fidune_agents card examples/study-buddy.md          # Markdown card -> agent.json on stdout
+    python -m fidune_agents chat agents/companion --user me        # mock model (offline)
+    python -m fidune_agents chat agents/companion --model anthropic
+    python -m fidune_agents test agents/diet-coach                  # run the package's scenarios
+    python -m fidune_agents export agents/companion --user me --out ./my-export --format markdown
+    python -m fidune_agents creator-inbox agents/fitness-coach      # what the creator would see
+    python -m fidune_agents creator-reply agents/fitness-coach case-1a2b3c4d "Use the bench instead."
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+from . import models, package as pkgmod, scenarios
+from .card import card_to_manifest
+from .gateway import CATALOG
+from .runtime import Session
+from .state import Store, payload_hash
+
+DEFAULT_HOME = Path.home() / ".fidune-agents"
+
+
+def _print_notices(notices):
+    for n in notices:
+        print(f"  [{n['kind']}] {n['text']}")
+
+
+def _print_result(res):
+    _print_notices(res.notices)
+    if res.reply:
+        print(f"\nagent> {res.reply}")
+    for c in res.cards:
+        print(f"  [card: {c['card']}] {c['title']}\n    " + json.dumps(c["data"], ensure_ascii=False)[:600])
+
+
+def _handle_approvals(session: Session, approvals) -> None:
+    for a in approvals:
+        if a["type"] == "memory":
+            ans = input(f"  Keep '{a['key']}: {a['value']}' in this agent's memory? [y/N] ").strip().lower()
+            session.confirm_memory(a["id"], ans == "y")
+        elif a["type"] == "creator_case":
+            print(f"\n  Draft for {a['recipient']} (replies by: {a['replies_by']}). Exactly this would be sent:")
+            print("    " + json.dumps(a["payload"], indent=2, ensure_ascii=False).replace("\n", "\n    "))
+            ans = input("  Send it? [y = send / e = edit question / d = drop shared data / N = cancel] ").strip().lower()
+            if ans == "e":
+                session.edit_case(a["id"], question=input("  New question: "))
+                case = session._case(a["id"])
+                print("    " + json.dumps(case["payload"], indent=2, ensure_ascii=False).replace("\n", "\n    "))
+                ans = input("  Send this version? [y/N] ").strip().lower()
+            elif ans == "d":
+                case = session.edit_case(a["id"], drop_fields=list(a["payload"]["shared"]))
+                print("    " + json.dumps(case["payload"], indent=2, ensure_ascii=False).replace("\n", "\n    "))
+                ans = input("  Send this version? [y/N] ").strip().lower()
+            if ans == "y":
+                case = session._case(a["id"])
+                session.approve_case(a["id"], payload_hash(case["payload"]))
+                print("  Sent. The creator sees only that text and data, not your conversation.")
+            else:
+                session.decline_case(a["id"])
+                print("  Not sent.")
+        elif a["type"] == "reminder":
+            print(f"  Suggested reminder: {a['text']} ({a['when']}). The reference runner does not schedule it.")
+
+
+def cmd_chat(args) -> int:
+    pkg = pkgmod.load(args.package)
+    model = models.get(args.model, **({"effort": pkg.manifest.get("model", {}).get("effort", "medium")}
+                                      if args.model == "anthropic" else {}))
+    store = Store(args.home)
+    fresh = store.load(args.user, pkg.id) is None
+    if fresh:
+        print(f"Installing {pkg.manifest['name']} {pkg.version}. It asks to:")
+        for cap in pkg.requested:
+            print(f"  - {CATALOG.get(cap, cap)}" + ("  (off unless you turn it on)" if cap == "context.read" else ""))
+    session = Session(pkg, store, args.user, model)
+    if fresh and pkg.programs and "program.read" in session.inst["grants"]:
+        pid = next(iter(pkg.programs))
+        session.enroll(pid, date.today())
+        print(f"  Started '{pkg.programs[pid]['title']}' today (week 1).")
+    if args.ask_creator:
+        session.set_creator_mode("ask_creator")
+    _print_notices(session.open())
+    starters = pkg.manifest.get("ui", {}).get("starters", [])
+    if starters:
+        print("  Try: " + " | ".join(starters))
+    print("  (type /quit to leave, /memory to see what's remembered, /forget <key>)")
+    while True:
+        try:
+            text = input("\nyou> ").strip()
+        except EOFError:
+            break
+        if not text:
+            continue
+        if text == "/quit":
+            break
+        if text == "/memory":
+            for k, v in sorted(session.inst["memory"].items()):
+                print(f"  {k}: {v['value']} ({v['source']})")
+            continue
+        if text.startswith("/forget "):
+            session.forget(text.split(" ", 1)[1].strip())
+            print("  Forgotten.")
+            continue
+        try:
+            res = session.turn(text)
+        except Exception as e:  # noqa: BLE001 - show model errors and keep the session alive
+            print(f"  error: {e}")
+            continue
+        _print_result(res)
+        _handle_approvals(session, res.approvals)
+    return 0
+
+
+def cmd_validate(args) -> int:
+    try:
+        pkg = pkgmod.load(args.package)
+    except pkgmod.PackageError as e:
+        print("INVALID")
+        for err in e.errors:
+            print("  - " + err)
+        return 1
+    m = pkg.manifest
+    print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
+    print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
+    print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    return 0
+
+
+def cmd_card(args) -> int:
+    print(json.dumps(card_to_manifest(Path(args.card).read_text(encoding="utf-8")), indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_test(args) -> int:
+    pkg = pkgmod.load(args.package)
+    results = scenarios.run_file(pkg, home=None)
+    failed = [r for r in results if not r["passed"]]
+    for r in results:
+        print(("PASS " if r["passed"] else "FAIL ") + r["id"] + ("" if r["passed"] else "  " + "; ".join(r["problems"])))
+    print(f"{len(results) - len(failed)}/{len(results)} scenarios passed")
+    return 1 if failed else 0
+
+
+def cmd_export(args) -> int:
+    pkg = pkgmod.load(args.package)
+    store = Store(args.home)
+    inst = store.load(args.user, pkg.id)
+    if not inst:
+        print("No private instance for that user and agent.")
+        return 1
+    manifest = store.export_instance(inst, pkg, args.out, args.format)
+    store.save(inst)
+    print(json.dumps(manifest, indent=2))
+    return 0
+
+
+def cmd_serve(args) -> int:
+    from .serve import serve
+    serve(args.packages, args.home, args.port, args.model)
+    return 0
+
+
+def cmd_creator_inbox(args) -> int:
+    pkg = pkgmod.load(args.package)
+    for case in Store(args.home).creator_inbox(pkg.id):
+        print(json.dumps(case, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_creator_reply(args) -> int:
+    pkg = pkgmod.load(args.package)
+    path = Store(args.home).write_reply(pkg.id, args.case_id, args.text, args.by)
+    print(f"Reply saved; the user sees it next time they open {pkg.manifest['name']}. ({path})")
+    return 0
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
+    p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("validate"); s.add_argument("package"); s.set_defaults(fn=cmd_validate)
+    s = sub.add_parser("card"); s.add_argument("card"); s.set_defaults(fn=cmd_card)
+    s = sub.add_parser("test"); s.add_argument("package"); s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
+    s.add_argument("--model", default="mock", choices=["mock", "anthropic"])
+    s.add_argument("--ask-creator", action="store_true", help="turn on Ask the Creator for this user")
+    s.set_defaults(fn=cmd_chat)
+    s = sub.add_parser("export"); s.add_argument("package"); s.add_argument("--user", default="me")
+    s.add_argument("--out", required=True); s.add_argument("--format", default="fidune", choices=["fidune", "markdown"])
+    s.set_defaults(fn=cmd_export)
+    s = sub.add_parser("serve"); s.add_argument("packages", nargs="+"); s.add_argument("--port", type=int, default=8787)
+    s.add_argument("--model", default="mock", choices=["mock", "anthropic"]); s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("creator-inbox"); s.add_argument("package"); s.set_defaults(fn=cmd_creator_inbox)
+    s = sub.add_parser("creator-reply"); s.add_argument("package"); s.add_argument("case_id"); s.add_argument("text")
+    s.add_argument("--by", default="human", choices=["human", "human_with_ai_help"]); s.set_defaults(fn=cmd_creator_reply)
+    args = p.parse_args(argv)
+    try:
+        return args.fn(args)
+    except pkgmod.PackageError as e:
+        print("Package problems:\n  - " + "\n  - ".join(e.errors), file=sys.stderr)
+        return 2

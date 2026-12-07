@@ -1,0 +1,69 @@
+{
+  "format": "fidune.program.v1",
+  "id": "everyday-strength",
+  "version": "1.0.0",
+  "title": "Everyday Strength, 4 weeks",
+  "summary": "Three short full-body sessions a week for beginners, at home with little or no equipment.",
+  "sessions_per_week": 3,
+  "check_in": [
+    "How hard did this week feel, from 1 (very easy) to 10 (as hard as possible)?",
+    "Did anything hurt (not just feel tired)? If so, where?",
+    "How many days next week can you train?"
+  ],
+  "weeks": [
+    {"week": 1, "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+     "sessions": [
+       {"id": "w1-a", "title": "Full body A", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "bodyweight-squat", "sets": 2, "reps": "8-10", "rest_seconds": 60},
+         {"exercise": "incline-push-up", "sets": 2, "reps": "6-10", "rest_seconds": 60},
+         {"exercise": "glute-bridge", "sets": 2, "reps": "10-12", "rest_seconds": 45}]},
+       {"id": "w1-b", "title": "Full body B", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "step-ups", "sets": 2, "reps": "6-8 each leg", "rest_seconds": 60},
+         {"exercise": "band-row", "sets": 2, "reps": "10-12", "rest_seconds": 60},
+         {"exercise": "dead-bug", "sets": 2, "reps": "6 each side", "rest_seconds": 45}]},
+       {"id": "w1-c", "title": "Walk and mobility", "exercises": [
+         {"exercise": "easy-walk", "minutes": 20}]}]},
+    {"week": 2, "focus": "Same moves, one more set where it felt easy.",
+     "sessions": [
+       {"id": "w2-a", "title": "Full body A", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "bodyweight-squat", "sets": 3, "reps": "8-10", "rest_seconds": 60},
+         {"exercise": "incline-push-up", "sets": 3, "reps": "6-10", "rest_seconds": 60},
+         {"exercise": "glute-bridge", "sets": 2, "reps": "12", "rest_seconds": 45}]},
+       {"id": "w2-b", "title": "Full body B", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "step-ups", "sets": 3, "reps": "6-8 each leg", "rest_seconds": 60},
+         {"exercise": "band-row", "sets": 3, "reps": "10-12", "rest_seconds": 60},
+         {"exercise": "plank", "sets": 2, "reps": "20-30 seconds", "rest_seconds": 45}]},
+       {"id": "w2-c", "title": "Walk and mobility", "exercises": [
+         {"exercise": "easy-walk", "minutes": 25}]}]},
+    {"week": 3, "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+     "sessions": [
+       {"id": "w3-a", "title": "Full body A", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "goblet-squat", "sets": 3, "reps": "8-10", "rest_seconds": 75},
+         {"exercise": "incline-push-up", "sets": 3, "reps": "8-12", "rest_seconds": 60},
+         {"exercise": "glute-bridge", "sets": 3, "reps": "12", "rest_seconds": 45}]},
+       {"id": "w3-b", "title": "Full body B", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "step-ups", "sets": 3, "reps": "8 each leg", "rest_seconds": 60},
+         {"exercise": "dumbbell-row", "sets": 3, "reps": "8-10 each arm", "rest_seconds": 60},
+         {"exercise": "dead-bug", "sets": 3, "reps": "8 each side", "rest_seconds": 45}]},
+       {"id": "w3-c", "title": "Walk and mobility", "exercises": [
+         {"exercise": "easy-walk", "minutes": 30}]}]},
+    {"week": 4, "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+     "sessions": [
+       {"id": "w4-a", "title": "Full body A (light)", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "goblet-squat", "sets": 2, "reps": "8", "rest_seconds": 75},
+         {"exercise": "incline-push-up", "sets": 2, "reps": "8-10", "rest_seconds": 60}]},
+       {"id": "w4-b", "title": "Full body B (light)", "exercises": [
+         {"exercise": "march-in-place", "minutes": 3},
+         {"exercise": "step-ups", "sets": 2, "reps": "8 each leg", "rest_seconds": 60},
+         {"exercise": "dumbbell-row", "sets": 2, "reps": "8 each arm", "rest_seconds": 60}]},
+       {"id": "w4-c", "title": "Walk and review", "exercises": [
+         {"exercise": "easy-walk", "minutes": 30}]}]}
+  ]
+}

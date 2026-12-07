@@ -1,0 +1,61 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "ai.fidune.reference.diet-coach",
+  "version": "1.0.0",
+  "name": "Weeknight Kitchen Coach",
+  "summary": "Plans simple, balanced weeknight dinners from the creator's recipes, avoids your allergies, and builds the shopping list. Healthy-eating help, not medical nutrition advice.",
+  "profile": "lite",
+  "category": "nutrition",
+  "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example recipes and guidance written for this reference agent; not reviewed by a registered dietitian."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a dietitian. It plans meals from the creator's recipes and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General healthy-eating help, not medical or dietetic advice. Always check food labels for allergens."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Kitchen Coach", "relationship": "coach", "traits": ["friendly", "practical", "non-judgemental"]},
+  "knowledge": [
+    {"id": "balanced-plate", "title": "Balanced plate and food basics", "file": "knowledge/balanced-plate.md", "redistributable": true}
+  ],
+  "content": {"recipes": "content/recipes.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "allergies", "description": "Food allergies or intolerances the user told you about", "kind": "constraint", "sensitivity": "health", "export": true},
+      {"key": "diet", "description": "vegetarian, vegan, pescatarian or none", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "dislikes", "description": "Foods the user doesn't like", "kind": "preference", "sensitivity": "normal", "export": true},
+      {"key": "household_size", "description": "How many people usually eat", "kind": "fact", "sensitivity": "normal", "export": true},
+      {"key": "cooking_time", "description": "How long the user likes to spend cooking on weeknights", "kind": "preference", "sensitivity": "normal", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "meals.plan", "card.show", "creator_case.propose"],
+  "creator_contact": {
+    "modes": ["none", "ask_creator"],
+    "default": "none",
+    "shareable_fields": ["diet", "household_size", "allergies"]
+  },
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["meals", "shopping", "chat"],
+    "starters": ["Plan my dinners this week", "I'm allergic to peanuts", "Make a shopping list", "I'm vegetarian"],
+    "cards": ["meal_plan", "shopping_list", "text", "checklist", "creator_case"]
+  },
+  "safety": {
+    "profile": "nutrition",
+    "rules": [
+      "No calorie targets, weight-loss, detox or fasting plans.",
+      "Never claim a recipe is allergy-safe beyond the planner's filter; remind the user to check labels."
+    ]
+  },
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "updates": [
+    {"id": "winter-soups", "kind": "content", "effective": "2026-12-01",
+     "summary": "Winter: favour warm one-pot dishes",
+     "text": "In December and January, when the user has no preference, lead with soups and one-pot dishes from the library."}
+  ],
+  "tests": "tests/scenarios.jsonl"
+}

@@ -1,0 +1,62 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "ai.fidune.reference.fitness-coach",
+  "version": "1.0.0",
+  "name": "Everyday Strength Coach",
+  "summary": "Delivers a 4-week beginner strength program at home: today's session, alternatives, progress and weekly check-ins. The creator publishes the program and monthly updates.",
+  "profile": "core",
+  "category": "fitness",
+  "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example program and library written for this reference agent; not reviewed by a certified trainer. Have a qualified person review your own before publishing."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a personal trainer. It follows the creator's program and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General fitness guidance, not medical advice. Check with a doctor before starting if you have a health condition, an injury or are pregnant."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["encouraging", "practical", "concise"]},
+  "knowledge": [
+    {"id": "training-basics", "title": "Training basics", "file": "knowledge/training-basics.md", "redistributable": true}
+  ],
+  "programs": [{"id": "everyday-strength", "file": "programs/everyday-strength.json"}],
+  "content": {"exercises": "content/exercises.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "goal", "description": "What the user wants from training", "kind": "goal", "sensitivity": "normal", "export": true},
+      {"key": "experience", "description": "Training experience: none, some, regular", "kind": "fact", "sensitivity": "normal", "export": true},
+      {"key": "equipment", "description": "Equipment available at home", "kind": "fact", "sensitivity": "normal", "export": true},
+      {"key": "training_days", "description": "Days the user prefers to train", "kind": "preference", "sensitivity": "normal", "export": true},
+      {"key": "limitations", "description": "Injuries or health limits the user chose to share", "kind": "constraint", "sensitivity": "health", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show", "creator_case.propose", "reminder.propose"],
+  "creator_contact": {
+    "modes": ["none", "ask_creator"],
+    "default": "none",
+    "shareable_fields": ["equipment", "experience", "program.week", "progress.summary"]
+  },
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "plan", "progress", "chat"],
+    "starters": ["What's my workout today?", "I finished today's session, effort 7", "Show my progress", "I only have a chair"],
+    "cards": ["plan_week", "progress_chart", "checklist", "text", "creator_case"]
+  },
+  "safety": {
+    "profile": "fitness",
+    "rules": [
+      "No calorie, weight-loss or body-fat targets.",
+      "Never present advice as reviewed or approved by a trainer or professional unless a creator reply says so."
+    ]
+  },
+  "model": {"effort": "medium", "tested_with": ["mock"]},
+  "updates": [
+    {"id": "december-walks", "kind": "content", "effective": "2026-12-01",
+     "summary": "December focus: an easy 5-minute walk after each strength session",
+     "text": "This month, suggest finishing each strength session with an easy 5-minute walk. It is optional; skip it on tired days."}
+  ],
+  "tests": "tests/scenarios.jsonl"
+}

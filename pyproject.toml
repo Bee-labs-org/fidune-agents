@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fidune-agents"
+version = "0.1.0"
+description = "Reference agents and a small runner for the Fidune Studio agent package format (fidune.agent.v1)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+claude = ["anthropic"]
+
+[project.scripts]
+fidune-agents = "fidune_agents.cli:main"
+
+[tool.setuptools]
+packages = ["fidune_agents", "fidune_agents.models"]
+
+[tool.setuptools.package-data]
+fidune_agents = ["*.json"]

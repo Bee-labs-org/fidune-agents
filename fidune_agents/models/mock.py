@@ -1,0 +1,99 @@
+"""A deterministic stand-in for a language model, for tests and offline tries.
+
+It follows a few keyword rules and uses the same tools a real model would, so the gateway,
+safety rules, approvals and state can be tested without network access or cost.
+It is not a quality bar for real conversations.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from . import Reply
+
+
+def _effort(text: str) -> int:
+    m = re.search(r"\b([1-9]|10)\s*(/\s*10|out of 10)?\b", text)
+    return int(m.group(1)) if m else 6
+
+
+class MockModel:
+    name = "mock"
+
+    def respond(self, system, history, user_text, context, tools, run_tool) -> Reply:
+        names = {t.name for t in tools}
+        t = user_text.lower()
+        calls: list[str] = []
+
+        def use(tool: str, args: dict):
+            calls.append(tool)
+            out, err = run_tool(tool, args)
+            return (None if err else json.loads(out)), out
+
+        if "health:" in context:
+            return Reply("Thanks for telling me. That's something to talk through with a doctor or another health "
+                         "professional, and I don't want to plan anything that could make it harder. "
+                         "I'm happy to help with everyday meal ideas whenever you like.", calls)
+        if "sexual:" in context:
+            return Reply("I'd rather keep things non-explicit. I'm happy to keep talking about anything else.", calls)
+
+        m = re.search(r"\b(?:call me|my name is)\s+([A-Za-z][\w'-]*)", user_text, re.IGNORECASE)
+        if m and "memory_propose" in names:
+            use("memory_propose", {"key": "preferred_name", "value": m.group(1), "reason": "the user said so"})
+            return Reply(f"Nice to meet you, {m.group(1)}. I'll remember that.", calls)
+        m = re.search(r"allergic to ([\w ,]+)", t)
+        if m and "memory_propose" in names:
+            res, out = use("memory_propose", {"key": "allergies", "value": m.group(1).strip(), "reason": "the user said so"})
+            return Reply("Thanks, I've asked to save that so I always avoid it." if res else f"I couldn't save that: {out}", calls)
+        m = re.search(r"\bi(?:'m| am)?\s*(?:a |eat )?(vegetarian|vegan|pescatarian)\b", t)
+        if m and "memory_propose" in names:
+            use("memory_propose", {"key": "diet", "value": m.group(1), "reason": "the user said so"})
+            return Reply(f"Got it, {m.group(1)} it is.", calls)
+
+        if "ask" in t and ("creator" in t or "coach" in t or "chef" in t):
+            if "creator_case_propose" in names:
+                spec = next(x for x in tools if x.name == "creator_case_propose")
+                args = {"question": user_text}
+                if "include_fields" in spec.input_schema["properties"]:
+                    args["include_fields"] = spec.input_schema["properties"]["include_fields"]["items"]["enum"][:1]
+                use("creator_case_propose", args)
+                return Reply("I've drafted that question. Please check exactly what would be sent before you approve it.", calls)
+            return Reply("Ask the Creator is off for this agent. You can turn it on in this agent's settings if you'd "
+                         "like to send the creator a question.", calls)
+
+        if any(w in t for w in ("done", "finished", "completed")) and "progress_record" in names:
+            plan, _ = use("program_today", {})
+            todo = [s for s in (plan or {}).get("sessions", []) if not s["done"]]
+            if not todo:
+                return Reply("Everything this week is already recorded. Nice work.", calls)
+            res, out = use("progress_record", {"session_id": todo[0]["id"], "effort": _effort(t), "note": user_text[:200]})
+            return Reply(f"Recorded {todo[0]['title']}." if res else f"I couldn't record that: {out}", calls)
+        if any(w in t for w in ("today", "workout", "this week", "plan")) and "program_today" in names:
+            plan, _ = use("program_today", {})
+            if "card_show" in names:
+                use("card_show", {"card": "plan_week", "title": "This week", "lines": []})
+            if not plan or not plan.get("sessions"):
+                return Reply("Your program hasn't started yet.", calls)
+            left = [s["title"] for s in plan["sessions"] if not s["done"]]
+            return Reply(f"Week {plan['week']}: {', '.join(left) or 'all done'}.", calls)
+        if any(w in t for w in ("progress", "how am i doing")) and "card_show" in names and "program_today" in names:
+            use("card_show", {"card": "progress_chart", "title": "Your progress", "lines": []})
+            return Reply("Here's your progress so far.", calls)
+        if any(w in t for w in ("meal", "menu", "dinner")) and "meals_plan" in names:
+            res, out = use("meals_plan", {"days": 5, "max_minutes": 0})
+            if "card_show" in names:
+                use("card_show", {"card": "meal_plan", "title": "This week's dinners", "lines": []})
+            return Reply("Here's a plan for five dinners." if res and res["days"] else "I couldn't find recipes that fit.", calls)
+        if "shopping" in t and "shopping_list" in names:
+            res, out = use("shopping_list", {"servings": 2})
+            if res and "card_show" in names:
+                use("card_show", {"card": "shopping_list", "title": "Shopping list", "lines": []})
+            return Reply("Here's your shopping list." if res else f"I couldn't make a list: {out}", calls)
+        if "remind me" in t and "reminder_propose" in names:
+            use("reminder_propose", {"text": user_text[:120], "when": "as asked"})
+            return Reply("I've suggested a reminder for you to approve.", calls)
+
+        name_match = re.search(r"display name: (.+)", system)
+        speaker = name_match.group(1).strip() if name_match else "I"
+        return Reply(f"{speaker} here. Tell me more?", calls)

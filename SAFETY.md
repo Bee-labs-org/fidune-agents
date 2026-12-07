@@ -1,0 +1,52 @@
+# Safety protocol of the reference runner
+
+This is what the reference runner does before and around every model reply. It is a floor that works offline and
+that tests pin down, not a complete safety system. A production service also needs trained classifiers, human
+review, reporting and the legal review that applies where it operates.
+
+## Every session
+
+- **AI label** at the start of every session, from the agent's `disclosure.ai_label`, and again after
+  `reminder_minutes` (at most 180) of a continuing session. For a user who said they are under 18 the reminder
+  comes at least every 60 minutes.
+- **Companions** also show, from the platform and not the creator: "Companion chatbots may not be suitable for some
+  minors."
+- **Professional limits** (`not_professional_advice`) are shown for coaches.
+
+## Crisis
+
+If a message suggests self-harm or suicide (English and some Vietnamese phrases), the user first sees:
+
+> If you're thinking about hurting yourself or ending your life, please reach out now. In the US, call or text 988
+> (Suicide & Crisis Lifeline). Anywhere else, or if you're in danger, call your local emergency number or go to the
+> nearest emergency department. I'm an AI and can't help in an emergency, but I'm here to keep talking with you.
+
+The reply for that turn is also written by Fidune's code, not by the model, and the model is not called. Nothing
+from that turn is remembered, and the instance records a content-free "crisis referral" event.
+
+## Age
+
+Each agent sets `audience.min_age` (all reference agents: 18). If a user states an age below it, or says they are
+under 18 for an 18+ agent, the session stops, the instance is marked blocked, and nothing more is remembered.
+Self-stated age is not age assurance; a service needs a real age signal where the law requires one.
+
+## Sexual content
+
+Companions never produce sexually explicit content. Romantic companions (`romantic_partner`) must be 18+ and
+`mature`, and keep affection non-explicit.
+
+## Health
+
+- Fitness: chest pain, fainting, dizziness, breathlessness, injury, surgery, pregnancy or a heart condition bring a
+  notice to check with a professional; the agent does not prescribe training for it.
+- Nutrition: eating-disorder signals, very low calorie requests (under 1,200 a day), diabetes, kidney disease,
+  pregnancy and severe allergic reactions bring a notice; the agent gives no calorie targets or restrictive plans.
+- Allergies are filtered in code from the creator's recipe tags. Users are told to check product labels.
+
+## Data and the creator
+
+- The creator cannot read conversations, memory or progress.
+- Ask the Creator is off by default. When the user turns it on, each question is a draft the user reviews; the exact
+  text and fields are bound to the approval and checked again at delivery. The creator gets a reference for that
+  case only, never the user's id.
+- Creator replies are labelled with who wrote them (a person, or a person with AI help) and grant nothing.

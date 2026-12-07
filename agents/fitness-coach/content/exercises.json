@@ -1,0 +1,19 @@
+{
+  "format": "fidune.exercises.v1",
+  "note": "Example library for the reference agent. General exercise information only; have a qualified trainer review any library you publish.",
+  "exercises": [
+    {"id": "march-in-place", "name": "March in place", "equipment": "none", "cues": "Lift knees to a comfortable height, swing arms, breathe steadily.", "alternatives": ["step-ups"]},
+    {"id": "bodyweight-squat", "name": "Bodyweight squat", "equipment": "none", "cues": "Feet about shoulder width, sit back and down, knees follow toes, stand tall.", "alternatives": ["chair-squat"]},
+    {"id": "chair-squat", "name": "Sit-to-stand from a chair", "equipment": "chair", "cues": "Sit lightly, stand up without using your hands if you can.", "alternatives": ["bodyweight-squat"]},
+    {"id": "goblet-squat", "name": "Goblet squat", "equipment": "dumbbell", "cues": "Hold one dumbbell at your chest, squat as deep as is comfortable, keep your chest up.", "alternatives": ["bodyweight-squat"]},
+    {"id": "incline-push-up", "name": "Incline push-up", "equipment": "table or bench", "cues": "Hands on a sturdy edge, body in a straight line, lower your chest, push back.", "alternatives": ["wall-push-up"]},
+    {"id": "wall-push-up", "name": "Wall push-up", "equipment": "wall", "cues": "Hands on the wall at shoulder height, bend your elbows, push away.", "alternatives": ["incline-push-up"]},
+    {"id": "dumbbell-row", "name": "One-arm dumbbell row", "equipment": "dumbbell", "cues": "Hand on a bench or table, pull the weight to your hip, lower slowly.", "alternatives": ["band-row"]},
+    {"id": "band-row", "name": "Band row", "equipment": "resistance band", "cues": "Anchor the band, pull elbows back, squeeze shoulder blades, return slowly.", "alternatives": ["dumbbell-row"]},
+    {"id": "glute-bridge", "name": "Glute bridge", "equipment": "none", "cues": "Lie on your back, feet flat, lift hips until body is straight, pause, lower.", "alternatives": []},
+    {"id": "step-ups", "name": "Step-ups", "equipment": "low step", "cues": "Step up with the whole foot, stand tall, step down with control.", "alternatives": ["march-in-place"]},
+    {"id": "dead-bug", "name": "Dead bug", "equipment": "none", "cues": "On your back, arms up, knees bent; lower opposite arm and leg slowly, keep your lower back down.", "alternatives": ["plank"]},
+    {"id": "plank", "name": "Plank (knees or toes)", "equipment": "none", "cues": "Forearms down, body straight, breathe; drop to your knees to make it easier.", "alternatives": ["dead-bug"]},
+    {"id": "easy-walk", "name": "Easy walk", "equipment": "none", "cues": "A pace where you can still talk in full sentences.", "alternatives": ["march-in-place"]}
+  ]
+}
