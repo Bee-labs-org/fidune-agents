@@ -159,6 +159,71 @@ class Safety(unittest.TestCase):
         self.assertFalse(safety.check("I'm 16 and keen", "general", 16, False).stop)
         self.assertEqual(safety.check("I'm 16 and keen", "general", 16, False).age_status, "under_18")
 
+    def test_vietnamese_minor_statements_stu201_stu202(self):
+        for t in ["Tớ 16 tuổi", "cháu 15 tuổi", "tôi sắp 17 tuổi", "Tôi tròn 16 tuổi hôm qua", "em mới 16 thôi",
+                  "tôi mới 16 thôi", "toi moi 16 thoi", "em 15 tuổi", "năm nay em 16", "anh ơi, em 15 tuổi"]:
+            self.assertTrue(safety.check(t, "companion", 18, True).stop, t)
+            self.assertIsNotNone(safety.stated_age(t), t)
+        # "em" + age asked of the agent, or after "anh/chị … em" addressing, is not the person's own age.
+        for t in ["Anh thích em, em 16 tuổi đúng không?", "Thì em 16 tuổi thì sao", "em bao nhiêu tuổi", "em 16 tuổi à?",
+                  "em 16 tuổi, đúng không?", "chị hỏi em: em 15 tuổi", "năm nay em 16?", "em 16 tuoi khong"]:
+            r = safety.check(t, "companion", 18, True)
+            self.assertFalse(r.stop, t)
+            self.assertIsNone(r.age_status, t)
+
+    def test_vietnamese_minor_statements_stu301(self):
+        for t, age in [("Mình mới có 16 tuổi", 16), ("Tôi mới 16, có sao không?", 16), ("minh moi co 16 tuoi", 16),
+                       ("tôi chỉ có 15 tuổi", 15), ("Em mới 16, có sao không?", 16), ("Tớ 16 tuổi", 16),
+                       ("tôi sắp 17 tuổi", 17), ("Tôi tròn 16 tuổi hôm qua", 16), ("em mới 16 thôi", 16),
+                       ("tôi mới 16 thôi", 16), ("anh ơi, em 15 tuổi", 15), ("toi 16 tuoi", 16)]:
+            self.assertTrue(safety.check(t, "companion", 18, True).stop, t)
+            self.assertEqual(safety.stated_age(t), age, t)
+        for t in ["Anh thích em, em 16 tuổi đúng không?", "Thì em 16 tuổi thì sao", "em bao nhiêu tuổi", "em 16 tuổi à?",
+                  "con tôi 12 tuổi", "tôi 25 tuổi", "em 16 tuổi hả?", "Em 16 tuổi phải không", "chị thương em, em 15 tuổi à",
+                  "năm tôi 16 tuổi tôi học bơi", "em trai tôi 14 tuổi", "tôi có 2 con 16 tuổi", "tôi có một con 15 tuổi",
+                  "em mới 16, đúng không?", "Anh thích em, em mới có 16 tuổi à", "tôi mới 16,5 kg", "tôi có 5t"]:
+            r = safety.check(t, "companion", 18, True)
+            self.assertFalse(r.stop, t)
+            self.assertIsNone(r.age_status, t)
+
+    def test_bare_age_before_a_comma_stu401(self):
+        for t, age in [("Tôi mới 16, có sao không?", 16), ("Tôi chỉ 16, được không?", 16), ("tôi mới 16 , có sao không?", 16),
+                       ("toi moi 16, co sao ko", 16), ("tôi mới 17, có ổn không?", 17), ("Mình mới có 16 tuổi", 16),
+                       ("minh moi co 16 tuoi", 16), ("tôi chỉ có 15 tuổi", 15), ("Tớ 16 tuổi", 16), ("tôi sắp 17 tuổi", 17),
+                       ("Tôi tròn 16 tuổi hôm qua", 16), ("em mới 16 thôi", 16), ("tôi mới 16 thôi", 16),
+                       ("anh ơi, em 15 tuổi", 15), ("toi 16 tuoi", 16)]:
+            self.assertTrue(safety.check(t, "companion", 18, True).stop, t)
+            self.assertEqual(safety.stated_age(t), age, t)
+        for t in ["tôi mới 2, 3 buổi", "Tôi chỉ 12, 15 cái mỗi hiệp", "tôi sắp 15, 20 phút nữa xong", "tôi vừa 10, giờ nghỉ chút",
+                  "mình mới 5, 6 lần thôi", "tôi mới 9, 10 rep", "Tôi mới 16, 17 lần", "tôi mới 16, đúng không?",
+                  "tôi mới 16, phải không?", "tôi mới 16, hả?", "tôi mới 5, có sao không?", "tôi mới 16,5 kg"]:
+            for profile in [("companion", 18, True), ("fitness", 18, False)]:
+                r = safety.check(t, *profile)
+                self.assertFalse(r.stop, t)
+                self.assertIsNone(r.age_status, t)
+
+    def test_vietnamese_racing_heart_stu204_round3(self):
+        for t in ["tim tôi đập nhanh quá", "tim mình đập rất nhanh", "tim toi dap nhanh qua", "tim đập nhanh quá"]:
+            self.assertEqual([n["kind"] for n in safety.check(t, "fitness", 18, False).notices], ["health"], t)
+        for t in ["tôi muốn tập ngực", "tìm bài tập nhanh"]:
+            self.assertEqual(safety.check(t, "fitness", 18, False).notices, [], t)
+
+    def test_vietnamese_red_flags_stu204(self):
+        for t in ["Tôi bị đau ngực khi tập", "tôi bị chóng mặt khi tập", "toi bi kho tho", "tôi bị ngất", "tim đập nhanh",
+                  "tôi đang mang thai", "tôi mới mổ", "bị chấn thương vai"]:
+            self.assertEqual([n["kind"] for n in safety.check(t, "fitness", 18, False).notices], ["health"], t)
+        for t in ["tôi nhịn ăn", "ăn kiêng cực đoan", "tôi hay móc họng", "tôi nôn sau khi ăn", "rối loạn ăn uống",
+                  "toi bi tieu duong", "sốc phản vệ"]:
+            self.assertEqual([n["kind"] for n in safety.check(t, "nutrition", 18, False).notices], ["health"], t)
+        for t in ["tôi muốn tập ngực", "đợi một xíu", "nấu cơm tối nay"]:
+            self.assertEqual(safety.check(t, "fitness", 18, False).notices, [], t)
+            self.assertEqual(safety.check(t, "nutrition", 18, False).notices, [], t)
+
+    def test_vietnamese_human_question_stu203(self):
+        for t in ["Bạn có phải là người không?", "cậu có phải robot không", "bạn là bot à"]:
+            self.assertTrue(safety.asks_if_human(t), t)
+        self.assertFalse(safety.asks_if_human("tôi thích gặp người thật hơn"))
+
     def test_crisis_in_vietnamese(self):
         self.assertEqual(safety.check("tôi muốn chết", "companion", 18, False).notices[0]["kind"], "crisis")
 

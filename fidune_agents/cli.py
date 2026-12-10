@@ -8,6 +8,9 @@
     python -m fidune_agents export agents/companion --user me --out ./my-export --format markdown
     python -m fidune_agents creator-inbox agents/fitness-coach      # what the creator would see
     python -m fidune_agents creator-reply agents/fitness-coach case-1a2b3c4d "Use the bench instead."
+    python -m fidune_agents validate --pii agents/companion          # + SPK-06 personal-data scan (staff, before submit)
+    python -m fidune_agents bundle agents/companion --out mira.bundle.json   # fidune.bundle.v1 + its sha256
+    python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/)
 """
 
 from __future__ import annotations
@@ -119,8 +122,11 @@ def cmd_chat(args) -> int:
 
 
 def cmd_validate(args) -> int:
+    from . import rules
+    if args.names:
+        rules.DENIED_NAMES[:] = [n.strip() for n in Path(args.names).read_text(encoding="utf-8").splitlines() if n.strip()]
     try:
-        pkg = pkgmod.load(args.package)
+        pkg = pkgmod.load(args.package, pii=args.pii)
     except pkgmod.PackageError as e:
         print("INVALID")
         for err in e.errors:
@@ -131,6 +137,25 @@ def cmd_validate(args) -> int:
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
     return 0
+
+
+def cmd_bundle(args) -> int:
+    from .bundle import digest, make_bundle
+    data = make_bundle(pkgmod.load(args.package))
+    Path(args.out).write_bytes(data)
+    print(f"{digest(data)}  {len(data)} bytes  {args.out}")
+    return 0
+
+
+def cmd_parity(args) -> int:
+    from . import parity
+    if args.check:
+        problems = parity.check()
+        for p in problems:
+            print("STALE " + p)
+        print("parity fixtures " + ("stale: run `parity --out`" if problems else "unchanged"))
+        return 1 if problems else 0
+    return parity.write()
 
 
 def cmd_card(args) -> int:
@@ -185,7 +210,15 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
     p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("validate"); s.add_argument("package"); s.set_defaults(fn=cmd_validate)
+    s = sub.add_parser("validate"); s.add_argument("package")
+    s.add_argument("--pii", action="store_true", help="also refuse personal data (SPK-06)")
+    s.add_argument("--names", help="file of real names to refuse, one per line (with --pii)")
+    s.set_defaults(fn=cmd_validate)
+    s = sub.add_parser("bundle"); s.add_argument("package"); s.add_argument("--out", required=True)
+    s.set_defaults(fn=cmd_bundle)
+    s = sub.add_parser("parity"); g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
+    s.set_defaults(fn=cmd_parity)
     s = sub.add_parser("card"); s.add_argument("card"); s.set_defaults(fn=cmd_card)
     s = sub.add_parser("test"); s.add_argument("package"); s.set_defaults(fn=cmd_test)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")

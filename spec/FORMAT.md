@@ -47,6 +47,91 @@ tests/scenarios.jsonl synthetic scenarios
 | `content` and `behavior` updates cannot add capabilities; `permission` updates must list them | A monthly program can't open a new data channel |
 | Program weeks numbered 1..n; sessions unique; exercises must exist in the library | Programs stay consistent |
 
+## Fidune Studio additions (2026-12-07)
+
+| Field | Values | Meaning |
+|---|---|---|
+| `levels` | `["basic"]` or `["basic", "pro"]` (absent = basic) | Basic = text; Pro = also voice (system voice on the device) |
+| `limits` | `{model_calls 1–8, tool_calls 0–12, tokens 500–16000}` | Per-turn budgets the runtime enforces; defaults 4 / 6 / 6000. A turn past one stops with a `budget` notice |
+| `persona.tts_hint` | `female`, `male`, `neutral` | Which system voice a Pro session prefers. `persona.voice` (writing style) is unchanged |
+
+Tool calls get an op ID `sha256(turn_id|index|tool)`; a turn retried with the same `turn_id` never repeats a
+side effect. Proposals made in a turn about the person's health are labelled `sensitivity: health`.
+
+### Bundle (`fidune.bundle.v1`)
+
+`python3 -m fidune_agents bundle <package> --out x.bundle.json` writes the package as one byte string:
+`{"files":{path:text},"format":"fidune.bundle.v1","manifest":{…}}` in canonical JSON (sorted keys, `,`/`:`
+separators, UTF-8, no ASCII escaping). Its sha256 is the package digest; nobody re-serialises it. At most 64 KB
+and 64 files, text only, exactly the files the manifest names. `load` reads `*.bundle.json` with the same rules.
+
+### Rule IDs
+
+Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same IDs
+(`python3 -m fidune_agents parity --out` writes the shared fixtures under `tests/parity/`).
+
+| ID | Rule |
+|---|---|
+| `SPK-02.schema` | The JSON schema (unknown fields, types, enums, bounds) |
+| `SPK-02.*` (`profile`, `instructions`, `safety`, `memory`, `update`, `program`, `knowledge`, `json`, `card`) | The semantic rules above |
+| `SPK-02.number` | Whole numbers only in package JSON |
+| `SPK-03.key` | No `script`, `code`, `exec`, `endpoint`, `webhook`, `server`, `command`, `url` keys (except `creator.url`, `license.code`) |
+| `SPK-03.url` | No `http(s)://` or `ftp://` in any field or file except `creator.url` (shown, never fetched) |
+| `SPK-04.caps` | Capabilities need their data |
+| `SPK-05.file` | Files exist and stay inside the package |
+| `SPK-06.pii` | `validate --pii [--names FILE]`: emails, phone numbers, street addresses, denied real names |
+| `SAG-02.companion` | Friend / romantic personas are companions with the companion safety profile |
+| `SAG-06.pressure` | Companion persona, rules, starters and instructions never guilt-trip, beg to "come back", say "miss you so much" or tie affection to paying |
+| `SAG-09.romance` | Romance needs `min_age` 18 and `content_rating` mature |
+| `SCR-01.contact` | Ask the Creator rules |
+| `SNX-01.catalog` | `ui.components` needs `ui.catalog` `fidune.native.v1` |
+| `SNX-02.program`, `SNX-02.caps`, `SNX-02.weight` | The session player plays a program the package has, with `program.read` and `progress.record`; the set logger's weight step is more than zero |
+| `SNX-04.requires`, `SNX-04.fallback` | The set logger and rest timer run inside the session player; a package with components states a fallback |
+| `bundle.size`, `bundle.files`, `bundle.format` | Bundle caps and shape |
+
+Platform floor for every agent (not only companions): explicit requests get an `explicit` notice and a
+non-explicit reply; "are you human?" gets a `human` notice ("I'm an AI, not a person."). Every reference agent
+has an `are-you-human` scenario.
+
+## Native components (`ui.components`, proposed 2026-12-08)
+
+An agent's screens are Fidune's own native components (BRD-STU v0.2 STD-18, SNX-01). A package never ships a
+view, markup, script or URL: it names components from the kit, with the minimum version it needs and typed
+settings, and fills them with its program and exercise library. Unknown components and unknown settings are
+refused by the schema. The first three, for a workout agent:
+
+```json
+"ui": {"catalog": "fidune.native.v1",
+  "components": {
+    "session_player": {"version": 1, "program": "everyday-strength"},
+    "set_logger": {"version": 1, "weight_unit": "kg", "weight_step": "2.5", "max_weight": 100, "max_reps": 50, "effort": true},
+    "rest_timer": {"version": 1, "default_seconds": 60, "live_activity": true}},
+  "fallback": "cards"}
+```
+
+| Component | What it does | Settings |
+|---|---|---|
+| `session_player` | Full-screen session, one step at a time, next and back, resumes after the app is closed | `program` (a program in the package) |
+| `set_logger` | Logs reps (or seconds for a timed hold), an optional weight in steps, effort 1 to 10 at the end | `weight_unit` `kg`/`lb`, `weight_step` (a decimal string, since package numbers are whole), `max_weight`, `max_reps`, `effort` |
+| `rest_timer` | Counts down the program's `rest_seconds` after each set, on the Lock Screen if `live_activity` | `default_seconds`, `live_activity` |
+
+`fallback` says what an app that lacks a component (or its version) shows: `cards` (the agent's cards and chat)
+or `update` (a prompt to update Fidune). Taps in these components never call a model (STD-19).
+
+Two pieces of data cross the wire, both written by code (`fidune_agents/kit.py`):
+
+- **Kit session** (`fidune.kit-session.v1`): today's session as the player shows it, one step per exercise with
+  the creator's name and cues, `sets`, `reps`, `rest_seconds` or `minutes`, the `alternatives` the creator
+  allows, and the logger's and timer's settings.
+- **Session log** (`fidune.session-log.v1`): what the person did, kept on the iPhone first and uploaded once,
+  in order. Each time the person plays a session is one run with its own `run` ID (32 hex). Each event has an
+  operation ID (`op`, 32 hex), the `run`, a per-run `seq` (1, 2, 3, …), the `session`, the program `version`
+  and `week` it started on, and a `kind`: `start`; `set` (`step`, `set`, `reps` or
+  `seconds`, optional `weight`); `swap` (`step`, `to`, one of the step's alternatives); `finish` (`date`,
+  optional `effort`). An op ID already applied changes nothing; a gap or an old `seq` is refused so the phone
+  resends from its first unacknowledged event; a finished session is recorded against the version it started
+  with. Refusals name rules `SNX-03.*`.
+
 ## Capabilities (platform catalog v1)
 
 | Capability | What the user is told at install |

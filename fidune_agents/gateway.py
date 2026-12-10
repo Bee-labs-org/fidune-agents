@@ -7,6 +7,7 @@ or the package text says. Editing agent.json cannot grant anything by itself.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
 from dataclasses import dataclass
@@ -26,6 +27,21 @@ CATALOG = {
     "context.read": "Read the personal context you chose to share from Fidune Mind (off unless you turn it on).",
 }
 ASK_EACH_TIME = {"context.read"}  # never granted by default at install
+# SRT-08: per-turn budgets. A package may lower or raise them within the schema's bounds (`limits`).
+DEFAULT_LIMITS = {"model_calls": 4, "tool_calls": 6, "tokens": 6000}
+
+
+def limits_of(manifest: dict) -> dict:
+    return {**DEFAULT_LIMITS, **manifest.get("limits", {})}
+
+
+def op_id(turn_id: str, index: int, tool: str) -> str:
+    """SRT-09: a tool call's ID = sha256(turn_id|index|tool). The same turn retried gives the same IDs."""
+    return hashlib.sha256(f"{turn_id}|{index}|{tool}".encode()).hexdigest()
+
+
+class BudgetExceeded(RuntimeError):
+    """A turn used up one of its per-turn budgets (SRT-08)."""
 
 
 @dataclass
@@ -45,10 +61,22 @@ def _obj(props: dict, required: list[str]) -> dict:
 
 
 class Gateway:
-    def __init__(self, package, inst: dict, today: date):
+    def __init__(self, package, inst: dict, today: date, turn_id: str | None = None):
         self.pkg, self.inst, self.today = package, inst, today
         self.cards: list[dict] = []        # cards produced this turn
         self.approvals: list[dict] = []    # things waiting for the user this turn
+        self.turn_id = turn_id or secrets.token_hex(16)
+        self.limits = limits_of(package.manifest)
+        self.used = {"model_calls": 0, "tool_calls": 0, "tokens": 0}
+        self.budget_hit: str | None = None
+        self.health = False  # this turn is about the person's health (Mind addendum row 29)
+
+    def charge(self, kind: str, n: int = 1) -> None:
+        """Count `n` against this turn's budget; raises BudgetExceeded past the limit."""
+        self.used[kind] += n
+        if self.used[kind] > self.limits[kind]:
+            self.budget_hit = kind
+            raise BudgetExceeded(kind)
 
     # ---- what the model may call ---------------------------------------------------------------
     def granted(self) -> set[str]:
@@ -110,24 +138,40 @@ class Gateway:
 
     # ---- calls --------------------------------------------------------------------------------
     def call(self, name: str, args: dict) -> tuple[str, bool]:
+        index = self.used["tool_calls"]
+        try:
+            self.charge("tool_calls")
+        except BudgetExceeded:
+            return "budget: this turn used all its tool calls", True
         spec = next((t for t in self.tools() if t.name == name), None)
         if spec is None:
             return f"'{name}' is not available to this agent (not requested, not granted, or switched off).", True
         if not isinstance(args, dict):
             return "arguments must be an object", True
+        oid = op_id(self.turn_id, index, name)
+        done = self.inst.setdefault("ops", {})
+        if oid in done:  # SRT-09: a retried turn never repeats a side effect
+            return done[oid], False
+        self.op = oid
         try:
             result = getattr(self, "_" + name)(**args)
         except (TypeError, ValueError, KeyError) as e:
             return f"error: {e}", True
         self.inst["events"].append({"at": _now(), "type": "tool", "name": name})
-        return json.dumps(result, ensure_ascii=False), False
+        out = json.dumps(result, ensure_ascii=False)
+        done[oid] = out
+        if len(done) > 512:
+            for k in list(done)[: len(done) - 512]:
+                del done[k]
+        return out, False
 
     def _memory_propose(self, key: str, value: str, reason: str) -> dict:
         field = self.pkg.memory_fields[key]
         value = value.strip()[:500]
         if not value:
             raise ValueError("value is empty")
-        record = {"key": key, "value": value, "kind": field["kind"], "sensitivity": field["sensitivity"],
+        sensitivity = "health" if self.health else field["sensitivity"]
+        record = {"key": key, "value": value, "kind": field["kind"], "sensitivity": sensitivity,
                   "source": "agent proposal", "reason": reason[:200], "proposed": _now()}
         if self.pkg.manifest["memory"]["updates"] == "confirm_each":
             pid = "mem-" + secrets.token_hex(4)
@@ -178,7 +222,7 @@ class Gateway:
             elif key in self.inst["memory"]:
                 snapshot[key] = self.inst["memory"][key]["value"]
         payload = {"question": question.strip()[:2000], "shared": snapshot}
-        case = {"id": "case-" + secrets.token_hex(4), "status": "awaiting_user", "created": _now(),
+        case = {"id": "case-" + secrets.token_hex(4), "op": self.op, "status": "awaiting_user", "created": _now(),
                 "payload": payload, "payload_hash": payload_hash(payload), "approved_hash": None,
                 "recipient": self.pkg.manifest["creator"]["name"],
                 "replies_by": self.pkg.manifest["creator"].get("replies_by", "none")}

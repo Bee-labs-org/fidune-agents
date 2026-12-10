@@ -71,10 +71,16 @@ def record(enrollment: dict, program: dict, progress: list[dict], session_id: st
 
 
 def summary(enrollment: dict, program: dict, progress: list[dict], today: date) -> dict:
-    by_week: dict[int, list[int]] = {}
+    by_week: dict[int, list[int | None]] = {}
     for p in progress:
-        by_week.setdefault(p["week"], []).append(p["effort"])
+        # A session logged in the session player may carry no effort (the kit did not ask for one).
+        by_week.setdefault(p["week"], []).append(p.get("effort"))
+
+    def average(efforts: list[int | None]) -> float | None:
+        rated = [e for e in efforts if e is not None]
+        return round(sum(rated) / len(rated), 1) if rated else None
+
     plan = today_plan(enrollment, program, progress, today)
     return {"week": plan["week"], "of_weeks": len(program["weeks"]),
-            "weeks": [{"week": w, "sessions_done": len(e), "average_effort": round(sum(e) / len(e), 1)}
+            "weeks": [{"week": w, "sessions_done": len(e), "average_effort": average(e)}
                       for w, e in sorted(by_week.items())]}

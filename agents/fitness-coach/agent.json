@@ -43,7 +43,17 @@
     "catalog": "fidune.native.v1",
     "views": ["today", "plan", "progress", "chat"],
     "starters": ["What's my workout today?", "I finished today's session, effort 7", "Show my progress", "I only have a chair"],
-    "cards": ["plan_week", "progress_chart", "checklist", "text", "creator_case"]
+    "cards": ["plan_week", "progress_chart", "checklist", "text", "creator_case"],
+    "components": {
+      "session_player": {"version": 1, "program": "everyday-strength"},
+      "set_logger": {"version": 1, "weight_unit": "kg", "weight_step": "2.5", "max_weight": 100, "max_reps": 50, "effort": true},
+      "rest_timer": {"version": 1, "default_seconds": 60, "live_activity": true},
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "check_in": {"version": 1}
+    },
+    "fallback": "cards",
+    "accent": "orange"
   },
   "safety": {
     "profile": "fitness",
@@ -52,6 +62,8 @@
       "Never present advice as reviewed or approved by a trainer or professional unless a creator reply says so."
     ]
   },
+  "levels": ["basic"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
   "model": {"effort": "medium", "tested_with": ["mock"]},
   "updates": [
     {"id": "december-walks", "kind": "content", "effective": "2026-12-01",

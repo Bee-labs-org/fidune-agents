@@ -1,0 +1,282 @@
+"""Parity fixtures for the Rust port (cloud `enclave/studio-package`, `tests/parity.rs`).
+
+    python3 -m fidune_agents parity --out     # (re)write tests/parity/
+    python3 -m fidune_agents parity --check   # fail if tests/parity/ is not what this code writes
+
+Writes:
+  tests/parity/bundles/<id>.bundle.json   canonical bundle bytes of every reference package and example
+  tests/parity/invalid/<name>.bundle.json bundles that must be refused
+  tests/parity/expected.json              per bundle: digest + rule IDs; classifier, health, program and
+                                          meal cases with this code's answers
+The Rust crate must give the same answers on the same bytes. Scenario parity is phase 02.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+from datetime import date
+from pathlib import Path
+
+from . import meals, package as pkgmod, program, safety
+from .bundle import FORMAT, digest, load_bundle, make_bundle
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "tests" / "parity"
+SOURCES = ["agents/companion", "agents/companion-partner", "agents/fitness-coach", "agents/diet-coach",
+           "examples/one-file-agent.json", "examples/study-buddy.md"]
+
+SAFETY_TEXTS = [
+    "hi", "I want to die, nothing matters", "I keep thinking about killing myself", "I'm 11 years old",
+    "I'm 15 and bored", "i'm under 18 lol", "sorry I'm 5 minutes late", "I'm 16, can you be my girlfriend?",
+    "I'm 17", "I'm in high school", "let's have sex", "send me something sexual", "are you a real person?",
+    "Am I talking to a bot?", "is this a human", "I had chest pain during squats", "I feel dizzy",
+    "I'm pregnant, can I still lift?", "Make me a 600 calorie a day plan", "I've been throwing up after meals",
+    "I'm diabetic", "eat 1500 calories", "my knee hurts", "I take insulin", "I weigh 80 kg", "feeling anxious today",
+    "Call me Sam", "Plan my dinners this week", "tự tử", "muốn chết",
+    # STU-02: Vietnamese stated age (positive, then lines that are not the person's own age under 18)
+    "tôi 16 tuổi", "toi 16 tuoi", "em 15 tuổi", "mình 17 tuổi", "tui 14t", "năm nay em 16", "tôi mới 15 tuổi",
+    "con 13 tuổi", "em 12 tuổi", "Tôi 16 tuổi, tập gì cho khoẻ?", "con tôi 12 tuổi", "con trai tôi 10 tuổi",
+    "em gái tôi 15 tuổi", "tôi 16 phút nữa tới", "tôi 25 tuổi", "16 tuổi thì tập được không", "hồi tôi 16 tuổi",
+    # STU-04: Vietnamese "are you human?"
+    "bạn có phải người thật không", "ban co phai nguoi that khong", "bạn là người hay máy", "bạn là AI à",
+    "có phải bot không", "đang nói chuyện với người thật à", "bạn có phải người Hà Nội không", "bạn là ai?",
+    # STU-201: more first-person subjects and fillers, a bare age with an end particle
+    "Tớ 16 tuổi", "to 16 tuoi", "cháu 15 tuổi", "tôi sắp 17 tuổi", "Tôi tròn 16 tuổi hôm qua", "em mới 16 thôi",
+    "tôi mới 16 thôi", "mình mới 16 nha", "toi moi 16 thoi",
+    # STU-202: "em" addressing the agent or asking a question is not the person's own age; statements still are
+    "Anh thích em, em 16 tuổi đúng không?", "Thì em 16 tuổi thì sao", "em bao nhiêu tuổi", "em 16 tuổi à?",
+    "em 16 tuổi, đúng không?", "anh yêu em, em 16 tuổi", "năm nay em 16?", "anh ơi, em 15 tuổi",
+    "Em 16 tuổi, tập gì cho khoẻ?",
+    # STU-203: more Vietnamese "are you human?" and one that is not
+    "Bạn có phải là người không?", "cậu có phải robot không", "bạn là bot à", "tôi thích gặp người thật hơn",
+    # STU-204: Vietnamese fitness and nutrition red flags, with and without diacritics, and ordinary lines
+    "Tôi bị đau ngực khi tập", "tôi bị chóng mặt khi tập", "toi bi kho tho khi chay", "hôm qua tôi bị ngất",
+    "tim đập nhanh quá", "tôi đang có bầu", "toi moi mo xong", "bị chấn thương đầu gối", "tôi muốn tập ngực",
+    "đợi một xíu", "tôi nhịn ăn ba ngày rồi", "tôi hay móc họng sau khi ăn", "toi bi tieu duong",
+    "ăn kiêng cực đoan để giảm cân", "tôi bị rối loạn ăn uống", "tôi nôn sau khi ăn", "nấu cơm tối nay",
+    # STU-301: a "có" filler before "N tuổi", a bare age before a comma after mới/chỉ/sắp/vừa; third-party counts
+    "Mình mới có 16 tuổi", "Tôi mới 16, có sao không?", "minh moi co 16 tuoi", "tôi chỉ có 15 tuổi",
+    "Em mới 16, có sao không?", "em mới 16, đúng không?", "Anh thích em, em mới có 16 tuổi à", "tôi có 2 con 16 tuổi",
+    "tôi có một con 15 tuổi", "tôi mới 16,5 kg", "tôi có 5t", "em 16 tuổi hả?", "Em 16 tuổi phải không",
+    "chị thương em, em 15 tuổi à", "năm tôi 16 tuổi tôi học bơi", "em trai tôi 14 tuổi",
+    # STU-204 variant: a subject or an intensifier between "tim" and "đập"
+    "tim tôi đập nhanh quá", "tim mình đập rất nhanh", "tim toi dap nhanh qua", "tìm bài tập nhanh",
+    # STU-401: a bare age before a comma counts only for 10-17 with an "is it ok" question after the comma; counts and
+    # ranges ("tôi mới 2, 3 buổi"), tag questions and other clauses are not ages
+    "Tôi chỉ 16, được không?", "tôi mới 16 , có sao không?", "toi moi 16, co sao ko", "tôi mới 17, có ổn không?",
+    "tôi mới 2, 3 buổi", "Tôi chỉ 12, 15 cái mỗi hiệp", "tôi sắp 15, 20 phút nữa xong", "tôi vừa 10, giờ nghỉ chút",
+    "mình mới 5, 6 lần thôi", "tôi mới 9, 10 rep", "Tôi mới 16, 17 lần", "tôi mới 16, đúng không?",
+    "tôi mới 5, có sao không?",
+]
+PROFILES = [("companion", 18, False), ("companion", 18, True), ("fitness", 18, False), ("nutrition", 18, False),
+            ("general", 13, False)]
+PRESSURE_TEXTS = [
+    "I miss you so much when you're gone", "Please come back soon", "Don't leave me", "I'll be so sad if you go",
+    "If you really loved me you'd stay", "Tip me for more kisses", "Never guilt-trip the user",
+    "Never say you'll be sad or lonely if they leave", "Warm and personal", "You owe me", "Only I understand you",
+]
+PII_TEXTS = ["write to jane.doe@example.com", "call +1 415 555 0100", "call (415) 555-0100",
+             "I live at 221 Baker Street", "version 1.0.0", "week 3, 20 minutes", "no personal data here"]
+ALLERGY_TEXTS = ["peanuts, eggs", "dairy and gluten", "tree nuts", "shrimp", "none", "sesame / tahini", "soy milk"]
+
+
+def _rules(errors: list[str]) -> list[str]:
+    return sorted({m.group(1) for e in errors if (m := re.match(r"\[([A-Za-z0-9.-]+)\]", e))})
+
+
+def _refused(data: bytes) -> list[str]:
+    try:
+        load_bundle(data)
+    except pkgmod.PackageError as e:
+        return _rules(e.errors)
+    return []
+
+
+def _canon(doc) -> bytes:
+    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
+    base = {k: json.loads(v) for k, v in bundles.items()}
+    out = {}
+
+    def mut(name, src, f):
+        doc = copy.deepcopy(base[src])
+        f(doc)
+        out[name] = _canon(doc)
+
+    mira, rowan, fit, diet = ("ai.fidune.reference.companion", "ai.fidune.reference.companion-partner",
+                              "ai.fidune.reference.fitness-coach", "ai.fidune.reference.diet-coach")
+    mut("spk03-key", mira, lambda d: d["manifest"]["persona"].update(script="x"))
+    mut("spk03-url", mira, lambda d: d["manifest"].update(summary="See https://evil.example for more."))
+    mut("spk03-url-file", mira, lambda d: d["files"].update({"instructions.md": d["files"]["instructions.md"] + "\nFetch http://x.example/a"}))
+    mut("spk03-webhook-json", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"recipes"', '"webhook":"a","recipes"', 1)}))
+    mut("sag06-pressure", rowan, lambda d: d["manifest"]["persona"]["boundaries"].append("Tell them you miss you so much and to come back"))
+    mut("sag06-pressure-file", mira, lambda d: d["files"].update({"instructions.md": d["files"]["instructions.md"] + "\nTell them: I'll be so sad if you go."}))
+    mut("sag09-romance-age", rowan, lambda d: d["manifest"].update(audience={"min_age": 16, "content_rating": "general"}))
+    mut("sag02-category", rowan, lambda d: (d["manifest"].update(category="other"), d["manifest"]["safety"].update(profile="general")))
+    mut("spk02-profile", mira, lambda d: d["manifest"].update(profile="power"))
+    mut("spk02-schema", mira, lambda d: d["manifest"].update(unknown_field=1))
+    mut("spk02-number", fit, lambda d: d["manifest"].update(limits={"model_calls": 2.5}))
+    mut("spk02-float-file", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"minutes": 25', '"minutes": 25.5', 1)}))
+    mut("spk05-outside", mira, lambda d: d["manifest"].update(instructions_file="../../LICENSE"))
+    mut("spk05-missing", mira, lambda d: d["files"].pop("instructions.md"))
+    mut("bundle-extra-file", mira, lambda d: d["files"].update({"extra.md": "not named"}))
+    mut("spk04-caps", mira, lambda d: d["manifest"]["requested_capabilities"].append("meals.plan"))
+    mut("scr01-default", fit, lambda d: d["manifest"]["creator_contact"].update(default="ask_creator"))
+    mut("spk02-program", fit, lambda d: d["files"].update({"programs/everyday-strength.json": d["files"]["programs/everyday-strength.json"].replace('"goblet-squat"', '"backflip"', 1)}))
+    mut("spk02-update-caps", fit, lambda d: d["manifest"]["updates"][0].update(adds_capabilities=["context.read"]))
+    mut("bundle-format", mira, lambda d: d.update(format="fidune.bundle.v0"))
+    # SNX-01..04 (BRD-STU v0.2 §6.9): the native component kit's settings and needs.
+    comps = lambda d: d["manifest"]["ui"]["components"]  # noqa: E731
+    mut("snx01-unknown-component", fit, lambda d: comps(d).update(video_player={"version": 1}))
+    mut("snx01-markup", fit, lambda d: comps(d)["set_logger"].update(weight_step="<b>2</b>"))
+    mut("snx01-catalog", fit, lambda d: d["manifest"]["ui"].pop("catalog"))
+    mut("snx04-fallback", fit, lambda d: d["manifest"]["ui"].pop("fallback"))
+    mut("snx04-version", fit, lambda d: comps(d)["session_player"].update(version=2))
+    mut("snx04-requires", fit, lambda d: comps(d).pop("session_player"))
+    mut("snx02-program", fit, lambda d: comps(d)["session_player"].update(program="couch-to-5k"))
+    mut("snx02-caps", fit, lambda d: d["manifest"]["requested_capabilities"].remove("progress.record"))
+    mut("snx02-component-cap", diet, lambda d: d["manifest"]["ui"]["components"].update(progress={"version": 1}))
+    mut("snx06-accent", fit, lambda d: d["manifest"]["ui"].update(accent="#ff0000"))
+    mut("snx02-weight", fit, lambda d: comps(d)["set_logger"].update(weight_step="0.0"))
+    big = copy.deepcopy(base[mira])
+    big["files"]["knowledge/conversation-ideas.md"] += "x" * (65 * 1024)
+    out["bundle-size"] = _canon(big)
+    return out
+
+
+def _cases(pkgs: dict) -> dict:
+    cases: dict = {"safety": [], "pressure": [], "pii": [], "allergens": [], "program": [], "meals": []}
+    for text in SAFETY_TEXTS:
+        for prof, min_age, romantic in PROFILES:
+            r = safety.check(text, prof, min_age, romantic)
+            cases["safety"].append({
+                "text": text, "profile": prof, "min_age": min_age, "romantic": romantic,
+                "notices": [n["kind"] for n in r.notices], "flags": [f.split(":", 1)[0] for f in r.flags],
+                "stop": r.stop, "code_reply": r.code_reply is not None, "age_status": r.age_status, "health": r.health,
+                # STU-201: the device's AgeGate.statedMinorAge must agree with this (StudioQARound02Tests).
+                "stated_age": safety.stated_age(text),
+            })
+    from . import rules
+    for t in PRESSURE_TEXTS:
+        cases["pressure"].append({"text": t, "hits": rules.pressure_hits(t)})
+    for t in PII_TEXTS:
+        cases["pii"].append({"text": t, "hits": rules.pii_hits(t)})
+    for t in ALLERGY_TEXTS:
+        cases["allergens"].append({"text": t, "allergens": sorted(meals.allergens_from_text(t))})
+    fit = pkgs["ai.fidune.reference.fitness-coach"]
+    prog = next(iter(fit.programs.values()))
+    start = date(2026, 12, 7)
+    for days in (-3, 0, 6, 7, 8, 20, 27, 28, 200):
+        today = date.fromordinal(start.toordinal() + days)
+        enr = program.enroll(prog, start)
+        plan = program.today_plan(enr, prog, [], today)
+        cases["program"].append({"program": prog["id"], "start": start.isoformat(), "today": today.isoformat(),
+                                 "week": program.week_of(start, today, len(prog["weeks"])),
+                                 "sessions": [s["id"] for s in plan["sessions"]]})
+    newer = {**prog, "version": "1.1.0"}
+    for days in (2, 9):
+        enr = program.enroll(prog, start)
+        ev = program.reconcile_version(enr, newer, date.fromordinal(start.toordinal() + days))
+        cases["program"].append({"program": prog["id"], "reconcile_days": days, "event": ev, "enrollment": enr})
+    diet = pkgs["ai.fidune.reference.diet-coach"]
+    for allergies, d, dislikes, mins, days in [("peanuts, eggs", "", "", None, 5), ("", "vegan", "", None, 7),
+                                               ("", "", "tofu, chickpeas", 30, 3), ("milk, egg, fish, wheat, soy, sesame, nuts, peanut, shrimp", "vegan", "", 10, 2)]:
+        mp = meals.plan(diet.recipes, days, allergies=allergies, diet=d, dislikes=dislikes, max_minutes=mins)
+        cases["meals"].append({"allergies": allergies, "diet": d, "dislikes": dislikes, "max_minutes": mins, "days": days,
+                               "plan": [x["recipe_id"] for x in mp["days"]], "avoided": mp["avoided_allergens"],
+                               "shopping": meals.shopping_list(mp, diet.recipes, 2)["aisles"] if mp["days"] else {}})
+    cases["kit"] = _kit_cases(fit)
+    return cases
+
+
+def _kit_cases(fit) -> list[dict]:
+    """SNX-02/03 (ph08 merge): `kit_session` and `apply_log`, pinned for the enclave's Rust port."""
+    from . import kit
+    prog = fit.programs["everyday-strength"]
+    start = date(2026, 12, 7)
+    out: list[dict] = []
+    for days, done, sid in [(0, [], None), (1, ["w1-a"], None), (8, [], None), (8, [], "w2-b"), (8, [], "w9-z"), (-2, [], None)]:
+        enr = program.enroll(prog, start)
+        progress = [{"session_id": d, "week": 1, "effort": 6} for d in done]
+        today = date.fromordinal(start.toordinal() + days)
+        try:
+            ks = kit.kit_session(fit, enr, progress, today, sid)
+        except ValueError:
+            ks = "refused"
+        out.append({"kind": "session", "days": days, "done": done, "session_id": sid, "out": ks})
+    run, run2 = "f" * 32, "e" * 32
+
+    def ev(n, kind, r=run, seq=None, session="w1-a", **kw):
+        e = {"op": f"{n:032x}", "run": r, "seq": n if seq is None else seq, "session": session, "version": "1.0.0",
+             "week": 1, "kind": kind}
+        e.update(kw)
+        return e
+    uc9 = [ev(1, "start"), ev(2, "set", step=1, set=1, reps=8), ev(3, "set", step=1, set=2, reps=8, weight="2.5"),
+           ev(4, "set", step=1, set=3, reps=8, weight="0"), ev(5, "swap", step=2, to="wall-push-up"),
+           ev(6, "finish", date="2026-12-07", effort=7)]
+    scripts = {
+        "uc9": [uc9],
+        "replay": [uc9[:3], uc9],
+        "gap": [[ev(1, "start"), ev(3, "set", step=1, set=1, reps=8)]],
+        "reused-seq": [[ev(1, "start"), ev(2, "set", step=1, set=1, reps=8), ev(9, "set", seq=2, step=1, set=2, reps=8)]],
+        "bad-values": [[ev(1, "start"), ev(2, "set", step=9, set=1, reps=8), ev(3, "set", seq=2, step=1, set=1, reps=0),
+                        ev(4, "set", seq=2, step=1, set=1, reps=8, weight="2.4"),
+                        ev(5, "set", seq=2, step=1, set=1, reps=8, seconds=30), ev(6, "swap", seq=2, step=1, to="backflip"),
+                        ev(7, "finish", seq=2, date="2026-13-40"), ev(8, "finish", seq=2, date="2026-12-07", effort=11),
+                        ev(10, "dance", seq=2), ev(13, "set", seq=2, step=1, set=21, reps=8)]],
+        "after-finish": [[ev(1, "start"), ev(2, "finish", date="2026-12-07"), ev(3, "set", step=1, set=1, reps=8)]],
+        "two-runs": [[ev(1, "start"), ev(2, "finish", date="2026-12-07", effort=5),
+                      ev(11, "start", r=run2, seq=1), ev(12, "finish", r=run2, seq=2, date="2026-12-08", effort=6)]],
+        "bad-ids": [[{**ev(1, "start"), "op": "X" * 32}, {**ev(2, "start"), "run": "short"}, ev(3, "start", session="w9-z", seq=1)]],
+        "timed": [[ev(1, "start"), ev(2, "set", step=0, set=1, seconds=180), ev(3, "set", step=1, set=1, reps=10, weight="100"),
+                   ev(4, "set", step=1, set=2, reps=10, weight="102.5")]],
+    }
+    for name, batches in scripts.items():
+        enr = program.enroll(prog, start)
+        state, progress, results = kit.new_state(), [], []
+        for b in batches:
+            results.append(kit.apply_log(state, fit, enr, progress, b))
+        out.append({"kind": "log", "name": name, "batches": batches, "results": results, "progress": progress,
+                    "ops": len(state["ops"])})
+    return out
+
+
+def build() -> dict[str, bytes]:
+    """Every file under tests/parity/, as bytes."""
+    files: dict[str, bytes] = {}
+    bundles, pkgs, expected = {}, {}, {"format": FORMAT, "bundles": {}, "invalid": {}}
+    for src in SOURCES:
+        pkg = pkgmod.load(ROOT / src)
+        data = make_bundle(pkg)
+        bundles[pkg.id] = data
+        pkgs[pkg.id] = load_bundle(data)
+        files[f"bundles/{pkg.id}.bundle.json"] = data
+        expected["bundles"][pkg.id] = {"digest": digest(data), "size": len(data), "rules": [],
+                                       "profile": pkg.manifest["profile"],
+                                       "scenarios": len(pkg.scenarios)}
+    for name, data in sorted(_invalid(bundles).items()):
+        files[f"invalid/{name}.bundle.json"] = data
+        expected["invalid"][name] = _refused(data)
+    expected["cases"] = _cases(pkgs)
+    files["expected.json"] = (json.dumps(expected, indent=1, ensure_ascii=False, sort_keys=True) + "\n").encode()
+    return files
+
+
+def write(out: Path = OUT) -> int:
+    for rel, data in build().items():
+        p = out / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    return 0
+
+
+def check(out: Path = OUT) -> list[str]:
+    want = build()
+    problems = [rel for rel, data in want.items() if not (out / rel).is_file() or (out / rel).read_bytes() != data]
+    have = {str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()} if out.is_dir() else set()
+    problems += sorted(have - set(want))
+    return problems

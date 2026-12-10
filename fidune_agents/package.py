@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import rules
 from .card import CardError, card_to_manifest
 from .schema import validate
 
@@ -42,6 +44,15 @@ class Package:
     updates: list[dict] = field(default_factory=list)        # manifest updates with resolved text
     tests_file: Path | None = None
     digest: str = ""                                          # content hash of everything loaded
+    files: dict = field(default_factory=dict)                 # rel path -> text of every named file (bundle input)
+    tests_text: str | None = None                             # tests/scenarios.jsonl text, when named
+
+    @property
+    def scenarios(self) -> list[dict]:
+        text = self.tests_text
+        if text is None and self.tests_file:
+            text = self.tests_file.read_text(encoding="utf-8")
+        return [json.loads(ln) for ln in (text or "").splitlines() if ln.strip()]
 
     @property
     def id(self) -> str:
@@ -67,10 +78,10 @@ def _load_schema() -> dict:
 def _read_inside(root: Path, rel: str, errors: list[str]) -> str | None:
     target = (root / rel).resolve()
     if not target.is_relative_to(root.resolve()):
-        errors.append(f"file '{rel}' is outside the package folder")
+        errors.append(f"[SPK-05.file] file '{rel}' is outside the package folder")
         return None
     if not target.is_file():
-        errors.append(f"file '{rel}' does not exist")
+        errors.append(f"[SPK-05.file] file '{rel}' does not exist")
         return None
     return target.read_text(encoding="utf-8")
 
@@ -78,87 +89,146 @@ def _read_inside(root: Path, rel: str, errors: list[str]) -> str | None:
 def _semantic_checks(m: dict, errors: list[str]) -> None:
     caps = set(m.get("requested_capabilities", []))
     if m["profile"] not in RUNNABLE_PROFILES:
-        errors.append(f"profile '{m['profile']}' is reserved: version 1 runs lite and core only")
+        errors.append(f"[SPK-02.profile] profile '{m['profile']}' is reserved: version 1 runs lite and core only")
     if ("instructions" in m) == ("instructions_file" in m):
-        errors.append("give exactly one of 'instructions' (inline) or 'instructions_file'")
+        errors.append("[SPK-02.instructions] give exactly one of 'instructions' (inline) or 'instructions_file'")
     persona = m.get("persona", {})
     if persona.get("relationship") in COMPANION_RELATIONSHIPS:
         if m["category"] != "companion" or m.get("safety", {}).get("profile") != "companion":
-            errors.append("a friend or romantic_partner persona must use category 'companion' and safety.profile "
+            errors.append("[SAG-02.companion] a friend or romantic_partner persona must use category 'companion' and safety.profile "
                           "'companion', so the companion safety rules always apply")
     if persona.get("relationship") == "romantic_partner":
         if m["audience"]["min_age"] < 18:
-            errors.append("a romantic companion must set audience.min_age to 18 or more")
+            errors.append("[SAG-09.romance] a romantic companion must set audience.min_age to 18 or more")
         if m["audience"].get("content_rating") != "mature":
-            errors.append("a romantic companion must set audience.content_rating to 'mature'")
+            errors.append("[SAG-09.romance] a romantic companion must set audience.content_rating to 'mature'")
     if m["category"] == "companion" and m.get("safety", {}).get("profile") != "companion":
-        errors.append("a companion must use safety.profile 'companion'")
+        errors.append("[SAG-02.companion] a companion must use safety.profile 'companion'")
     if m["category"] in ("fitness", "nutrition") and m.get("safety", {}).get("profile") not in ("fitness", "nutrition"):
-        errors.append("a fitness or nutrition agent must use safety.profile 'fitness' or 'nutrition'")
+        errors.append("[SPK-02.safety] a fitness or nutrition agent must use safety.profile 'fitness' or 'nutrition'")
     if "program.read" in caps and not m.get("programs"):
-        errors.append("'program.read' needs at least one program")
+        errors.append("[SPK-04.caps] 'program.read' needs at least one program")
     if "progress.record" in caps and "program.read" not in caps:
-        errors.append("'progress.record' needs 'program.read'")
+        errors.append("[SPK-04.caps] 'progress.record' needs 'program.read'")
     if "meals.plan" in caps and not m.get("content", {}).get("recipes"):
-        errors.append("'meals.plan' needs content.recipes")
+        errors.append("[SPK-04.caps] 'meals.plan' needs content.recipes")
     contact = m.get("creator_contact")
     if "creator_case.propose" in caps:
         if not contact or "ask_creator" not in contact["modes"]:
-            errors.append("'creator_case.propose' needs creator_contact.modes to include 'ask_creator'")
+            errors.append("[SCR-01.contact] 'creator_case.propose' needs creator_contact.modes to include 'ask_creator'")
         if m["creator"].get("replies_by", "none") == "none":
-            errors.append("'creator_case.propose' needs creator.replies_by to say who answers")
+            errors.append("[SCR-01.contact] 'creator_case.propose' needs creator.replies_by to say who answers")
     if contact:
         if contact["default"] not in contact["modes"]:
-            errors.append("creator_contact.default must be one of creator_contact.modes")
+            errors.append("[SCR-01.contact] creator_contact.default must be one of creator_contact.modes")
         if contact["default"] != "none":
-            errors.append("creator_contact.default must be 'none': the user turns Ask the Creator on")
+            errors.append("[SCR-01.contact] creator_contact.default must be 'none': the user turns Ask the Creator on")
         known = {f["key"] for f in m.get("memory", {}).get("fields", [])} | {"progress.summary", "program.week"}
         for key in contact.get("shareable_fields", []):
             if key not in known:
-                errors.append(f"creator_contact.shareable_fields names unknown field '{key}'")
+                errors.append(f"[SCR-01.contact] creator_contact.shareable_fields names unknown field '{key}'")
     mem = m.get("memory")
     if "memory.propose" in caps and not mem:
-        errors.append("'memory.propose' needs a memory section")
+        errors.append("[SPK-02.memory] 'memory.propose' needs a memory section")
     if mem:
         if any(f["sensitivity"] == "health" for f in mem["fields"]) and mem["updates"] != "confirm_each":
-            errors.append("health fields need memory.updates 'confirm_each'")
+            errors.append("[SPK-02.memory] health fields need memory.updates 'confirm_each'")
         if m["category"] != "companion" and any(f["kind"] == "fiction" for f in mem["fields"]):
-            errors.append("only companions may keep 'fiction' memory fields")
+            errors.append("[SPK-02.memory] only companions may keep 'fiction' memory fields")
         keys = [f["key"] for f in mem["fields"]]
         if len(keys) != len(set(keys)):
-            errors.append("memory field keys must be unique")
+            errors.append("[SPK-02.memory] memory field keys must be unique")
     for up in m.get("updates", []):
         adds = up.get("adds_capabilities", [])
         if up["kind"] != "permission" and adds:
-            errors.append(f"update '{up['id']}' is a {up['kind']} update and cannot add capabilities")
+            errors.append(f"[SPK-02.update] update '{up['id']}' is a {up['kind']} update and cannot add capabilities")
         if up["kind"] == "permission" and not adds:
-            errors.append(f"permission update '{up['id']}' must list adds_capabilities")
+            errors.append(f"[SPK-02.update] permission update '{up['id']}' must list adds_capabilities")
         if ("text" in up) == ("file" in up):
-            errors.append(f"update '{up['id']}' needs exactly one of text or file")
+            errors.append(f"[SPK-02.update] update '{up['id']}' needs exactly one of text or file")
+    _component_checks(m, caps, errors)
+
+
+# SNX-02: each data component needs the capability that feeds it (session_player is checked above).
+COMPONENT_CAPS = {"today": "program.read", "check_in": "program.read", "progress": "progress.record",
+                  "recipe": "meals.plan", "shopping_list": "meals.plan"}
+
+
+def _component_checks(m: dict, caps: set, errors: list[str]) -> None:
+    """SNX-01..04: native components are data for Fidune's own kit, and each one's needs are met."""
+    ui = m.get("ui", {})
+    comps = ui.get("components")
+    if comps is None:
+        return
+    if ui.get("catalog") != "fidune.native.v1":
+        errors.append("[SNX-01.catalog] ui.components needs ui.catalog 'fidune.native.v1'")
+    if comps and "fallback" not in ui:
+        errors.append("[SNX-04.fallback] ui.components needs ui.fallback: what an app without a component shows")
+    for c in ("set_logger", "rest_timer"):
+        if c in comps and "session_player" not in comps:
+            errors.append(f"[SNX-04.requires] '{c}' runs inside 'session_player', which the package does not name")
+    player = comps.get("session_player")
+    if player is not None:
+        if player["program"] not in {p["id"] for p in m.get("programs", [])}:
+            errors.append(f"[SNX-02.program] session_player.program names unknown program '{player['program']}'")
+        if not {"program.read", "progress.record"} <= caps:
+            errors.append("[SNX-02.caps] 'session_player' needs 'program.read' and 'progress.record'")
+    for c, need in COMPONENT_CAPS.items():
+        if c in comps and need not in caps:
+            errors.append(f"[SNX-02.caps] '{c}' needs '{need}'")
+    logger = comps.get("set_logger")
+    if logger is not None and not any(ch in "123456789" for ch in logger["weight_step"]):
+        errors.append("[SNX-02.weight] set_logger.weight_step must be more than zero")
 
 
 def _check_program(pid: str, prog: dict, exercises: dict, errors: list[str]) -> None:
     if prog.get("format") != "fidune.program.v1":
-        errors.append(f"program '{pid}' must have format 'fidune.program.v1'")
+        errors.append(f"[SPK-02.program] program '{pid}' must have format 'fidune.program.v1'")
         return
     if prog.get("id") != pid:
-        errors.append(f"program file id '{prog.get('id')}' does not match manifest id '{pid}'")
+        errors.append(f"[SPK-02.program] program file id '{prog.get('id')}' does not match manifest id '{pid}'")
     weeks = prog.get("weeks", [])
+    if not isinstance(weeks, list) or not all(isinstance(w, dict) and isinstance(w.get("sessions", []), list)
+                                              and all(isinstance(x, dict) for x in w.get("sessions", [])) for w in weeks):
+        errors.append(f"[SPK-02.program] program '{pid}' weeks and sessions must be objects")
+        return
     if [w.get("week") for w in weeks] != list(range(1, len(weeks) + 1)):
-        errors.append(f"program '{pid}' weeks must be numbered 1..n in order")
+        errors.append(f"[SPK-02.program] program '{pid}' weeks must be numbered 1..n in order")
     ids = set()
     for w in weeks:
         for s in w.get("sessions", []):
             if s.get("id") in ids:
-                errors.append(f"program '{pid}' repeats session id '{s.get('id')}'")
+                errors.append(f"[SPK-02.program] program '{pid}' repeats session id '{s.get('id')}'")
             ids.add(s.get("id"))
-            for ex in s.get("exercises", []):
+            exs = s.get("exercises", [])
+            if not isinstance(exs, list) or not all(isinstance(x, dict) for x in exs):
+                errors.append(f"[SPK-02.program] program '{pid}' session '{s.get('id')}' exercises must be objects")
+                continue
+            for ex in exs:
                 if exercises and ex.get("exercise") not in exercises:
-                    errors.append(f"program '{pid}' session '{s.get('id')}' names unknown exercise '{ex.get('exercise')}'")
+                    errors.append(f"[SPK-02.program] program '{pid}' session '{s.get('id')}' names unknown exercise '{ex.get('exercise')}'")
 
 
-def load(path: str | Path) -> Package:
+def _bundle_reader(files: dict[str, str]):
+    """A reader over a bundle's files: the same inside-the-package rule as a folder."""
+    def read(rel: str, errors: list[str]) -> str | None:
+        norm = posixpath.normpath(rel)
+        if rel.startswith("/") or norm.startswith("..") or "\\" in rel:
+            errors.append(f"[SPK-05.file] file '{rel}' is outside the package folder")
+            return None
+        if norm not in files:
+            errors.append(f"[SPK-05.file] file '{rel}' does not exist")
+            return None
+        return files[norm]
+    return read
+
+
+def load(path: str | Path, pii: bool = False) -> Package:
+    """Load a folder, a one-file .json, a .md card or a `fidune.bundle.v1` file (`*.bundle.json`)."""
     path = Path(path)
+    if path.is_file() and path.name.endswith(".bundle.json"):
+        from .bundle import load_bundle
+        return load_bundle(path.read_bytes(), pii=pii)
     errors: list[str] = []
     if path.is_dir():
         root = path
@@ -174,61 +244,100 @@ def load(path: str | Path) -> Package:
         try:
             manifest = card_to_manifest(path.read_text(encoding="utf-8"))
         except CardError as e:
-            raise PackageError([f"card: {e}"]) from None
+            raise PackageError([f"[SPK-02.card] card: {e}"]) from None
     else:
         raise PackageError([f"'{path}' is not a package folder, a .json manifest or a .md card"])
+    return build(manifest, lambda rel, errs: _read_inside(root, rel, errs), root=root, pii=pii)
 
-    errors.extend(validate(manifest, _load_schema()))
+
+def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -> Package:
+    """Check a manifest and the files it names (through `reader(rel, errors) -> text | None`)."""
+    errors: list[str] = [f"[SPK-02.schema] {e}" for e in validate(manifest, _load_schema())]
     if errors:
         raise PackageError(errors)
     _semantic_checks(manifest, errors)
+    rules.declarative(manifest, "manifest", errors)
+    rules.pressure(manifest, errors)
+    if pii:
+        rules.pii(manifest, "manifest", errors)
 
     hasher = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode())
+    files: dict[str, str] = {}
+
     def read(rel: str) -> str | None:
-        text = _read_inside(root, rel, errors)
+        text = reader(rel, errors)
         if text is not None:
             hasher.update(rel.encode() + b"\0" + text.encode())
+            files[posixpath.normpath(rel)] = text
         return text
+
+    def read_json(rel: str) -> dict | None:
+        raw = read(rel)
+        if raw is None:
+            return None
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            errors.append(f"[SPK-02.json] '{rel}' is not valid JSON")
+            return None
+        rules.no_floats(data, rel, errors)
+        rules.declarative(data, rel, errors)
+        if pii:
+            rules.pii(data, rel, errors)
+        return data
 
     if "instructions" in manifest:
         instructions = manifest["instructions"]
     elif "instructions_file" in manifest:
         instructions = read(manifest["instructions_file"]) or ""
+        rules.text_rules(instructions, manifest["instructions_file"], errors, pii, rules.is_companion(manifest))
     else:
         instructions = ""
     knowledge = []
     for k in manifest.get("knowledge", []):
         if ("text" in k) == ("file" in k):
-            errors.append(f"knowledge '{k['id']}' needs exactly one of text or file")
+            errors.append(f"[SPK-02.knowledge] knowledge '{k['id']}' needs exactly one of text or file")
             continue
-        text = k.get("text") if "text" in k else read(k["file"])
+        if "text" in k:
+            text = k.get("text")
+        else:
+            text = read(k["file"])
+            rules.text_rules(text or "", k["file"], errors, pii)
         knowledge.append({"id": k["id"], "title": k["title"], "text": text or "",
                           "redistributable": k.get("redistributable", False)})
+    def items(raw, key: str, rel: str) -> list[dict]:
+        if not raw:
+            return []
+        v = raw.get(key) if isinstance(raw, dict) else None
+        if not isinstance(v, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in v):
+            errors.append(f"[SPK-02.json] '{rel}' needs a list '{key}' of objects with an 'id'")
+            return []
+        return v
+
     content = manifest.get("content", {})
     exercises, recipes = {}, []
     if "exercises" in content:
-        raw = read(content["exercises"])
-        exercises = {e["id"]: e for e in json.loads(raw)["exercises"]} if raw else {}
+        exercises = {e["id"]: e for e in items(read_json(content["exercises"]), "exercises", content["exercises"])}
     if "recipes" in content:
-        raw = read(content["recipes"])
-        recipes = json.loads(raw)["recipes"] if raw else []
+        recipes = items(read_json(content["recipes"]), "recipes", content["recipes"])
     programs = {}
     for p in manifest.get("programs", []):
-        raw = read(p["file"])
-        if raw:
-            prog = json.loads(raw)
+        prog = read_json(p["file"])
+        if prog and not isinstance(prog, dict):
+            errors.append(f"[SPK-02.program] program '{p['id']}' must be an object")
+        elif prog:
             _check_program(p["id"], prog, exercises, errors)
             programs[p["id"]] = prog
     updates = []
     for up in manifest.get("updates", []):
         text = up.get("text") if "text" in up else (read(up["file"]) if "file" in up else "")
         updates.append({**up, "text": text or ""})
-    tests_file = None
+    tests_text = None
     if "tests" in manifest:
-        if read(manifest["tests"]) is not None:
-            tests_file = (root / manifest["tests"]).resolve()
+        tests_text = read(manifest["tests"])
     if errors:
         raise PackageError(errors)
-    return Package(manifest=manifest, root=root, instructions=instructions.strip(), knowledge=knowledge,
+    tests_file = (root / manifest["tests"]).resolve() if (root is not None and tests_text is not None) else None
+    return Package(manifest=manifest, root=root or Path("."), instructions=instructions.strip(), knowledge=knowledge,
                    programs=programs, exercises=exercises, recipes=recipes, updates=updates,
-                   tests_file=tests_file, digest=hasher.hexdigest()[:16])
+                   tests_file=tests_file, digest=hasher.hexdigest()[:16], files=files, tests_text=tests_text)

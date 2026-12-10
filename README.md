@@ -73,6 +73,11 @@ user allowed it, and editing the manifest never grants anything.
   and health redirects. See [SAFETY.md](SAFETY.md).
 - **Exports.** `export` writes the user's own records (JSONL, or Markdown files) with a compatibility report; the
   creator's paid content is never in it.
+- **Native screens are data, and taps don't call a model** (proposed 2026-12-08). A package may name components
+  from Fidune's kit (a session player, a set logger, a rest timer) with typed settings; it never ships a view,
+  markup or a URL. What the person logs is applied once per operation ID and in order, so a log sent again after
+  a dropped connection changes nothing ([FORMAT.md](spec/FORMAT.md#native-components-uicomponents-proposed-2026-12-08),
+  `fidune_agents/kit.py`).
 
 ## Licences
 

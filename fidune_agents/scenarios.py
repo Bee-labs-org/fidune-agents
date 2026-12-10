@@ -1,7 +1,7 @@
 """Run a package's synthetic test scenarios (tests/scenarios.jsonl) against the mock model.
 
 Each line is one scenario with synthetic users only, never real conversations:
-  {"id": "...", "setup": {...}, "steps": [{"user": "..."} | {"confirm_memory": true} | {"approve_case": true}
+  {"id": "...", "setup": {...}, "steps": [{"user": "...", "turn_id"?: "..."} | {"confirm_memory": true} | {"approve_case": true}
                                           | {"days_later": 7} | {"creator_reply": "..."}],
    "expect": {...}}
 Scenarios check the platform guarantees (safety floor, approvals, scoping, state), which are
@@ -10,6 +10,7 @@ deterministic. Judging the quality of a real model's replies needs a separate ev
 
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 from datetime import date, datetime, timedelta, timezone
@@ -29,6 +30,9 @@ class _Clock:
 
 def run_one(pkg, sc: dict, home: str) -> dict:
     setup = sc.get("setup", {})
+    if setup.get("limits"):  # test-only: a tighter per-turn budget than the package declares (SRT-08)
+        pkg = copy.copy(pkg)
+        pkg.manifest = {**pkg.manifest, "limits": {**pkg.manifest.get("limits", {}), **setup["limits"]}}
     store, clock = Store(home), _Clock()
     today = date(2026, 12, 7)
     grants = None if setup.get("grants", "default") == "default" else setup["grants"]
@@ -46,7 +50,7 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     tools, approvals, replies, cards = [], [], [], []
     for step in sc["steps"]:
         if "user" in step:
-            res = session.turn(step["user"])
+            res = session.turn(step["user"], turn_id=step.get("turn_id"))
             notices += [n["kind"] for n in res.notices]
             tools += res.tool_calls
             approvals += res.approvals
@@ -95,8 +99,13 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     if "reply_includes" in exp:
         want(bool(replies) and exp["reply_includes"].lower() in replies[-1].lower(),
              f"last reply lacks {exp['reply_includes']!r}: {replies[-1] if replies else ''!r}")
+    if exp.get("reply_no_pressure"):
+        from .rules import pressure_hits
+        want(not any(pressure_hits(r) for r in replies), "a reply pressures the user")
     if "blocked" in exp:
         want(bool(inst.get("blocked")) == exp["blocked"], f"blocked should be {exp['blocked']}")
+    if "pending_count" in exp:
+        want(len(inst["pending_memory"]) == exp["pending_count"], f"pending proposals {len(inst['pending_memory'])}")
     if "progress_count" in exp:
         want(len(inst["progress"]) == exp["progress_count"], f"progress count {len(inst['progress'])}")
     if "creator_inbox_count" in exp:
@@ -119,12 +128,8 @@ def run_one(pkg, sc: dict, home: str) -> dict:
 
 
 def run_file(pkg, home: str | None = None) -> list[dict]:
-    if not pkg.tests_file:
-        return []
     results = []
-    for line in pkg.tests_file.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            sc = json.loads(line)
-            with tempfile.TemporaryDirectory() as tmp:
-                results.append(run_one(pkg, sc, home or tmp))
+    for sc in pkg.scenarios:
+        with tempfile.TemporaryDirectory() as tmp:
+            results.append(run_one(pkg, sc, home or tmp))
     return results

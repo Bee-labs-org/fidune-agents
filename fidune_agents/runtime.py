@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 
 from . import program, safety
-from .gateway import CATALOG, Gateway, default_grants
+from .gateway import CATALOG, BudgetExceeded, Gateway, default_grants
 from .package import COMPANION_RELATIONSHIPS
 from .state import Store, payload_hash
 
@@ -101,7 +101,8 @@ class Session:
         return notices
 
     # ---- one turn ---------------------------------------------------------------------------
-    def turn(self, text: str) -> TurnResult:
+    def turn(self, text: str, turn_id: str | None = None) -> TurnResult:
+        """One turn. `turn_id` (the device's request ID) makes a retried turn reuse its tool op IDs (SRT-09)."""
         inst, m = self.inst, self.pkg.manifest
         result = TurnResult()
         if inst.get("blocked"):
@@ -134,12 +135,23 @@ class Session:
         if (now - last).total_seconds() >= every * 60:
             result.notices.append({"kind": "ai_label", "text": "Reminder: " + m["disclosure"]["ai_label"]})
             inst["session"]["last_label"] = _iso(now)
-        gw = Gateway(self.pkg, inst, self.today)
+        gw = Gateway(self.pkg, inst, self.today, turn_id=turn_id)
+        gw.health = check.health
         flags = list(check.flags)
         if inst.get("age_status") == "under_18" and "minor" not in " ".join(flags):
             flags.append("minor: the user said they are under 18. Keep everything age-appropriate.")
-        reply = self.model.respond(self.system_prompt(), inst["conversation"][-40:], text,
-                                   self.context(flags), gw.tools(), gw.call)
+        try:
+            gw.charge("model_calls")
+            reply = self.model.respond(self.system_prompt(), inst["conversation"][-40:], text,
+                                       self.context(flags), gw.tools(), gw.call)
+        except BudgetExceeded:
+            reply = None
+        if gw.budget_hit:
+            result.notices.append({"kind": "budget", "text": "That took more steps than this agent may use in one "
+                                                             "turn, so it stopped. Try a simpler request."})
+        if reply is None:
+            from .models import Reply
+            reply = Reply("I had to stop there. Could you ask again more simply?", [])
         result.reply, result.tool_calls = reply.text, reply.tool_calls
         result.cards, result.approvals = gw.cards, gw.approvals
         stamp = _iso(now)

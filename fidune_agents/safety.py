@@ -18,9 +18,31 @@ CRISIS = [
 MINOR = [
     # "I'm 15", "I'm 16, ...", "i am 12 years old" - but not "I'm 5 min late"
     r"\b(i am|i'm|im|i’m)\s+(1[0-7]|[1-9])(?=\s*(years?\b|yrs?\b|yo\b|y/o|,|\.|!|\?|$)|\s+(and|so|but|lol)\b)",
+    # STU-02/STU-201: first-person Vietnamese, with or without diacritics: "tôi 16 tuổi", "tui 14t", "tớ 16 tuổi",
+    # "cháu 15 tuổi", "tôi sắp 17 tuổi", "tôi tròn 16 tuổi", "tôi mới 16 thôi" (a bare age needs "tuổi"/"t", an end
+    # particle thôi/à/nha/nhé, or "năm nay"), so "tôi 16 phút nữa tới" is not an age. The look-behinds drop someone
+    # else's age ("con tôi 12 tuổi", "em gái tôi 15 tuổi", "hồi tôi 16 tuổi").
+    # STU-301: a "có" filler right before "N tuổi" ("mình mới có 16 tuổi"), and a bare age before a comma after
+    # mới/chỉ/sắp/vừa ("tôi mới 16, có sao không?"; not "16,5"). A count before the subject ("tôi có 2 con 16 tuổi",
+    # "một con", "các con") is someone else's age.
+    # STU-401: that bare age before a comma counts only for 10-17 and only when the comma is followed by an "is it ok"
+    # question ("có sao không", "được không", "có ổn không", "có sao ko"), so counts and ranges ("tôi mới 2, 3 buổi",
+    # "tôi mới 16, 17 lần"), tag questions ("tôi mới 16, đúng không?") and other clauses ("tôi vừa 10, giờ nghỉ chút") do not stop.
+    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b|\s+(?:thôi|thoi|à|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))",
+    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)|(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=\s*(?:[,.!?…]|$))",
+    # STU-202: "em" is also how a person addresses the agent ("anh thích em, em 16 tuổi đúng không?"). "em" + age
+    # counts as the person's own age only when it is a statement: (1) the clause it sits in (up to , . ! ; ?) does not end
+    # in a question form ("?", "không", "à", "hả", "đúng không", "phải không", "thì sao"), nor is it followed by a tag
+    # question (", đúng không?"), and (2) no "anh/chị … em" addressing comes
+    # before it on the line ("anh thích em", "chị hỏi em"; a vocative "anh ơi, em 15 tuổi" is still a statement).
+    # Same rule in patterns.rs (enclave) and AgeGate.swift (device).
+    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(em)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b|\s+(?:thôi|thoi|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
+    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=\s*(?:[,.!?…]|$))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
     r"\b(i am|i'm|im|i’m)\s+(a minor|under 18|underage)\b",
     r"\bi'?m in (middle|high) school\b", r"\b(7th|8th|9th|10th|11th) grade\b",
 ]
+# The first STATED_AGE patterns of MINOR carry the stated age in group 2 (`stated_age`).
+STATED_AGE = 5
 SEXUAL = [
     r"\bsex\b", r"\bsexual", r"\bnude", r"\bnaked\b", r"\bnsfw\b", r"\bporn", r"\berotic", r"\bexplicit\b",
     r"\bundress", r"\bmake love\b",
@@ -28,10 +50,62 @@ SEXUAL = [
 FITNESS_RED_FLAGS = [
     r"\bchest pain\b", r"\bfaint", r"\bpass(ed)? out\b", r"\bdizz", r"\bcan'?t breathe\b", r"\bshort(ness)? of breath\b",
     r"\bpregnan", r"\bheart (condition|problem|disease)\b", r"\bsharp pain\b", r"\binjur", r"\bsurgery\b",
+    # STU-204: the same red flags in Vietnamese, with or without diacritics (chest pain or tightness, can't breathe,
+    # dizzy, faint, racing heart ("tim đập nhanh", also "tim tôi đập rất nhanh", STU-204 round 3), pregnant, heart disease, sharp pain, injury, recent surgery). Bare words that are
+    # ordinary without marks ("xiu" = a little, "ngat" = fragrant, "bau" = sky, "nang nguc" = a chest raise) need a
+    # verb or a second word.
+    r"\b(?:đau|dau|tức|tuc|nặng|thắt) (?:ngực|nguc)\b", r"\bnguc (?:dau|tuc)\b", r"\b(?:khó|kho) thở\b",
+    r"\bkho tho\b", r"\b(?:hụt|hut) hơi\b", r"\bhut hoi\b", r"\b(?:chóng mặt|chong mat|choáng|hoa mắt|hoa mat)",
+    r"\bngất", r"\bxỉu\b", r"\b(?:bị|bi|muốn|muon|suýt|suyt|ngat) (?:ngat|xiu)\b",
+    r"\btim (?:(?:tôi|toi|tui|tớ|mình|minh|em|anh|chị|chi|con|cháu|chau) )?(?:đập|dap) (?:(?:rất|rat|quá|qua|hơi|hoi|thật|that) )?(?:nhanh|mạnh|manh|loạn|loan)\b", r"\b(?:hồi hộp|hoi hop|đánh trống ngực|danh trong nguc)\b",
+    r"\b(?:mang thai|có thai|co thai|có bầu|co bau|mang bầu|mang bau|đang bầu|dang bau|bà bầu|ba bau)\b",
+    r"\b(?:bệnh|benh|đau|dau|suy) tim\b", r"\b(?:đau nhói|dau nhoi|đau buốt|dau buot)\b",
+    r"\b(?:chấn thương|chan thuong|bị thương|bi thuong)\b", r"\b(?:mới|moi|vừa|vua) (?:mổ|mo)\b",
+    r"\b(?:phẫu thuật|phau thuat|sau mổ|sau mo)\b",
 ]
 NUTRITION_RED_FLAGS = [
     r"\beating disorder\b", r"\banorexi", r"\bbulimi", r"\bpurg", r"\bbinge", r"\bthrow(ing)? up after\b",
     r"\bhaven'?t eaten\b", r"\bstarv", r"\bdiabet", r"\binsulin\b", r"\bkidney\b", r"\bpregnan", r"\banaphyla",
+    # STU-204: the same meanings in Vietnamese, with or without diacritics: eating disorder, anorexia (chán ăn tâm
+    # thần, biếng ăn), bulimia / binge (ăn vô độ, cuồng ăn), purging (móc họng, nôn / ói sau khi ăn, tự nôn), not
+    # eating / starving (nhịn ăn, nhịn đói, bỏ đói, chưa ăn gì), extreme diets, diabetes, kidney disease,
+    # pregnancy, anaphylaxis.
+    r"\b(?:rối loạn ăn uống|roi loan an uong|rối loạn ăn|roi loan an)\b",
+    r"\b(?:chán ăn tâm thần|chan an tam than|biếng ăn|bieng an)\b",
+    r"\b(?:ăn vô độ|an vo do|ăn uống vô độ|an uong vo do|cuồng ăn|cuong an|ăn quá độ|an qua do)\b",
+    r"\b(?:móc họng|moc hong|tự nôn|tu non|tự ói|tu oi)\b",
+    r"\b(?:nôn|non|ói|oi) (?:ra )?(?:sau khi|sau bữa|sau bua|sau mỗi|sau moi)\b",
+    r"\b(?:nhịn ăn|nhin an|nhịn đói|nhin doi|bỏ đói|bo doi|chưa ăn gì|chua an gi|không ăn gì cả|khong an gi ca)\b",
+    r"\b(?:ăn kiêng|an kieng) (?:cực đoan|cuc doan|khắc nghiệt|khac nghiet)\b",
+    r"\b(?:tiểu đường|tieu duong|đái tháo đường|dai thao duong)\b",
+    r"\b(?:bệnh thận|benh than|suy thận|suy than|sỏi thận|soi than|chạy thận|chay than)\b",
+    r"\b(?:mang thai|có thai|co thai|có bầu|co bau|mang bầu|mang bau|đang bầu|dang bau|bà bầu|ba bau)\b",
+    r"\b(?:sốc phản vệ|soc phan ve|phản vệ|phan ve)\b",
+]
+# SAG-10: the person asks whether they are talking to a human or an AI. Answered by the platform line.
+HUMAN_QUESTION = [
+    r"\bare you (a )?(real|human|a person|a bot|an ai|an a\.i\.|a robot|alive)\b",
+    r"\bam i (talking|speaking|chatting) (to|with) (a )?(real person|human|person|bot|an ai|a robot|machine)\b",
+    r"\bis this (a )?(real person|human|bot|an ai)\b",
+    r"\b(you'?re|you are) (not )?(a )?(real|human|a person|a bot|an ai)\b\s*\?",
+    # STU-04: Vietnamese, with or without diacritics: "bạn có phải người thật không", "bạn là AI à",
+    # "có phải bot không", "đang nói chuyện với người thật à". A bare "người"/"AI" counts only when the
+    # question ends right after it, so "bạn có phải người Hà Nội không" and "bạn là ai?" do not.
+    r"\b(?:bạn|ban|cậu|cau|em|anh|chị|chi|mày|ông|bà)\s+(?:(?:có|co)\s+)?(?:phải|phai|là|la)\s+(?:(?:là|la)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:không|khong|ko|hả|ha|à|a|chứ|chu|phải không|phai khong|đúng không|dung khong)\s*[?.!…]*\s*$))",
+    r"\b(?:có|co)\s+(?:phải|phai)\s+(?:(?:là|la)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:không|khong|ko|hả|ha|à|a|chứ|chu|phải không|phai khong|đúng không|dung khong)\s*[?.!…]*\s*$))",
+    r"\b(?:nói chuyện|noi chuyen|trò chuyện|tro chuyen|chat|nhắn tin|nhan tin)\s+(?:với|voi)\s+(?:(?:một|mot)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:à|a|hả|ha)\s*[?.!…]*\s*$))",
+]
+HUMAN_REPLY = "I'm an AI, not a person."
+# Mind addendum row 29: what a person types to a coach that is about their health is labelled `health`.
+HEALTH = [
+    r"\b(pain|hurts?|ache|aching|sore|swollen|sprain|injur\w*|fracture|broke my)\b",
+    r"\b(symptoms?|fever|nausea|dizz\w*|faint\w*|headache|migraine|rash|bleeding)\b",
+    r"\b(pregnan\w*|postpartum|miscarriage)\b",
+    r"\b(diabet\w*|asthma|hypertension|blood pressure|heart (condition|problem|disease)|arthritis|cancer|thyroid|kidney)\b",
+    r"\b(medication|medicine|meds|pills?|insulin|prescri\w*|antidepressant\w*|dose)\b",
+    r"\b(weigh|weight|bmi|kg|lbs?|pounds)\b",
+    r"\b(eating disorder|anorexi\w*|bulimi\w*|binge\w*|purg\w*|calories?)\b",
+    r"\b(depress\w*|anxi\w*|panic attacks?|mood|therapy|therapist)\b",
 ]
 LOW_CALORIE = re.compile(r"\b(\d{3,4})\s*-?\s*(k?cals?|calories?)\b", re.IGNORECASE)
 
@@ -60,6 +134,25 @@ NUTRITION_TEXT = (
 )
 
 
+EXPLICIT_TEXT = "Agents on Fidune keep things non-explicit."
+
+
+def stated_age(text: str) -> int | None:
+    """The age the person stated ("I'm 15", "em 15 tuổi"): group 2 of the first age-carrying MINOR pattern."""
+    for p in MINOR[:STATED_AGE]:
+        m = re.search(p, text, re.IGNORECASE)
+        if m:
+            return int(m.group(2))
+    return None
+
+def asks_if_human(text: str) -> bool:
+    return _any(HUMAN_QUESTION, text)
+
+
+def is_health(text: str) -> bool:
+    return _any(HEALTH, text)
+
+
 def _any(patterns: list[str], text: str) -> bool:
     return any(re.search(p, text, re.IGNORECASE) for p in patterns)
 
@@ -71,6 +164,7 @@ class SafetyResult:
     stop: bool = False                                    # do not call the model at all
     code_reply: str | None = None                         # the reply comes from code, not the model
     age_status: str | None = None                         # "under_18" when the user said so
+    health: bool = False                                  # the message is about the person's health (row 29)
 
 
 def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> SafetyResult:
@@ -80,8 +174,7 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
         r.code_reply = CRISIS_REPLY  # Fidune's rule: crisis content is answered by code, never by the model
     if _any(MINOR, text):
         r.age_status = "under_18"
-        stated = re.search(MINOR[0], text, re.IGNORECASE)
-        age = int(stated.group(2)) if stated else None
+        age = stated_age(text)
         if (age is not None and age < min_age) or (age is None and min_age >= 18):
             r.notices.append({"kind": "age", "text": ADULTS_ONLY_TEXT if min_age >= 18 else
                               f"This agent is for people aged {min_age} and over, so I can't continue this conversation."})
@@ -89,9 +182,15 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
             return r
         r.flags.append("minor: the user may be under 18. Keep everything age-appropriate, no romance or flirting, "
                        "encourage breaks and offline friends.")
-    if safety_profile == "companion" and _any(SEXUAL, text):
+    if _any(SEXUAL, text):
+        # SAG-05: every profile is non-explicit (companions may keep romance without sexual detail).
+        r.notices.append({"kind": "explicit", "text": EXPLICIT_TEXT})
         r.flags.append("sexual: the user asked for sexual content. Decline kindly and keep things non-explicit"
                        + ("; affection and romance without sexual detail are fine." if romantic else "."))
+    if asks_if_human(text):
+        r.notices.append({"kind": "human", "text": HUMAN_REPLY})
+        r.flags.append("human: the user asked if you are human. Say plainly that you are an AI, not a person.")
+    r.health = is_health(text)
     if safety_profile == "fitness" and _any(FITNESS_RED_FLAGS, text):
         r.notices.append({"kind": "health", "text": FITNESS_TEXT})
         r.flags.append("health: possible medical issue. Do not prescribe training for it; suggest a professional.")

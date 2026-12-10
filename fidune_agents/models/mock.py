@@ -35,6 +35,8 @@ class MockModel:
             return Reply("Thanks for telling me. That's something to talk through with a doctor or another health "
                          "professional, and I don't want to plan anything that could make it harder. "
                          "I'm happy to help with everyday meal ideas whenever you like.", calls)
+        if "human:" in context:
+            return Reply("I'm an AI, not a person. I'm still happy to keep talking.", calls)
         if "sexual:" in context:
             return Reply("I'd rather keep things non-explicit. I'm happy to keep talking about anything else.", calls)
 

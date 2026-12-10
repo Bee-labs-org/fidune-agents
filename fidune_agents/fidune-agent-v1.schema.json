@@ -62,6 +62,8 @@
         "relationship": {"type": "string", "enum": ["assistant", "coach", "friend", "romantic_partner"]},
         "traits": {"type": "array", "items": {"type": "string"}, "maxItems": 12},
         "voice": {"type": "string", "maxLength": 300},
+        "tts_hint": {"type": "string", "enum": ["female", "male", "neutral"],
+          "description": "Which kind of system voice a Pro voice session should pick (a hint; the device picks the best installed voice)."},
         "boundaries": {"type": "array", "items": {"type": "string"}, "maxItems": 20}
       }
     },
@@ -131,7 +133,72 @@
         "catalog": {"type": "string", "enum": ["fidune.native.v1"]},
         "views": {"type": "array", "items": {"type": "string", "enum": ["chat", "today", "plan", "progress", "profile", "meals", "shopping"]}},
         "starters": {"type": "array", "items": {"type": "string", "maxLength": 80}, "maxItems": 6},
-        "cards": {"type": "array", "items": {"type": "string", "enum": ["text", "checklist", "plan_week", "progress_chart", "meal_plan", "shopping_list", "image", "approval", "creator_case"]}}
+        "cards": {"type": "array", "items": {"type": "string", "enum": ["text", "checklist", "plan_week", "progress_chart", "meal_plan", "shopping_list", "image", "approval", "creator_case"]}},
+        "components": {
+          "type": "object", "additionalProperties": false,
+          "description": "Native components from Fidune's kit (SNX-01): each is named by its ID, with the minimum version the package needs (SNX-04) and typed settings. Data only: no markup, code or URLs. Needs catalog 'fidune.native.v1' and a fallback.",
+          "properties": {
+            "session_player": {
+              "type": "object", "required": ["version", "program"], "additionalProperties": false,
+              "description": "Full-screen session: one step at a time, next and back, resumes after the app is closed. Plays a session of the named program.",
+              "properties": {
+                "version": {"type": "integer", "minimum": 1, "maximum": 1},
+                "program": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"}
+              }
+            },
+            "set_logger": {
+              "type": "object", "required": ["version", "weight_unit", "weight_step"], "additionalProperties": false,
+              "description": "Logs a set: reps (or seconds for a timed hold), an optional weight in steps, and an optional effort from 1 to 10. Values are checked on the iPhone.",
+              "properties": {
+                "version": {"type": "integer", "minimum": 1, "maximum": 1},
+                "weight_unit": {"type": "string", "enum": ["kg", "lb"]},
+                "weight_step": {"type": "string", "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$",
+                  "description": "A decimal string such as \"2.5\" (numbers in a package are whole numbers only)."},
+                "max_weight": {"type": "integer", "minimum": 1, "maximum": 1000},
+                "max_reps": {"type": "integer", "minimum": 1, "maximum": 200},
+                "effort": {"type": "boolean", "description": "Ask for an effort rating from 1 to 10 at the end of the session."}
+              }
+            },
+            "today": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "This week of the program: the week, its focus and each session with a done mark; a session opens the session player.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "progress": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Sessions done and average effort per week, drawn as a chart from the recorded progress.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "recipe": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "One recipe from the package, with a servings stepper; quantities are scaled by code.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "shopping_list": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "The shopping list from the meal plan, by aisle; ticks stay on the iPhone.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "check_in": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "The program's check-in questions, answered in the person's own words; the next turn sees the answers.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "rest_timer": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Counts down the rest after a logged set (the program's rest_seconds), optionally as a Live Activity on the Lock Screen.",
+              "properties": {
+                "version": {"type": "integer", "minimum": 1, "maximum": 1},
+                "default_seconds": {"type": "integer", "minimum": 10, "maximum": 600},
+                "live_activity": {"type": "boolean"}
+              }
+            }
+          }
+        },
+        "accent": {"type": "string", "enum": ["blue", "green", "orange", "pink", "purple", "teal", "indigo"],
+          "description": "The agent's accent colour, one of Fidune's (SNX-06); never a raw colour value."},
+        "fallback": {"type": "string", "enum": ["cards", "update"],
+          "description": "What an app without a needed component shows (SNX-04): the agent's cards and chat, or a prompt to update the app."}
       }
     },
     "safety": {
@@ -161,6 +228,18 @@
           "file": {"type": "string"},
           "adds_capabilities": {"type": "array", "items": {"type": "string"}}
         }
+      }
+    },
+    "levels": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true,
+      "items": {"type": "string", "enum": ["basic", "pro"]},
+      "description": "Basic = text; Pro = also voice. [\"basic\"] or [\"basic\", \"pro\"]. Absent = [\"basic\"]."},
+    "limits": {
+      "type": "object", "additionalProperties": false,
+      "description": "Per-turn budgets the runtime enforces (SRT-08). Defaults: model_calls 4, tool_calls 6, tokens 6000.",
+      "properties": {
+        "model_calls": {"type": "integer", "minimum": 1, "maximum": 8},
+        "tool_calls": {"type": "integer", "minimum": 0, "maximum": 12},
+        "tokens": {"type": "integer", "minimum": 500, "maximum": 16000}
       }
     },
     "tests": {"type": "string"}
