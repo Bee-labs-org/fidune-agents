@@ -1,0 +1,39 @@
+# Copy to .github/workflows/notify-hub.yml in each code repo listed in fidune-hub's
+# .gitmodules. On every push to main it asks fidune-hub to move its submodule to the
+# new commit and re-sync raw/ docs (fidune-hub .github/workflows/sync.yml).
+#
+# Secret PAT (org secret shared with these repos, or a repo secret):
+#   fine-grained PAT or GitHub App token with Contents: read/write on Bee-labs-org/fidune-hub
+#   (repository_dispatch needs write). If it is missing the job warns and exits green;
+#   the hub's 30-minute schedule still catches the push.
+name: Notify fidune-hub
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: repository_dispatch to fidune-hub
+        env:
+          TOKEN: ${{ secrets.PAT }}
+          REPO: ${{ github.event.repository.name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::PAT not set; fidune-hub will pick this push up on its schedule"
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/resp -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/Bee-labs-org/fidune-hub/dispatches \
+            -d "{\"event_type\":\"repo-main-push\",\"client_payload\":{\"repo\":\"$REPO\",\"sha\":\"$SHA\"}}")
+          if [ "$code" != "204" ]; then
+            echo "::warning::dispatch to fidune-hub returned HTTP $code: $(head -c 300 /tmp/resp)"
+          fi
