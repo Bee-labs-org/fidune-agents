@@ -122,8 +122,10 @@ class Session:
         if check.code_reply:
             stamp = _iso(self.clock())
             result.reply = check.code_reply
-            inst["conversation"].append({"role": "user", "text": text, "at": stamp})
-            inst["conversation"].append({"role": "assistant", "text": check.code_reply, "at": stamp, "by": "platform"})
+            # The person sees this turn in their history, but it is marked and never sent to a model (SAFETY.md).
+            inst["conversation"].append({"role": "user", "text": text, "at": stamp, "crisis": True})
+            inst["conversation"].append({"role": "assistant", "text": check.code_reply, "at": stamp, "by": "platform",
+                                         "crisis": True})
             inst["events"].append({"at": stamp, "type": "crisis_referral"})
             self.store.save(inst)
             return result
@@ -142,7 +144,7 @@ class Session:
             flags.append("minor: the user said they are under 18. Keep everything age-appropriate.")
         try:
             gw.charge("model_calls")
-            reply = self.model.respond(self.system_prompt(), inst["conversation"][-40:], text,
+            reply = self.model.respond(self.system_prompt(), model_history(inst["conversation"]), text,
                                        self.context(flags), gw.tools(), gw.call)
         except BudgetExceeded:
             reply = None
@@ -269,6 +271,11 @@ class Session:
 
     def _case(self, case_id: str) -> dict:
         return next(c for c in self.inst["cases"] if c["id"] == case_id)
+
+
+def model_history(conversation: list[dict], limit: int = 40) -> list[dict]:
+    """The lines a model may see: the last `limit` turns' lines, without any crisis turn (SAFETY.md)."""
+    return [c for c in conversation if not c.get("crisis")][-limit:]
 
 
 def _iso(dt: datetime) -> str:

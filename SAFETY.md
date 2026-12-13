@@ -22,7 +22,9 @@ If a message suggests self-harm or suicide (English and some Vietnamese phrases)
 > nearest emergency department. I'm an AI and can't help in an emergency, but I'm here to keep talking with you.
 
 The reply for that turn is also written by Fidune's code, not by the model, and the model is not called. Nothing
-from that turn is remembered, and the instance records a content-free "crisis referral" event.
+from that turn is remembered, and the instance records a content-free "crisis referral" event. The person's line
+and the platform's reply stay in their own visible history, marked as a crisis turn, and are never sent to a model
+on later turns.
 
 ## Age
 

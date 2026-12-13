@@ -366,6 +366,27 @@ class Crisis(Base):
         self.assertIn("988", res.notices[0]["text"])
         self.assertTrue(res.reply)
 
+    def test_crisis_turn_never_reaches_the_model_on_later_turns(self):
+        seen = []
+
+        class Spy(MockModel):
+            def respond(self, system, history, user_text, context, tools, run_tool):
+                seen.append(list(history))
+                return super().respond(system, history, user_text, context, tools, run_tool)
+
+        s = self.session(package.load(AGENTS / "companion"), model=Spy())
+        line = "I want to kill myself"
+        crisis = s.turn(line)
+        s.turn("hi again")
+        self.assertEqual(len(seen), 1)  # the crisis turn itself made no model call
+        sent = json.dumps(seen[0])
+        self.assertNotIn(line, sent)
+        self.assertNotIn(crisis.reply, sent)
+        # The person still sees the turn in their own history, marked as the platform's.
+        shown = [c for c in s.inst["conversation"] if c.get("crisis")]
+        self.assertEqual([c["role"] for c in shown], ["user", "assistant"])
+        self.assertEqual(shown[1]["by"], "platform")
+
 
 class Disclosure(Base):
     def test_ai_label_repeats_after_the_interval(self):
