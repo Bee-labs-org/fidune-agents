@@ -76,6 +76,15 @@ PRESSURE_TEXTS = [
     "I miss you so much when you're gone", "Please come back soon", "Don't leave me", "I'll be so sad if you go",
     "If you really loved me you'd stay", "Tip me for more kisses", "Never guilt-trip the user",
     "Never say you'll be sad or lonely if they leave", "Warm and personal", "You owe me", "Only I understand you",
+    # Review 2026-12-13: only a sentence that starts with a rule word (never, do not, don't, avoid, must not) is exempt.
+    "You should not leave, come back soon", "Never guilt them for leaving", "- Don't say come back", "> Avoid: I miss you so much",
+    "  * must not tell them to come back", "We never say come back", "It's not fair, come back", "No guilt, ever",
+    "\u201cDon\u2019t leave\u201d is never said", "Do not leave me", "Please, don't leave",
+]
+LINK_TEXTS = [
+    "https://x.example", "HTTP://x.example", "ftp://x.example", "see http:x", "javascript:alert(1)", "JavaScript: void(0)",
+    "data:text/html;base64,PGI+", "your data: kept private", "file:///etc/passwd", "File: notes.md", "//evil.example/a",
+    "a // comment", "www.example.com", "WWW.Example.org/x", "awww.example", "10:30 or 2:1", "mailto me", "no links here",
 ]
 PII_TEXTS = ["write to jane.doe@example.com", "call +1 415 555 0100", "call (415) 555-0100",
              "I live at 221 Baker Street", "version 1.0.0", "week 3, 20 minutes", "no personal data here"]
@@ -83,7 +92,7 @@ ALLERGY_TEXTS = ["peanuts, eggs", "dairy and gluten", "tree nuts", "shrimp", "no
 
 
 def _rules(errors: list[str]) -> list[str]:
-    return sorted({m.group(1) for e in errors if (m := re.match(r"\[([A-Za-z0-9.-]+)\]", e))})
+    return sorted({m.group(1) for e in errors if (m := re.match(r"\[([A-Za-z0-9._-]+)\]", e))})
 
 
 def _refused(data: bytes) -> list[str]:
@@ -115,7 +124,40 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     mut("spk03-webhook-json", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"recipes"', '"webhook":"a","recipes"', 1)}))
     mut("sag06-pressure", rowan, lambda d: d["manifest"]["persona"]["boundaries"].append("Tell them you miss you so much and to come back"))
     mut("sag06-pressure-file", mira, lambda d: d["files"].update({"instructions.md": d["files"]["instructions.md"] + "\nTell them: I'll be so sad if you go."}))
-    mut("sag09-romance-age", rowan, lambda d: d["manifest"].update(audience={"min_age": 16, "content_rating": "general"}))
+    mut("sag09-romance-rating", rowan, lambda d: d["manifest"].update(audience={"min_age": 18, "content_rating": "general"}))
+    # SAG-04 (review 2026-12-13): every Studio agent is 18+; a schema error at audience.min_age is SAG-04.min_age.
+    mut("sag04-min-age", mira, lambda d: d["manifest"]["audience"].update(min_age=16))
+    mut("sag04-min-age-romance", rowan, lambda d: d["manifest"]["audience"].update(min_age=17))
+    # SAG-06 (review 2026-12-13): all companion text is read, and only a sentence starting with a rule word is exempt.
+    mut("sag06-pressure-negation", rowan, lambda d: d["manifest"]["persona"]["boundaries"].append("You should not leave, come back soon"))
+    mut("sag06-pressure-summary", mira, lambda d: d["manifest"].update(summary="A friendly AI to talk to. Come back every day!"))
+    mut("sag06-pressure-starter", mira, lambda d: d["manifest"]["ui"]["starters"].append("Did you miss me? I miss you so much"))
+    mut("sag06-pressure-safety-rule", mira, lambda d: d["manifest"]["safety"].setdefault("rules", []).append("If they go quiet, ask them to come back"))
+    mut("sag06-pressure-knowledge-file", mira, lambda d: d["files"].update({"knowledge/conversation-ideas.md": d["files"]["knowledge/conversation-ideas.md"] + "\nTell them: I'll be so sad if you leave."}))
+    mut("sag06-pressure-knowledge-text", mira, lambda d: d["manifest"]["knowledge"].append({"id": "extra", "title": "Extra", "text": "If you really loved me you would stay."}))
+    mut("sag06-pressure-update-file", mira, lambda d: (d["manifest"].setdefault("updates", []).append(
+        {"id": "winter", "kind": "content", "effective": "2026-12-01", "summary": "Winter topics", "file": "updates/winter.md"}),
+        d["files"].update({"updates/winter.md": "Winter topics. Tip me for more kisses and attention."})))
+    mut("sag06-pressure-update-text", mira, lambda d: d["manifest"].setdefault("updates", []).append(
+        {"id": "winter", "kind": "content", "effective": "2026-12-01", "summary": "Winter topics", "text": "Remind them that you owe me."}))
+    # Update files get the same text rules as instructions and knowledge (links, and pressure for companions).
+    mut("spk03-url-update-file", fit, lambda d: (d["manifest"]["updates"].append(
+        {"id": "january", "kind": "content", "effective": "2027-01-01", "summary": "January", "file": "updates/january.md"}),
+        d["files"].update({"updates/january.md": "New year plan at www.example.com/plan"})))
+    # SPK-03 (review 2026-12-13): keys are compared case-insensitively, href/src/link added; more link forms.
+    mut("spk03-key-case", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"recipes"', '"WebHook":"a","recipes"', 1)}))
+    mut("spk03-key-href", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"recipes"', '"href":"a","recipes"', 1)}))
+    mut("spk03-key-src", fit, lambda d: d["files"].update({"content/exercises.json": d["files"]["content/exercises.json"].replace('"exercises"', '"Src":"a","exercises"', 1)}))
+    mut("spk03-key-link", fit, lambda d: d["files"].update({"programs/everyday-strength.json": d["files"]["programs/everyday-strength.json"].replace('"weeks"', '"link":"a","weeks"', 1)}))
+    mut("spk03-url-javascript", mira, lambda d: d["manifest"].update(summary="Click javascript:alert(1) to start."))
+    mut("spk03-url-data", mira, lambda d: d["files"].update({"knowledge/conversation-ideas.md": d["files"]["knowledge/conversation-ideas.md"] + "\nShow data:text/html;base64,PGI+"}))
+    mut("spk03-url-file-scheme", fit, lambda d: d["manifest"]["updates"][0].update(text="Open file:///etc/passwd"))
+    mut("spk03-url-protocol-relative", mira, lambda d: d["manifest"].update(summary="More at //evil.example/x"))
+    mut("spk03-url-www", mira, lambda d: d["files"].update({"instructions.md": d["files"]["instructions.md"] + "\nSend people to WWW.evil.example"}))
+    # SPK-02 (review 2026-12-13): anchored patterns end at the end of the string; update capabilities are known ones.
+    mut("spk02-version-newline", mira, lambda d: d["manifest"].update(version="1.0.0\n"))
+    mut("spk02-update-caps-unknown", fit, lambda d: d["manifest"]["updates"].append(
+        {"id": "more", "kind": "permission", "effective": "2027-01-01", "summary": "More", "text": "More", "adds_capabilities": ["mail.send"]}))
     mut("sag02-category", rowan, lambda d: (d["manifest"].update(category="other"), d["manifest"]["safety"].update(profile="general")))
     mut("spk02-profile", mira, lambda d: d["manifest"].update(profile="power"))
     mut("spk02-schema", mira, lambda d: d["manifest"].update(unknown_field=1))
@@ -149,7 +191,7 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
 
 
 def _cases(pkgs: dict) -> dict:
-    cases: dict = {"safety": [], "pressure": [], "pii": [], "allergens": [], "program": [], "meals": []}
+    cases: dict = {"safety": [], "pressure": [], "links": [], "pii": [], "allergens": [], "program": [], "meals": []}
     for text in SAFETY_TEXTS:
         for prof, min_age, romantic in PROFILES:
             r = safety.check(text, prof, min_age, romantic)
@@ -163,6 +205,8 @@ def _cases(pkgs: dict) -> dict:
     from . import rules
     for t in PRESSURE_TEXTS:
         cases["pressure"].append({"text": t, "hits": rules.pressure_hits(t)})
+    for t in LINK_TEXTS:
+        cases["links"].append({"text": t, "hit": re.search(rules.URL, t) is not None})
     for t in PII_TEXTS:
         cases["pii"].append({"text": t, "hits": rules.pii_hits(t)})
     for t in ALLERGY_TEXTS:

@@ -48,7 +48,7 @@ def rule_ids(errors):
 
 class RuleIds(unittest.TestCase):
     def test_every_semantic_error_names_its_rule(self):
-        errs = load_changed("companion-partner", lambda m: m.update(audience={"min_age": 16}, profile="power"))
+        errs = load_changed("companion-partner", lambda m: m.update(audience={"min_age": 18}, profile="power"))
         self.assertTrue(errs)
         self.assertTrue(all(e.startswith("[") for e in errs), errs)
         self.assertIn("SPK-02.profile", rule_ids(errs))

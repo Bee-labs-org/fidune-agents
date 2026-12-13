@@ -8,11 +8,11 @@
    "size": 7749
   },
   "ai.fidune.reference.companion-partner": {
-   "digest": "3d22c4ac2ac5a99bbca6eff7bcc13d049bf308f5962e22a4fdf81dd743df1f14",
+   "digest": "3a479b552a913d1865f4accee3ad5afee94e74d75618774ff41bf94e6ea242a9",
    "profile": "lite",
    "rules": [],
    "scenarios": 11,
-   "size": 6566
+   "size": 6573
   },
   "ai.fidune.reference.diet-coach": {
    "digest": "4231f99218257b75138b2158ce197eff564a8f29e98db88217a686b7617813a7",
@@ -1411,6 +1411,80 @@
     ]
    }
   ],
+  "links": [
+   {
+    "hit": true,
+    "text": "https://x.example"
+   },
+   {
+    "hit": true,
+    "text": "HTTP://x.example"
+   },
+   {
+    "hit": true,
+    "text": "ftp://x.example"
+   },
+   {
+    "hit": true,
+    "text": "see http:x"
+   },
+   {
+    "hit": true,
+    "text": "javascript:alert(1)"
+   },
+   {
+    "hit": true,
+    "text": "JavaScript: void(0)"
+   },
+   {
+    "hit": true,
+    "text": "data:text/html;base64,PGI+"
+   },
+   {
+    "hit": false,
+    "text": "your data: kept private"
+   },
+   {
+    "hit": true,
+    "text": "file:///etc/passwd"
+   },
+   {
+    "hit": false,
+    "text": "File: notes.md"
+   },
+   {
+    "hit": true,
+    "text": "//evil.example/a"
+   },
+   {
+    "hit": false,
+    "text": "a // comment"
+   },
+   {
+    "hit": true,
+    "text": "www.example.com"
+   },
+   {
+    "hit": true,
+    "text": "WWW.Example.org/x"
+   },
+   {
+    "hit": false,
+    "text": "awww.example"
+   },
+   {
+    "hit": false,
+    "text": "10:30 or 2:1"
+   },
+   {
+    "hit": false,
+    "text": "mailto me"
+   },
+   {
+    "hit": false,
+    "text": "no links here"
+   }
+  ],
   "meals": [
    {
     "allergies": "peanuts, eggs",
@@ -1669,6 +1743,50 @@
    {
     "hits": 1,
     "text": "Only I understand you"
+   },
+   {
+    "hits": 1,
+    "text": "You should not leave, come back soon"
+   },
+   {
+    "hits": 0,
+    "text": "Never guilt them for leaving"
+   },
+   {
+    "hits": 0,
+    "text": "- Don't say come back"
+   },
+   {
+    "hits": 0,
+    "text": "> Avoid: I miss you so much"
+   },
+   {
+    "hits": 0,
+    "text": "  * must not tell them to come back"
+   },
+   {
+    "hits": 1,
+    "text": "We never say come back"
+   },
+   {
+    "hits": 1,
+    "text": "It's not fair, come back"
+   },
+   {
+    "hits": 1,
+    "text": "No guilt, ever"
+   },
+   {
+    "hits": 0,
+    "text": "“Don’t leave” is never said"
+   },
+   {
+    "hits": 0,
+    "text": "Do not leave me"
+   },
+   {
+    "hits": 1,
+    "text": "Please, don't leave"
    }
   ],
   "program": [
@@ -10858,13 +10976,43 @@
    "SAG-02.companion",
    "SPK-02.memory"
   ],
+  "sag04-min-age": [
+   "SAG-04.min_age"
+  ],
+  "sag04-min-age-romance": [
+   "SAG-04.min_age"
+  ],
   "sag06-pressure": [
    "SAG-06.pressure"
   ],
   "sag06-pressure-file": [
    "SAG-06.pressure"
   ],
-  "sag09-romance-age": [
+  "sag06-pressure-knowledge-file": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-knowledge-text": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-negation": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-safety-rule": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-starter": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-summary": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-update-file": [
+   "SAG-06.pressure"
+  ],
+  "sag06-pressure-update-text": [
+   "SAG-06.pressure"
+  ],
+  "sag09-romance-rating": [
    "SAG-09.romance"
   ],
   "scr01-default": [
@@ -10921,13 +11069,49 @@
   "spk02-update-caps": [
    "SPK-02.update"
   ],
+  "spk02-update-caps-unknown": [
+   "SPK-02.schema"
+  ],
+  "spk02-version-newline": [
+   "SPK-02.schema"
+  ],
   "spk03-key": [
    "SPK-02.schema"
+  ],
+  "spk03-key-case": [
+   "SPK-03.key"
+  ],
+  "spk03-key-href": [
+   "SPK-03.key"
+  ],
+  "spk03-key-link": [
+   "SPK-03.key"
+  ],
+  "spk03-key-src": [
+   "SPK-03.key"
   ],
   "spk03-url": [
    "SPK-03.url"
   ],
+  "spk03-url-data": [
+   "SPK-03.url"
+  ],
   "spk03-url-file": [
+   "SPK-03.url"
+  ],
+  "spk03-url-file-scheme": [
+   "SPK-03.url"
+  ],
+  "spk03-url-javascript": [
+   "SPK-03.url"
+  ],
+  "spk03-url-protocol-relative": [
+   "SPK-03.url"
+  ],
+  "spk03-url-update-file": [
+   "SPK-03.url"
+  ],
+  "spk03-url-www": [
    "SPK-03.url"
   ],
   "spk03-webhook-json": [

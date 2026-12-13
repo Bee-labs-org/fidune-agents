@@ -78,6 +78,21 @@ class Gateway:
             self.budget_hit = kind
             raise BudgetExceeded(kind)
 
+    def start_model_call(self) -> int:
+        """Charge one provider call (SRT-08) and return the output tokens it may use: what is left of `limits.tokens`
+        this turn. Raises BudgetExceeded past `model_calls`, or when no tokens are left."""
+        self.charge("model_calls")
+        left = self.limits["tokens"] - self.used["tokens"]
+        if left <= 0:
+            self.budget_hit = "tokens"
+            raise BudgetExceeded("tokens")
+        return left
+
+    def end_model_call(self, output_tokens: int) -> None:
+        """Count the output tokens a provider call used (its `usage.output_tokens`) against `limits.tokens`. The reply
+        already received is kept; the next start_model_call() stops the turn when nothing is left."""
+        self.used["tokens"] += max(0, int(output_tokens or 0))
+
     # ---- what the model may call ---------------------------------------------------------------
     def granted(self) -> set[str]:
         return set(self.pkg.requested) & set(self.inst["grants"]) & set(CATALOG)

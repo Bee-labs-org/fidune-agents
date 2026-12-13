@@ -29,6 +29,7 @@ from . import models, package
 from .runtime import Session
 from .state import Store, payload_hash
 
+MAX_BODY = 64_000
 _USER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 
 
@@ -59,11 +60,16 @@ def make_handler(packages: dict, store: Store, model_name: str):
             user = self.headers.get("X-Fidune-User", "")
             if not _USER.match(user):
                 return self._send(401, {"error": "missing or invalid X-Fidune-User header"})
+            raw_length = self.headers.get("Content-Length", "0").strip()
+            if not (raw_length.isascii() and raw_length.isdigit()):  # negative, signed or not a number: never read to EOF
+                return self._send(400, {"error": "invalid Content-Length"})
+            length = int(raw_length)
+            if length > MAX_BODY:
+                return self._send(413, {"error": f"body over {MAX_BODY} bytes"})
             try:
-                length = min(int(self.headers.get("Content-Length", "0")), 64_000)
                 body = json.loads(self.rfile.read(length) or b"{}")
                 pkg = packages[body["agent"]]
-            except (ValueError, KeyError):
+            except (ValueError, KeyError, TypeError):
                 return self._send(400, {"error": "send JSON with a known 'agent' id"})
             with lock:
                 model = models.get(model_name, **({"effort": pkg.manifest.get("model", {}).get("effort", "medium")}

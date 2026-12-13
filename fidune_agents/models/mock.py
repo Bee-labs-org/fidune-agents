@@ -21,7 +21,9 @@ def _effort(text: str) -> int:
 class MockModel:
     name = "mock"
 
-    def respond(self, system, history, user_text, context, tools, run_tool) -> Reply:
+    def respond(self, system, history, user_text, context, tools, run_tool, budget=None) -> Reply:
+        if budget is not None:
+            budget.start_model_call()  # the mock "calls the model" once per turn and uses no tokens
         names = {t.name for t in tools}
         t = user_text.lower()
         calls: list[str] = []

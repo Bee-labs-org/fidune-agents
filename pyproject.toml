@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=77,<85"]  # 77: SPDX `license` string; upper bound = last major checked
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,7 +12,9 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-claude = ["anthropic"]
+# The adapter uses client.beta.messages.create with `fallbacks` and `output_config` (models/anthropic_model.py).
+# Pinned to one SDK major; the unit tests use a fake client, so check a new major by hand before widening.
+claude = ["anthropic>=2.0.0,<3"]
 
 [project.scripts]
 fidune-agents = "fidune_agents.cli:main"
