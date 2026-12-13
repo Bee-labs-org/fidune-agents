@@ -1,0 +1,38 @@
+# Runs the unit tests and checks the parity fixtures (tests/parity/) are what this code writes.
+# The cloud repo (enclave Rust port) and the app repo copy tests/parity/expected.json and the schema;
+# the last step prints their sha256 so a copy can be compared with this commit.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]  # requires-python floor, and current
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Parity fixtures are up to date
+        run: python3 -m fidune_agents parity --check
+      - name: Fixture and schema digests (compare with the cloud and app copies)
+        if: matrix.python == '3.14'
+        run: |
+          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json | tee -a "$GITHUB_STEP_SUMMARY"
