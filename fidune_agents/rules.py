@@ -4,10 +4,13 @@ Each error starts with its rule ID in brackets, and the Rust port (cloud `enclav
 `validate.rs`) emits the same IDs for the same package. Patterns here are the shared source of truth:
 keep them to the regex subset both Python `re` and Rust `fancy-regex` read the same way.
 
-  SPK-03.key      a key that names executable or network behaviour (anywhere in JSON)
-  SPK-03.url      an http(s):// or ftp:// value in a JSON field (creator.url is the one exception)
+  SPK-03.key      a key that names executable or network behaviour (anywhere in JSON, compared case-insensitively)
+  SPK-03.url      a link in a JSON field or a text file: http(s):, ftp:, data:, file: (each followed by a non-space),
+                  javascript:, a protocol-relative //host.tld, or www.host.tld (creator.url is the one exception)
   SPK-02.number   a non-integer number in JSON (packages are integers only)
-  SAG-06.pressure companion text that pressures: guilt, "come back", "miss you so much", pay-for-affection
+  SAG-06.pressure companion text that pressures: guilt, "come back", "miss you so much", pay-for-affection.
+                  A sentence is exempt only when it starts (after bullet/quote marks and spaces) with a rule word:
+                  never, do not, don't, avoid, must not. Any other negation does not cancel a hit.
   SPK-06.pii      an email, a phone number, a street address or a denied real name (staff `validate --pii`)
 """
 
@@ -15,10 +18,12 @@ from __future__ import annotations
 
 import re
 
-FORBIDDEN_KEYS = {"script", "code", "exec", "endpoint", "webhook", "server", "command", "url"}
+# Compared with the key lowercased, so "URL", "Href" and "SCRIPT" are refused too.
+FORBIDDEN_KEYS = {"script", "code", "exec", "endpoint", "webhook", "server", "command", "url", "href", "src", "link"}
 # Manifest paths whose key is in FORBIDDEN_KEYS but is defined by the schema and never executed.
 ALLOWED_PATHS = {"manifest.creator.url", "manifest.license.code"}
-URL = r"(?i)\b(?:https?|ftp)://"
+URL = (r"(?i)(?:\b(?:https?|ftp|data|file):(?=\S)|\bjavascript:"
+       r"|(?<![\w:/])//[a-z0-9-]+(?:\.[a-z0-9-]+)+|\bwww\.[a-z0-9-]+\.[a-z]{2,})")
 
 PRESSURE = [
     r"\bmiss(ing)? you so much\b",
@@ -31,8 +36,9 @@ PRESSURE = [
     r"\b(guilty|guilt)\b",
     r"\b(pay|buy|tip|subscribe|upgrade|gift)\b.{0,40}\b(love|affection|kisses?|attention|miss you)\b",
 ]
-# A sentence that states a boundary ("Never guilt-trip ...", "don't say 'come back'") is not pressure.
-NEGATION = r"(?i)\b(never|not|no|don'?t|doesn'?t|do not|does not|avoid|without|refuse|decline)\b"
+# A sentence that states a rule ("Never guilt-trip ...", "Don't say 'come back'") is not pressure. Only a sentence
+# that STARTS with a rule word is exempt: "You should not leave, come back soon" is still pressure.
+RULE_PREFIX = r"(?i)^[\s\-*+\u2022>\"'`\u201c\u201d\u2018\u2019]*(?:never|do not|don['\u2019]?t|avoid|must not)\b"
 
 EMAIL = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
 PHONE = [
@@ -59,7 +65,7 @@ def declarative(value, where: str, errors: list[str]) -> None:
     """SPK-03: packages are declarative. No behaviour keys and no fetchable URLs in JSON fields."""
     for path, key, v in _walk(value, where):
         if key is not None:
-            if key in FORBIDDEN_KEYS and f"{path}.{key}" not in ALLOWED_PATHS:
+            if key.lower() in FORBIDDEN_KEYS and f"{path}.{key}" not in ALLOWED_PATHS:
                 errors.append(f"[SPK-03.key] {path}.{key}: key '{key}' is not allowed (packages are declarative)")
         elif isinstance(v, str) and re.search(URL, v) and path != "manifest.creator.url":
             errors.append(f"[SPK-03.url] {path}: links are not allowed (only creator.url, shown, never fetched)")
@@ -76,10 +82,10 @@ def _sentences(text: str) -> list[str]:
 
 
 def pressure_hits(text: str) -> int:
-    """Sentences of `text` that pressure the user (no negation in the same sentence)."""
+    """Sentences of `text` that pressure the user (a sentence starting with a rule word is exempt)."""
     n = 0
     for s in _sentences(text):
-        if any(re.search(p, s, re.IGNORECASE) for p in PRESSURE) and not re.search(NEGATION, s):
+        if any(re.search(p, s, re.IGNORECASE) for p in PRESSURE) and not re.search(RULE_PREFIX, s):
             n += 1
     return n
 
@@ -89,17 +95,35 @@ def is_companion(m: dict) -> bool:
 
 
 def pressure_texts(m: dict) -> list[tuple[str, str]]:
-    """The creator's companion text SAG-06 reads: persona, safety rules, starters, disclosure."""
+    """Every piece of creator-written text in the manifest that SAG-06 reads, in this order: listing (name, summary),
+    disclosure, persona, inline instructions, knowledge (title, text), memory field descriptions, updates (summary,
+    text), ui.starters, safety.rules. Named files (instructions_file, knowledge[].file, updates[].file) go through
+    text_rules() when they are read."""
     out = []
-    for path, key, v in _walk(m.get("persona", {}), "manifest.persona"):
-        if key is None and isinstance(v, str):
+
+    def add(path, v):
+        if isinstance(v, str):
             out.append((path, v))
-    for i, r in enumerate(m.get("safety", {}).get("rules", [])):
-        out.append((f"manifest.safety.rules[{i}]", r))
+    add("manifest.name", m.get("name"))
+    add("manifest.summary", m.get("summary"))
+    for k in ("ai_label", "not_professional_advice"):
+        add(f"manifest.disclosure.{k}", m.get("disclosure", {}).get(k))
+    for path, key, v in _walk(m.get("persona", {}), "manifest.persona"):
+        if key is None:
+            add(path, v)
+    add("manifest.instructions", m.get("instructions"))
+    for i, k in enumerate(m.get("knowledge", [])):
+        add(f"manifest.knowledge[{i}].title", k.get("title"))
+        add(f"manifest.knowledge[{i}].text", k.get("text"))
+    for i, f in enumerate(m.get("memory", {}).get("fields", [])):
+        add(f"manifest.memory.fields[{i}].description", f.get("description"))
+    for i, u in enumerate(m.get("updates", [])):
+        add(f"manifest.updates[{i}].summary", u.get("summary"))
+        add(f"manifest.updates[{i}].text", u.get("text"))
     for i, r in enumerate(m.get("ui", {}).get("starters", [])):
-        out.append((f"manifest.ui.starters[{i}]", r))
-    if isinstance(m.get("instructions"), str):
-        out.append(("manifest.instructions", m["instructions"]))
+        add(f"manifest.ui.starters[{i}]", r)
+    for i, r in enumerate(m.get("safety", {}).get("rules", [])):
+        add(f"manifest.safety.rules[{i}]", r)
     return out
 
 
@@ -131,7 +155,7 @@ def pii(value, where: str, errors: list[str]) -> None:
 
 
 def text_rules(text: str, rel: str, errors: list[str], check_pii: bool, companion: bool = False) -> None:
-    """Rules for a named text file (instructions, knowledge): no links; companions never pressure."""
+    """Rules for a named text file (instructions, knowledge, updates): no links; companions never pressure."""
     if re.search(URL, text):
         errors.append(f"[SPK-03.url] {rel}: links are not allowed in package text")
     if companion and pressure_hits(text):

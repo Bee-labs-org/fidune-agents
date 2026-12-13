@@ -37,7 +37,8 @@
     "audience": {
       "type": "object", "required": ["min_age"], "additionalProperties": false,
       "properties": {
-        "min_age": {"type": "integer", "minimum": 13, "maximum": 21},
+        "min_age": {"type": "integer", "minimum": 18, "maximum": 21,
+          "description": "Every Studio agent is 18+ (SAG-04). The validator reports a value outside 18-21 as SAG-04.min_age."},
         "content_rating": {"type": "string", "enum": ["general", "mature"]},
         "not_for": {"type": "array", "items": {"type": "string"}}
       }
@@ -226,7 +227,8 @@
           "summary": {"type": "string"},
           "text": {"type": "string"},
           "file": {"type": "string"},
-          "adds_capabilities": {"type": "array", "items": {"type": "string"}}
+          "adds_capabilities": {"type": "array",
+            "items": {"type": "string", "enum": ["memory.propose", "progress.record", "program.read", "card.show", "creator_case.propose", "reminder.propose", "meals.plan", "context.read"]}}
         }
       }
     },

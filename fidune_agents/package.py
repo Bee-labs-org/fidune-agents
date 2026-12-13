@@ -250,9 +250,17 @@ def load(path: str | Path, pii: bool = False) -> Package:
     return build(manifest, lambda rel, errs: _read_inside(root, rel, errs), root=root, pii=pii)
 
 
+def _schema_error(e: str) -> str:
+    """Tag a schema error with its rule ID. Every Studio agent is 18+ (SAG-04), so an error at audience.min_age
+    (below 18, above 21 or not an integer) is SAG-04.min_age; every other schema error is SPK-02.schema."""
+    if e.startswith("$.audience.min_age:"):
+        return f"[SAG-04.min_age] {e} (every Studio agent is for people aged 18 and over)"
+    return f"[SPK-02.schema] {e}"
+
+
 def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -> Package:
     """Check a manifest and the files it names (through `reader(rel, errors) -> text | None`)."""
-    errors: list[str] = [f"[SPK-02.schema] {e}" for e in validate(manifest, _load_schema())]
+    errors: list[str] = [_schema_error(e) for e in validate(manifest, _load_schema())]
     if errors:
         raise PackageError(errors)
     _semantic_checks(manifest, errors)
@@ -302,7 +310,7 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
             text = k.get("text")
         else:
             text = read(k["file"])
-            rules.text_rules(text or "", k["file"], errors, pii)
+            rules.text_rules(text or "", k["file"], errors, pii, rules.is_companion(manifest))
         knowledge.append({"id": k["id"], "title": k["title"], "text": text or "",
                           "redistributable": k.get("redistributable", False)})
     def items(raw, key: str, rel: str) -> list[dict]:
@@ -330,7 +338,11 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
             programs[p["id"]] = prog
     updates = []
     for up in manifest.get("updates", []):
-        text = up.get("text") if "text" in up else (read(up["file"]) if "file" in up else "")
+        if "file" in up and "text" not in up:
+            text = read(up["file"])
+            rules.text_rules(text or "", up["file"], errors, pii, rules.is_companion(manifest))
+        else:
+            text = up.get("text", "")
         updates.append({**up, "text": text or ""})
     tests_text = None
     if "tests" in manifest:

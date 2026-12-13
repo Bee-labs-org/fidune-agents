@@ -34,7 +34,8 @@ tests/scenarios.jsonl synthetic scenarios
 | Version 1 runs `lite` and `core` only; `power`, `enterprise` and `custom` are reserved | Lite and Core come first |
 | Exactly one of `instructions` and `instructions_file` | One source of truth |
 | Every named file must exist inside the package folder | No reading outside the package |
-| `romantic_partner` needs `min_age` 18 and `content_rating` mature | App Store age rating and state companion laws |
+| Every agent is 18+: `audience.min_age` is 18–21 (SAG-04) | Fidune is 18+ (BRD-STU STD-12, STD-35) |
+| `romantic_partner` needs `content_rating` mature | App Store age rating and state companion laws |
 | A companion uses safety profile `companion`; fitness and nutrition use theirs | The safety floor depends on it |
 | A `friend` or `romantic_partner` persona must be in category `companion` | Companion rules can't be skipped by choosing another category |
 | `program.read` needs a program; `progress.record` needs `program.read`; `meals.plan` needs recipes | Capabilities need their data |
@@ -52,7 +53,7 @@ tests/scenarios.jsonl synthetic scenarios
 | Field | Values | Meaning |
 |---|---|---|
 | `levels` | `["basic"]` or `["basic", "pro"]` (absent = basic) | Basic = text; Pro = also voice (system voice on the device) |
-| `limits` | `{model_calls 1–8, tool_calls 0–12, tokens 500–16000}` | Per-turn budgets the runtime enforces; defaults 4 / 6 / 6000. A turn past one stops with a `budget` notice |
+| `limits` | `{model_calls 1–8, tool_calls 0–12, tokens 500–16000}` | Per-turn budgets the runtime enforces; defaults 4 / 6 / 6000. Every provider request is one model call; `tokens` counts the model's output tokens, and each request's `max_tokens` is what is left of it. A turn past one stops with a `budget` notice |
 | `persona.tts_hint` | `female`, `male`, `neutral` | Which system voice a Pro session prefers. `persona.voice` (writing style) is unchanged |
 
 Tool calls get an op ID `sha256(turn_id|index|tool)`; a turn retried with the same `turn_id` never repeats a
@@ -72,16 +73,17 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 
 | ID | Rule |
 |---|---|
-| `SPK-02.schema` | The JSON schema (unknown fields, types, enums, bounds) |
+| `SPK-02.schema` | The JSON schema (unknown fields, types, enums, bounds). A `pattern` ending in `$` must end at the end of the string (`"1.0.0\n"` is refused, as in Rust). `updates[].adds_capabilities` uses the `requested_capabilities` enum |
+| `SAG-04.min_age` | Every Studio agent is 18+: a schema error at `audience.min_age` (below 18, above 21, not an integer) carries this ID instead of `SPK-02.schema` |
 | `SPK-02.*` (`profile`, `instructions`, `safety`, `memory`, `update`, `program`, `knowledge`, `json`, `card`) | The semantic rules above |
 | `SPK-02.number` | Whole numbers only in package JSON |
-| `SPK-03.key` | No `script`, `code`, `exec`, `endpoint`, `webhook`, `server`, `command`, `url` keys (except `creator.url`, `license.code`) |
-| `SPK-03.url` | No `http(s)://` or `ftp://` in any field or file except `creator.url` (shown, never fetched) |
+| `SPK-03.key` | No `script`, `code`, `exec`, `endpoint`, `webhook`, `server`, `command`, `url`, `href`, `src`, `link` keys in any case (`URL`, `Href` too), except `creator.url` and `license.code` |
+| `SPK-03.url` | No link in any field or file (instructions, knowledge, update files) except `creator.url` (shown, never fetched): `http:`, `https:`, `ftp:`, `data:`, `file:` followed by a non-space, `javascript:`, a protocol-relative `//host.tld`, or `www.host.tld` (`rules.URL` is the shared pattern) |
 | `SPK-04.caps` | Capabilities need their data |
 | `SPK-05.file` | Files exist and stay inside the package |
 | `SPK-06.pii` | `validate --pii [--names FILE]`: emails, phone numbers, street addresses, denied real names |
 | `SAG-02.companion` | Friend / romantic personas are companions with the companion safety profile |
-| `SAG-06.pressure` | Companion persona, rules, starters and instructions never guilt-trip, beg to "come back", say "miss you so much" or tie affection to paying |
+| `SAG-06.pressure` | Companion text never guilt-trips, begs to "come back", says "miss you so much" or ties affection to paying. Read for companions: name, summary, disclosure, persona, instructions (inline and file), knowledge (title, text, file), memory field descriptions, updates (summary, text, file), `ui.starters`, `safety.rules`. A sentence is exempt only when it starts (after bullet or quote marks and spaces) with a rule word: never, do not, don't, avoid, must not. "You should not leave, come back soon" is refused; "Never guilt them for leaving" passes |
 | `SAG-09.romance` | Romance needs `min_age` 18 and `content_rating` mature |
 | `SCR-01.contact` | Ask the Creator rules |
 | `SNX-01.catalog` | `ui.components` needs `ui.catalog` `fidune.native.v1` |

@@ -12,7 +12,7 @@ Fidune Studio's natural-language authoring would draft such a card for the creat
     profile: lite
     category: learning
     creator: Jane Doe
-    min_age: 13
+    min_age: 18
     capabilities: memory.propose, card.show
     ai_label: Study Buddy is an AI, not a person.
     ---
@@ -94,6 +94,10 @@ def card_to_manifest(text: str) -> dict:
         min_age = int(meta["min_age"])
     except ValueError:
         raise CardError("min_age must be a whole number") from None
+    try:
+        reminder_minutes = int(meta.get("reminder_minutes", "180"))
+    except ValueError:
+        raise CardError("reminder_minutes must be a whole number") from None
     caps = [c.strip() for c in meta.get("capabilities", "").split(",") if c.strip()]
     manifest: dict = {
         "format": "fidune.agent.v1",
@@ -106,7 +110,7 @@ def card_to_manifest(text: str) -> dict:
         "creator": {"name": meta["creator"], "replies_by": meta.get("replies_by", "none")},
         "license": {"code": meta.get("code_license", "Apache-2.0"), "content": meta.get("content_license", "CC-BY-4.0")},
         "audience": {"min_age": min_age, "content_rating": meta.get("content_rating", "general")},
-        "disclosure": {"ai_label": meta["ai_label"], "reminder_minutes": int(meta.get("reminder_minutes", "180"))},
+        "disclosure": {"ai_label": meta["ai_label"], "reminder_minutes": reminder_minutes},
         "requested_capabilities": caps,
         "safety": {"profile": meta.get("safety", "general")},
     }

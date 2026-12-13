@@ -67,14 +67,26 @@ class Store:
 
     # ---- creator exchange --------------------------------------------------------------------
     def deliver_case(self, inst: dict, case: dict) -> Path:
-        """The trusted delivery step. Re-checks the approval against the exact payload before writing."""
+        """The trusted delivery step. Re-checks the approval against the exact payload before writing.
+
+        Idempotent: delivering a case that was already sent (or answered) with the same approved payload returns
+        the inbox path and writes nothing again; an approved case whose inbox file already exists is marked sent
+        without rewriting the file."""
+        out = self.home / "creator-inbox" / _check_name("agent id", inst["agent_id"]) / f"{_check_name('case id', case['id'])}.json"
+        if case["status"] in ("sent", "replied"):
+            if case.get("approved_hash") != payload_hash(case["payload"]):
+                raise PermissionError("the case changed after it was approved; approve it again")
+            return out
         if case["status"] != "approved":
             raise PermissionError("only an approved case can be delivered")
         if case["approved_hash"] != payload_hash(case["payload"]):
             raise PermissionError("the case changed after it was approved; approve it again")
         if inst["creator_mode"] != "ask_creator":
             raise PermissionError("Ask the Creator is off for this agent")
-        out = self.home / "creator-inbox" / _check_name("agent id", inst["agent_id"]) / f"{case['id']}.json"
+        if out.is_file():  # written before, but the status change was not saved
+            case["status"] = "sent"
+            case.setdefault("sent", _now())
+            return out
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps({
             "case_id": case["id"], "agent_id": inst["agent_id"],
@@ -98,12 +110,18 @@ class Store:
         """Move creator replies into the user's instance. A reply carries text only: no new grants."""
         delivered = []
         for case in inst["cases"]:
-            if case["status"] != "sent":
-                continue
-            p = self.home / "creator-outbox" / inst["agent_id"] / f"{case['id']}.reply.json"
+            if case["status"] != "sent" or case.get("reply"):
+                continue  # only a sent, unanswered case takes a reply: a replied case is never overwritten
+            p = self.home / "creator-outbox" / _check_name("agent id", inst["agent_id"]) / f"{_check_name('case id', case['id'])}.reply.json"
             if p.is_file():
-                reply = json.loads(p.read_text(encoding="utf-8"))
-                case.update(status="replied", reply={"text": reply["text"], "by": reply["by"], "at": reply["at"]})
+                try:
+                    reply = json.loads(p.read_text(encoding="utf-8"))
+                    text, by, at = reply["text"], reply["by"], reply.get("at", "")
+                except (ValueError, KeyError, TypeError):
+                    continue  # a malformed reply file is left for the inbox to fix
+                if not isinstance(text, str) or by not in ("human", "human_with_ai_help"):
+                    continue
+                case.update(status="replied", reply={"text": text[:4000], "by": by, "at": str(at)})
                 p.unlink()
                 delivered.append(case)
         return delivered

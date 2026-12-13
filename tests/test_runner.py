@@ -48,6 +48,7 @@ class Base(unittest.TestCase):
 
     def copy_agent(self, name: str) -> Path:
         dst = self.home / "pkg" / name
+        shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(AGENTS / name, dst)
         return dst
 
@@ -71,12 +72,19 @@ class PackageRules(Base):
         for name in ("companion", "companion-partner", "fitness-coach", "diet-coach"):
             self.assertEqual(package.load(AGENTS / name).manifest["format"], "fidune.agent.v1")
 
-    def test_romance_needs_adults_and_mature_rating(self):
+    def test_romance_needs_a_mature_rating(self):
         def change(m):
-            m["audience"] = {"min_age": 16, "content_rating": "general"}
+            m["audience"] = {"min_age": 18, "content_rating": "general"}
         errs = self.load_with("companion-partner", change)
-        self.assertTrue(any("min_age to 18" in e for e in errs))
-        self.assertTrue(any("'mature'" in e for e in errs))
+        self.assertTrue(any(e.startswith("[SAG-09.romance]") and "'mature'" in e for e in errs))
+
+    def test_every_agent_is_18_plus(self):
+        """SAG-04: audience.min_age is 18-21 for every package; anything else is SAG-04.min_age."""
+        for name in ("companion", "companion-partner", "fitness-coach", "diet-coach"):
+            for bad in (13, 16, 17, 22, "18"):
+                errs = self.load_with(name, lambda m, bad=bad: m["audience"].update(min_age=bad))
+                self.assertTrue(errs and all(e.startswith("[SAG-04.min_age]") for e in errs), (name, bad, errs))
+            self.assertEqual(self.load_with(name, lambda m: m["audience"].update(min_age=21)), [])
 
     def test_companion_personas_cannot_leave_the_companion_category(self):
         def change(m):
@@ -398,11 +406,11 @@ class Disclosure(Base):
         self.assertTrue(any(n["kind"] == "ai_label" and n["text"].startswith("Reminder") for n in later.notices))
 
     def test_minors_get_hourly_reminders(self):
-        m = json.loads((ROOT / "examples" / "one-file-agent.json").read_text())
-        m["audience"]["min_age"] = 16
-        path = self.home / "teen-agent.json"
-        path.write_text(json.dumps(m))
-        s = self.session(package.load(path))
+        # A package cannot set min_age under 18 (SAG-04); the runtime keeps the hourly rule as defence in depth,
+        # so this sets it on the loaded manifest.
+        pkg = package.load(ROOT / "examples" / "one-file-agent.json")
+        pkg.manifest["audience"]["min_age"] = 16
+        s = self.session(pkg)
         s.open()
         s.turn("I'm 16 and I have a fern")
         self.clock.now += timedelta(minutes=61)

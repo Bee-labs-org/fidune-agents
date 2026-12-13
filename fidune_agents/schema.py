@@ -33,6 +33,14 @@ def _is_type(value: Any, name: str) -> bool:
     return isinstance(value, _TYPES[name])
 
 
+def _anchor_end(pattern: str) -> str:
+    """A pattern ending in `$` must end at the end of the string, as in Rust's regex: Python's `$` also matches
+    before a final newline, so "1.0.0\n" would pass "^[0-9]+...$". Rewrite that `$` as `\\Z`."""
+    if pattern.endswith("$") and not pattern.endswith("\\$"):
+        return pattern[:-1] + r"\Z"
+    return pattern
+
+
 def validate(value: Any, schema: dict, path: str = "$") -> list[str]:
     """Return a list of human-readable errors; empty means valid."""
     unknown = set(schema) - SUPPORTED
@@ -49,7 +57,7 @@ def validate(value: Any, schema: dict, path: str = "$") -> list[str]:
             errors.append(f"{path}: shorter than {schema['minLength']} characters")
         if "maxLength" in schema and len(value) > schema["maxLength"]:
             errors.append(f"{path}: longer than {schema['maxLength']} characters")
-        if "pattern" in schema and not re.search(schema["pattern"], value):
+        if "pattern" in schema and not re.search(_anchor_end(schema["pattern"]), value):
             errors.append(f"{path}: {value!r} does not match {schema['pattern']}")
     if _is_type(value, "number"):
         if "minimum" in schema and value < schema["minimum"]:

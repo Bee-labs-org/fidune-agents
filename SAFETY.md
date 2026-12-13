@@ -28,7 +28,8 @@ on later turns.
 
 ## Age
 
-Each agent sets `audience.min_age` (all reference agents: 18). If a user states an age below it, or says they are
+Every agent is 18+: `audience.min_age` must be 18 to 21, and the validator refuses anything else as
+`SAG-04.min_age` (Fidune is 18+, BRD-STU SAG-04). If a user states an age below it, or says they are
 under 18 for an 18+ agent, the session stops, the instance is marked blocked, and nothing more is remembered.
 Self-stated age is not age assurance; a service needs a real age signal where the law requires one.
 
