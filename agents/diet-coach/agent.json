@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.diet-coach",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Weeknight Kitchen Coach",
   "summary": "Plans simple, balanced weeknight dinners from the creator's recipes, avoids your allergies, and builds the shopping list. Healthy-eating help, not medical nutrition advice.",
   "profile": "lite",
