@@ -1,21 +1,21 @@
 {
  "bundles": {
   "ai.fidune.reference.companion": {
-   "digest": "b92bac60734be485dd608c739e2afd03538ff03884dbe81db924be35dde3c537",
+   "digest": "4a50cef1b049a6c8a38551c9ac0c6b1697d480c7e5ea9785b9151d46c4fd0ca3",
    "profile": "lite",
    "rules": [],
    "scenarios": 18,
    "size": 9188
   },
   "ai.fidune.reference.companion-partner": {
-   "digest": "962b6706de955fc0a4455bcf79c0d0a44a5fa4fbdf85e92a7f6a5bc651d07c4e",
+   "digest": "47cfafb0090a93c53885a0fe3600cfafdb62d21f0be9791a5f3e946dfb1aaab3",
    "profile": "lite",
    "rules": [],
    "scenarios": 16,
    "size": 7494
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "be21b772f2060178bae24a39b3285e645e0549b2e1fd5d932aafa7c1d462c9c9",
+   "digest": "0b86613fa7a15ebbf8dd7222a63650aa7ccfc50bff9de0e85265cf305c22bea4",
    "profile": "lite",
    "rules": [],
    "scenarios": 16,
