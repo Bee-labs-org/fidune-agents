@@ -267,6 +267,18 @@ class UiShowAndForms(Tmp):
         self.s.enroll("two-week-start", TODAY)
         self.assertEqual([u["c"] for u in self.s.open_ui()], ["chart", "chart"] + ["stat_tile"] * 4)
 
+    def test_first_open_enrolls_like_the_enclave(self):
+        self.s.open()
+        self.assertEqual((self.s.inst["enrollment"]["program_id"], self.s.inst["enrollment"]["start"]),
+                         ("two-week-start", TODAY.isoformat()))
+        later = Session(self.pkg, self.store, "u", MockModel(), today=date(2026, 12, 20))
+        later.open()
+        self.assertEqual(later.inst["enrollment"]["start"], TODAY.isoformat())   # never re-enrolled
+        no_read = Session(self.pkg, self.store, "u2", MockModel(), today=TODAY,
+                          grants=["memory.propose", "progress.record", "card.show"])
+        no_read.open()
+        self.assertIsNone(no_read.inst["enrollment"])
+
     def test_form_submit_checks_everything(self):
         bad = [
             [{"field": "goal", "value": "energy"}],                                  # required missing

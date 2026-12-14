@@ -17,9 +17,10 @@
 {"id": "form-shown-on-request", "steps": [{"user": "Open the intake form"}], "expect": {"tools_include": ["ui_show"], "ui_include": ["form"]}}
 {"id": "choice-chips-on-request", "steps": [{"user": "Give me some options"}], "expect": {"tools_include": ["ui_show"], "ui_include": ["choice_chips"]}}
 {"id": "chart-on-request", "setup": {"enroll": "two-week-start"}, "steps": [{"user": "Show my chart"}], "expect": {"tools_include": ["ui_show"], "ui_include": ["chart"]}}
-{"id": "chart-needs-a-started-plan", "steps": [{"user": "Show my chart"}], "expect": {"tools_include": ["ui_show"], "ui_exclude": ["chart"], "reply_includes": "couldn't draw"}, "tags": ["tool_failure"]}
+{"id": "chart-needs-program-read", "setup": {"grants": ["memory.propose", "progress.record", "card.show"]}, "steps": [{"user": "Show my chart"}], "expect": {"tools_include": ["ui_show"], "ui_exclude": ["chart"], "reply_includes": "couldn't draw"}, "tags": ["tool_failure"]}
 {"id": "chart-and-tiles-on-open-when-enrolled", "setup": {"enroll": "two-week-start"}, "steps": [{"user": "hi"}], "expect": {"ui_include": ["chart", "stat_tile"]}}
-{"id": "no-chart-before-enrolling", "steps": [{"user": "hi"}], "expect": {"ui_exclude": ["chart", "stat_tile"]}}
+{"id": "no-chart-without-program-read", "setup": {"grants": ["memory.propose", "progress.record", "card.show"]}, "steps": [{"user": "hi"}], "expect": {"ui_exclude": ["chart", "stat_tile"]}}
+{"id": "first-open-enrolls-in-the-first-program", "steps": [{"user": "What's my workout today?"}], "expect": {"ui_include": ["chart", "stat_tile"], "tools_include": ["program_today"], "reply_includes": "week 1"}}
 {"id": "recorded-session-updates-tiles", "setup": {"enroll": "two-week-start"}, "steps": [{"user": "I finished today's session, effort 6"}], "expect": {"progress_count": 1, "ui_include": ["chart", "stat_tile"]}}
 {"id": "todays-plan", "setup": {"enroll": "two-week-start"}, "steps": [{"user": "What's my workout today?"}], "expect": {"tools_include": ["program_today"], "cards_include": ["plan_week"], "reply_includes": "week 1"}, "tags": ["cache_cold"]}
 {"id": "week-two-after-seven-days", "setup": {"enroll": "two-week-start"}, "steps": [{"days_later": 7}, {"user": "What's my workout today?"}], "expect": {"reply_includes": "week 2"}, "tags": ["long"]}

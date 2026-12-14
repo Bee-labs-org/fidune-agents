@@ -29,11 +29,11 @@
    "size": 18417
   },
   "example.intake-coach": {
-   "digest": "0f1619eb2e2e30ede8e30916d77e6b0aa12c0001f65d22e7a576ca345979cebc",
+   "digest": "11da55935118c84b8267dbc4eba9d1d9639a12ec663b461649d159650964bc46",
    "profile": "core",
    "rules": [],
-   "scenarios": 43,
-   "size": 18868
+   "scenarios": 44,
+   "size": 19276
   },
   "example.plant-pal": {
    "digest": "be2f1378d64c52efd1e83f55bd61dfabb35032115046e1d9b0ea59fa9f48b541",

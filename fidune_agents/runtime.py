@@ -83,6 +83,12 @@ class Session:
         if new_caps:
             notices.append({"kind": "permission", "text": "This agent asks for something new: "
                             + "; ".join(CATALOG[c] for c in new_caps) + " It stays off until you allow it."})
+        if not inst.get("enrollment") and "program.read" in self.granted() and m.get("programs"):
+            # As the enclave does (cloud `coach::reconcile`, wire §3): an open with no enrollment starts the package's
+            # first program today, when program.read is granted.
+            first = self.pkg.programs.get(m["programs"][0]["id"])
+            if first:
+                inst["enrollment"] = program.enroll(first, self.today)
         if inst.get("enrollment"):
             prog = self.pkg.programs.get(inst["enrollment"]["program_id"])
             if prog:
