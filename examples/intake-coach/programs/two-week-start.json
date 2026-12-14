@@ -1,0 +1,19 @@
+{"format": "fidune.program.v1", "id": "two-week-start", "version": "1.0.0", "title": "Two-week start",
+ "weeks": [
+  {"week": 1, "focus": "Short walks and a first strength session",
+   "sessions": [
+    {"id": "w1-walk", "title": "Easy walk", "exercises": [{"exercise": "brisk-walk", "minutes": 10}]},
+    {"id": "w1-strength", "title": "First strength", "exercises": [
+      {"exercise": "chair-squat", "sets": 2, "reps": "8", "rest_seconds": 60},
+      {"exercise": "wall-push-up", "sets": 2, "reps": "8", "rest_seconds": 60},
+      {"exercise": "glute-bridge", "sets": 2, "reps": "10", "rest_seconds": 60}]}]},
+  {"week": 2, "focus": "A little longer, a little stronger",
+   "sessions": [
+    {"id": "w2-walk", "title": "Longer walk", "exercises": [{"exercise": "brisk-walk", "minutes": 15}]},
+    {"id": "w2-strength-a", "title": "Strength A", "exercises": [
+      {"exercise": "chair-squat", "sets": 3, "reps": "8", "rest_seconds": 60},
+      {"exercise": "wall-push-up", "sets": 3, "reps": "8", "rest_seconds": 60}]},
+    {"id": "w2-strength-b", "title": "Strength B", "exercises": [
+      {"exercise": "glute-bridge", "sets": 3, "reps": "10", "rest_seconds": 60},
+      {"exercise": "march-in-place", "minutes": 3}]}]}],
+ "check_in": ["How hard did this week feel, from 1 to 10?"]}

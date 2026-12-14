@@ -66,6 +66,20 @@ class MockModel:
             return Reply("Ask the Creator is off for this agent. You can turn it on in this agent's settings if you'd "
                          "like to send the creator a question.", calls)
 
+        if "ui_show" in names:  # catalogue revision 2: the model asks for a component, code fills it
+            spec = next(x for x in tools if x.name == "ui_show")
+            forms = re.search(r"Forms: ([\w, -]+)\.", spec.description)
+            if ("form" in t or "intake" in t) and forms:
+                res, out = use("ui_show", {"c": "form", "args": {"form": forms.group(1).split(", ")[0]}})
+                return Reply("Here is the form. Your answers stay in this agent's private space." if res
+                             else f"I couldn't show the form: {out}", calls)
+            if "chart" in t:
+                res, out = use("ui_show", {"c": "chart", "args": {"series": "sessions_per_week", "style": "bar"}})
+                return Reply("Here's your chart." if res else f"I couldn't draw a chart: {out}", calls)
+            if "options" in t or "choices" in t:
+                res, out = use("ui_show", {"c": "choice_chips", "args": {"prompt": "What would you like to do next?",
+                                                                         "options": ["Easy walk", "Strength", "Rest"]}})
+                return Reply("Pick one." if res else f"I couldn't show choices: {out}", calls)
         if any(w in t for w in ("done", "finished", "completed")) and "progress_record" in names:
             plan, _ = use("program_today", {})
             todo = [s for s in (plan or {}).get("sessions", []) if not s["done"]]

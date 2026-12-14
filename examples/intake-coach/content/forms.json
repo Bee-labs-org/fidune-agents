@@ -1,0 +1,16 @@
+{"format": "fidune.form.v1",
+ "forms": [
+  {"id": "intake", "title": "Getting started", "intro": "A few questions so the plan fits you. Skip any you prefer not to answer.",
+   "fields": [
+    {"id": "goal", "label": "What do you want most from training?", "type": "choice", "required": true, "sensitivity": "normal",
+     "options": [{"id": "energy", "label": "More energy"}, {"id": "strength", "label": "Feel stronger"}, {"id": "habit", "label": "A steady habit"}]},
+    {"id": "days", "label": "How many days a week can you train?", "type": "integer", "required": true, "sensitivity": "normal", "min": 1, "max": 7},
+    {"id": "equipment", "label": "What do you have at home?", "type": "multi_choice", "required": false, "sensitivity": "normal",
+     "options": [{"id": "chair", "label": "A sturdy chair"}, {"id": "mat", "label": "A mat"}, {"id": "bands", "label": "Resistance bands"}]},
+    {"id": "limits", "label": "Any injury or health limit the coach should know about?", "type": "text", "required": false, "sensitivity": "health", "max_len": 200},
+    {"id": "walked", "label": "Do you already walk most days?", "type": "boolean", "required": false, "sensitivity": "normal"},
+    {"id": "start", "label": "When would you like to start?", "type": "date", "required": false, "sensitivity": "normal"}]},
+  {"id": "weekly", "title": "Weekly check-in",
+   "fields": [
+    {"id": "effort", "label": "How hard did this week feel, from 1 to 10?", "type": "integer", "required": true, "sensitivity": "normal", "min": 1, "max": 10},
+    {"id": "note", "label": "Anything to change next week?", "type": "text", "required": false, "sensitivity": "normal"}]}]}

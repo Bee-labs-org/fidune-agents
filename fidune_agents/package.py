@@ -22,6 +22,9 @@ from .card import CardError, card_to_manifest
 from .schema import validate
 
 SPEC = Path(__file__).resolve().parent / "fidune-agent-v1.schema.json"
+FORM_SPEC = Path(__file__).resolve().parent / "fidune-form-v1.schema.json"
+FORM_FORMAT = "fidune.form.v1"
+CHOICE_TYPES = {"choice", "multi_choice"}
 RUNNABLE_PROFILES = {"lite", "core"}
 COMPANION_RELATIONSHIPS = {"friend", "romantic_partner"}
 
@@ -41,6 +44,7 @@ class Package:
     programs: dict = field(default_factory=dict)             # id -> program dict
     exercises: dict = field(default_factory=dict)            # id -> exercise dict
     recipes: list[dict] = field(default_factory=list)
+    forms: list[dict] = field(default_factory=list)          # fidune.form.v1 forms (content.forms), revision 2
     updates: list[dict] = field(default_factory=list)        # manifest updates with resolved text
     tests_file: Path | None = None
     digest: str = ""                                          # content hash of everything loaded
@@ -73,6 +77,10 @@ class Package:
 
 def _load_schema() -> dict:
     return json.loads(SPEC.read_text(encoding="utf-8"))
+
+
+def _load_form_schema() -> dict:
+    return json.loads(FORM_SPEC.read_text(encoding="utf-8"))
 
 
 def _read_inside(root: Path, rel: str, errors: list[str]) -> str | None:
@@ -179,6 +187,57 @@ def _component_checks(m: dict, caps: set, errors: list[str]) -> None:
     logger = comps.get("set_logger")
     if logger is not None and not any(ch in "123456789" for ch in logger["weight_step"]):
         errors.append("[SNX-02.weight] set_logger.weight_step must be more than zero")
+    # Revision 2 (contract 2026-12-14 §J2): charts and stat tiles are built from recorded progress.
+    for c in ("chart", "stat_tile"):
+        if c in comps and "progress.record" not in caps:
+            errors.append(f"[SUI-08.source] '{c}' is built from recorded progress and needs 'progress.record'")
+    if "form" in comps and "forms" not in m.get("content", {}):
+        errors.append("[STL-07.form] the form component needs content.forms (a fidune.form.v1 file)")
+
+
+def _check_forms(data, rel: str, manifest: dict, errors: list[str], pii: bool) -> list[dict]:
+    """STL-07.form: the fidune.form.v1 file (schema, unique ids, typed field settings) and ui.components.form.ask_on_open.
+    Titles, intros, labels and option labels get the same text rules as other creator text."""
+    schema_errors = validate(data, _load_form_schema())
+    if schema_errors:
+        errors.extend(f"[STL-07.form] {rel}: {e}" for e in schema_errors)
+        return []
+    forms = data["forms"]
+    companion = rules.is_companion(manifest)
+
+    def dupes(ids: list[str], what: str) -> None:
+        seen = set()
+        for i in ids:
+            if i in seen:
+                errors.append(f"[STL-07.form] {rel}: {what} id '{i}' is used twice")
+            seen.add(i)
+    dupes([f["id"] for f in forms], "form")
+    for i, form in enumerate(forms):
+        where = f"{rel}.forms[{i}]"
+        rules.text_rules(form["title"], f"{where}.title", errors, pii, companion)
+        if "intro" in form:
+            rules.text_rules(form["intro"], f"{where}.intro", errors, pii, companion)
+        dupes([x["id"] for x in form["fields"]], f"form '{form['id']}' field")
+        for j, fld in enumerate(form["fields"]):
+            fw, kind = f"{where}.fields[{j}]", fld["type"]
+            rules.text_rules(fld["label"], f"{fw}.label", errors, pii, companion)
+            if kind in CHOICE_TYPES and "options" not in fld:
+                errors.append(f"[STL-07.form] {fw}: a {kind} field needs 2 to 12 options")
+            if kind not in CHOICE_TYPES and "options" in fld:
+                errors.append(f"[STL-07.form] {fw}: options are only for choice and multi_choice fields")
+            if kind != "integer" and ("min" in fld or "max" in fld):
+                errors.append(f"[STL-07.form] {fw}: min and max are only for integer fields")
+            if "min" in fld and "max" in fld and fld["min"] > fld["max"]:
+                errors.append(f"[STL-07.form] {fw}: min is above max")
+            if kind != "text" and "max_len" in fld:
+                errors.append(f"[STL-07.form] {fw}: max_len is only for text fields")
+            for k, opt in enumerate(fld.get("options", [])):
+                rules.text_rules(opt["label"], f"{fw}.options[{k}].label", errors, pii, companion)
+            dupes([o["id"] for o in fld.get("options", [])], f"field '{fld['id']}' option")
+    ask = manifest.get("ui", {}).get("components", {}).get("form", {}).get("ask_on_open")
+    if ask is not None and ask not in {f["id"] for f in forms}:
+        errors.append(f"[STL-07.form] ui.components.form.ask_on_open names unknown form '{ask}'")
+    return forms
 
 
 def _check_program(pid: str, prog: dict, exercises: dict, errors: list[str]) -> None:
@@ -328,6 +387,11 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
         exercises = {e["id"]: e for e in items(read_json(content["exercises"]), "exercises", content["exercises"])}
     if "recipes" in content:
         recipes = items(read_json(content["recipes"]), "recipes", content["recipes"])
+    forms = []
+    if "forms" in content:
+        raw_forms = read_json(content["forms"])
+        if raw_forms is not None:
+            forms = _check_forms(raw_forms, content["forms"], manifest, errors, pii)
     programs = {}
     for p in manifest.get("programs", []):
         prog = read_json(p["file"])
@@ -351,5 +415,5 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
         raise PackageError(errors)
     tests_file = (root / manifest["tests"]).resolve() if (root is not None and tests_text is not None) else None
     return Package(manifest=manifest, root=root or Path("."), instructions=instructions.strip(), knowledge=knowledge,
-                   programs=programs, exercises=exercises, recipes=recipes, updates=updates,
+                   programs=programs, exercises=exercises, recipes=recipes, forms=forms, updates=updates,
                    tests_file=tests_file, digest=hasher.hexdigest()[:16], files=files, tests_text=tests_text)

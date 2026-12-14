@@ -140,7 +140,7 @@ class Store:
                   if fields.get(k, {}).get("export", True)]
         report = {
             "preserved": ["memory (" + str(len(memory)) + " records)", "progress", "conversation", "program enrollment",
-                          "your copies of Ask the Creator cases"],
+                          "your copies of Ask the Creator cases", "your form answers"],
             "converted": [] if fmt == "fidune" else ["memory and preferences to Markdown files"],
             "needs_setup": ["a model account in the target runtime", "the agent's instructions (export the template separately)"],
             "excluded": ["the creator's program, recipes and media (their licence decides)",
@@ -154,6 +154,8 @@ class Store:
             "conversation.jsonl": "\n".join(json.dumps(c, ensure_ascii=False) for c in inst["conversation"]),
             "enrollment.json": json.dumps(inst["enrollment"], indent=2),
             "cases.json": json.dumps(inst["cases"], indent=2, ensure_ascii=False),
+            # Contract 2026-12-14 §G3: form answers are in the export (never in a case draft).
+            "forms.json": json.dumps(inst.get("forms", []), indent=2, ensure_ascii=False),
         }
         if fmt == "markdown":
             real = [m for m in memory if m.get("kind") != "fiction"]

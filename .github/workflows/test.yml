@@ -35,4 +35,4 @@ jobs:
       - name: Fixture and schema digests (compare with the cloud and app copies)
         if: matrix.python == '3.14'
         run: |
-          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json | tee -a "$GITHUB_STEP_SUMMARY"

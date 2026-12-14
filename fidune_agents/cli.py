@@ -5,6 +5,8 @@
     python -m fidune_agents chat agents/companion --user me        # mock model (offline)
     python -m fidune_agents chat agents/companion --model anthropic
     python -m fidune_agents test agents/diet-coach                  # run the package's scenarios
+    python -m fidune_agents test agents/diet-coach --report         # + the SRT-20 cost report (JSON)
+    python -m fidune_agents suite [--gate 50]                       # every reference agent and example, per tier
     python -m fidune_agents export agents/companion --user me --out ./my-export --format markdown
     python -m fidune_agents creator-inbox agents/fitness-coach      # what the creator would see
     python -m fidune_agents creator-reply agents/fitness-coach case-1a2b3c4d "Use the bench instead."
@@ -170,7 +172,21 @@ def cmd_test(args) -> int:
     for r in results:
         print(("PASS " if r["passed"] else "FAIL ") + r["id"] + ("" if r["passed"] else "  " + "; ".join(r["problems"])))
     print(f"{len(results) - len(failed)}/{len(results)} scenarios passed")
+    if args.report:
+        print(json.dumps(scenarios.report(results, scenarios.tier_of(pkg)), sort_keys=True))
     return 1 if failed else 0
+
+
+SUITE = ["agents/companion", "agents/companion-partner", "agents/fitness-coach", "agents/diet-coach",
+         "examples/one-file-agent.json", "examples/study-buddy.md", "examples/intake-coach"]
+
+
+def cmd_suite(args) -> int:
+    root = Path(__file__).resolve().parent.parent
+    paths = args.packages or [str(root / p) for p in SUITE]
+    out = scenarios.suite([pkgmod.load(p) for p in paths], gate=args.gate)
+    print(json.dumps(out, indent=1, sort_keys=True))
+    return 0 if out["passed"] else 1
 
 
 def cmd_export(args) -> int:
@@ -220,7 +236,12 @@ def main(argv=None) -> int:
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_parity)
     s = sub.add_parser("card"); s.add_argument("card"); s.set_defaults(fn=cmd_card)
-    s = sub.add_parser("test"); s.add_argument("package"); s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("test"); s.add_argument("package")
+    s.add_argument("--report", action="store_true", help="print the SRT-20 cost report as JSON")
+    s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("suite"); s.add_argument("packages", nargs="*")
+    s.add_argument("--gate", type=int, default=scenarios.GATE, help="scenarios each tier needs (0: no gate)")
+    s.set_defaults(fn=cmd_suite)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])
     s.add_argument("--ask-creator", action="store_true", help="turn on Ask the Creator for this user")

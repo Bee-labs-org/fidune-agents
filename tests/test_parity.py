@@ -179,9 +179,9 @@ class Budgets(unittest.TestCase):
 
             def respond(self, system, history, user_text, context, tools, run_tool):
                 calls = []
-                for _ in range(50):
+                for i in range(50):  # different titles: an identical repeated call is refused (SRT-17.repeat)
                     calls.append("card_show")
-                    _, err = run_tool("card_show", {"card": "text", "title": "t", "lines": ["x"]})
+                    _, err = run_tool("card_show", {"card": "text", "title": f"t{i}", "lines": ["x"]})
                     if err:
                         break
                 return Reply("done", calls)

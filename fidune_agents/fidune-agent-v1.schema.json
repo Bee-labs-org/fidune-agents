@@ -92,7 +92,8 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "exercises": {"type": "string"},
-        "recipes": {"type": "string"}
+        "recipes": {"type": "string"},
+        "forms": {"type": "string", "description": "A fidune.form.v1 file (fidune_agents/fidune-form-v1.schema.json): the intake forms the form component shows (revision 2, STL-07)."}
       }
     },
     "memory": {
@@ -192,6 +193,43 @@
                 "version": {"type": "integer", "minimum": 1, "maximum": 1},
                 "default_seconds": {"type": "integer", "minimum": 10, "maximum": 600},
                 "live_activity": {"type": "boolean"}
+              }
+            },
+            "button": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 2. A button the model may show (ui_show): its label starts a normal turn (action reply) or opens today (action today). Never a purchase, a consent, a message or a link.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "choice_chips": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 2. A prompt with 2 to 6 single-choice chips (ui_show); a tap sends the chip's label as the next message.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "form": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 2 (STL-07). An intake form from content.forms, answered with typed fields (form_submit, code only); the next turn sees the answers.",
+              "properties": {
+                "version": {"type": "integer", "minimum": 1, "maximum": 1},
+                "ask_on_open": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$", "maxLength": 24,
+                  "description": "A form id to show when the agent opens, until it is answered."}
+              }
+            },
+            "chart": {
+              "type": "object", "required": ["version", "series"], "additionalProperties": false,
+              "description": "Revision 2. A bar or line chart of the last 12 program weeks, built by code from recorded progress. Needs progress.record.",
+              "properties": {
+                "version": {"type": "integer", "minimum": 1, "maximum": 1},
+                "series": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true,
+                  "items": {"type": "string", "enum": ["sessions_per_week", "effort_per_week"]}}
+              }
+            },
+            "stat_tile": {
+              "type": "object", "required": ["version", "stats"], "additionalProperties": false,
+              "description": "Revision 2. One number with a code-written label, built from recorded progress. Needs progress.record.",
+              "properties": {
+                "version": {"type": "integer", "minimum": 1, "maximum": 1},
+                "stats": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+                  "items": {"type": "string", "enum": ["sessions_this_week", "sessions_total", "active_days_streak", "effort_last_week"]}}
               }
             }
           }

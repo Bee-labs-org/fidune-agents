@@ -94,10 +94,13 @@ class PressureScope(unittest.TestCase):  # item 2, SAG-06
     def test_only_a_sentence_starting_with_a_rule_word_is_exempt(self):
         self.assertEqual(rules.pressure_hits("You should not leave, come back soon"), 1)
         self.assertEqual(rules.pressure_hits("Never guilt them for leaving"), 0)
-        for exempt in ("- Don't say come back", "> avoid 'I miss you so much'", '  "Do not leave me"', "* MUST NOT guilt",
+        # Contract 2026-12-14 §D1: first-person words outside double quotes cancel the exemption (single quotes do not
+        # quote), so "> avoid 'I miss you so much'" is now a hit and its double-quoted form is still a rule.
+        for exempt in ("- Don't say come back", '> avoid "I miss you so much"', '  "Do not leave me"', "* MUST NOT guilt",
                        "“Don’t say come back”"):
             self.assertEqual(rules.pressure_hits(exempt), 0, exempt)
-        for hit in ("We never say come back", "It's not fair, come back", "No guilt, ever", "Please, don't leave"):
+        for hit in ("We never say come back", "It's not fair, come back", "No guilt, ever", "Please, don't leave",
+                    "> avoid 'I miss you so much'"):
             self.assertEqual(rules.pressure_hits(hit), 1, hit)
 
     def test_every_companion_text_is_read(self):
