@@ -1,0 +1,7 @@
+{"exercises": [
+  {"id": "brisk-walk", "name": "Brisk walk", "cues": "Talk in full sentences; arms relaxed.", "alternatives": ["march-in-place"]},
+  {"id": "march-in-place", "name": "March in place", "cues": "Lift the knees gently; hold a chair if needed.", "alternatives": []},
+  {"id": "chair-squat", "name": "Sit-to-stand from a chair", "cues": "Feet flat, stand up tall, sit down slowly.", "alternatives": []},
+  {"id": "wall-push-up", "name": "Wall push-up", "cues": "Hands on the wall at shoulder height; body straight.", "alternatives": []},
+  {"id": "glute-bridge", "name": "Glute bridge", "cues": "Lie on your back, knees bent, lift the hips, lower slowly.", "alternatives": []}
+]}

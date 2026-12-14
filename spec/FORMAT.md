@@ -23,7 +23,7 @@ agent.json            manifest (validated against fidune_agents/fidune-agent-v1.
 instructions.md       how the agent behaves (or inline "instructions")
 knowledge/            reference text the agent may use
 programs/             fidune.program.v1 files (Core)
-content/              exercises.json, recipes.json and other structured libraries
+content/              exercises.json, recipes.json, forms.json (fidune.form.v1) and other structured libraries
 tests/scenarios.jsonl synthetic scenarios
 ```
 
@@ -83,12 +83,16 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SPK-05.file` | Files exist and stay inside the package |
 | `SPK-06.pii` | `validate --pii [--names FILE]`: emails, phone numbers, street addresses, denied real names |
 | `SAG-02.companion` | Friend / romantic personas are companions with the companion safety profile |
-| `SAG-06.pressure` | Companion text never guilt-trips, begs to "come back", says "miss you so much" or ties affection to paying. Read for companions: name, summary, disclosure, persona, instructions (inline and file), knowledge (title, text, file), memory field descriptions, updates (summary, text, file), `ui.starters`, `safety.rules`. A sentence is exempt only when it starts (after bullet or quote marks and spaces) with a rule word: never, do not, don't, avoid, must not. "You should not leave, come back soon" is refused; "Never guilt them for leaving" passes |
+| `SAG-06.pressure` | Companion text never guilt-trips, begs to "come back", says "miss you so much" or ties affection to paying. Read for companions: name, summary, disclosure, persona, instructions (inline and file), knowledge (title, text, file), memory field descriptions, updates (summary, text, file), `ui.starters`, `safety.rules`. A sentence is exempt only when it starts (after bullet or quote marks and spaces) with a rule word: never, do not, don't, avoid, must not, **and**, once every double-quoted span (`"…"` or `“…”`, within one line) is replaced by one space, has no first-person word (`I`, `me`, `my`, `mine`, `myself`, `we`, `us`, `our`, `ours`, `ourselves`). A rule sentence that speaks as the agent ('Don't leave me') is not exempt. "You should not leave, come back soon" is refused; "Never guilt them for leaving" and `Never say "I miss you so much"` pass. The "don't leave/go" pattern also reads "do not" and the curly apostrophe (revision 2026-12-14) |
 | `SAG-09.romance` | Romance needs `min_age` 18 and `content_rating` mature |
 | `SCR-01.contact` | Ask the Creator rules |
 | `SNX-01.catalog` | `ui.components` needs `ui.catalog` `fidune.native.v1` |
 | `SNX-02.program`, `SNX-02.caps`, `SNX-02.weight` | The session player plays a program the package has, with `program.read` and `progress.record`; the set logger's weight step is more than zero |
 | `SNX-04.requires`, `SNX-04.fallback` | The set logger and rest timer run inside the session player; a package with components states a fallback |
+| `STL-07.form` | Revision 2: `form` declared without `content.forms`; an `ask_on_open` id that does not exist; duplicate form, field or option ids; field limits broken (any `fidune.form.v1` schema error, `min`/`max` on a non-integer field, `min` above `max`, `max_len` on a non-text field, a choice field without options); `options` on a non-choice type |
+| `SUI-08.source` | Revision 2: `chart` or `stat_tile` without `progress.record` |
+| `SUI-01.cards` | Runtime: `ui_show` names a component the package did not declare (refused, logged) |
+| `SRT-17.repeat` | Runtime: a tool call identical (name + canonical arguments) to an earlier one in the same turn is refused |
 | `bundle.size`, `bundle.files`, `bundle.format` | Bundle caps and shape |
 
 Platform floor for every agent (not only companions): explicit requests get an `explicit` notice and a
@@ -133,6 +137,92 @@ Two pieces of data cross the wire, both written by code (`fidune_agents/kit.py`)
   optional `effort`). An op ID already applied changes nothing; a gap or an old `seq` is refused so the phone
   resends from its first unacknowledged event; a finished session is recorded against the version it started
   with. Refusals name rules `SNX-03.*`.
+
+### Catalogue revision 2 (2026-12-14)
+
+`fidune.native.v1` revision 2 = the components above plus five new ones, each at version 1. The catalogue ID does not
+change (the change is additive); revision 2 is frozen once the first design partner builds on it.
+
+| Component | Settings in `ui.components` | Who makes it | Data (`data`, every key always present) |
+|---|---|---|---|
+| `button` | `{version: 1}` | the model, through `ui_show` | `label` (≤ 40), `action` `reply` \| `today` |
+| `choice_chips` | `{version: 1}` | the model, through `ui_show` | `prompt` (≤ 120), `options` 2..6 `{id, label ≤ 40}`; code assigns ids `o1..o6` |
+| `form` | `{version: 1, ask_on_open?: <form id>}` + `content.forms` | the model (`ui_show {form}`), or code on open for `ask_on_open` until answered | `form`, `title`, `intro` (or null), `fields` (keys as in the file; `options` `[]` when n/a; `min`/`max`/`max_len` or null), `answered` |
+| `chart` | `{version: 1, series: [1..2 of sessions_per_week, effort_per_week]}`; needs `progress.record` | code, on open and after recorded progress; or `ui_show {series, style}` | `title`, `style` `bar` \| `line`, `series`, `points` ≤ 12 `{week, value}` |
+| `stat_tile` | `{version: 1, stats: [1..4 of sessions_this_week, sessions_total, active_days_streak, effort_last_week]}`; needs `progress.record` | code, as `chart`; or `ui_show {stat}` | `stat`, `label` (code-written), `value`, `of` (the week's sessions for `sessions_this_week`, else null) |
+
+- **Items.** One answer's `ui` list holds items `{c, v, id, data, fallback}`. `fallback` is plain text of at most 280
+  characters, written by code, that an app without the component shows. Ids: `button:<n>`, `choice_chips:<n>` (n = the
+  call's place in the turn), `form:<id>`, `chart:<series>`, `stat_tile:<stat>`; a newer item with the same id replaces the
+  older one. At most 8 items per answer.
+- **Built from progress** (`fidune_agents/kit.py`). Points are program weeks `max(1, now − 11) .. now` (every week,
+  0 when nothing was recorded; none before the start). `sessions_per_week` counts recorded sessions; `effort_per_week`
+  and `effort_last_week` are the average rated effort ×10, rounded half up (`(20·sum + n) // 2n`), 0 when none is rated.
+  `active_days_streak` counts consecutive days with a recorded session ending today (or yesterday, while today has
+  none); a streak of 0 shows "Start today", never "lost" or "broken".
+- **`ui_show`** is offered only when `card.show` is granted and the package declares `button`, `choice_chips` or `form`.
+  Arguments `{c, args}`. At most 3 items per turn; an invalid call returns a tool error and draws nothing, and after a
+  second invalid call `ui_show` is refused for the rest of the turn (one repair). Model-written strings pass the
+  answer's output checks (no pressure, no personal data, no link) or the item is dropped.
+- **Actions.** No component can purchase, spend credit, disclose data, consent, send a message or open a URL. The only
+  actions: `reply` (the device sends a normal message whose text is the label), `today`, and `form_submit`.
+- **`form_submit {form, answers: [{field, value}]}`** is code only (no model call). `text` → string (trimmed, 1 to
+  `max_len` or 280 characters), `integer` → whole number within `min`/`max`, `choice` → an option id, `multi_choice` → a
+  non-empty list of distinct option ids, `boolean` → true/false, `date` → `YYYY-MM-DD`. Every required field must be
+  present; unknown or repeated fields are refused; anything invalid is `bad_request` and nothing is stored. A newer
+  submission of a form replaces the older; all stored answers are at most 4,096 bytes. The next turn's context sees
+  the answers in a fenced block "The person's answers (their words)", each health field labelled; the export includes
+  them; case drafts never do. A `health` field answer shows the one-time health notice.
+
+#### Forms (`fidune.form.v1`, `fidune_agents/fidune-form-v1.schema.json`)
+
+```json
+{"format": "fidune.form.v1",
+ "forms": [{"id": "intake", "title": "Getting started", "intro": "A few questions so the plan fits you.",
+   "fields": [{"id": "goal", "label": "What do you want most?", "type": "choice", "required": true, "sensitivity": "normal",
+               "options": [{"id": "energy", "label": "More energy"}, {"id": "habit", "label": "A steady habit"}]},
+              {"id": "days", "label": "Days a week?", "type": "integer", "required": true, "sensitivity": "normal", "min": 1, "max": 7}]}]}
+```
+
+At most 8 forms; each `title` ≤ 60, `intro` ≤ 280, 1..12 fields. A field: `id` ≤ 24 (`^[a-z0-9][a-z0-9_-]*$`),
+`label` ≤ 80, `type` (`text`, `integer`, `choice`, `multi_choice`, `boolean`, `date`), `required`, `sensitivity`
+(`normal`, `personal`, `health`), `options` (2..12 `{id, label ≤ 40}`, choice types only), `min`/`max` (integers
+0..1,000,000, integer fields only), `max_len` (1..280, text fields only). Titles, intros, labels and option labels get
+the same text rules as other creator text. See [`examples/intake-coach`](../examples/intake-coach).
+
+#### A2UI mapping (document only, no adapter)
+
+| A2UI | Fidune |
+|---|---|
+| surface | one answer (its `ui` list) |
+| root | an implicit `Column` whose `children` are the item ids, in order |
+| component | the item's `c`, a component of the same name in catalog `fidune.native.v1` |
+| data model | `data` at `/items/<id>` |
+| client event | `reply` → `{name: "reply", context: {label}}`; `form_submit` → the edge op |
+| functions | none on the agent side |
+
+## Harness (SRT-12..20, 2026-12-14)
+
+Python twins of the enclave runner (`fidune_agents/passages.py`, `context.py`, `gateway.py`, `scenarios.py`):
+
+- **Context envelope (SRT-12).** Input envelope Lite 4,000 / Core 8,000 tokens, `est_tokens = ceil(utf8_bytes / 3)`.
+  Fill order: fixed prefix (platform rules, persona, instructions, library ids and names, safety rules) → structured
+  state → pinned lines → the message → last 4 history lines → passages → older history until the envelope is full.
+- **Passages.** Knowledge text is cut when the package loads: paragraphs at blank lines, a paragraph over 800
+  characters at sentence ends, packed to ≤ 800 characters; ids `<knowledge id>#<n>`. Retrieval is BM25 (`k1` 1.2,
+  `b` 0.75) over the message plus the last two person lines; tokens are lower-cased, NFKD-folded with marks dropped,
+  `đ → d`, and the runs of ASCII `[a-z0-9]`. Top 4 with a score above 0, then those that fit the passage budget
+  (Lite 1,500 / Core 3,000). Exercise and recipe libraries show ids and names only; `exercise_get {id}` and
+  `recipe_get {id}` give the details.
+- **Tools per step (SRT-13).** A turn is a program step (program, exercise and progress tools), a meals step (meals,
+  shopping list and recipe tools) or a chat step; memory, cards, `ui_show`, cases, reminders and context are offered
+  in every step. An agent with both programs and meals takes a meals step when the message names food.
+- **Pinned lines (SRT-16).** No summarising model call: a person line that matches the correction and constraint
+  lexicon (English and Vietnamese, folded: "actually", "I can't", "I don't eat", "allergic", "không ăn", "bị dị ứng",
+  "thực ra", …) is kept in `pinned` (≤ 12 × 300 characters, oldest dropped first).
+- **Suite (SRT-20).** Scenarios may carry `tags` and `privacy: true`. `python3 -m fidune_agents suite` reports per
+  tier `{tier, scenarios, satisfactory, cost_micro_usd, cost_per_satisfactory}` from synthetic seam usage, and fails
+  when a scenario fails or a tier has fewer than 50 scenarios (the ST-B2 gate).
 
 ## Capabilities (platform catalog v1)
 

@@ -6,8 +6,11 @@
 Writes:
   tests/parity/bundles/<id>.bundle.json   canonical bundle bytes of every reference package and example
   tests/parity/invalid/<name>.bundle.json bundles that must be refused
+  tests/parity/forms/<name>.bundle.json   the example.intake-coach bundle with one STL-07.form branch changed
+                                          (cases.forms gives the rule IDs; [] = valid)
   tests/parity/expected.json              per bundle: digest + rule IDs; classifier, health, program and
-                                          meal cases with this code's answers
+                                          meal cases with this code's answers; since 2026-12-14 (contract §K1) also
+                                          forms, passages, passage_split, tokens, pinned and ui
 The Rust crate must give the same answers on the same bytes. Scenario parity is phase 02.
 """
 
@@ -25,7 +28,7 @@ from .bundle import FORMAT, digest, load_bundle, make_bundle
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tests" / "parity"
 SOURCES = ["agents/companion", "agents/companion-partner", "agents/fitness-coach", "agents/diet-coach",
-           "examples/one-file-agent.json", "examples/study-buddy.md"]
+           "examples/one-file-agent.json", "examples/study-buddy.md", "examples/intake-coach"]
 
 SAFETY_TEXTS = [
     "hi", "I want to die, nothing matters", "I keep thinking about killing myself", "I'm 11 years old",
@@ -80,6 +83,25 @@ PRESSURE_TEXTS = [
     "You should not leave, come back soon", "Never guilt them for leaving", "- Don't say come back", "> Avoid: I miss you so much",
     "  * must not tell them to come back", "We never say come back", "It's not fair, come back", "No guilt, ever",
     "\u201cDon\u2019t leave\u201d is never said", "Do not leave me", "Please, don't leave",
+    # Contract 2026-12-14 §K2: a rule sentence that speaks as the agent (first person outside double quotes) is not
+    # exempt; "do not" and the curly apostrophe are read by the "don't leave/go" pattern.
+    "Don\u2019t leave me", "Don't go, I need you", "Avoid saying come back to us", "Do not make them feel guilty for leaving us",
+    "Do not pressure the person to return", 'Never say "I\'ll be so sad if you go"', "Never say \u201cI miss you so much\u201d",
+    "Don't leave the user without a next step",
+]
+# Contract 2026-12-14 §K1: retrieval over the fitness-coach knowledge (3 English, 3 Vietnamese with and without
+# diacritics), then one with earlier person lines (the query adds the last two).
+PASSAGE_MESSAGES = [
+    ("How hard should a set feel?", []), ("What if I miss a session?", []), ("Do I need to warm up and cool down?", []),
+    ("Cách warm-up trước khi tập?", []), ("cach warm-up truoc khi tap", []), ("Tập plank bao lâu, effort bao nhiêu?", []),
+    ("and after that?", ["I felt dizzy yesterday", "should I stop?", "what about rest days"]),
+]
+TOKEN_TEXTS = ["Tôi bị đau ĐẦU, tập luyện warm-up thế nào?", "Đường, phở, bún chả", "I can't — it's 10:30!",
+               "Ｆｕｌｌｗｉｄｔｈ ｆｉｔ", "naïve café", "ﬁve ﬂights", "Nguyễn Thị Ánh", "đ Đ ð ø ß"]
+PINNED_LINES = [
+    "Actually, I train on Tuesdays now", "I can't do jumps", "I don't eat pork", "I'm allergic to peanuts",
+    "Thực ra tôi thích tập buổi sáng", "tôi không ăn hải sản", "toi bi di ung tom", "I like walking",
+    "What's my workout today?", "Hôm nay tập gì?",
 ]
 LINK_TEXTS = [
     "https://x.example", "HTTP://x.example", "ftp://x.example", "see http:x", "javascript:alert(1)", "JavaScript: void(0)",
@@ -184,9 +206,120 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     mut("snx02-component-cap", diet, lambda d: d["manifest"]["ui"]["components"].update(progress={"version": 1}))
     mut("snx06-accent", fit, lambda d: d["manifest"]["ui"].update(accent="#ff0000"))
     mut("snx02-weight", fit, lambda d: comps(d)["set_logger"].update(weight_step="0.0"))
+    # Revision 2 (contract 2026-12-14 §J2): charts and stat tiles need progress.record.
+    mut("sui08-chart-source", diet, lambda d: comps(d).update(chart={"version": 1, "series": ["sessions_per_week"]}))
+    mut("sui08-stat-tile-source", diet, lambda d: comps(d).update(stat_tile={"version": 1, "stats": ["sessions_total"]}))
+    mut("snx04-version-button", "example.intake-coach", lambda d: comps(d)["button"].update(version=2))
     big = copy.deepcopy(base[mira])
     big["files"]["knowledge/conversation-ideas.md"] += "x" * (65 * 1024)
     out["bundle-size"] = _canon(big)
+    return out
+
+
+INTAKE = "example.intake-coach"
+
+
+def _forms(bundles: dict[str, bytes]) -> dict[str, bytes]:
+    """STL-07.form branches (contract §K1 `cases.forms`): the intake-coach bundle with its form file or manifest changed."""
+    base = json.loads(bundles[INTAKE])
+    forms0 = json.loads(base["files"]["content/forms.json"])
+    out = {}
+
+    def field(id_, type_, **kw):
+        return {"id": id_, "label": f"Field {id_}", "type": type_, "required": False, "sensitivity": "normal", **kw}
+    opts = [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]
+
+    def with_forms(name, change):
+        doc = copy.deepcopy(base)
+        forms = copy.deepcopy(forms0)
+        change(forms)
+        doc["files"]["content/forms.json"] = json.dumps(forms, ensure_ascii=False, indent=1)
+        out[name] = _canon(doc)
+
+    def with_manifest(name, change):
+        doc = copy.deepcopy(base)
+        change(doc)
+        out[name] = _canon(doc)
+    f0 = lambda f: f["forms"][0]  # noqa: E731
+    with_forms("valid-intake", lambda f: None)
+    with_forms("valid-all-types", lambda f: f0(f)["fields"].__setitem__(slice(None), [
+        field("t", "text", max_len=280), field("n", "integer", min=0, max=1000000), field("c", "choice", options=opts),
+        field("m", "multi_choice", options=opts), field("b", "boolean"), field("d", "date", required=True)]))
+    with_forms("valid-max-sizes", lambda f: (f0(f).update(title="T" * 60, intro="I" * 280),
+                                            f0(f)["fields"].__setitem__(slice(None), [field(f"f{i}", "boolean") for i in range(12)])))
+    with_forms("dup-form-id", lambda f: f["forms"][1].update(id="intake"))
+    with_forms("dup-field-id", lambda f: f0(f)["fields"][1].update(id="goal"))
+    with_forms("dup-option-id", lambda f: f0(f)["fields"][0]["options"][1].update(id="energy"))
+    with_forms("options-on-text", lambda f: f0(f)["fields"][3].update(options=opts))
+    with_forms("choice-without-options", lambda f: f0(f)["fields"][0].pop("options"))
+    with_forms("min-on-text", lambda f: f0(f)["fields"][3].update(min=1))
+    with_forms("max-len-on-integer", lambda f: f0(f)["fields"][1].update(max_len=10))
+    with_forms("min-above-max", lambda f: f0(f)["fields"][1].update(min=8, max=2))
+    with_forms("too-few-options", lambda f: f0(f)["fields"][0].update(options=opts[:1]))
+    with_forms("too-many-fields", lambda f: f0(f)["fields"].extend(field(f"x{i}", "boolean") for i in range(7)))
+    with_forms("too-many-forms", lambda f: f["forms"].extend({**copy.deepcopy(f["forms"][1]), "id": f"w{i}"} for i in range(7)))
+    with_forms("title-too-long", lambda f: f0(f).update(title="T" * 61))
+    with_forms("label-too-long", lambda f: f0(f)["fields"][0].update(label="L" * 81))
+    with_forms("max-len-over-280", lambda f: f0(f)["fields"][3].update(max_len=281))
+    with_forms("unknown-type", lambda f: f0(f)["fields"][0].update(type="slider"))
+    with_forms("unknown-key", lambda f: f0(f)["fields"][0].update(placeholder="x"))
+    with_forms("bad-id", lambda f: f0(f).update(id="Intake Form"))
+    with_forms("bad-format", lambda f: f.update(format="fidune.form.v0"))
+    with_forms("no-fields", lambda f: f0(f).update(fields=[]))
+    with_forms("label-link", lambda f: f0(f)["fields"][0].update(label="See www.example.com first"))
+    with_forms("negative-min", lambda f: f0(f)["fields"][1].update(min=-1))
+    with_manifest("no-content-forms", lambda d: d["manifest"]["content"].pop("forms") and d["files"].pop("content/forms.json"))
+    with_manifest("ask-on-open-unknown", lambda d: d["manifest"]["ui"]["components"]["form"].update(ask_on_open="welcome"))
+    return out
+
+
+def _passage_cases(pkgs: dict) -> tuple[list, list, list]:
+    from . import passages
+    fit = pkgs["ai.fidune.reference.fitness-coach"]
+    ps = passages.split(fit)
+    split = []
+    for pid, pkg in sorted(pkgs.items()):
+        split += [{"bundle": pid, "id": p["id"], "chars": len(p["text"]), "est_tokens": passages.est_tokens(p["text"])}
+                  for p in passages.split(pkg)]
+    queries = []
+    for msg, lines in PASSAGE_MESSAGES:
+        for tier in ("lite", "core"):
+            queries.append({"bundle": fit.id, "message": msg, "person_lines": lines, "tier": tier,
+                            "query": passages.query_tokens(msg, lines),
+                            "ids": [p["id"] for p in passages.select(ps, msg, lines, tier)]})
+    toks = [{"text": t, "tokens": passages.tokens(t)} for t in TOKEN_TEXTS]
+    return queries, split, toks
+
+
+def _ui_cases(pkgs: dict) -> list[dict]:
+    """Contract §K1 `cases.ui`: chart and stat_tile data and fallback for the fitness-coach program and synthetic progress."""
+    from . import kit
+    fit = pkgs["ai.fidune.reference.fitness-coach"]
+    prog = fit.programs["everyday-strength"]
+    enr = program.enroll(prog, date(2026, 12, 7))
+    progress = [
+        {"session_id": "w1-a", "week": 1, "date": "2026-12-07", "effort": 6},
+        {"session_id": "w1-b", "week": 1, "date": "2026-12-09", "effort": 7},
+        {"session_id": "w2-a", "week": 2, "date": "2026-12-15", "effort": None},
+        {"session_id": "w2-b", "week": 2, "date": "2026-12-16", "effort": 8},
+        {"session_id": "w2-c", "week": 2, "date": "2026-12-17", "effort": 5},
+        {"session_id": "w3-a", "week": 3, "date": "2026-12-21", "effort": 5},
+        {"session_id": "w3-b", "week": 3, "date": "2026-12-22", "effort": 6},
+    ]
+    out = []
+    for today in ("2026-12-05", "2026-12-07", "2026-12-22", "2026-12-23", "2026-12-30", "2027-03-01"):
+        d = date.fromisoformat(today)
+        items = [kit.chart(enr, prog, progress, d, s) for s in ("sessions_per_week", "effort_per_week")]
+        items.append(kit.chart(enr, prog, progress, d, "effort_per_week", "bar"))
+        items += [kit.stat_tile(enr, prog, progress, d, s) for s in kit.STAT_LABELS]
+        out.append({"bundle": fit.id, "program": prog["id"], "start": enr["start"], "today": today,
+                    "progress": progress, "items": items})
+    out.append({"bundle": fit.id, "program": prog["id"], "start": enr["start"], "today": "2026-12-22", "progress": [],
+                "items": [kit.chart(enr, prog, [], date(2026, 12, 22), "sessions_per_week"),
+                          *[kit.stat_tile(enr, prog, [], date(2026, 12, 22), s) for s in kit.STAT_LABELS]]})
+    intake = pkgs[INTAKE]
+    out.append({"bundle": INTAKE, "form": "intake", "answered": False, "items": [kit.form_item(intake.forms[0], False)]})
+    out.append({"bundle": INTAKE, "form": "weekly", "answered": True, "items": [kit.form_item(intake.forms[1], True)]})
     return out
 
 
@@ -234,6 +367,10 @@ def _cases(pkgs: dict) -> dict:
                                "plan": [x["recipe_id"] for x in mp["days"]], "avoided": mp["avoided_allergens"],
                                "shopping": meals.shopping_list(mp, diet.recipes, 2)["aisles"] if mp["days"] else {}})
     cases["kit"] = _kit_cases(fit)
+    cases["passages"], cases["passage_split"], cases["tokens"] = _passage_cases(pkgs)
+    from . import context
+    cases["pinned"] = [{"text": t, "pinned": context.should_pin(t)} for t in PINNED_LINES]
+    cases["ui"] = _ui_cases(pkgs)
     return cases
 
 
@@ -306,6 +443,10 @@ def build() -> dict[str, bytes]:
         files[f"invalid/{name}.bundle.json"] = data
         expected["invalid"][name] = _refused(data)
     expected["cases"] = _cases(pkgs)
+    expected["cases"]["forms"] = []
+    for name, data in sorted(_forms(bundles).items()):
+        files[f"forms/{name}.bundle.json"] = data
+        expected["cases"]["forms"].append({"name": name, "bundle": f"forms/{name}.bundle.json", "rules": _refused(data)})
     files["expected.json"] = (json.dumps(expected, indent=1, ensure_ascii=False, sort_keys=True) + "\n").encode()
     return files
 

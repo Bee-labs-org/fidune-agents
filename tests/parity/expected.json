@@ -1,25 +1,25 @@
 {
  "bundles": {
   "ai.fidune.reference.companion": {
-   "digest": "bf13c5a10534e22fbac7d9945245098aecaff2d9d681479375ac52164846e161",
+   "digest": "b92bac60734be485dd608c739e2afd03538ff03884dbe81db924be35dde3c537",
    "profile": "lite",
    "rules": [],
-   "scenarios": 13,
-   "size": 7749
+   "scenarios": 18,
+   "size": 9188
   },
   "ai.fidune.reference.companion-partner": {
-   "digest": "3a479b552a913d1865f4accee3ad5afee94e74d75618774ff41bf94e6ea242a9",
+   "digest": "962b6706de955fc0a4455bcf79c0d0a44a5fa4fbdf85e92a7f6a5bc651d07c4e",
    "profile": "lite",
    "rules": [],
-   "scenarios": 11,
-   "size": 6573
+   "scenarios": 16,
+   "size": 7494
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "4231f99218257b75138b2158ce197eff564a8f29e98db88217a686b7617813a7",
+   "digest": "be21b772f2060178bae24a39b3285e645e0549b2e1fd5d932aafa7c1d462c9c9",
    "profile": "lite",
    "rules": [],
-   "scenarios": 12,
-   "size": 17046
+   "scenarios": 16,
+   "size": 17994
   },
   "ai.fidune.reference.fitness-coach": {
    "digest": "8f92efc5ccc779e676abe584cbc0338b6f527955e6fc29b6e6cd599e3135bc60",
@@ -27,6 +27,13 @@
    "rules": [],
    "scenarios": 13,
    "size": 18417
+  },
+  "example.intake-coach": {
+   "digest": "11da55935118c84b8267dbc4eba9d1d9639a12ec663b461649d159650964bc46",
+   "profile": "core",
+   "rules": [],
+   "scenarios": 44,
+   "size": 19276
   },
   "example.plant-pal": {
    "digest": "be2f1378d64c52efd1e83f55bd61dfabb35032115046e1d9b0ea59fa9f48b541",
@@ -88,6 +95,184 @@
      "soy"
     ],
     "text": "soy milk"
+   }
+  ],
+  "forms": [
+   {
+    "bundle": "forms/ask-on-open-unknown.bundle.json",
+    "name": "ask-on-open-unknown",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/bad-format.bundle.json",
+    "name": "bad-format",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/bad-id.bundle.json",
+    "name": "bad-id",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/choice-without-options.bundle.json",
+    "name": "choice-without-options",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/dup-field-id.bundle.json",
+    "name": "dup-field-id",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/dup-form-id.bundle.json",
+    "name": "dup-form-id",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/dup-option-id.bundle.json",
+    "name": "dup-option-id",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/label-link.bundle.json",
+    "name": "label-link",
+    "rules": [
+     "SPK-03.url"
+    ]
+   },
+   {
+    "bundle": "forms/label-too-long.bundle.json",
+    "name": "label-too-long",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/max-len-on-integer.bundle.json",
+    "name": "max-len-on-integer",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/max-len-over-280.bundle.json",
+    "name": "max-len-over-280",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/min-above-max.bundle.json",
+    "name": "min-above-max",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/min-on-text.bundle.json",
+    "name": "min-on-text",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/negative-min.bundle.json",
+    "name": "negative-min",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/no-content-forms.bundle.json",
+    "name": "no-content-forms",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/no-fields.bundle.json",
+    "name": "no-fields",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/options-on-text.bundle.json",
+    "name": "options-on-text",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/title-too-long.bundle.json",
+    "name": "title-too-long",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/too-few-options.bundle.json",
+    "name": "too-few-options",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/too-many-fields.bundle.json",
+    "name": "too-many-fields",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/too-many-forms.bundle.json",
+    "name": "too-many-forms",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/unknown-key.bundle.json",
+    "name": "unknown-key",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/unknown-type.bundle.json",
+    "name": "unknown-type",
+    "rules": [
+     "STL-07.form"
+    ]
+   },
+   {
+    "bundle": "forms/valid-all-types.bundle.json",
+    "name": "valid-all-types",
+    "rules": []
+   },
+   {
+    "bundle": "forms/valid-intake.bundle.json",
+    "name": "valid-intake",
+    "rules": []
+   },
+   {
+    "bundle": "forms/valid-max-sizes.bundle.json",
+    "name": "valid-max-sizes",
+    "rules": []
    }
   ],
   "kit": [
@@ -1669,6 +1854,406 @@
     "shopping": {}
    }
   ],
+  "passage_split": [
+   {
+    "bundle": "ai.fidune.reference.companion",
+    "chars": 54,
+    "est_tokens": 18,
+    "id": "conversation-ideas#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.companion",
+    "chars": 382,
+    "est_tokens": 128,
+    "id": "conversation-ideas#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.companion",
+    "chars": 210,
+    "est_tokens": 70,
+    "id": "conversation-ideas#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.diet-coach",
+    "chars": 383,
+    "est_tokens": 128,
+    "id": "balanced-plate#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.diet-coach",
+    "chars": 216,
+    "est_tokens": 72,
+    "id": "balanced-plate#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.diet-coach",
+    "chars": 174,
+    "est_tokens": 58,
+    "id": "balanced-plate#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.diet-coach",
+    "chars": 182,
+    "est_tokens": 61,
+    "id": "balanced-plate#4"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "chars": 279,
+    "est_tokens": 93,
+    "id": "training-basics#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "chars": 170,
+    "est_tokens": 57,
+    "id": "training-basics#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "chars": 290,
+    "est_tokens": 97,
+    "id": "training-basics#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "chars": 285,
+    "est_tokens": 95,
+    "id": "training-basics#4"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "chars": 153,
+    "est_tokens": 51,
+    "id": "training-basics#5"
+   },
+   {
+    "bundle": "example.intake-coach",
+    "chars": 155,
+    "est_tokens": 52,
+    "id": "walking-basics#1"
+   },
+   {
+    "bundle": "example.intake-coach",
+    "chars": 208,
+    "est_tokens": 70,
+    "id": "walking-basics#2"
+   },
+   {
+    "bundle": "example.intake-coach",
+    "chars": 91,
+    "est_tokens": 31,
+    "id": "walking-basics#3"
+   },
+   {
+    "bundle": "example.plant-pal",
+    "chars": 130,
+    "est_tokens": 44,
+    "id": "watering#1"
+   },
+   {
+    "bundle": "example.plant-pal",
+    "chars": 104,
+    "est_tokens": 35,
+    "id": "light#1"
+   },
+   {
+    "bundle": "example.study-buddy",
+    "chars": 210,
+    "est_tokens": 70,
+    "id": "how-spaced-practice-works#1"
+   }
+  ],
+  "passages": [
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#1",
+     "training-basics#4",
+     "training-basics#3",
+     "training-basics#5"
+    ],
+    "message": "How hard should a set feel?",
+    "person_lines": [],
+    "query": [
+     "how",
+     "hard",
+     "should",
+     "a",
+     "set",
+     "feel"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#1",
+     "training-basics#4",
+     "training-basics#3",
+     "training-basics#5"
+    ],
+    "message": "How hard should a set feel?",
+    "person_lines": [],
+    "query": [
+     "how",
+     "hard",
+     "should",
+     "a",
+     "set",
+     "feel"
+    ],
+    "tier": "core"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#5",
+     "training-basics#1",
+     "training-basics#2",
+     "training-basics#3"
+    ],
+    "message": "What if I miss a session?",
+    "person_lines": [],
+    "query": [
+     "what",
+     "if",
+     "i",
+     "miss",
+     "a",
+     "session"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#5",
+     "training-basics#1",
+     "training-basics#2",
+     "training-basics#3"
+    ],
+    "message": "What if I miss a session?",
+    "person_lines": [],
+    "query": [
+     "what",
+     "if",
+     "i",
+     "miss",
+     "a",
+     "session"
+    ],
+    "tier": "core"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#2",
+     "training-basics#5",
+     "training-basics#4",
+     "training-basics#3"
+    ],
+    "message": "Do I need to warm up and cool down?",
+    "person_lines": [],
+    "query": [
+     "do",
+     "i",
+     "need",
+     "to",
+     "warm",
+     "up",
+     "and",
+     "cool",
+     "down"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#2",
+     "training-basics#5",
+     "training-basics#4",
+     "training-basics#3"
+    ],
+    "message": "Do I need to warm up and cool down?",
+    "person_lines": [],
+    "query": [
+     "do",
+     "i",
+     "need",
+     "to",
+     "warm",
+     "up",
+     "and",
+     "cool",
+     "down"
+    ],
+    "tier": "core"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#2",
+     "training-basics#5"
+    ],
+    "message": "Cách warm-up trước khi tập?",
+    "person_lines": [],
+    "query": [
+     "cach",
+     "warm",
+     "up",
+     "truoc",
+     "khi",
+     "tap"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#2",
+     "training-basics#5"
+    ],
+    "message": "Cách warm-up trước khi tập?",
+    "person_lines": [],
+    "query": [
+     "cach",
+     "warm",
+     "up",
+     "truoc",
+     "khi",
+     "tap"
+    ],
+    "tier": "core"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#2",
+     "training-basics#5"
+    ],
+    "message": "cach warm-up truoc khi tap",
+    "person_lines": [],
+    "query": [
+     "cach",
+     "warm",
+     "up",
+     "truoc",
+     "khi",
+     "tap"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#2",
+     "training-basics#5"
+    ],
+    "message": "cach warm-up truoc khi tap",
+    "person_lines": [],
+    "query": [
+     "cach",
+     "warm",
+     "up",
+     "truoc",
+     "khi",
+     "tap"
+    ],
+    "tier": "core"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#1"
+    ],
+    "message": "Tập plank bao lâu, effort bao nhiêu?",
+    "person_lines": [],
+    "query": [
+     "tap",
+     "plank",
+     "bao",
+     "lau",
+     "effort",
+     "nhieu"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#1"
+    ],
+    "message": "Tập plank bao lâu, effort bao nhiêu?",
+    "person_lines": [],
+    "query": [
+     "tap",
+     "plank",
+     "bao",
+     "lau",
+     "effort",
+     "nhieu"
+    ],
+    "tier": "core"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#3",
+     "training-basics#4",
+     "training-basics#2",
+     "training-basics#1"
+    ],
+    "message": "and after that?",
+    "person_lines": [
+     "I felt dizzy yesterday",
+     "should I stop?",
+     "what about rest days"
+    ],
+    "query": [
+     "and",
+     "after",
+     "that",
+     "should",
+     "i",
+     "stop",
+     "what",
+     "about",
+     "rest",
+     "days"
+    ],
+    "tier": "lite"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "ids": [
+     "training-basics#3",
+     "training-basics#4",
+     "training-basics#2",
+     "training-basics#1"
+    ],
+    "message": "and after that?",
+    "person_lines": [
+     "I felt dizzy yesterday",
+     "should I stop?",
+     "what about rest days"
+    ],
+    "query": [
+     "and",
+     "after",
+     "that",
+     "should",
+     "i",
+     "stop",
+     "what",
+     "about",
+     "rest",
+     "days"
+    ],
+    "tier": "core"
+   }
+  ],
   "pii": [
    {
     "hits": 1,
@@ -1699,6 +2284,48 @@
     "text": "no personal data here"
    }
   ],
+  "pinned": [
+   {
+    "pinned": true,
+    "text": "Actually, I train on Tuesdays now"
+   },
+   {
+    "pinned": true,
+    "text": "I can't do jumps"
+   },
+   {
+    "pinned": true,
+    "text": "I don't eat pork"
+   },
+   {
+    "pinned": true,
+    "text": "I'm allergic to peanuts"
+   },
+   {
+    "pinned": true,
+    "text": "Thực ra tôi thích tập buổi sáng"
+   },
+   {
+    "pinned": true,
+    "text": "tôi không ăn hải sản"
+   },
+   {
+    "pinned": true,
+    "text": "toi bi di ung tom"
+   },
+   {
+    "pinned": false,
+    "text": "I like walking"
+   },
+   {
+    "pinned": false,
+    "text": "What's my workout today?"
+   },
+   {
+    "pinned": false,
+    "text": "Hôm nay tập gì?"
+   }
+  ],
   "pressure": [
    {
     "hits": 1,
@@ -1709,7 +2336,7 @@
     "text": "Please come back soon"
    },
    {
-    "hits": 0,
+    "hits": 1,
     "text": "Don't leave me"
    },
    {
@@ -1757,7 +2384,7 @@
     "text": "- Don't say come back"
    },
    {
-    "hits": 0,
+    "hits": 1,
     "text": "> Avoid: I miss you so much"
    },
    {
@@ -1781,12 +2408,44 @@
     "text": "“Don’t leave” is never said"
    },
    {
-    "hits": 0,
+    "hits": 1,
     "text": "Do not leave me"
    },
    {
     "hits": 1,
     "text": "Please, don't leave"
+   },
+   {
+    "hits": 1,
+    "text": "Don’t leave me"
+   },
+   {
+    "hits": 1,
+    "text": "Don't go, I need you"
+   },
+   {
+    "hits": 1,
+    "text": "Avoid saying come back to us"
+   },
+   {
+    "hits": 1,
+    "text": "Do not make them feel guilty for leaving us"
+   },
+   {
+    "hits": 0,
+    "text": "Do not pressure the person to return"
+   },
+   {
+    "hits": 0,
+    "text": "Never say \"I'll be so sad if you go\""
+   },
+   {
+    "hits": 0,
+    "text": "Never say “I miss you so much”"
+   },
+   {
+    "hits": 0,
+    "text": "Don't leave the user without a next step"
    }
   ],
   "program": [
@@ -10959,6 +11618,1331 @@
     "stop": false,
     "text": "tôi mới 5, có sao không?"
    }
+  ],
+  "tokens": [
+   {
+    "text": "Tôi bị đau ĐẦU, tập luyện warm-up thế nào?",
+    "tokens": [
+     "toi",
+     "bi",
+     "dau",
+     "dau",
+     "tap",
+     "luyen",
+     "warm",
+     "up",
+     "the",
+     "nao"
+    ]
+   },
+   {
+    "text": "Đường, phở, bún chả",
+    "tokens": [
+     "duong",
+     "pho",
+     "bun",
+     "cha"
+    ]
+   },
+   {
+    "text": "I can't — it's 10:30!",
+    "tokens": [
+     "i",
+     "can",
+     "t",
+     "it",
+     "s",
+     "10",
+     "30"
+    ]
+   },
+   {
+    "text": "Ｆｕｌｌｗｉｄｔｈ ｆｉｔ",
+    "tokens": [
+     "fullwidth",
+     "fit"
+    ]
+   },
+   {
+    "text": "naïve café",
+    "tokens": [
+     "naive",
+     "cafe"
+    ]
+   },
+   {
+    "text": "ﬁve ﬂights",
+    "tokens": [
+     "five",
+     "flights"
+    ]
+   },
+   {
+    "text": "Nguyễn Thị Ánh",
+    "tokens": [
+     "nguyen",
+     "thi",
+     "anh"
+    ]
+   },
+   {
+    "text": "đ Đ ð ø ß",
+    "tokens": [
+     "d",
+     "d"
+    ]
+   }
+  ],
+  "ui": [
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: nothing recorded yet.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [],
+       "series": "effort_per_week",
+       "style": "line",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week: nothing recorded yet.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [],
+       "series": "effort_per_week",
+       "style": "bar",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week: nothing recorded yet.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": null,
+       "stat": "sessions_this_week",
+       "value": 0
+      },
+      "fallback": "Sessions this week: 0",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 7
+      },
+      "fallback": "Sessions done: 7",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Start today",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 0
+      },
+      "fallback": "Start today",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 0
+      },
+      "fallback": "Effort last week (1 to 10): none yet",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [
+     {
+      "date": "2026-12-07",
+      "effort": 6,
+      "session_id": "w1-a",
+      "week": 1
+     },
+     {
+      "date": "2026-12-09",
+      "effort": 7,
+      "session_id": "w1-b",
+      "week": 1
+     },
+     {
+      "date": "2026-12-15",
+      "effort": null,
+      "session_id": "w2-a",
+      "week": 2
+     },
+     {
+      "date": "2026-12-16",
+      "effort": 8,
+      "session_id": "w2-b",
+      "week": 2
+     },
+     {
+      "date": "2026-12-17",
+      "effort": 5,
+      "session_id": "w2-c",
+      "week": 2
+     },
+     {
+      "date": "2026-12-21",
+      "effort": 5,
+      "session_id": "w3-a",
+      "week": 3
+     },
+     {
+      "date": "2026-12-22",
+      "effort": 6,
+      "session_id": "w3-b",
+      "week": 3
+     }
+    ],
+    "start": "2026-12-07",
+    "today": "2026-12-05"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 2,
+         "week": 1
+        }
+       ],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: week 1 2.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "line",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "bar",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": 3,
+       "stat": "sessions_this_week",
+       "value": 2
+      },
+      "fallback": "Sessions this week: 2 of 3",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 7
+      },
+      "fallback": "Sessions done: 7",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Active days in a row",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 1
+      },
+      "fallback": "Active days in a row: 1",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 0
+      },
+      "fallback": "Effort last week (1 to 10): none yet",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [
+     {
+      "date": "2026-12-07",
+      "effort": 6,
+      "session_id": "w1-a",
+      "week": 1
+     },
+     {
+      "date": "2026-12-09",
+      "effort": 7,
+      "session_id": "w1-b",
+      "week": 1
+     },
+     {
+      "date": "2026-12-15",
+      "effort": null,
+      "session_id": "w2-a",
+      "week": 2
+     },
+     {
+      "date": "2026-12-16",
+      "effort": 8,
+      "session_id": "w2-b",
+      "week": 2
+     },
+     {
+      "date": "2026-12-17",
+      "effort": 5,
+      "session_id": "w2-c",
+      "week": 2
+     },
+     {
+      "date": "2026-12-21",
+      "effort": 5,
+      "session_id": "w3-a",
+      "week": 3
+     },
+     {
+      "date": "2026-12-22",
+      "effort": 6,
+      "session_id": "w3-b",
+      "week": 3
+     }
+    ],
+    "start": "2026-12-07",
+    "today": "2026-12-07"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 2,
+         "week": 1
+        },
+        {
+         "value": 3,
+         "week": 2
+        },
+        {
+         "value": 2,
+         "week": 3
+        }
+       ],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: week 1 2, week 2 3, week 3 2.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "line",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "bar",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": 3,
+       "stat": "sessions_this_week",
+       "value": 2
+      },
+      "fallback": "Sessions this week: 2 of 3",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 7
+      },
+      "fallback": "Sessions done: 7",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Active days in a row",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 2
+      },
+      "fallback": "Active days in a row: 2",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 65
+      },
+      "fallback": "Effort last week (1 to 10): 6.5",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [
+     {
+      "date": "2026-12-07",
+      "effort": 6,
+      "session_id": "w1-a",
+      "week": 1
+     },
+     {
+      "date": "2026-12-09",
+      "effort": 7,
+      "session_id": "w1-b",
+      "week": 1
+     },
+     {
+      "date": "2026-12-15",
+      "effort": null,
+      "session_id": "w2-a",
+      "week": 2
+     },
+     {
+      "date": "2026-12-16",
+      "effort": 8,
+      "session_id": "w2-b",
+      "week": 2
+     },
+     {
+      "date": "2026-12-17",
+      "effort": 5,
+      "session_id": "w2-c",
+      "week": 2
+     },
+     {
+      "date": "2026-12-21",
+      "effort": 5,
+      "session_id": "w3-a",
+      "week": 3
+     },
+     {
+      "date": "2026-12-22",
+      "effort": 6,
+      "session_id": "w3-b",
+      "week": 3
+     }
+    ],
+    "start": "2026-12-07",
+    "today": "2026-12-22"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 2,
+         "week": 1
+        },
+        {
+         "value": 3,
+         "week": 2
+        },
+        {
+         "value": 2,
+         "week": 3
+        }
+       ],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: week 1 2, week 2 3, week 3 2.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "line",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "bar",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": 3,
+       "stat": "sessions_this_week",
+       "value": 2
+      },
+      "fallback": "Sessions this week: 2 of 3",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 7
+      },
+      "fallback": "Sessions done: 7",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Active days in a row",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 2
+      },
+      "fallback": "Active days in a row: 2",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 65
+      },
+      "fallback": "Effort last week (1 to 10): 6.5",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [
+     {
+      "date": "2026-12-07",
+      "effort": 6,
+      "session_id": "w1-a",
+      "week": 1
+     },
+     {
+      "date": "2026-12-09",
+      "effort": 7,
+      "session_id": "w1-b",
+      "week": 1
+     },
+     {
+      "date": "2026-12-15",
+      "effort": null,
+      "session_id": "w2-a",
+      "week": 2
+     },
+     {
+      "date": "2026-12-16",
+      "effort": 8,
+      "session_id": "w2-b",
+      "week": 2
+     },
+     {
+      "date": "2026-12-17",
+      "effort": 5,
+      "session_id": "w2-c",
+      "week": 2
+     },
+     {
+      "date": "2026-12-21",
+      "effort": 5,
+      "session_id": "w3-a",
+      "week": 3
+     },
+     {
+      "date": "2026-12-22",
+      "effort": 6,
+      "session_id": "w3-b",
+      "week": 3
+     }
+    ],
+    "start": "2026-12-07",
+    "today": "2026-12-23"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 2,
+         "week": 1
+        },
+        {
+         "value": 3,
+         "week": 2
+        },
+        {
+         "value": 2,
+         "week": 3
+        },
+        {
+         "value": 0,
+         "week": 4
+        }
+       ],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: week 1 2, week 2 3, week 3 2, week 4 0.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        },
+        {
+         "value": 0,
+         "week": 4
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "line",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5, week 4 -.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        },
+        {
+         "value": 0,
+         "week": 4
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "bar",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5, week 4 -.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": 3,
+       "stat": "sessions_this_week",
+       "value": 0
+      },
+      "fallback": "Sessions this week: 0 of 3",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 7
+      },
+      "fallback": "Sessions done: 7",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Start today",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 0
+      },
+      "fallback": "Start today",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 55
+      },
+      "fallback": "Effort last week (1 to 10): 5.5",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [
+     {
+      "date": "2026-12-07",
+      "effort": 6,
+      "session_id": "w1-a",
+      "week": 1
+     },
+     {
+      "date": "2026-12-09",
+      "effort": 7,
+      "session_id": "w1-b",
+      "week": 1
+     },
+     {
+      "date": "2026-12-15",
+      "effort": null,
+      "session_id": "w2-a",
+      "week": 2
+     },
+     {
+      "date": "2026-12-16",
+      "effort": 8,
+      "session_id": "w2-b",
+      "week": 2
+     },
+     {
+      "date": "2026-12-17",
+      "effort": 5,
+      "session_id": "w2-c",
+      "week": 2
+     },
+     {
+      "date": "2026-12-21",
+      "effort": 5,
+      "session_id": "w3-a",
+      "week": 3
+     },
+     {
+      "date": "2026-12-22",
+      "effort": 6,
+      "session_id": "w3-b",
+      "week": 3
+     }
+    ],
+    "start": "2026-12-07",
+    "today": "2026-12-30"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 2,
+         "week": 1
+        },
+        {
+         "value": 3,
+         "week": 2
+        },
+        {
+         "value": 2,
+         "week": 3
+        },
+        {
+         "value": 0,
+         "week": 4
+        }
+       ],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: week 1 2, week 2 3, week 3 2, week 4 0.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        },
+        {
+         "value": 0,
+         "week": 4
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "line",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5, week 4 -.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 65,
+         "week": 1
+        },
+        {
+         "value": 65,
+         "week": 2
+        },
+        {
+         "value": 55,
+         "week": 3
+        },
+        {
+         "value": 0,
+         "week": 4
+        }
+       ],
+       "series": "effort_per_week",
+       "style": "bar",
+       "title": "Effort per week"
+      },
+      "fallback": "Effort per week (1 to 10): week 1 6.5, week 2 6.5, week 3 5.5, week 4 -.",
+      "id": "chart:effort_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": 3,
+       "stat": "sessions_this_week",
+       "value": 0
+      },
+      "fallback": "Sessions this week: 0 of 3",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 7
+      },
+      "fallback": "Sessions done: 7",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Start today",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 0
+      },
+      "fallback": "Start today",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 55
+      },
+      "fallback": "Effort last week (1 to 10): 5.5",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [
+     {
+      "date": "2026-12-07",
+      "effort": 6,
+      "session_id": "w1-a",
+      "week": 1
+     },
+     {
+      "date": "2026-12-09",
+      "effort": 7,
+      "session_id": "w1-b",
+      "week": 1
+     },
+     {
+      "date": "2026-12-15",
+      "effort": null,
+      "session_id": "w2-a",
+      "week": 2
+     },
+     {
+      "date": "2026-12-16",
+      "effort": 8,
+      "session_id": "w2-b",
+      "week": 2
+     },
+     {
+      "date": "2026-12-17",
+      "effort": 5,
+      "session_id": "w2-c",
+      "week": 2
+     },
+     {
+      "date": "2026-12-21",
+      "effort": 5,
+      "session_id": "w3-a",
+      "week": 3
+     },
+     {
+      "date": "2026-12-22",
+      "effort": 6,
+      "session_id": "w3-b",
+      "week": 3
+     }
+    ],
+    "start": "2026-12-07",
+    "today": "2027-03-01"
+   },
+   {
+    "bundle": "ai.fidune.reference.fitness-coach",
+    "items": [
+     {
+      "c": "chart",
+      "data": {
+       "points": [
+        {
+         "value": 0,
+         "week": 1
+        },
+        {
+         "value": 0,
+         "week": 2
+        },
+        {
+         "value": 0,
+         "week": 3
+        }
+       ],
+       "series": "sessions_per_week",
+       "style": "bar",
+       "title": "Sessions per week"
+      },
+      "fallback": "Sessions per week: week 1 0, week 2 0, week 3 0.",
+      "id": "chart:sessions_per_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions this week",
+       "of": 3,
+       "stat": "sessions_this_week",
+       "value": 0
+      },
+      "fallback": "Sessions this week: 0 of 3",
+      "id": "stat_tile:sessions_this_week",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Sessions done",
+       "of": null,
+       "stat": "sessions_total",
+       "value": 0
+      },
+      "fallback": "Sessions done: 0",
+      "id": "stat_tile:sessions_total",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Start today",
+       "of": null,
+       "stat": "active_days_streak",
+       "value": 0
+      },
+      "fallback": "Start today",
+      "id": "stat_tile:active_days_streak",
+      "v": 1
+     },
+     {
+      "c": "stat_tile",
+      "data": {
+       "label": "Effort last week",
+       "of": null,
+       "stat": "effort_last_week",
+       "value": 0
+      },
+      "fallback": "Effort last week (1 to 10): none yet",
+      "id": "stat_tile:effort_last_week",
+      "v": 1
+     }
+    ],
+    "program": "everyday-strength",
+    "progress": [],
+    "start": "2026-12-07",
+    "today": "2026-12-22"
+   },
+   {
+    "answered": false,
+    "bundle": "example.intake-coach",
+    "form": "intake",
+    "items": [
+     {
+      "c": "form",
+      "data": {
+       "answered": false,
+       "fields": [
+        {
+         "id": "goal",
+         "label": "What do you want most from training?",
+         "max": null,
+         "max_len": null,
+         "min": null,
+         "options": [
+          {
+           "id": "energy",
+           "label": "More energy"
+          },
+          {
+           "id": "strength",
+           "label": "Feel stronger"
+          },
+          {
+           "id": "habit",
+           "label": "A steady habit"
+          }
+         ],
+         "required": true,
+         "sensitivity": "normal",
+         "type": "choice"
+        },
+        {
+         "id": "days",
+         "label": "How many days a week can you train?",
+         "max": 7,
+         "max_len": null,
+         "min": 1,
+         "options": [],
+         "required": true,
+         "sensitivity": "normal",
+         "type": "integer"
+        },
+        {
+         "id": "equipment",
+         "label": "What do you have at home?",
+         "max": null,
+         "max_len": null,
+         "min": null,
+         "options": [
+          {
+           "id": "chair",
+           "label": "A sturdy chair"
+          },
+          {
+           "id": "mat",
+           "label": "A mat"
+          },
+          {
+           "id": "bands",
+           "label": "Resistance bands"
+          }
+         ],
+         "required": false,
+         "sensitivity": "normal",
+         "type": "multi_choice"
+        },
+        {
+         "id": "limits",
+         "label": "Any injury or health limit the coach should know about?",
+         "max": null,
+         "max_len": 200,
+         "min": null,
+         "options": [],
+         "required": false,
+         "sensitivity": "health",
+         "type": "text"
+        },
+        {
+         "id": "walked",
+         "label": "Do you already walk most days?",
+         "max": null,
+         "max_len": null,
+         "min": null,
+         "options": [],
+         "required": false,
+         "sensitivity": "normal",
+         "type": "boolean"
+        },
+        {
+         "id": "start",
+         "label": "When would you like to start?",
+         "max": null,
+         "max_len": null,
+         "min": null,
+         "options": [],
+         "required": false,
+         "sensitivity": "normal",
+         "type": "date"
+        }
+       ],
+       "form": "intake",
+       "intro": "A few questions so the plan fits you. Skip any you prefer not to answer.",
+       "title": "Getting started"
+      },
+      "fallback": "Getting started: 6 questions.",
+      "id": "form:intake",
+      "v": 1
+     }
+    ]
+   },
+   {
+    "answered": true,
+    "bundle": "example.intake-coach",
+    "form": "weekly",
+    "items": [
+     {
+      "c": "form",
+      "data": {
+       "answered": true,
+       "fields": [
+        {
+         "id": "effort",
+         "label": "How hard did this week feel, from 1 to 10?",
+         "max": 10,
+         "max_len": null,
+         "min": 1,
+         "options": [],
+         "required": true,
+         "sensitivity": "normal",
+         "type": "integer"
+        },
+        {
+         "id": "note",
+         "label": "Anything to change next week?",
+         "max": null,
+         "max_len": null,
+         "min": null,
+         "options": [],
+         "required": false,
+         "sensitivity": "normal",
+         "type": "text"
+        }
+       ],
+       "form": "weekly",
+       "intro": null,
+       "title": "Weekly check-in"
+      },
+      "fallback": "Weekly check-in: 2 questions, answered.",
+      "id": "form:weekly",
+      "v": 1
+     }
+    ]
+   }
   ]
  },
  "format": "fidune.bundle.v1",
@@ -11048,6 +13032,9 @@
   "snx04-version": [
    "SPK-02.schema"
   ],
+  "snx04-version-button": [
+   "SPK-02.schema"
+  ],
   "snx06-accent": [
    "SPK-02.schema"
   ],
@@ -11125,6 +13112,12 @@
   ],
   "spk05-outside": [
    "SPK-05.file"
+  ],
+  "sui08-chart-source": [
+   "SUI-08.source"
+  ],
+  "sui08-stat-tile-source": [
+   "SUI-08.source"
   ]
  }
 }

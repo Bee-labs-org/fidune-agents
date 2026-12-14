@@ -9,7 +9,8 @@ Never expose it directly to the internet.
 Endpoints (POST bodies and responses are JSON):
   GET  /health
   GET  /agents                                   -> [{id, name, version, profile}]
-  POST /open            {agent}                  -> {notices}
+  POST /open            {agent}                  -> {notices, ui}
+  POST /form/submit     {agent, form, answers}   -> {notices, ui}   (contract 2026-12-14 §G3; code only, no model)
   POST /turn            {agent, text}            -> {notices, reply, cards, approvals}
   POST /memory/confirm  {agent, id, keep}
   POST /case/approve    {agent, case_id, hash}   (hash = the payload_hash the user was shown)
@@ -77,7 +78,9 @@ def make_handler(packages: dict, store: Store, model_name: str):
                 s = Session(pkg, store, user, model)
                 try:
                     if self.path == "/open":
-                        return self._send(200, {"notices": s.open()})
+                        return self._send(200, {"notices": s.open(), "ui": s.open_ui()})
+                    if self.path == "/form/submit":
+                        return self._send(200, s.form_submit(body["form"], body["answers"]))
                     if self.path == "/turn":
                         return self._send(200, asdict(s.turn(str(body["text"])[:8000])))
                     if self.path == "/memory/confirm":

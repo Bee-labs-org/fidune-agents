@@ -11,6 +11,7 @@ test and deploy them yourself.
 | [Weeknight Kitchen Coach](agents/diet-coach) | Lite | Meal plans from the creator's recipes, allergies filtered in code, shopping lists, Ask the Creator |
 | [Study Buddy](examples/study-buddy.md) | Lite | A whole agent written as one Markdown file |
 | [Plant Pal](examples/one-file-agent.json) | Lite | A whole agent in one JSON file |
+| [Intake Coach](examples/intake-coach) | Core | Catalogue revision 2: an intake form, buttons and choice chips, a chart and stat tiles from recorded sessions |
 
 These are **reference agents**: small, complete starting points. Copy one, put in your own character, program or
 recipes, test it, and publish your own. The content libraries are deliberately small.
@@ -22,6 +23,7 @@ Needs Python 3.10 or later. Nothing to install for the offline mock model.
 ```bash
 python3 -m fidune_agents validate agents/fitness-coach
 python3 -m fidune_agents test agents/fitness-coach
+python3 -m fidune_agents suite                      # every agent's scenarios, cost per satisfactory task per tier
 python3 -m fidune_agents chat agents/fitness-coach --ask-creator
 python3 -m unittest discover -s tests
 ```

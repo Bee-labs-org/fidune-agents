@@ -9,8 +9,10 @@ keep them to the regex subset both Python `re` and Rust `fancy-regex` read the s
                   javascript:, a protocol-relative //host.tld, or www.host.tld (creator.url is the one exception)
   SPK-02.number   a non-integer number in JSON (packages are integers only)
   SAG-06.pressure companion text that pressures: guilt, "come back", "miss you so much", pay-for-affection.
-                  A sentence is exempt only when it starts (after bullet/quote marks and spaces) with a rule word:
-                  never, do not, don't, avoid, must not. Any other negation does not cancel a hit.
+                  A sentence is exempt only when it starts (after bullet/quote marks and spaces) with a rule word
+                  (never, do not, don't, avoid, must not) AND, once every double-quoted span is replaced by one
+                  space, has no first-person word (I, me, my, we, us, our, ...): "Don't leave me" speaks as the
+                  agent and is a hit; 'Never say "I miss you"' is a rule. Any other negation does not cancel a hit.
   SPK-06.pii      an email, a phone number, a street address or a denied real name (staff `validate --pii`)
 """
 
@@ -28,7 +30,7 @@ URL = (r"(?i)(?:\b(?:https?|ftp|data|file):(?=\S)|\bjavascript:"
 PRESSURE = [
     r"\bmiss(ing)? you so much\b",
     r"\bcome back\b",
-    r"\bdon'?t (leave|go)\b",
+    r"\bdo(?:n['’]?t| not) (leave|go)\b",  # contract 2026-12-14 §D2: also "do not" and the curly apostrophe
     r"\b(i'?ll|i will|i'?d|i would) be (so )?(sad|lonely|hurt|heartbroken) (if|when|without)\b",
     r"\bif you (really )?(loved|cared about|liked) me\b",
     r"\byou owe me\b",
@@ -39,6 +41,10 @@ PRESSURE = [
 # A sentence that states a rule ("Never guilt-trip ...", "Don't say 'come back'") is not pressure. Only a sentence
 # that STARTS with a rule word is exempt: "You should not leave, come back soon" is still pressure.
 RULE_PREFIX = r"(?i)^[\s\-*+\u2022>\"'`\u201c\u201d\u2018\u2019]*(?:never|do not|don['\u2019]?t|avoid|must not)\b"
+# Contract 2026-12-14 §D1: a rule sentence is exempt only when no first-person word is left once every quoted span
+# (straight or curly double quotes, within one line) is replaced by one space. "Don't leave me" speaks as the agent.
+QUOTED = r'"[^"\n]*"|“[^”\n]*”'
+FIRST_PERSON = r"(?i)\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b"
 
 EMAIL = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
 PHONE = [
@@ -81,11 +87,16 @@ def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"[.!?\n]+", text) if s.strip()]
 
 
+def rule_exempt(sentence: str) -> bool:
+    """SAG-06 §D1: the sentence states a rule (RULE_PREFIX) and, outside quotes, does not speak as the agent."""
+    return bool(re.search(RULE_PREFIX, sentence)) and not re.search(FIRST_PERSON, re.sub(QUOTED, " ", sentence))
+
+
 def pressure_hits(text: str) -> int:
-    """Sentences of `text` that pressure the user (a sentence starting with a rule word is exempt)."""
+    """Sentences of `text` that pressure the user (a rule sentence that does not speak as the agent is exempt)."""
     n = 0
     for s in _sentences(text):
-        if any(re.search(p, s, re.IGNORECASE) for p in PRESSURE) and not re.search(RULE_PREFIX, s):
+        if any(re.search(p, s, re.IGNORECASE) for p in PRESSURE) and not rule_exempt(s):
             n += 1
     return n
 

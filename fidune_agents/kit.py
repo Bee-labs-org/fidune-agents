@@ -206,3 +206,305 @@ def apply_log(state: dict, pkg, enrollment: dict, progress: list[dict], events: 
         ops.add(op)
         out["applied"].append(op)
     return out
+
+
+# ---- Catalogue revision 2 (contract 2026-12-14 §F, §G): button, choice_chips, form, chart, stat_tile ------------------
+#
+# A surface is one answer's `ui` list. Each item is {c, v, id, data, fallback}; `fallback` is plain text of at most
+# 280 characters, written here by code, that an app without the component shows. chart and stat_tile are built by
+# code from recorded progress (never a model); button, choice_chips and form are asked for by the model through the
+# `ui_show` tool, and code fills, checks and writes the fallback. No item can buy, spend, disclose, consent, send a
+# message or open a URL: the only actions are `reply` (the label becomes the next message), `today` and `form_submit`.
+
+UI_VERSION = 1
+FALLBACK_CHARS = 280
+REVISION_2 = ("button", "choice_chips", "form", "chart", "stat_tile")
+MODEL_REQUESTED = ("button", "choice_chips", "form")   # ui_show is offered only when one of these is declared
+BUTTON_ACTIONS = ("reply", "today")
+CHART_STYLES = ("bar", "line")
+CHART_WEEKS = 12
+CHART_TITLES = {"sessions_per_week": "Sessions per week", "effort_per_week": "Effort per week"}
+CHART_DEFAULT_STYLE = {"sessions_per_week": "bar", "effort_per_week": "line"}
+STAT_LABELS = {"sessions_this_week": "Sessions this week", "sessions_total": "Sessions done",
+               "active_days_streak": "Active days in a row", "effort_last_week": "Effort last week"}
+STREAK_ZERO = "Start today"   # never "lost" or "broken" (SAG-06 spirit)
+LIMITS = {"label": 40, "prompt": 120, "options": (2, 6)}
+UI_SHOW_MAX = 3          # items drawn per turn
+UI_SHOW_FAILURES = 2     # an invalid call may be repaired once; after the second invalid call ui_show is refused
+MAX_FORM_BYTES = 4096    # every stored answer, canonical JSON, in total
+DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+
+class UIError(ValueError):
+    """An item that is not drawn. `rule` is set for a rule refusal (SUI-01.cards)."""
+
+    def __init__(self, message: str, rule: str | None = None):
+        super().__init__(f"[{rule}] {message}" if rule else message)
+        self.rule = rule
+
+
+def ui_item(c: str, item_id: str, data: dict, fallback: str) -> dict:
+    return {"c": c, "v": UI_VERSION, "id": item_id, "data": data, "fallback": fallback[:FALLBACK_CHARS]}
+
+
+def _x10(v: int) -> str:
+    return f"{v // 10}.{v % 10}"
+
+
+def avg_x10(efforts) -> int:
+    """Average effort x10, rounded half up, over the rated sessions (0 when none is rated). Integers only."""
+    rated = [e for e in efforts if _int(e)]
+    if not rated:
+        return 0
+    return (20 * sum(rated) + len(rated)) // (2 * len(rated))
+
+
+def _week_now(enrollment: dict, prog: dict, today: date) -> int:
+    return programs.week_of(date.fromisoformat(enrollment["start"]), today, len(prog["weeks"]))
+
+
+def chart(enrollment: dict, prog: dict, progress: list[dict], today: date, series: str, style: str | None = None) -> dict:
+    """The chart of `series` over program weeks max(1, now - 11) .. now (every week, 0 when nothing was recorded)."""
+    if series not in CHART_TITLES:
+        raise UIError(f"unknown series '{series}'")
+    style = style or CHART_DEFAULT_STYLE[series]
+    if style not in CHART_STYLES:
+        raise UIError(f"style is one of {list(CHART_STYLES)}")
+    now = _week_now(enrollment, prog, today)
+    points = []
+    for w in range(max(1, now - CHART_WEEKS + 1), now + 1):
+        rows = [p for p in progress if p.get("week") == w]
+        value = len(rows) if series == "sessions_per_week" else avg_x10(p.get("effort") for p in rows)
+        points.append({"week": w, "value": value})
+    title = CHART_TITLES[series]
+    if not points:
+        fallback = f"{title}: nothing recorded yet."
+    elif series == "sessions_per_week":
+        fallback = f"{title}: " + ", ".join(f"week {p['week']} {p['value']}" for p in points) + "."
+    else:
+        fallback = f"{title} (1 to 10): " + ", ".join(
+            f"week {p['week']} {_x10(p['value']) if p['value'] else '-'}" for p in points) + "."
+    return ui_item("chart", f"chart:{series}", {"title": title, "style": style, "series": series, "points": points},
+                   fallback)
+
+
+def _streak(progress: list[dict], today: date) -> int:
+    days = set()
+    for p in progress:
+        try:
+            days.add(date.fromisoformat(p.get("date", "")))
+        except (TypeError, ValueError):
+            continue
+    d = today if today in days else date.fromordinal(today.toordinal() - 1)
+    n = 0
+    while d in days:
+        n += 1
+        d = date.fromordinal(d.toordinal() - 1)
+    return n
+
+
+def stat_tile(enrollment: dict, prog: dict, progress: list[dict], today: date, stat: str) -> dict:
+    if stat not in STAT_LABELS:
+        raise UIError(f"unknown stat '{stat}'")
+    now = _week_now(enrollment, prog, today)
+    label, of = STAT_LABELS[stat], None
+    if stat == "sessions_this_week":
+        value = sum(1 for p in progress if p.get("week") == now) if now else 0
+        of = len(prog["weeks"][now - 1].get("sessions", [])) if now else None
+        fallback = f"{label}: {value}" + (f" of {of}" if of is not None else "")
+    elif stat == "sessions_total":
+        value = len(progress)
+        fallback = f"{label}: {value}"
+    elif stat == "active_days_streak":
+        value = _streak(progress, today)
+        if value == 0:
+            label = STREAK_ZERO
+            fallback = STREAK_ZERO
+        else:
+            fallback = f"{label}: {value}"
+    else:
+        value = avg_x10(p.get("effort") for p in progress if p.get("week") == now - 1) if now > 1 else 0
+        fallback = f"{label} (1 to 10): " + (_x10(value) if value else "none yet")
+    return ui_item("stat_tile", f"stat_tile:{stat}", {"stat": stat, "label": label, "value": value, "of": of}, fallback)
+
+
+def model_text_ok(text: str) -> bool:
+    """Model-written strings (labels, prompts) pass the answer's output checks: no pressure, no PII, no URL."""
+    from . import rules
+    return rules.pressure_hits(text) == 0 and rules.pii_hits(text) == 0 and not re.search(rules.URL, text)
+
+
+def _model_text(v, what: str, cap: int) -> str:
+    if not isinstance(v, str) or not v.strip():
+        raise UIError(f"{what} is a non-empty string")
+    v = v.strip()
+    if len(v) > cap:
+        raise UIError(f"{what} is at most {cap} characters")
+    if not model_text_ok(v):
+        raise UIError(f"{what} did not pass the output checks")
+    return v
+
+
+def button(label, action, n: int) -> dict:
+    label = _model_text(label, "label", LIMITS["label"])
+    if action not in BUTTON_ACTIONS:
+        raise UIError(f"action is one of {list(BUTTON_ACTIONS)}")
+    return ui_item("button", f"button:{n}", {"label": label, "action": action}, label)
+
+
+def choice_chips(prompt, labels, n: int) -> dict:
+    prompt = _model_text(prompt, "prompt", LIMITS["prompt"])
+    lo, hi = LIMITS["options"]
+    if not isinstance(labels, list) or not lo <= len(labels) <= hi:
+        raise UIError(f"options is a list of {lo} to {hi} labels")
+    clean = [_model_text(x, "option", LIMITS["label"]) for x in labels]
+    if len(set(clean)) != len(clean):
+        raise UIError("options must differ")
+    options = [{"id": f"o{i + 1}", "label": x} for i, x in enumerate(clean)]
+    return ui_item("choice_chips", f"choice_chips:{n}", {"prompt": prompt, "options": options},
+                   f"{prompt} " + " / ".join(clean))
+
+
+def form_item(form: dict, answered: bool) -> dict:
+    fields = [{"id": f["id"], "label": f["label"], "type": f["type"], "required": f["required"],
+               "sensitivity": f["sensitivity"], "options": [{"id": o["id"], "label": o["label"]} for o in f.get("options", [])],
+               "min": f.get("min"), "max": f.get("max"), "max_len": f.get("max_len")} for f in form["fields"]]
+    data = {"form": form["id"], "title": form["title"], "intro": form.get("intro"), "fields": fields, "answered": answered}
+    n = len(fields)
+    fallback = f"{form['title']}: {n} question{'s' if n != 1 else ''}" + (", answered." if answered else ".")
+    return ui_item("form", f"form:{form['id']}", data, fallback)
+
+
+def _form(pkg, form_id) -> dict:
+    f = next((x for x in pkg.forms if x["id"] == form_id), None)
+    if f is None:
+        raise UIError(f"'{form_id}' is not a form of this agent")
+    return f
+
+
+def answered(inst: dict, form_id: str) -> bool:
+    return any(a["form"] == form_id for a in inst.get("forms", []))
+
+
+def ui_show(pkg, inst: dict, today: date, c, args, n: int, granted: set) -> dict:
+    """One ui_show call (contract §G6): the item, or UIError (the call draws nothing)."""
+    comps = components(pkg)
+    if c not in REVISION_2 or c not in comps:
+        raise UIError(f"'{c}' is not a component this agent declares", "SUI-01.cards")
+    if not isinstance(args, dict):
+        raise UIError("args is an object")
+    if c == "button":
+        return button(args.get("label"), args.get("action"), n)
+    if c == "choice_chips":
+        return choice_chips(args.get("prompt"), args.get("options"), n)
+    if c == "form":
+        return form_item(_form(pkg, args.get("form")), answered(inst, args.get("form")))
+    if "progress.record" not in granted or not inst.get("enrollment"):
+        raise UIError(f"'{c}' needs recorded progress (the person has not started a program)")
+    enr = inst["enrollment"]
+    prog = pkg.programs[enr["program_id"]]
+    if c == "chart":
+        if args.get("series") not in comps["chart"]["series"]:
+            raise UIError(f"series is one of {comps['chart']['series']}")
+        return chart(enr, prog, inst["progress"], today, args["series"], args.get("style"))
+    if args.get("stat") not in comps["stat_tile"]["stats"]:
+        raise UIError(f"stat is one of {comps['stat_tile']['stats']}")
+    return stat_tile(enr, prog, inst["progress"], today, args["stat"])
+
+
+def code_items(pkg, inst: dict, today: date, granted: set) -> list[dict]:
+    """The code-built items sent on open and after progress changes: each declared chart series, then each declared
+    stat, when progress.record is granted and the person is enrolled."""
+    comps = components(pkg)
+    if "progress.record" not in granted or not inst.get("enrollment"):
+        return []
+    enr = inst["enrollment"]
+    prog = pkg.programs[enr["program_id"]]
+    out = [chart(enr, prog, inst["progress"], today, s) for s in comps.get("chart", {}).get("series", [])]
+    out += [stat_tile(enr, prog, inst["progress"], today, s) for s in comps.get("stat_tile", {}).get("stats", [])]
+    return out
+
+
+def open_items(pkg, inst: dict, today: date, granted: set) -> list[dict]:
+    """On open: the `ask_on_open` form until it is answered, then the code-built items."""
+    out = []
+    ask = components(pkg).get("form", {}).get("ask_on_open")
+    if ask and not answered(inst, ask):
+        out.append(form_item(_form(pkg, ask), False))
+    return out + code_items(pkg, inst, today, granted)
+
+
+def _bad(msg: str) -> ValueError:
+    return ValueError(f"bad_request: {msg}")
+
+
+def _answer(fld: dict, value):
+    kind = fld["type"]
+    if kind == "text":
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > fld.get("max_len", FALLBACK_CHARS):
+            raise _bad(f"'{fld['id']}' is text of 1 to {fld.get('max_len', FALLBACK_CHARS)} characters")
+        return value.strip()
+    if kind == "integer":
+        if not _int(value) or ("min" in fld and value < fld["min"]) or ("max" in fld and value > fld["max"]):
+            raise _bad(f"'{fld['id']}' is a whole number" + (f" from {fld.get('min')} to {fld.get('max')}"
+                                                              if "min" in fld or "max" in fld else ""))
+        return value
+    ids = [o["id"] for o in fld.get("options", [])]
+    if kind == "choice":
+        if value not in ids or not isinstance(value, str):
+            raise _bad(f"'{fld['id']}' is one of {ids}")
+        return value
+    if kind == "multi_choice":
+        if (not isinstance(value, list) or not value or len(set(map(str, value))) != len(value)
+                or not all(isinstance(v, str) and v in ids for v in value)):
+            raise _bad(f"'{fld['id']}' is a list of distinct options from {ids}")
+        return value
+    if kind == "boolean":
+        if not isinstance(value, bool):
+            raise _bad(f"'{fld['id']}' is true or false")
+        return value
+    try:
+        if not isinstance(value, str) or not DATE.match(value):
+            raise ValueError
+        date.fromisoformat(value)
+    except ValueError:
+        raise _bad(f"'{fld['id']}' is a date YYYY-MM-DD") from None
+    return value
+
+
+def form_answers(pkg, form_id, answers) -> list[list]:
+    """form_submit (contract §G3): every required field present, no unknown or repeated field, each value of its type.
+    Returns [[field, value], ...] in the form's field order; anything invalid raises ValueError('bad_request: ...')."""
+    if "form" not in components(pkg):
+        raise _bad("this agent has no form component")
+    try:
+        form = _form(pkg, form_id)
+    except UIError as e:
+        raise _bad(str(e)) from None
+    if not isinstance(answers, list):
+        raise _bad("answers is a list of {field, value}")
+    fields = {f["id"]: f for f in form["fields"]}
+    given: dict = {}
+    for a in answers:
+        if not isinstance(a, dict) or set(a) != {"field", "value"}:
+            raise _bad("each answer is exactly {field, value}")
+        fid = a["field"]
+        if fid not in fields:
+            raise _bad(f"unknown field '{fid}'")
+        if fid in given:
+            raise _bad(f"field '{fid}' is answered twice")
+        given[fid] = _answer(fields[fid], a["value"])
+    missing = [f for f in fields if fields[f]["required"] and f not in given]
+    if missing:
+        raise _bad(f"required fields missing: {missing}")
+    return [[f, given[f]] for f in fields if f in given]
+
+
+def store_form(inst: dict, form_id: str, answers: list[list], at_ms: int) -> None:
+    """Keep the answers (a newer submission of the same form replaces the older one), at most 4,096 bytes in total."""
+    import json
+    forms = [f for f in inst.get("forms", []) if f["form"] != form_id] + [{"form": form_id, "at_ms": at_ms, "answers": answers}]
+    size = len(json.dumps(forms, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    if size > MAX_FORM_BYTES:
+        raise _bad(f"stored answers would be {size} bytes; at most {MAX_FORM_BYTES}")
+    inst["forms"] = forms

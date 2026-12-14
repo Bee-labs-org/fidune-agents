@@ -1,0 +1,58 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "example.intake-coach",
+  "version": "0.1.0",
+  "name": "Intake Coach",
+  "summary": "An example Core agent for catalogue revision 2: an intake form on first open, a two-week walking and strength plan, choice chips and buttons, and a chart and stat tiles built from recorded sessions.",
+  "profile": "core",
+  "category": "fitness",
+  "creator": {"name": "Fidune examples", "replies_by": "none"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example plan written for this repository; not reviewed by a certified trainer."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a personal trainer. It follows the creator's plan and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General fitness guidance, not medical advice. Check with a doctor before starting if you have a health condition or an injury."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["calm", "practical", "brief"]},
+  "knowledge": [
+    {"id": "walking-basics", "title": "Walking basics", "file": "knowledge/walking-basics.md", "redistributable": true}
+  ],
+  "programs": [{"id": "two-week-start", "file": "programs/two-week-start.json"}],
+  "content": {"exercises": "content/exercises.json", "forms": "content/forms.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the person likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "limitations", "description": "Injuries or health limits the person chose to share", "kind": "constraint", "sensitivity": "health", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show"],
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "progress", "chat"],
+    "starters": ["What's my workout today?", "Show my chart", "Give me some options", "Open the intake form"],
+    "cards": ["plan_week", "progress_chart", "text"],
+    "components": {
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "button": {"version": 1},
+      "choice_chips": {"version": 1},
+      "form": {"version": 1, "ask_on_open": "intake"},
+      "chart": {"version": 1, "series": ["sessions_per_week", "effort_per_week"]},
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total", "active_days_streak", "effort_last_week"]}
+    },
+    "fallback": "cards",
+    "accent": "teal"
+  },
+  "safety": {
+    "profile": "fitness",
+    "rules": ["No calorie, weight-loss or body-fat targets."]
+  },
+  "levels": ["basic"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}
