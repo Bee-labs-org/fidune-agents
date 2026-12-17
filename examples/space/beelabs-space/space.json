@@ -1,0 +1,23 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "space",
+  "id": "beelabs",
+  "version": "1.0.0",
+  "name": "BeeLabs",
+  "summary": "BeeLabs' reference Space: a daily walk, a fuel calculator, a quick quiz, a sleep log and a dated chart.",
+  "creator": {"name": "BeeLabs", "url": "https://fidune.ai"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by BeeLabs."},
+  "audience": {"min_age": 18},
+  "accent": "orange",
+  "cover": {"symbol": "sparkles"},
+  "experiences": ["beelabs.daily-walk", "beelabs.fuel-cost", "beelabs.quick-quiz", "beelabs.sleep-log", "beelabs.active-minutes"],
+  "pinned": ["beelabs.daily-walk", "beelabs.quick-quiz", "beelabs.sleep-log"],
+  "agents": ["ai.fidune.reference.fitness-coach"],
+  "media": [
+    {"provider": "youtube", "kind": "video", "id": "aqz-KE-bpKQ", "title": "Big Buck Bunny (Blender open movie, CC BY)"}
+  ],
+  "links": [
+    {"title": "Fidune", "url": "https://fidune.ai"},
+    {"title": "Content licence (CC BY 4.0)", "url": "https://creativecommons.org/licenses/by/4.0/"}
+  ]
+}

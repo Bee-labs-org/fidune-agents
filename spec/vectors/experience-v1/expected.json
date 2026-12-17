@@ -1,0 +1,159 @@
+{
+ "format": "fidune.experience-vectors.v1",
+ "invalid": {
+  "bundle-files-experience.bundle.json": [
+   "bundle.files"
+  ],
+  "sag-04-min-age-16.bundle.json": [
+   "SAG-04.min_age"
+  ],
+  "sag-06-pressure-missed-day.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "snx-01-catalog.bundle.json": [
+   "SNX-01.catalog"
+  ],
+  "snx-04-fallback-cards.bundle.json": [
+   "SNX-04.fallback"
+  ],
+  "spc-01-space-pinned-not-indexed.bundle.json": [
+   "SPC-01.space"
+  ],
+  "spc-04-dataset-not-a-date.bundle.json": [
+   "SPC-04.dataset"
+  ],
+  "spc-04-kind-calculator-without-input.bundle.json": [
+   "SPC-04.kind"
+  ],
+  "spc-04-kind-control-field-not-input.bundle.json": [
+   "SPC-04.kind"
+  ],
+  "spc-04-kind-goto-unknown-step.bundle.json": [
+   "SPC-04.kind"
+  ],
+  "spc-04-kind-space-with-template.bundle.json": [
+   "SPC-04.kind"
+  ],
+  "spc-05-cycle.bundle.json": [
+   "SPC-05.cycle"
+  ],
+  "spc-05-expr-too-deep.bundle.json": [
+   "SPC-05.expr"
+  ],
+  "spc-05-expr-unknown-op.bundle.json": [
+   "SPC-05.expr"
+  ],
+  "spc-05-number-big-int.bundle.json": [
+   "SPC-05.number"
+  ],
+  "spc-05-number-literal.bundle.json": [
+   "SPC-05.number"
+  ],
+  "spc-05-pointer-unbound.bundle.json": [
+   "SPC-05.pointer"
+  ],
+  "spc-07-scope-write-shared.bundle.json": [
+   "SPC-07.scope"
+  ],
+  "spc-10-services-ranked-without-rankings.bundle.json": [
+   "SPC-10.services"
+  ],
+  "spc-12-ranked-personal-input.bundle.json": [
+   "SPC-12.ranked"
+  ],
+  "spc-12-ranked-prize-text.bundle.json": [
+   "SPC-12.ranked"
+  ],
+  "spc-12-ranked-score-reads-personal.bundle.json": [
+   "SPC-12.ranked"
+  ],
+  "spc-13-media-iframe.bundle.json": [
+   "SPC-13.media"
+  ],
+  "spc-13-media-tiktok-id.bundle.json": [
+   "SPC-13.media"
+  ],
+  "spc-14-links-backslash.bundle.json": [
+   "SPC-14.links"
+  ],
+  "spc-14-links-bidi-override.bundle.json": [
+   "SPC-14.links"
+  ],
+  "spc-14-links-http.bundle.json": [
+   "SPC-14.links"
+  ],
+  "spc-14-links-private-ip.bundle.json": [
+   "SPC-14.links"
+  ],
+  "spc-14-links-referenced.bundle.json": [
+   "SPC-14.links"
+  ],
+  "spc-15-today-deadline-not-a-date.bundle.json": [
+   "SPC-15.today"
+  ],
+  "spk-02-schema-duplicate-key.bundle.json": [
+   "SPK-02.schema"
+  ],
+  "spk-02-schema-lone-surrogate.bundle.json": [
+   "SPK-02.schema"
+  ],
+  "spk-02-schema-prize-field.bundle.json": [
+   "SPK-02.schema"
+  ],
+  "spk-02-schema-two-verbs.bundle.json": [
+   "SPK-02.schema"
+  ],
+  "spk-03-key-script.bundle.json": [
+   "SPK-03.key"
+  ],
+  "spk-03-url-in-content.bundle.json": [
+   "SPK-03.url"
+  ]
+ },
+ "spec": "spec/FORMAT.md#rule-ids-for-experiences",
+ "today": "2026-12-16",
+ "valid": {
+  "beelabs-space.bundle.json": {
+   "digest": "2bf4e457134953ae1a131eb56f4bf768d8c69c15682e054a35d27ef12a19b302",
+   "id": "beelabs",
+   "kind": "space",
+   "template": null,
+   "version": "1.0.0"
+  },
+  "calculator.bundle.json": {
+   "digest": "b1c2f94f67cd74881b3cd76c7a942511ed5dd817c1273cbda4e93ab79517b94c",
+   "id": "beelabs.fuel-cost",
+   "kind": "experience",
+   "template": "calculator",
+   "version": "1.0.0"
+  },
+  "daily-challenge.bundle.json": {
+   "digest": "ee98b3ea9642b4e7804136fdfb56c24ad039722752e9f60c8353c7910e9c71da",
+   "id": "beelabs.daily-walk",
+   "kind": "experience",
+   "template": "daily_challenge",
+   "version": "1.0.0"
+  },
+  "quiz-ranked.bundle.json": {
+   "digest": "cbc66e6645cdde514701ac05eb66ed540e2fa121b304a67b2fe57b5e4576d7e0",
+   "id": "beelabs.quick-quiz",
+   "kind": "experience",
+   "template": "quiz",
+   "version": "1.0.0"
+  },
+  "research-chart.bundle.json": {
+   "digest": "d184aefe8bcef21a2eee5b25a9ae0899ae0f69a88d8f7050fccfdbf5a92d802a",
+   "id": "beelabs.active-minutes",
+   "kind": "experience",
+   "template": "chart",
+   "version": "1.0.0"
+  },
+  "tracker.bundle.json": {
+   "digest": "6fc6cb76e7bd854873c0e2af7f8ae846e4016fb215fdd441ac68ef89c244e226",
+   "id": "beelabs.sleep-log",
+   "kind": "experience",
+   "template": "tracker",
+   "version": "1.0.0"
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "beelabs.sleep-log",
+  "version": "1.0.0",
+  "name": "Sleep log",
+  "summary": "Log how many hours you slept, see the nights on a chart and count them towards a goal you set. Kept on your iPhone only.",
+  "creator": {"name": "BeeLabs"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by BeeLabs."},
+  "audience": {"min_age": 18},
+  "accent": "indigo",
+  "template": "tracker",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"form": {"version": 1}, "chart": {"version": 2}, "progress": {"version": 1}, "stat_tile": {"version": 1}},
+         "fallback": "update"},
+  "data": [
+    {"id": "entries", "type": "list", "scope": "personal", "label": "Nights", "default": [], "max": 60, "input": true},
+    {"id": "goal", "type": "number", "scope": "personal", "label": "Nights to log", "default": 14, "min": 1, "max": 60, "input": true}
+  ],
+  "formulas": [
+    {"id": "logged", "expr": {"count": [{"var": ["/data/entries"]}]}},
+    {"id": "share", "expr": {"min": [1, {"round": [{"/": [{"var": ["/formulas/logged"]}, {"var": ["/data/goal"]}]}, 2]}]}},
+    {"id": "reached", "expr": {">=": [{"var": ["/formulas/logged"]}, {"var": ["/data/goal"]}]}}
+  ],
+  "rules": [
+    {"on": "open", "when": {"var": ["/formulas/reached"]}, "do": [{"reveal": "goal-reached"}]},
+    {"on": "input", "when": {"var": ["/formulas/reached"]}, "do": [{"reveal": "goal-reached"}]}
+  ],
+  "steps": [
+    {"id": "log", "title": "Sleep log", "show": [
+      {"c": "form", "fields": ["/data/entries", "/data/goal"], "bind": [{"slot": "title", "value": {"var": ["/content/form_title"]}},
+                             {"slot": "value_label", "value": {"var": ["/content/value_label"]}}]},
+      {"c": "chart", "bind": [{"slot": "title", "value": {"var": ["/content/chart_title"]}},
+                              {"slot": "style", "value": "line"},
+                              {"slot": "points", "value": {"var": ["/data/entries"]}}]},
+      {"c": "progress", "bind": [{"slot": "label", "value": "Nights logged towards your goal"},
+                                 {"slot": "value", "value": {"var": ["/formulas/share"]}}]},
+      {"c": "stat_tile", "id": "goal-reached", "hidden": true,
+       "bind": [{"slot": "label", "value": {"var": ["/content/goal_line"]}},
+                {"slot": "value", "value": {"var": ["/formulas/logged"]}}]}]}
+  ],
+  "content": {
+    "form_title": "Last night",
+    "value_label": "Hours of sleep",
+    "chart_title": "Hours of sleep",
+    "goal_line": "Goal reached. Keep logging if it helps."
+  }
+}

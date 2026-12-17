@@ -13,6 +13,10 @@
     python -m fidune_agents validate --pii agents/companion          # + SPK-06 personal-data scan (staff, before submit)
     python -m fidune_agents bundle agents/companion --out mira.bundle.json   # fidune.bundle.v1 + its sha256
     python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/)
+    python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/)
+    python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
+    python -m fidune_agents media "https://youtu.be/aqz-KE-bpKQ"      # pasted URL -> {provider, kind, id}
+    python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
 """
 
 from __future__ import annotations
@@ -127,17 +131,63 @@ def cmd_validate(args) -> int:
     from . import rules
     if args.names:
         rules.DENIED_NAMES[:] = [n.strip() for n in Path(args.names).read_text(encoding="utf-8").splitlines() if n.strip()]
+    status = 0
+    for path in args.package:
+        status |= _validate_one(path, args, label=len(args.package) > 1)
+    return status
+
+
+def _validate_one(path: str, args, label: bool) -> int:
+    from .experience import Experience
     try:
-        pkg = pkgmod.load(args.package, pii=args.pii)
+        pkg = pkgmod.load(path, pii=args.pii, today=_day(args.today))
     except pkgmod.PackageError as e:
-        print("INVALID")
+        print(f"INVALID  {path}" if label else "INVALID")
         for err in e.errors:
             print("  - " + err)
         return 1
     m = pkg.manifest
+    if isinstance(pkg, Experience):
+        print(f"OK  {pkg.id} {pkg.version}  kind={pkg.kind}  template={pkg.template or '-'}  "
+              f"services={','.join(pkg.services) or '-'}  ranked={str(pkg.ranked).lower()}  digest={pkg.digest}")
+        return 0
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    return 0
+
+
+def _day(text):
+    return date.fromisoformat(text) if text else None
+
+
+def cmd_media(args) -> int:
+    from .media import parse
+    found = parse(args.url)
+    if found is None:
+        print("Not a YouTube video, YouTube playlist or TikTok post link: add it under links instead.")
+        return 1
+    print(json.dumps(found, sort_keys=True))
+    return 0
+
+
+def cmd_play(args) -> int:
+    from datetime import datetime, timezone
+    from .experience import Experience
+    from .play import PlayError, play
+    pkg = pkgmod.load(args.package)
+    if not isinstance(pkg, Experience):
+        print("play runs experiences (fidune.experience.v1) only", file=sys.stderr)
+        return 2
+    moves = json.loads(Path(args.moves).read_text(encoding="utf-8"))
+    today = args.today or date.today().isoformat()
+    now = args.now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        out = play(pkg, moves, now=now, today=today, joined=args.joined)
+    except PlayError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
     return 0
 
 
@@ -158,6 +208,17 @@ def cmd_parity(args) -> int:
         print("parity fixtures " + ("stale: run `parity --out`" if problems else "unchanged"))
         return 1 if problems else 0
     return parity.write()
+
+
+def cmd_vectors(args) -> int:
+    from . import vectors
+    if args.check:
+        problems = vectors.check()
+        for p in problems:
+            print("STALE " + p)
+        print("vectors " + ("stale: run `vectors --out`" if problems else "unchanged"))
+        return 1 if problems else 0
+    return vectors.write()
 
 
 def cmd_card(args) -> int:
@@ -226,15 +287,26 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
     p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("validate"); s.add_argument("package")
+    s = sub.add_parser("validate"); s.add_argument("package", nargs="+", help="one or more packages")
     s.add_argument("--pii", action="store_true", help="also refuse personal data (SPK-06)")
     s.add_argument("--names", help="file of real names to refuse, one per line (with --pii)")
+    s.add_argument("--today", help="YYYY-MM-DD for SPC-04.dataset (as_of not after today); default: today")
     s.set_defaults(fn=cmd_validate)
+    s = sub.add_parser("media"); s.add_argument("url"); s.set_defaults(fn=cmd_media)
+    s = sub.add_parser("play"); s.add_argument("package")
+    s.add_argument("--moves", required=True, help="JSON file: [{\"set\": \"/data/<input>\", \"value\": ...}, ...]")
+    s.add_argument("--today", help="the person's local date YYYY-MM-DD (default: today)")
+    s.add_argument("--now", help="ISO UTC date-time (default: now)")
+    s.add_argument("--joined", action="store_true", help="the person joined (daily challenge)")
+    s.set_defaults(fn=cmd_play)
     s = sub.add_parser("bundle"); s.add_argument("package"); s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_bundle)
     s = sub.add_parser("parity"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_parity)
+    s = sub.add_parser("vectors"); g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
+    s.set_defaults(fn=cmd_vectors)
     s = sub.add_parser("card"); s.add_argument("card"); s.set_defaults(fn=cmd_card)
     s = sub.add_parser("test"); s.add_argument("package")
     s.add_argument("--report", action="store_true", help="print the SRT-20 cost report as JSON")

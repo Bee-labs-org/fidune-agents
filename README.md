@@ -13,6 +13,18 @@ test and deploy them yourself.
 | [Plant Pal](examples/one-file-agent.json) | Lite | A whole agent in one JSON file |
 | [Intake Coach](examples/intake-coach) | Core | Catalogue revision 2: an intake form, buttons and choice chips, a chart and stat tiles from recorded sessions |
 
+Fidune Space experiences (`fidune.experience.v1`, proposed 2026-12-16): no agent, no model call, logic as expressions.
+All content is synthetic, written by BeeLabs (CC BY 4.0).
+
+| Experience | Template | What it shows |
+|---|---|---|
+| [Ten-minute walk](examples/space/daily-challenge) | `daily_challenge` | Check in once a day (`checkin` service), a streak kept on the device with no guilt copy, a Today block |
+| [Trip fuel cost](examples/space/calculator) | `calculator` | Three decimal inputs, two formulas, a result tile revealed once there is a result; no services |
+| [Five quick questions](examples/space/quiz-ranked) | `quiz` | Five `choice_chips` questions, a score the server recomputes, ranked "For fun" with a `leaderboard` |
+| [Sleep log](examples/space/tracker) | `tracker` | A personal list on the device, a `chart` (version 2) of the entries, progress to a goal |
+| [Weekly active minutes](examples/space/research-chart) | `chart` | A dated dataset ("Data as of …") as a bar chart, formulas over it |
+| [BeeLabs Space](examples/space/beelabs-space) | Space | Indexes all five, pins three, one YouTube video and two links |
+
 These are **reference agents**: small, complete starting points. Copy one, put in your own character, program or
 recipes, test it, and publish your own. The content libraries are deliberately small.
 
@@ -61,6 +73,25 @@ What goes in a package and the rules it must follow are in [spec/FORMAT.md](spec
 capabilities are only a request: the platform offers a tool only when the capability is in its catalog and the
 user allowed it, and editing the manifest never grants anything.
 
+## Make your own experience (Fidune Space, proposed 2026-12-16)
+
+An experience (daily challenge, calculator, quiz, tracker, dated chart) is a `fidune.experience.v1` manifest:
+a template, a data model, formulas and rules written as expressions, and the native components that draw them. It
+runs on the iPhone with zero model calls. The format is in [spec/FORMAT.md](spec/FORMAT.md#fidune-space-experiences-fiduneexperiencev1-proposed-2026-12-16),
+the expression language in [spec/EXPRESSIONS.md](spec/EXPRESSIONS.md), and the reference evaluator in
+[`fidune_agents/expr.py`](fidune_agents/expr.py).
+
+1. Copy a folder from `examples/space/` (each is one `experience.json`; a Space is one `space.json`).
+2. Change the id, name, content, data fields, formulas, rules and steps. Paste a video link through
+   `python3 -m fidune_agents media "<url>"` to get the `{provider, kind, id}` for `media`.
+3. `python3 -m fidune_agents validate <folder>` (refusals name their rule), then try it with moves:
+   `python3 -m fidune_agents play <folder> --moves moves.json --today 2026-12-16`, where `moves.json` is
+   `[{"set": "/data/<input id>", "value": …}, …]`.
+4. `python3 -m fidune_agents bundle <folder> --out x.bundle.json` writes the bundle Fidune reviews (≤ 64 KB).
+
+`python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
+template bundles, invalid packages with their rule IDs, and play scripts) that the app and cloud must also pass.
+
 ## What the platform guarantees (and the tests check)
 
 - **The creator can't read conversations.** A user can choose to send the creator one question at a time, and
@@ -84,7 +115,8 @@ user allowed it, and editing the manifest never grants anything.
 ## Licences
 
 - Code, the package format and the JSON Schema: [Apache License 2.0](LICENSE).
-- Example content (personas, instructions, knowledge, programs, recipes): CC BY 4.0, as each `agent.json` says.
+- Example content (personas, instructions, knowledge, programs, recipes, the Space experiences): CC BY 4.0, as each
+  `agent.json`, `experience.json` or `space.json` says.
 - The licences cover this repository only. They give no right to use the Fidune name or logo, and they don't cover
   any model or service you connect.
 
@@ -93,5 +125,6 @@ certified trainer or a registered dietitian. Have a qualified person review your
 
 ## Status
 
-Version 0.1.0 (2026-12-06), a proposal. The format and runner may change before
+Version 0.2.0 (2026-12-16), a proposal: adds Fidune Space experiences (`fidune.experience.v1`, expressions, the five
+templates and conformance vectors); the agent format `fidune.agent.v1` is unchanged. The formats and runner may change before
 Fidune Studio launches. This is not the Fidune production runtime.

@@ -1,0 +1,61 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "beelabs.daily-walk",
+  "version": "1.0.0",
+  "name": "Ten-minute walk",
+  "summary": "A short walk once a day, at any pace. Check in when you are done; a day off is fine.",
+  "creator": {"name": "BeeLabs"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by BeeLabs."},
+  "audience": {"min_age": 18},
+  "accent": "green",
+  "template": "daily_challenge",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"check_in": {"version": 1}, "stat_tile": {"version": 1}},
+         "fallback": "update"},
+  "services": ["checkin"],
+  "data": [
+    {"id": "done", "type": "bool", "scope": "session", "label": "Walked today", "default": false, "input": true},
+    {"id": "streak", "type": "number", "scope": "personal", "label": "Days in a row", "default": 0, "min": 0},
+    {"id": "last_day", "type": "date", "scope": "personal", "label": "Last walk"}
+  ],
+  "formulas": [
+    {"id": "done_today", "expr": {"==": [{"var": ["/data/last_day"]}, {"var": ["/today"]}]}},
+    {"id": "due", "expr": {"and": [{"var": ["/joined"]}, {"not": [{"var": ["/formulas/done_today"]}]}]}}
+  ],
+  "rules": [
+    {"on": "open", "when": {"var": ["/formulas/done_today"]}, "do": [{"goto": "done"}]},
+    {"on": "input", "when": {"and": [{"var": ["/data/done"]}, {"not": [{"var": ["/formulas/done_today"]}]}]},
+     "do": [
+       {"set": "/data/streak", "value": {"if": [
+         {"==": [{"var": ["/data/last_day"]}, {"add_days": [{"var": ["/today"]}, -1]}]},
+         {"+": [{"var": ["/data/streak", 0]}, 1]},
+         1]}},
+       {"set": "/data/last_day", "value": {"var": ["/today"]}}]},
+    {"on": "input", "when": {"var": ["/data/done"]}, "do": [{"goto": "done"}, {"finish": true}]}
+  ],
+  "steps": [
+    {"id": "walk", "title": "Today's walk", "show": [
+      {"c": "check_in", "field": "/data/done", "bind": [{"slot": "prompt", "value": {"var": ["/content/prompt"]}},
+                                 {"slot": "label", "value": {"var": ["/content/button"]}}]},
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Days in a row"},
+                                  {"slot": "value", "value": {"var": ["/data/streak"]}}]}]},
+    {"id": "done", "title": "Done for today", "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": {"var": ["/content/done_line"]}},
+                                  {"slot": "value", "value": {"var": ["/data/streak"]}}]},
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Days checked in"},
+                                  {"slot": "value", "value": {"var": ["/shared/checkins", 0]}}]}]}
+  ],
+  "content": {
+    "prompt": "Walk for ten minutes today, at any pace, indoors or out.",
+    "button": "I walked today",
+    "done_line": "Done for today. Come back tomorrow for the next one.",
+    "next_step": "Take a ten-minute walk"
+  },
+  "today": {
+    "available": {"var": ["/joined"]},
+    "progress": {"if": [{"var": ["/formulas/done_today"]}, 1, 0]},
+    "next_step": {"if": [{"var": ["/formulas/due"]}, {"var": ["/content/next_step"]}, null]},
+    "deadline": {"if": [{"var": ["/formulas/due"]}, {"var": ["/today"]}, null]}
+  }
+}

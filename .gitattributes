@@ -1,0 +1,2 @@
+# Conformance vectors are compared byte for byte (SHA256SUMS): never convert line endings or re-encode them.
+spec/vectors/** -text

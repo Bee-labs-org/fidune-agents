@@ -1,0 +1,777 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-experience-v1.schema.json",
+  "title": "Fidune Space experience and Space manifest (fidune.experience.v1)",
+  "description": "One schema for both kinds (spec/FORMAT.md, 'Fidune Space experiences'). Uses only the keywords fidune_agents/schema.py supports, so every creator-named collection is an array of {id, ...}. Kind-specific required fields, expressions, pointers and media ids are checked by the package validator (rule IDs SPC-*), not here. No field for prizes, rewards, payouts, identity, usernames or Fidune Mind exists; unknown fields are refused.",
+  "type": "object",
+  "required": [
+    "format",
+    "kind",
+    "id",
+    "version",
+    "name",
+    "summary",
+    "creator",
+    "license",
+    "audience"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "fidune.experience.v1"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "experience",
+        "space"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "maxLength": 64,
+      "description": "Lowercase, at most 64 characters: fits the cloud PKG_ID and the app's URL slug."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "creator": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "Shown, never fetched."
+        }
+      }
+    },
+    "license": {
+      "type": "object",
+      "required": [
+        "code",
+        "content"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "audience": {
+      "type": "object",
+      "required": [
+        "min_age"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min_age": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 21,
+          "description": "Fidune is 18+ (SAG-04)."
+        }
+      }
+    },
+    "accent": {
+      "type": "string",
+      "enum": [
+        "blue",
+        "green",
+        "indigo",
+        "mint",
+        "orange",
+        "pink",
+        "purple",
+        "red",
+        "teal",
+        "yellow"
+      ],
+      "description": "SNX-06: the creator's accent, a named colour from Fidune's design tokens (never a hex value)."
+    },
+    "media": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "SPC-13: featured media by reference; Fidune builds the official player, loaded only on a tap.",
+      "items": {
+        "type": "object",
+        "required": [
+          "provider",
+          "kind",
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "tiktok"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "playlist",
+              "post"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,64}$",
+            "description": "The provider's id only, never a URL or embed markup; exact per-kind patterns are rule SPC-13.media."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 16,
+      "description": "SPC-14: shown only in the labelled links section; never needed to finish an experience.",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://[^\\s]+$",
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "template": {
+      "type": "string",
+      "enum": [
+        "daily_challenge",
+        "calculator",
+        "quiz",
+        "tracker",
+        "chart"
+      ]
+    },
+    "ui": {
+      "type": "object",
+      "required": [
+        "catalog",
+        "components",
+        "fallback"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "catalog": {
+          "type": "string",
+          "enum": [
+            "fidune.native.v1"
+          ]
+        },
+        "components": {
+          "type": "object",
+          "description": "Components from Fidune's kit with the minimum version the experience needs; settings are not allowed (the template binds the data).",
+          "additionalProperties": false,
+          "properties": {
+            "button": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "A button whose label and action the template binds.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            },
+            "choice_chips": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "A prompt with 2 to 6 options; a tap is a move on an input.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            },
+            "form": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "Typed inputs for the experience's input data.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            },
+            "chart": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "Catalogue revision 3: chart version 2 (experiences only): data {title, style bar|line, points <= 60 [{x: date or label <= 16, value}], as_of?}.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 2
+                }
+              }
+            },
+            "stat_tile": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "One value with a label, such as a result card.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            },
+            "progress": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "Progress towards a goal, 0 to 1.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            },
+            "check_in": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "Join and check in for the day (service checkin).",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            },
+            "leaderboard": {
+              "type": "object",
+              "required": [
+                "version"
+              ],
+              "additionalProperties": false,
+              "description": "Catalogue revision 3 (experiences only): data {rows <= 50 [{rank, alias, score}], you {rank, score} | null, joined}; needs the rankings service.",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        },
+        "fallback": {
+          "type": "string",
+          "enum": [
+            "update"
+          ]
+        }
+      }
+    },
+    "data": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "scope"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "maxLength": 32
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "number",
+              "string",
+              "bool",
+              "date",
+              "list"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "session",
+              "personal"
+            ],
+            "description": "SPC-07: session = memory for one attempt; personal = kept on the device only, never synced or sent in SP-1."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "default": {
+            "description": "A value of the field's type (checked by the package validator)."
+          },
+          "min": {
+            "type": "number",
+            "minimum": -1000000000000000.0,
+            "maximum": 1000000000000000.0
+          },
+          "max": {
+            "type": "number",
+            "minimum": -1000000000000000.0,
+            "maximum": 1000000000000000.0
+          },
+          "input": {
+            "type": "boolean",
+            "description": "The person sets it (a move); only input fields can be moved."
+          }
+        }
+      }
+    },
+    "formulas": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Computed values, read at /formulas/<id>; recomputed after every set.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "expr"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "maxLength": 32
+          },
+          "expr": {
+            "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": [
+          "on",
+          "do"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "string",
+            "enum": [
+              "open",
+              "input",
+              "step",
+              "finish"
+            ]
+          },
+          "when": {
+            "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+          },
+          "do": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "description": "Exactly one verb: {set, value} | {goto} | {reveal} | {finish: true}.",
+              "additionalProperties": false,
+              "properties": {
+                "set": {
+                  "type": "string",
+                  "pattern": "^/data/[a-z0-9][a-z0-9_-]*$",
+                  "maxLength": 40
+                },
+                "value": {
+                  "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+                },
+                "goto": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                  "maxLength": 32
+                },
+                "reveal": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                  "maxLength": 32
+                },
+                "finish": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "show"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "maxLength": 32
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "show": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": [
+                "c",
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "c": {
+                  "type": "string",
+                  "enum": [
+                    "button",
+                    "choice_chips",
+                    "form",
+                    "chart",
+                    "stat_tile",
+                    "progress",
+                    "check_in",
+                    "leaderboard"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                  "maxLength": 32
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "Hidden until a rule reveals this id."
+                },
+                "field": {
+                  "type": "string",
+                  "pattern": "^/data/[a-z0-9][a-z0-9_-]*$",
+                  "maxLength": 40,
+                  "description": "choice_chips, button, check_in: the input field the control writes (absent: the document-order convention, spec/FORMAT.md 'Input controls')."
+                },
+                "fields": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 64,
+                  "uniqueItems": true,
+                  "description": "form: the input fields it writes, in order (absent: every input no other control writes).",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^/data/[a-z0-9][a-z0-9_-]*$",
+                    "maxLength": 40
+                  }
+                },
+                "bind": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "description": "The component's data slots, each an expression (a pointer is {\"var\": [\"/data/x\"]}).",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "slot",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z_]*$",
+                        "maxLength": 24
+                      },
+                      "value": {
+                        "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "content": {
+      "type": "object",
+      "description": "Template text and data (questions, options, prompts, labels), read by pointers /content/...; the package validator applies the text, key and link rules to every value."
+    },
+    "dataset": {
+      "type": "object",
+      "description": "SPC-04: a dated snapshot, shown as 'Data as of <as_of>'; series points have the chart version 2 shape {x, value}, so /dataset/series binds to a chart's points.",
+      "required": [
+        "as_of",
+        "source_title",
+        "series"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "source_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "description": "A date YYYY-MM-DD or a label of at most 16 characters (chart version 2)."
+              },
+              "value": {
+                "type": "number",
+                "minimum": -1000000000000000.0,
+                "maximum": 1000000000000000.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "description": "SPC-10. checkin covers join and check-in; anonymous start/complete counts are implicit and never declared.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "attempts",
+          "rankings",
+          "checkin",
+          "share"
+        ]
+      }
+    },
+    "ranked": {
+      "type": "boolean"
+    },
+    "scoring": {
+      "type": "object",
+      "description": "SPC-12: the formula whose value (an integer 0..1e9) ranks an attempt; recreational only.",
+      "required": [
+        "score",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "maxLength": 32
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "For fun"
+          ]
+        }
+      }
+    },
+    "today": {
+      "type": "object",
+      "description": "SPC-15: available (bool), progress (0..1 or null), next_step (string or null), deadline (date or null).",
+      "required": [
+        "available",
+        "progress",
+        "next_step",
+        "deadline"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+        },
+        "progress": {
+          "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+        },
+        "next_step": {
+          "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+        },
+        "deadline": {
+          "description": "An expression (spec/EXPRESSIONS.md), checked by fidune_agents/expr.py, not by this schema."
+        }
+      }
+    },
+    "cover": {
+      "type": "object",
+      "description": "Space only: an SF Symbol from a fixed list (no image in SP-1).",
+      "required": [
+        "symbol"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "enum": [
+            "star.fill",
+            "flame.fill",
+            "heart.fill",
+            "bolt.fill",
+            "leaf.fill",
+            "book.fill",
+            "chart.bar.fill",
+            "figure.run",
+            "fork.knife",
+            "brain.head.profile",
+            "music.note",
+            "sparkles"
+          ]
+        }
+      }
+    },
+    "experiences": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "description": "Space only: the index, by experience id.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+        "maxLength": 64
+      }
+    },
+    "pinned": {
+      "type": "array",
+      "maxItems": 6,
+      "uniqueItems": true,
+      "description": "Space only: a subset of experiences.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+        "maxLength": 64
+      }
+    },
+    "agents": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "description": "Space only: agent package ids.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
+        "maxLength": 120
+      }
+    }
+  }
+}
