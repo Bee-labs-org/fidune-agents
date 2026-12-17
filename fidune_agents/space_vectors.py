@@ -1,0 +1,482 @@
+"""Space package and play vectors (spec/vectors/experience-v1/, spec/vectors/play-v1.json), written by vectors.py.
+
+experience-v1/valid/<name>.bundle.json     the examples/space packages as canonical bundles (the one copy app and
+                                           cloud use as fixtures)
+experience-v1/invalid/<name>.bundle.json   one broken manifest per rule ID (at least one bundle per rule)
+experience-v1/expected.json                {"format", "today", "valid": {file: {id, version, kind, template,
+                                           digest}}, "invalid": {file: [rule IDs, sorted]}}
+play-v1.json                               {"format", "spec", "cases": [{name, package, env, moves, expect} |
+                                           {name, package, env, moves, refused}]}; `expect` is the whole result
+play-v1/<name>.bundle.json                 conformance-only packages some play cases use (budget, rule writes)
+
+Every rule-ID list and every play expectation below is written by hand; build() raises when the validator or
+play() disagrees, so the files are never just this code's echo.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from . import package as pkgmod
+from .bundle import FORMAT as BUNDLE_FORMAT, load_bundle, make_bundle
+from .play import PlayError, play
+
+ROOT = Path(__file__).resolve().parent.parent
+EXAMPLES = ROOT / "examples" / "space"
+SOURCES = ["daily-challenge", "calculator", "quiz-ranked", "tracker", "research-chart", "beelabs-space"]
+TODAY = "2026-12-16"
+NOW = "2026-12-16T09:30:00Z"
+PLAY_FORMAT = "fidune.play-vectors.v1"
+EXPERIENCE_FORMAT = "fidune.experience-vectors.v1"
+
+
+def _canonical(doc: dict) -> bytes:
+    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def _manifests() -> dict[str, dict]:
+    out = {}
+    for name in SOURCES:
+        folder = EXAMPLES / name
+        f = folder / ("space.json" if (folder / "space.json").is_file() else "experience.json")
+        out[name] = json.loads(f.read_text(encoding="utf-8"))
+    return out
+
+
+def V(p: str, *default) -> dict:
+    return {"var": [p, *default]}
+
+
+# ---------------------------------------------------------------- invalid packages
+
+
+def _set(path: list, value: Any):
+    def change(m: dict) -> None:
+        cur = m
+        for k in path[:-1]:
+            cur = cur[k]
+        cur[path[-1]] = value
+    return change
+
+
+def _calc_formula(e: Any):
+    def change(m: dict) -> None:
+        m["formulas"][1]["expr"] = e
+    return change
+
+
+def _no_inputs(m: dict) -> None:
+    for d in m["data"]:
+        d.pop("input", None)
+
+
+def _cycle(m: dict) -> None:
+    m["formulas"][0]["expr"] = {"round": [V("/formulas/cost"), 2]}
+
+
+def _quiz_services(m: dict) -> None:
+    m["services"] = ["attempts", "share"]
+
+
+def _two_verbs(m: dict) -> None:
+    m["rules"][0]["do"] = [{"goto": "q2", "finish": True}]
+
+
+def _link_pointer(m: dict) -> None:
+    m["links"] = [{"title": "More", "url": "https://example.com/more"}]
+    m["steps"][0]["show"][1]["bind"][0]["value"] = V("/links/0/url")
+
+
+def _personal_input(m: dict) -> None:
+    m["data"].append({"id": "note", "type": "string", "scope": "personal", "input": True, "label": "Note"})
+
+
+def _personal_score(m: dict) -> None:
+    m["data"][0]["scope"] = "personal"
+
+
+# (fixture name, source, change, rule IDs) - each change is applied to a copy of the source manifest.
+INVALID: list[tuple[str, str, Any, list[str]]] = [
+    ("spk-02-schema-prize-field", "calculator", _set(["prize"], "100 USD"), ["SPK-02.schema"]),
+    ("spk-02-schema-two-verbs", "quiz-ranked", _two_verbs, ["SPK-02.schema"]),
+    ("sag-04-min-age-16", "calculator", _set(["audience", "min_age"], 16), ["SAG-04.min_age"]),
+    ("snx-01-catalog", "calculator", _set(["ui", "catalog"], "fidune.web.v1"), ["SNX-01.catalog"]),
+    ("snx-04-fallback-cards", "calculator", _set(["ui", "fallback"], "cards"), ["SNX-04.fallback"]),
+    ("spc-04-kind-calculator-without-input", "calculator", _no_inputs, ["SPC-04.kind"]),
+    ("spc-04-kind-goto-unknown-step", "quiz-ranked", _set(["rules", 0, "do", 0, "goto"], "q9"), ["SPC-04.kind"]),
+    ("spc-04-kind-space-with-template", "beelabs-space", _set(["template"], "quiz"), ["SPC-04.kind"]),
+    ("spc-04-dataset-not-a-date", "research-chart", _set(["dataset", "as_of"], "2026-02-30"), ["SPC-04.dataset"]),
+    ("spc-05-expr-unknown-op", "calculator", _calc_formula({"pow": [V("/formulas/litres"), 2]}), ["SPC-05.expr"]),
+    ("spc-05-pointer-unbound", "calculator", _calc_formula({"*": [V("/data/weight"), 2]}), ["SPC-05.pointer"]),
+    ("spc-05-cycle", "calculator", _cycle, ["SPC-05.cycle"]),
+    ("spc-05-number-literal", "calculator", _calc_formula({"*": [V("/formulas/litres"), 1e16]}), ["SPC-05.number"]),
+    ("spc-07-scope-write-shared", "quiz-ranked", _set(["rules", 0, "do", 0], {"set": "/shared/best", "value": 100}),
+     ["SPC-07.scope"]),
+    ("spc-10-services-ranked-without-rankings", "quiz-ranked", _quiz_services, ["SPC-10.services"]),
+    ("spc-12-ranked-prize-text", "quiz-ranked", _set(["summary"], "Five questions. Top score wins a cash prize."),
+     ["SPC-12.ranked"]),
+    ("spc-12-ranked-score-reads-personal", "quiz-ranked", _personal_score, ["SPC-12.ranked"]),
+    ("spc-12-ranked-personal-input", "quiz-ranked", _personal_input, ["SPC-12.ranked"]),
+    ("spc-13-media-iframe", "beelabs-space",
+     _set(["media", 0, "id"], '<iframe src="https://www.youtube.com/embed/aqz-KE-bpKQ"></iframe>'), ["SPC-13.media"]),
+    ("spc-13-media-tiktok-id", "beelabs-space",
+     _set(["media", 0], {"provider": "tiktok", "kind": "post", "id": "abcdefghij", "title": "A post"}), ["SPC-13.media"]),
+    ("spc-14-links-http", "beelabs-space", _set(["links", 0, "url"], "http://fidune.ai"), ["SPC-14.links"]),
+    ("spc-14-links-referenced", "calculator", _link_pointer, ["SPC-14.links"]),
+    ("spc-14-links-backslash", "beelabs-space", _set(["links", 0, "url"], "https://fidune.ai\\@example.com/"),
+     ["SPC-14.links"]),
+    ("spc-14-links-bidi-override", "beelabs-space", _set(["links", 0, "url"], "https://fidune.ai/\u202egpj.exe"),
+     ["SPC-14.links"]),
+    ("spc-14-links-private-ip", "beelabs-space", _set(["links", 0, "url"], "https://192.168.1.10/admin"),
+     ["SPC-14.links"]),
+    ("spc-05-number-big-int", "calculator", _calc_formula({"*": [V("/formulas/litres"), 10**400]}), ["SPC-05.number"]),
+    ("spc-04-kind-control-field-not-input", "daily-challenge", _set(["steps", 0, "show", 0, "field"], "/data/streak"),
+     ["SPC-04.kind"]),
+    ("spc-15-today-deadline-not-a-date", "daily-challenge", _set(["today", "deadline"], "tonight"), ["SPC-15.today"]),
+    ("spc-01-space-pinned-not-indexed", "beelabs-space", _set(["pinned"], ["beelabs.elsewhere"]), ["SPC-01.space"]),
+    ("spk-03-key-script", "calculator", _set(["content", "script"], "run()"), ["SPK-03.key"]),
+    ("spk-03-url-in-content", "calculator", _set(["content", "note"], "Prices at www.example.com"), ["SPK-03.url"]),
+    ("sag-06-pressure-missed-day", "daily-challenge",
+     _set(["content", "done_line"], "You missed yesterday, so walk twice as far today."), ["SAG-06.pressure"]),
+]
+
+
+def _invalid_bundles(manifests: dict[str, dict]) -> tuple[dict[str, bytes], dict[str, list[str]]]:
+    files, expected = {}, {}
+    for name, source, change, want in INVALID:
+        m = copy.deepcopy(manifests[source])
+        change(m)
+        data = _canonical({"files": {}, "format": BUNDLE_FORMAT, "manifest": m})
+        files[f"experience-v1/invalid/{name}.bundle.json"], expected[f"{name}.bundle.json"] = data, sorted(want)
+    # A bundle problem, not a manifest one: an experience names no files.
+    data = _canonical({"files": {"notes.md": "x"}, "format": BUNDLE_FORMAT, "manifest": manifests["calculator"]})
+    files["experience-v1/invalid/bundle-files-experience.bundle.json"] = data
+    expected["bundle-files-experience.bundle.json"] = ["bundle.files"]
+    # Text-level problems no canonical writer can produce, so the bytes are edited after writing.
+    calc = _canonical({"files": {}, "format": BUNDLE_FORMAT, "manifest": manifests["calculator"]})
+    head = b'"manifest":{'
+    m = copy.deepcopy(manifests["calculator"])
+    m["formulas"][0]["expr"] = "DEEP"
+    deep = _canonical({"files": {}, "format": BUNDLE_FORMAT, "manifest": m})
+    raw = {
+        # a key twice in one object: a parser must refuse it, not keep the last (or first) value
+        "spk-02-schema-duplicate-key": (calc.replace(head, head + b'"name":"Free fuel",', 1), ["SPK-02.schema"]),
+        # a JSON \\ud800 escape: valid UTF-8 bytes, but a lone surrogate is not Unicode text
+        "spk-02-schema-lone-surrogate": (calc.replace(b'"note":"', b'"note":"\\ud800', 1), ["SPK-02.schema"]),
+        # 3,000 nested `not`s: refused as SPC-05.expr before any recursive parse or walk (6,000 JSON levels)
+        "spc-05-expr-too-deep": (deep.replace(b'"DEEP"', b'{"not":[' * 3000 + b'true' + b']}' * 3000, 1),
+                                 ["SPC-05.expr"]),
+    }
+    for name, (data, want) in raw.items():
+        assert data != calc, name
+        files[f"experience-v1/invalid/{name}.bundle.json"], expected[f"{name}.bundle.json"] = data, want
+    for rel, data in files.items():
+        name = rel.rsplit("/", 1)[1]
+        try:
+            load_bundle(data, today=date.fromisoformat(TODAY))
+            got: list[str] = []
+        except pkgmod.PackageError as e:
+            got = sorted({err[1:err.index("]")] for err in e.errors})
+        if got != expected[name]:
+            raise AssertionError(f"experience vector {name}: want {expected[name]}, the validator gave {got}")
+    return files, expected
+
+
+# ---------------------------------------------------------------- play-only packages (play-v1/*.bundle.json)
+
+
+def _test_manifest(pid: str, name: str, **fields) -> dict:
+    m = {"format": "fidune.experience.v1", "kind": "experience", "id": pid, "version": "1.0.0", "name": name,
+         "summary": "A conformance package for play-v1.json (not a template).", "creator": {"name": "BeeLabs"},
+         "license": {"code": "Apache-2.0", "content": "CC-BY-4.0"}, "audience": {"min_age": 18},
+         "accent": "blue", "template": "calculator",
+         "ui": {"catalog": "fidune.native.v1", "components": {"form": {"version": 1}, "stat_tile": {"version": 1}},
+                "fallback": "update"}}
+    m.update(fields)
+    return m
+
+
+BUDGET_FORMULAS = 64
+BUDGET_ONES = 123  # each formula costs 1 (+) + 1 (var) + 123 (literals) = 125 evaluations; 64 x 125 = 8,000 a pass
+
+
+def _budget_manifest() -> dict:
+    """64 chained formulas of 125 evaluated nodes each: every pass (open, then each move) costs exactly 8,000, so
+    open + 24 moves = 25 passes = 200,000 evaluations (the limit, accepted) and a 25th move needs 208,000 (refused)."""
+    formulas = []
+    for i in range(BUDGET_FORMULAS):
+        src = V("/data/x") if i == 0 else V(f"/formulas/f{i - 1:02d}")
+        formulas.append({"id": f"f{i:02d}", "expr": {"+": [src] + [1] * BUDGET_ONES}})
+    return _test_manifest(
+        "beelabs.test-budget", "Budget test",
+        data=[{"id": "x", "type": "number", "scope": "session", "min": 0, "max": 1000, "input": True}],
+        formulas=formulas,
+        steps=[{"id": "main", "show": [{"c": "form", "fields": ["/data/x"], "bind": []}]}])
+
+
+def _rules_manifest() -> dict:
+    """Rule `set` writes that break the field's type or bounds, a failing `when`, a personal null, Today coercion."""
+    return _test_manifest(
+        "beelabs.test-rules", "Rules test",
+        data=[{"id": "n", "type": "number", "scope": "session", "min": 0, "max": 10, "input": True},
+              {"id": "m", "type": "number", "scope": "session", "min": 0, "max": 5, "default": 1},
+              {"id": "s", "type": "string", "scope": "session", "default": ""},
+              {"id": "p", "type": "number", "scope": "personal", "default": 3}],
+        formulas=[{"id": "double", "expr": {"*": [V("/data/n"), 2]}}],
+        rules=[{"on": "input", "do": [{"set": "/data/m", "value": V("/data/s")}]},
+               {"on": "input", "do": [{"set": "/data/m", "value": V("/formulas/double")}]},
+               {"on": "input", "when": {"/": [1, 0]}, "do": [{"set": "/data/s", "value": "x"}]},
+               {"on": "input", "do": [{"set": "/data/m", "value": {"/": [1, 0]}}]}],
+        steps=[{"id": "main", "show": [{"c": "form", "fields": ["/data/n"], "bind": []},
+                                       {"c": "stat_tile", "bind": [{"slot": "value", "value": V("/data/m")}]}]}],
+        content={"avail": "yes", "prog": 1.5, "next": "2026-12-20", "due": "2026-02-30"},
+        today={"available": V("/content/avail"), "progress": V("/content/prog"), "next_step": V("/content/next"),
+               "deadline": V("/content/due")})
+
+
+PLAY_PACKAGES = {"play-v1/budget.bundle.json": _budget_manifest, "play-v1/rules.bundle.json": _rules_manifest}
+
+
+# ---------------------------------------------------------------- play cases
+
+ENV = {"now": NOW, "today": TODAY, "joined": False, "shared": {}, "personal": {}}
+QUIZ_RIGHT = [("a1", "b"), ("a2", "b"), ("a3", "a"), ("a4", "b"), ("a5", "c")]
+QUIZ_GOTOS = [{"type": "goto", "step": s} for s in ("q2", "q3", "q4", "q5", "result")]
+BOARD = {"rows": [{"rank": 1, "alias": "sunny-otter", "score": 100}], "you": {"rank": 1, "score": 100}, "joined": True}
+FINISH = {"type": "finish"}
+
+
+def M(*pairs) -> list[dict]:
+    """Moves from (input id or full pointer, value) pairs."""
+    return [{"set": p if p.startswith("/") else f"/data/{p}", "value": v} for p, v in pairs]
+
+
+def ign(i: int, reason: str) -> dict:
+    return {"type": "ignored", "move": i, "reason": reason}
+
+
+def ign_rule(i: int, reason: str) -> dict:
+    return {"type": "ignored", "rule": i, "reason": reason}
+
+
+def out(data: dict, formulas: dict, step: str, revealed: list, finished: bool, score, today, events: list) -> dict:
+    """A whole play() result, every field written out (the helpers below only name the fields)."""
+    return {"model": {"data": data, "formulas": formulas, "step": step, "revealed": revealed},
+            "result": {"finished": finished, "score": score, "today": today}, "events": events}
+
+
+def quiz(answers: dict, correct: int, step: str, finished: bool, events: list) -> dict:
+    data = {f"a{n}": answers.get(f"a{n}") for n in range(1, 6)}
+    return out(data, {"correct": correct, "score": correct * 20}, step, [], finished, correct * 20, None, events)
+
+
+def calc(distance, consumption, price, litres, cost, revealed: list, events: list) -> dict:
+    return out({"distance": distance, "consumption": consumption, "price": price}, {"litres": litres, "cost": cost},
+               "trip", revealed, False, None, None, events)
+
+
+def daily(done, streak, last_day, done_today: bool, due: bool, step: str, finished: bool, today: dict,
+          events: list) -> dict:
+    return out({"done": done, "streak": streak, "last_day": last_day}, {"done_today": done_today, "due": due},
+               step, [], finished, None, today, events)
+
+
+def tracker(entries: list, goal, logged, share, reached, revealed: list, events: list) -> dict:
+    return out({"entries": entries, "goal": goal}, {"logged": logged, "share": share, "reached": reached},
+               "log", revealed, False, None, None, events)
+
+
+def chart(detail, revealed: list, events: list) -> dict:
+    return out({"detail": detail}, {"change": 78.5, "change_pct": 65.4}, "chart", revealed, False, None, None, events)
+
+
+DONE_TODAY = {"available": True, "progress": 1, "next_step": None, "deadline": None}
+QUIZ_ALL = {"a1": "b", "a2": "b", "a3": "a", "a4": "b", "a5": "c"}
+NIGHTS = [{"x": "D1", "value": 7}, {"x": "D2", "value": 7}, {"x": "D3", "value": 6.5}]
+# f00 = x + 123, f01 = f00 + 123, ... f63 = x + 64 * 123 (x = 1 after the moves)
+BUDGET_DONE = out({"x": 1}, {f"f{i:02d}": 1 + 123 * (i + 1) for i in range(BUDGET_FORMULAS)}, "main", [], False,
+                  None, None, [])
+
+# (name, package (an examples/space name or a play-v1/ path), env changes, moves, want). `want` is the whole
+# play() result, written by hand, or {"refused": code} when play() refuses the attempt.
+PLAY: list[tuple[str, str, dict, list, dict]] = [
+    # quiz-ranked: 20 points per right answer; /step-guarded rules move one question on per answer.
+    ("quiz-all-right", "quiz-ranked", {}, M(*QUIZ_RIGHT), quiz(QUIZ_ALL, 5, "result", True, QUIZ_GOTOS + [FINISH])),
+    ("quiz-replay-ignores-env", "quiz-ranked",
+     {"now": "2026-12-20T23:59:59Z", "today": "2026-12-20", "joined": True,
+      "shared": {"best": 40, "rank": 7, "board": BOARD}}, M(*QUIZ_RIGHT),
+     quiz(QUIZ_ALL, 5, "result", True, QUIZ_GOTOS + [FINISH])),
+    ("quiz-forged-score-and-moves-after-finish", "quiz-ranked", {},
+     M(("a1", "b"), ("a2", "b"), ("a3", "c"), ("/formulas/score", 100), ("a4", "b"), ("a5", "c"), ("a1", "a"),
+       ("/data/score", 100)),
+     quiz({"a1": "b", "a2": "b", "a3": "c", "a4": "b", "a5": "c"}, 4, "result", True,
+          QUIZ_GOTOS[:3] + [ign(3, "not_input")] + QUIZ_GOTOS[3:] + [FINISH, ign(6, "finished"), ign(7, "finished")])),
+    ("quiz-rule-order-answer-ahead", "quiz-ranked", {}, M(("a2", "b"), ("a1", "b")),
+     quiz({"a1": "b", "a2": "b"}, 2, "q3", False, [{"type": "goto", "step": "q2"}, {"type": "goto", "step": "q3"}])),
+    ("quiz-invalid-type-and-change-answer", "quiz-ranked", {}, M(("a1", 2), ("a1", "a"), ("a1", "b")),
+     quiz({"a1": "b"}, 1, "q2", False, [ign(0, "type"), {"type": "goto", "step": "q2"}])),
+    ("quiz-none-answered", "quiz-ranked", {}, [], quiz({}, 0, "q1", False, [])),
+    ("quiz-too-many-moves", "quiz-ranked", {}, M(*([("a1", "b")] * 201)), {"refused": "moves"}),
+    ("quiz-move-shape", "quiz-ranked", {}, [{"set": "/data/a1"}], {"refused": "moves"}),
+    # env: refused as a whole when malformed (FORMAT.md "Rules and moves", env shapes)
+    ("env-bad-today", "quiz-ranked", {"today": "2026-13-01"}, [], {"refused": "env"}),
+    ("env-bad-now-month", "quiz-ranked", {"now": "2026-13-16T09:30:00Z"}, [], {"refused": "env"}),
+    ("env-bad-now-hour", "quiz-ranked", {"now": "2026-12-16T24:00:00Z"}, [], {"refused": "env"}),
+    ("env-now-offset", "quiz-ranked", {"now": "2026-12-16T09:30:00+01:00"}, [], {"refused": "env"}),
+    ("env-shared-checkins-negative", "quiz-ranked", {"shared": {"checkins": -1}}, [], {"refused": "env"}),
+    ("env-shared-unknown-key", "quiz-ranked", {"shared": {"progress": 1}}, [], {"refused": "env"}),
+    ("env-shared-board-shape", "quiz-ranked", {"shared": {"board": {"rows": [], "you": None}}}, [],
+     {"refused": "env"}),
+    ("env-personal-out-of-range", "daily-challenge", {"personal": {"streak": -1}}, [], {"refused": "env"}),
+    # calculator: decimals, two formulas (litres rounded first), the result tile revealed once a cost exists.
+    ("calculator-trip", "calculator", {}, M(("distance", 240), ("consumption", 6.5), ("price", 1.85)),
+     calc(240, 6.5, 1.85, 15.6, 28.86, ["cost"], [{"type": "reveal", "id": "cost"}])),
+    ("calculator-decimals", "calculator", {}, M(("distance", 123.4), ("consumption", 7.2), ("price", 1.799)),
+     calc(123.4, 7.2, 1.799, 8.88, 15.98, ["cost"], [{"type": "reveal", "id": "cost"}])),
+    ("calculator-invalid-moves", "calculator", {},
+     M(("distance", -5), ("distance", "240"), ("consumption", 0), ("/formulas/cost", 1), ("/data/nope", 1),
+       ("distance", 100), ("consumption", 5), ("price", 2), ("price", 2.5)),
+     calc(100, 5, 2.5, 5, 12.5, ["cost"], [ign(0, "range"), ign(1, "type"), ign(2, "range"), ign(3, "not_input"),
+                                           ign(4, "not_input"), {"type": "reveal", "id": "cost"}])),
+    ("calculator-huge-int-move", "calculator", {}, M(("distance", 10**400), ("distance", -10**400)),
+     calc(None, None, None, None, None, [], [ign(0, "range"), ign(1, "range")])),
+    ("calculator-partial", "calculator", {}, M(("distance", 240)), calc(240, None, None, None, None, [], [])),
+    # daily-challenge: streak kept on the device (personal); the streak rule runs before last_day is updated.
+    ("daily-first-day", "daily-challenge", {"joined": True}, M(("done", True)),
+     daily(True, 1, TODAY, True, False, "done", True, DONE_TODAY,
+           [{"type": "goto", "step": "done"}, FINISH])),
+    ("daily-continue-streak", "daily-challenge",
+     {"joined": True, "personal": {"streak": 4, "last_day": "2026-12-15"}}, M(("done", True)),
+     daily(True, 5, TODAY, True, False, "done", True, DONE_TODAY, [{"type": "goto", "step": "done"}, FINISH])),
+    ("daily-after-a-pause", "daily-challenge",
+     {"joined": True, "personal": {"streak": 7, "last_day": "2026-12-10"}}, M(("done", "yes"), ("done", True)),
+     daily(True, 1, TODAY, True, False, "done", True, DONE_TODAY,
+           [ign(0, "type"), {"type": "goto", "step": "done"}, FINISH])),
+    ("daily-already-done-opens-on-done", "daily-challenge",
+     {"joined": True, "personal": {"streak": 3, "last_day": TODAY}}, M(("done", True), ("done", False)),
+     daily(True, 3, TODAY, True, False, "done", True, DONE_TODAY,
+           [{"type": "goto", "step": "done"}, {"type": "goto", "step": "done"}, FINISH, ign(1, "finished")])),
+    ("daily-today-due", "daily-challenge", {"joined": True, "personal": {"streak": 2, "last_day": "2026-12-15"}}, [],
+     daily(False, 2, "2026-12-15", False, True, "walk", False,
+           {"available": True, "progress": 0, "next_step": "Take a ten-minute walk", "deadline": TODAY}, [])),
+    ("daily-not-joined", "daily-challenge", {}, M(("done", False)),
+     daily(False, 0, None, False, False, "walk", False,
+           {"available": False, "progress": 0, "next_step": None, "deadline": None}, [])),
+    # tracker: a personal list (the device appends and sends the whole list), a goal, a revealed tile.
+    ("tracker-first-night", "tracker", {}, M(("entries", [{"x": "2026-12-15", "value": 7.5}])),
+     tracker([{"x": "2026-12-15", "value": 7.5}], 14, 1, 0.07, False, [], [])),
+    ("tracker-goal-reached", "tracker", {"personal": {"goal": 2, "entries": [{"x": "2026-12-14", "value": 6}]}},
+     M(("entries", [{"x": "2026-12-14", "value": 6}, {"x": "2026-12-15", "value": 8.25}])),
+     tracker([{"x": "2026-12-14", "value": 6}, {"x": "2026-12-15", "value": 8.25}], 2, 2, 1, True, ["goal-reached"],
+             [{"type": "reveal", "id": "goal-reached"}])),
+    ("tracker-open-reached-then-raise-goal", "tracker", {"personal": {"goal": 2, "entries": NIGHTS}}, M(("goal", 5)),
+     tracker(NIGHTS, 5, 3, 0.6, False, ["goal-reached"], [{"type": "reveal", "id": "goal-reached"}])),
+    ("tracker-invalid-moves", "tracker", {},
+     M(("entries", [{"x": "d", "value": 1}] * 61), ("entries", "7.5"), ("goal", 0), ("goal", 61),
+       ("entries", [[1, 2]]), ("goal", 3)),
+     tracker([], 3, 0, 0, False, [], [ign(0, "range"), ign(1, "type"), ign(2, "range"), ign(3, "range"),
+                                      ign(4, "type")])),
+    # research-chart: formulas over the dated dataset; a button reveals the change once.
+    ("chart-open", "research-chart", {}, [], chart(False, [], [])),
+    ("chart-reveal-once", "research-chart", {}, M(("detail", True), ("detail", False), ("detail", True)),
+     chart(True, ["change"], [{"type": "reveal", "id": "change"}])),
+    ("chart-invalid-moves", "research-chart", {}, M(("detail", 1), ("/data/nope", True), ("/dataset/as_of", "x")),
+     chart(False, [], [ign(0, "type"), ign(1, "not_input"), ign(2, "not_input")])),
+    # rules.bundle.json: a rule `set` that breaks the field's type or bounds is skipped and logged with the rule's
+    # index; a `when` that fails is false; a personal null keeps the default; Today values of the wrong type -> null
+    # (a date-shaped next_step is still a string).
+    ("rules-set-checked-and-today-coerced", "play-v1/rules.bundle.json", {"personal": {"p": None}},
+     M(("n", 4), ("n", 2)),
+     out({"n": 2, "m": 4, "s": "", "p": 3}, {"double": 4}, "main", [], False, None,
+         {"available": None, "progress": None, "next_step": "2026-12-20", "deadline": None},
+         [ign_rule(0, "type"), ign_rule(1, "range"), ign_rule(3, "type"), ign_rule(0, "type"), ign_rule(3, "type")])),
+    # budget.bundle.json: 8,000 evaluations a pass; open + 24 moves = 200,000 (allowed), + 1 more move refused.
+    ("budget-at-limit", "play-v1/budget.bundle.json", {}, M(*([("x", 1)] * 24)), BUDGET_DONE),
+    ("budget-exceeded", "play-v1/budget.bundle.json", {}, M(*([("x", 1)] * 25)), {"refused": "budget"}),
+]
+
+
+def same(a: Any, b: Any) -> bool:
+    """JSON equality by value: 2 == 2.0 and -0 == 0, but a bool is never a number and null only equals null."""
+    if isinstance(a, bool) or isinstance(b, bool) or a is None or b is None:
+        return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return a == b
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    return type(a) is type(b) and a == b
+
+
+def _check_play(name: str, got: dict, want: dict) -> None:
+    if not same(got, want):
+        raise AssertionError(f"play vector {name}: want {json.dumps(want, sort_keys=True)}, "
+                             f"got {json.dumps(got, sort_keys=True)}")
+
+
+def _play_bundles() -> dict[str, bytes]:
+    files = {}
+    for rel, make in PLAY_PACKAGES.items():
+        data = _canonical({"files": {}, "format": BUNDLE_FORMAT, "manifest": make()})
+        load_bundle(data, today=date.fromisoformat(TODAY))  # each must be a valid package
+        files[rel] = data
+    return files
+
+
+def _play_cases(bundles: dict[str, bytes]) -> list[dict]:
+    cases = []
+    for name, source, env_change, moves, want in PLAY:
+        rel = source if source.startswith("play-v1/") else f"experience-v1/valid/{source}.bundle.json"
+        pkg = load_bundle(bundles[rel], today=date.fromisoformat(TODAY))
+        env = {**ENV, **env_change}
+        case = {"name": name, "package": rel, "env": env, "moves": moves}
+        try:
+            got = play(pkg, moves, **env)
+        except PlayError as e:
+            if want != {"refused": e.code}:
+                raise AssertionError(f"play vector {name}: refused {e.code}, want {want}") from None
+            cases.append({**case, "refused": e.code})
+            continue
+        if "refused" in want:
+            raise AssertionError(f"play vector {name}: want refused {want['refused']}, play() accepted it")
+        _check_play(name, got, want)
+        cases.append({**case, "expect": want})
+    names = [c["name"] for c in cases]
+    if len(set(names)) != len(names):
+        raise AssertionError("duplicate play vector names")
+    return cases
+
+
+def _dump_cases(head: dict, cases: list[dict]) -> bytes:
+    lines = [json.dumps(c, ensure_ascii=False, sort_keys=True, allow_nan=False) for c in cases]
+    h = json.dumps(head, ensure_ascii=False, sort_keys=True)
+    return (h[:-1] + ', "cases": [\n' + ",\n".join(lines) + "\n]}\n").encode()
+
+
+def build() -> dict[str, bytes]:
+    manifests = _manifests()
+    files: dict[str, bytes] = {}
+    valid = {}
+    for name in SOURCES:
+        pkg = pkgmod.load(EXAMPLES / name, today=date.fromisoformat(TODAY))
+        data = make_bundle(pkg)
+        rel = f"experience-v1/valid/{name}.bundle.json"
+        files[rel] = data
+        valid[f"{name}.bundle.json"] = {"id": pkg.id, "version": pkg.version, "kind": pkg.kind,
+                                        "template": pkg.template, "digest": hashlib.sha256(data).hexdigest()}
+    invalid_files, invalid = _invalid_bundles(manifests)
+    files.update(invalid_files)
+    expected = {"format": EXPERIENCE_FORMAT, "spec": "spec/FORMAT.md#rule-ids-for-experiences", "today": TODAY,
+                "valid": valid, "invalid": invalid}
+    files["experience-v1/expected.json"] = (json.dumps(expected, indent=1, sort_keys=True, ensure_ascii=False)
+                                            + "\n").encode()
+    files.update(_play_bundles())
+    files["play-v1.json"] = _dump_cases({"format": PLAY_FORMAT, "spec": "spec/FORMAT.md#rules-and-moves"},
+                                        _play_cases(files))
+    return files

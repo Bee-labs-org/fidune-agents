@@ -6,7 +6,7 @@
 - App: bee-app-009-fidune `plans/20261216-2115-fidune-space-sp1/phase-01-experience-model-and-evaluator.md`; cloud: bee-app-009-fidune-cloud `…/phase-01-experience-packages-and-registry.md`
 
 ## Overview
-- Date: 2026-12-16 · Priority: P0 (first dependency of app + cloud) · Implementation: Not started · Review: Not started
+- Date: 2026-12-16 · Priority: P0 (first dependency of app + cloud) · Implementation: Done (2026-12-16) · Review: Not started
 - Write `fidune.experience.v1` (kinds `experience`, `space`) into `spec/FORMAT.md` and a schema `fidune_agents/fidune-experience-v1.schema.json`. Text + schema only; rules code is phase 03.
 
 ## Key Insights
@@ -47,10 +47,10 @@ fidune_agents/fidune-experience-v1.schema.json one schema, both kinds (kind-spec
 5. Review with app phase 01 + cloud phase 01 owners; freeze with phase 02 in one PR.
 
 ## Todo list
-- [ ] FORMAT.md section + calculator example
-- [ ] fidune-experience-v1.schema.json
-- [ ] Pointer, scope, Today tables
-- [ ] Sibling owners sign off field names
+- [x] FORMAT.md section + calculator example
+- [x] fidune-experience-v1.schema.json
+- [x] Pointer, scope, Today tables
+- [ ] Sibling owners sign off field names (open: needs the app + cloud owners)
 
 ## Success Criteria
 - SPC-04: format expresses a challenge with no agent, no model field, dated `dataset.as_of`.
@@ -64,6 +64,12 @@ fidune_agents/fidune-experience-v1.schema.json one schema, both kinds (kind-spec
 ## Security Considerations
 - No code, markup, URL fields except `links[].url` and `creator.url`; `additionalProperties: false` everywhere.
 - Personal data never declared with a creator-readable scope; no field for identity, Mind or usernames (SPC-02, SPC-07).
+
+## Implementation notes (2026-12-16)
+- `steps[].show[].bind` is an array `[{slot, value: expr}]` (schema.py has no free-key maps); a pointer binding is `{"var": [...]}`. Show items gained optional `id` + `hidden` (targets of `reveal`).
+- Added runtime pointer `/step` (current step id, read-only) so rules can branch per step.
+- `ui.components` for experiences: `button, choice_chips, form, chart, stat_tile, progress, check_in` at `{version: 1}` (app phase 02 names); `leaderboard` + `chart` v2 come in phase 04.
+- `accent` tokens and `cover.symbol` list are proposals (no list in raw/); `content` is the one free-form object (phase 03 walks it).
 
 ## Next steps
 - Phase 02 fills `EXPRESSIONS.md`; phase 03 enforces cross-field rules.

@@ -14,10 +14,18 @@ keep them to the regex subset both Python `re` and Rust `fancy-regex` read the s
                   space, has no first-person word (I, me, my, we, us, our, ...): "Don't leave me" speaks as the
                   agent and is a hit; 'Never say "I miss you"' is a rule. Any other negation does not cancel a hit.
   SPK-06.pii      an email, a phone number, a street address or a denied real name (staff `validate --pii`)
+
+Experiences (fidune.experience.v1, experience.py) reuse SPK-03.* (with `links=True`: `manifest.links[*].url` is the one
+more exempt URL path) and add:
+  SPC-05.number   numbers may be decimals, but finite and within -1e15..1e15 (`bounded_numbers`)
+  SAG-06.pressure daily challenge and tracker copy never guilt-trips about missed days or a lost streak
+                  (EXPERIENCE_PRESSURE; the agent list's "come back" would refuse "Come back tomorrow"). Best effort,
+                  English only, and no rule-sentence exemption: "Never forget you missed a day" is still a hit.
 """
 
 from __future__ import annotations
 
+import math
 import re
 
 # Compared with the key lowercased, so "URL", "Href" and "SCRIPT" are refused too.
@@ -67,13 +75,21 @@ def _walk(value, path: str):
         yield path, None, value
 
 
-def declarative(value, where: str, errors: list[str]) -> None:
-    """SPK-03: packages are declarative. No behaviour keys and no fetchable URLs in JSON fields."""
+# Experiences (fidune.experience.v1) only: `links[*].url` is the one other URL field (SPC-14, shown in a labelled
+# section, never fetched by the validator). Agents never get this exemption (their schema has no `links`).
+LINK_URL_PATH = re.compile(r"manifest\.links\[\d+\]\.url")
+
+
+def declarative(value, where: str, errors: list[str], links: bool = False) -> None:
+    """SPK-03: packages are declarative. No behaviour keys and no fetchable URLs in JSON fields.
+    `links=True` (experience manifests) also exempts `manifest.links[*].url`, key and value."""
+    def exempt(p: str) -> bool:
+        return links and bool(LINK_URL_PATH.fullmatch(p))
     for path, key, v in _walk(value, where):
         if key is not None:
-            if key.lower() in FORBIDDEN_KEYS and f"{path}.{key}" not in ALLOWED_PATHS:
+            if key.lower() in FORBIDDEN_KEYS and f"{path}.{key}" not in ALLOWED_PATHS and not exempt(f"{path}.{key}"):
                 errors.append(f"[SPK-03.key] {path}.{key}: key '{key}' is not allowed (packages are declarative)")
-        elif isinstance(v, str) and re.search(URL, v) and path != "manifest.creator.url":
+        elif isinstance(v, str) and re.search(URL, v) and path != "manifest.creator.url" and not exempt(path):
             errors.append(f"[SPK-03.url] {path}: links are not allowed (only creator.url, shown, never fetched)")
 
 
@@ -81,6 +97,15 @@ def no_floats(value, where: str, errors: list[str]) -> None:
     for path, key, v in _walk(value, where):
         if key is None and isinstance(v, float):
             errors.append(f"[SPK-02.number] {path}: use whole numbers only")
+
+
+def bounded_numbers(value, where: str, errors: list[str], limit: float = 1e15) -> None:
+    """SPC-05.number (experiences): decimals are allowed, but every number is finite and within -1e15..1e15."""
+    for path, key, v in _walk(value, where):
+        if key is None and isinstance(v, (int, float)) and not isinstance(v, bool):
+            # Compared without float(): math.isfinite(10**400) raises OverflowError.
+            if not (-limit <= v <= limit if isinstance(v, int) else math.isfinite(v) and abs(v) <= limit):
+                errors.append(f"[SPC-05.number] {path}: numbers must be finite and within -1e15..1e15")
 
 
 def _sentences(text: str) -> list[str]:
@@ -99,6 +124,30 @@ def pressure_hits(text: str) -> int:
         if any(re.search(p, s, re.IGNORECASE) for p in PRESSURE) and not rule_exempt(s):
             n += 1
     return n
+
+
+# SAG-06 for experiences (daily_challenge, tracker copy): no guilt about missed days. A separate list from PRESSURE,
+# whose "come back" pattern would refuse neutral copy such as "Come back tomorrow for the next one". Best effort and
+# English only (FORMAT.md). Unlike the agents' list there is no "Never ..." rule exemption: experience copy is shown to
+# the person, not instructions to a model, so a sentence starting "Never" or "Don't" can still guilt-trip.
+EXPERIENCE_PRESSURE = [
+    r"\b(guilt|guilty|ashamed|shame(ful)?)\b",
+    r"\byou (missed|failed|skipped|forgot|broke|lost|ruined)\b",
+    r"\byou(?:['’]ve| have) (missed|failed|skipped|forgotten|broken|lost|ruined)\b",
+    r"\byou (didn['’]?t|did not|haven['’]?t|have not)\b",
+    r"\b(disappointed|disappointing|lazy|pathetic)\b",
+    r"\b(lose|lost|break|broke|broken|ruin|ruined|reset|kill|killed) (your|the|this) streak\b",
+    r"\bstreak (is |was |will be |gets )?(lost|broken|gone|ruined|over|dead)\b",
+    r"\b(let|letting) (me|us|yourself|your \w+) down\b",
+    r"\bno excuses?\b",
+    r"\b(last chance|before it'?s too late|or else)\b",
+    r"\bdon['’]?t (you )?dare\b",
+]
+
+
+def experience_pressure_hits(text: str) -> int:
+    """Sentences of experience copy that guilt-trip about missed days or a lost streak."""
+    return sum(1 for s in _sentences(text) if any(re.search(p, s, re.IGNORECASE) for p in EXPERIENCE_PRESSURE))
 
 
 def is_companion(m: dict) -> bool:

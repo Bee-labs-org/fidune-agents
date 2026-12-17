@@ -6,7 +6,7 @@
 - Cloud phase-01: `studio-staff.ts submit` calls the Python validator unchanged; plane floor codes `bundle_expr`, `bundle_media`
 
 ## Overview
-- Date: 2026-12-16 · Priority: P0 · Implementation: Not started · Review: Not started
+- Date: 2026-12-16 · Priority: P0 · Implementation: Done (2026-12-16) · Review: Not started
 - `python3 -m fidune_agents validate <dir|.json|.bundle.json>` accepts experience and Space packages with the same entry, output style and `[rule]` prefixes; agent path untouched.
 
 ## Key Insights
@@ -58,11 +58,11 @@ fidune_agents/cli.py          validate (both), bundle (both), `media <url>`
 5. Tests: one invalid manifest per rule ID (embed script in media, `{"pow":…}`, unbound pointer, cycle, ranked without rankings, prize text, http link, link used in rule, write to `/shared`).
 
 ## Todo list
-- [ ] Dispatch in load/load_bundle
-- [ ] experience.py rule checks
-- [ ] rules.py exemptions
-- [ ] media.py + CLI
-- [ ] Per-rule tests; parity --check unchanged
+- [x] Dispatch in load/load_bundle
+- [x] experience.py rule checks
+- [x] rules.py exemptions
+- [x] media.py + CLI
+- [x] Per-rule tests; parity --check unchanged
 
 ## Success Criteria
 - SPC-05: unknown function refused at validation; SPC-13: pasted `<iframe…>` or URL in `media` refused; SPC-14: link referenced by flow refused; SPC-12: ranked without rankings/prize text refused; SPC-07: rule writing `/shared/*` refused.
@@ -76,5 +76,45 @@ fidune_agents/cli.py          validate (both), bundle (both), `media <url>`
 - Only one URL-bearing path; https only, no credentials, never fetched by validator.
 - No network in validator or `media` (pure parsing).
 
+## Implementation notes (2026-12-16)
+- Files: `fidune_agents/experience.py`, `media.py`; `package.load` (folder holds exactly one of `agent.json`,
+  `experience.json`, `space.json`, else `[SPK-05.file]`; a one-file `.json` dispatches on `format`), `bundle.load_bundle`
+  (experience bundle with `files` ≠ `{}` → `[bundle.files]`), `rules.declarative(..., links=True)`,
+  `rules.bounded_numbers` (`SPC-05.number`), `rules.EXPERIENCE_PRESSURE*`; CLI `validate` (now 1..n packages,
+  `--today`), `bundle`, `media <url>`. Tests: `tests/test_experience.py`, `tests/test_media.py`. Agent path unchanged
+  (`parity --check` unchanged, agents keep `SPK-02.number`, the agent `come back` rule untouched).
+- Deviations:
+  - Schema errors on a field with its own rule carry that rule (as `SAG-04.min_age` for agents): `ui.catalog` →
+    SNX-01, `ui.fallback` → SNX-04, `media` → SPC-13, `links` → SPC-14, `data[].scope` and rule `set` → SPC-07,
+    `scoring.label` → SPC-12, `services` → SPC-10, `dataset` → SPC-04.dataset, `experiences/pinned/agents` → SPC-01.
+  - Reading `/shared/<name>` without its service is `SPC-10.services` (not `SPC-07.scope`); SPC-07 = scope enum +
+    rule writes only `/data/<declared>`.
+  - `SPC-04.kind` also covers unique data/formula/step/show ids, `goto`/`reveal` targets, shown components declared,
+    data `min`/`max`/`default` (min/max = number bounds or a list's item count 0..500), revision-3 slots; a Space
+    needs `cover` + `experiences`. An action with ≠ 1 verb is `SPK-02.schema`.
+  - `SPC-12.ranked`: the score formula may read only **session** input fields, formulas, content, dataset (personal
+    fields are not sent to the server); integrality is static (integer literals, `round` 0 places, `floor`, `ceil`,
+    `count`, `weekday`, `days_between`, and `+ - * min max abs if` over those, through `/formulas/*`); range 0..1e9
+    is a runtime check (`play` gives score null outside it).
+  - `SPC-14.links`: also a host with a dot; a `var` on `/links…`/`/media…` is reported as SPC-14 (not SPC-05.pointer).
+  - Experience pressure (`SAG-06.pressure`, daily_challenge + tracker): two lists, guilt words (rule sentences exempt)
+    and streak-loss / let-down / "no excuses" phrasing (never exempt: "Don't lose your streak!" is refused);
+    "Come back tomorrow" passes.
+  - `validate` on an experience also checks the 64 KB bundle cap; `digest` = first 16 hex of the bundle sha256.
+
+## Review fixes 2026-12-17
+- JSON text: duplicate keys (`object_pairs_hook`) and lone surrogates → `SPK-02.schema`; nesting > 64 levels refused
+  first (text scan before `json.loads`, iterative walk on dicts): `SPC-05.expr` inside an expression, else
+  `SPK-02.schema`. All walkers iterative or bounded; `_integral` memoised per formula; walkers skip invalid exprs.
+- `SPC-14.links` hardened (`url_problem`): no `\`, white space, controls or bidi characters; https; no userinfo or
+  port; lowercase ASCII host (punycode for IDN), no IP literal, no localhost. Applied to `creator.url` too.
+- Experience pressure: one list, no "Never …" exemption (escape hatch); adds "you didn't / haven't / you've missed";
+  documented as best effort, English only.
+- Input controls: optional `field` (choice_chips/button/check_in) and `fields` (form) checked against input fields
+  and types, one control per field; `input_bindings` implements the document-order convention. Slots per component
+  enforced (`SPC-04.kind`).
+- New invalid fixtures: links backslash / bidi / private IP, big-int literal, control field not input, duplicate key,
+  lone surrogate, 3,000-deep expression.
+
 ## Next steps
-- Phase 04 validates the five templates and writes invalid-package fixtures.
+- Phase 04 validates the five templates and writes invalid-package fixtures (done).

@@ -10,10 +10,10 @@
 ## Phases
 | # | Phase | Effort* | Status |
 |---|---|---|---|
-| 01 | [Experience + Space format, JSON schema](phase-01-experience-format-and-schema.md) | 2 d | Not started |
-| 02 | [Expression spec, Python reference evaluator, vectors](phase-02-expression-spec-evaluator-vectors.md) | 3 d | Not started |
-| 03 | [Validator extension and CLI](phase-03-validator-extension.md) | 3 d | Not started |
-| 04 | [Catalogue rev 3, five templates, play vectors, release](phase-04-catalogue-templates-release.md) | 3 d | Not started |
+| 01 | [Experience + Space format, JSON schema](phase-01-experience-format-and-schema.md) | 2 d | Done (2026-12-16), owner sign-off open |
+| 02 | [Expression spec, Python reference evaluator, vectors](phase-02-expression-spec-evaluator-vectors.md) | 3 d | Done (2026-12-16), owner sign-off open |
+| 03 | [Validator extension and CLI](phase-03-validator-extension.md) | 3 d | Done (2026-12-16) |
+| 04 | [Catalogue rev 3, five templates, play vectors, release](phase-04-catalogue-templates-release.md) | 3 d | Done (2026-12-16), tag `v0.2.0` + sibling notice open |
 
 \* Rough, one engineer, excluding review. 01+02 are on the critical path of both other repos: do them first.
 

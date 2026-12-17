@@ -282,22 +282,38 @@ def _bundle_reader(files: dict[str, str]):
     return read
 
 
-def load(path: str | Path, pii: bool = False) -> Package:
-    """Load a folder, a one-file .json, a .md card or a `fidune.bundle.v1` file (`*.bundle.json`)."""
+def load(path: str | Path, pii: bool = False, today=None):
+    """Load a folder, a one-file .json, a .md card or a `fidune.bundle.v1` file (`*.bundle.json`).
+    A folder holds exactly one of agent.json, experience.json or space.json; a manifest whose `format` is
+    `fidune.experience.v1` is checked by `experience.build_experience` (`today` dates SPC-04.dataset)."""
+    from . import experience
     path = Path(path)
     if path.is_file() and path.name.endswith(".bundle.json"):
         from .bundle import load_bundle
-        return load_bundle(path.read_bytes(), pii=pii)
+        return load_bundle(path.read_bytes(), pii=pii, today=today)
     errors: list[str] = []
     if path.is_dir():
         root = path
-        manifest_text = _read_inside(root, "agent.json", errors)
+        found = [n for n in ("agent.json", *experience.MANIFESTS) if (root / n).is_file()]
+        if len(found) > 1:
+            raise PackageError([f"[SPK-05.file] a package folder holds exactly one manifest; found {', '.join(found)}"])
+        name = found[0] if found else "agent.json"
+        manifest_text = _read_inside(root, name, errors)
         if manifest_text is None:
             raise PackageError(errors)
-        manifest = json.loads(manifest_text)
+        manifest, dups = experience.parse_json(manifest_text)
+        if name in experience.MANIFESTS:
+            if dups:
+                raise PackageError(experience.duplicate_key_errors(dups))
+            return experience.build_experience(manifest, root=root, pii=pii, today=today,
+                                               expect_kind=experience.MANIFESTS[name])
     elif path.suffix == ".json":
         root = path.parent
-        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest, dups = experience.parse_json(path.read_text(encoding="utf-8"))
+        if experience.is_experience(manifest):
+            if dups:
+                raise PackageError(experience.duplicate_key_errors(dups))
+            return experience.build_experience(manifest, root=root, pii=pii, today=today)
     elif path.suffix == ".md":
         root = path.parent
         try:

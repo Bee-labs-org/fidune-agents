@@ -266,3 +266,318 @@ boundary. Recorded progress keeps the version it was recorded against.
 
 Skills: a folder that follows the open Agent Skills layout (`SKILL.md` with `name` and `description`) can sit next
 to a package; version 1 of the runner does not load skills yet.
+
+## Fidune Space experiences (`fidune.experience.v1`, proposed 2026-12-16)
+
+An experience (a daily challenge, calculator, quiz, tracker or dated chart) and a Space (a creator's home that lists
+experiences, agents, media and links) are packages too (BRD-STU SPC-04, STD-38). They sit beside `fidune.agent.v1`,
+travel in the same bundle (`fidune.bundle.v1`, manifest `format` tells them apart) and go through the same review,
+versions and rollback. An experience has no agent and no model field: it runs on the device with **zero model
+calls**. Its logic is data: a data model, formulas and rules written in the expression language of
+[EXPRESSIONS.md](EXPRESSIONS.md), drawn by a fixed template from Fidune's native kit (STD-28: templates by job).
+
+Schema: [`fidune_agents/fidune-experience-v1.schema.json`](../fidune_agents/fidune-experience-v1.schema.json) (one schema
+for both kinds; it uses only the keywords `fidune_agents/schema.py` supports, so every creator-named collection is an
+array of `{id, …}`, never a free-key map). Conformance vectors: [`spec/vectors/`](vectors/).
+
+### Layout
+
+```
+experience.json   kind "experience"   or   space.json   kind "space"     (exactly one manifest per folder)
+```
+
+Everything is inline in the manifest: an experience names no files, so the bundle's `files` is `{}`. A one-file
+`.json` and a `*.bundle.json` load the same way. Numbers may be decimals (bounded `|x| ≤ 1e15`, rule `SPC-05.number`);
+agent packages keep whole numbers only (`SPK-02.number`). A number is bounded by comparing its value exactly: an
+integer written with 400 digits is out of range, never an error or an overflow of the checker.
+
+**JSON text (every parser).** A parser must refuse, before or while parsing and never by crashing or by keeping one
+of the values: a key that appears twice in one object (`SPK-02.schema`), a string holding a lone surrogate such as
+`"\ud800"` (`SPK-02.schema`: every string is Unicode text), and containers nested deeper than 64 levels (the manifest
+object is level 1; a bundle's manifest starts at level 2). A too-deep value inside an expression is `SPC-05.expr`
+(an expression is at most 16 nodes deep, about 32 JSON levels), anywhere else `SPK-02.schema`; this check comes first
+and alone, so no recursive walker ever sees a deeper value. `fidune_agents/experience.py` (`parse_json`, `_too_deep`)
+scans the text for depth before `json.loads`.
+
+### Fields for both kinds
+
+| Field | Values |
+|---|---|
+| `format` | `fidune.experience.v1` |
+| `kind` | `experience` \| `space` |
+| `id` | `^[a-z0-9][a-z0-9.-]{0,63}$` (≤ 64; fits the cloud `PKG_ID` and the app's URL slug) |
+| `version` | semver `1.0.0` |
+| `name`, `summary` | ≤ 60, ≤ 300 characters |
+| `creator` | `{name, url?}`; `url` follows the link URL rules (below), shown, never fetched |
+| `license` | `{code, content, notes?}` |
+| `audience` | `{min_age}` 18–21 (SAG-04) |
+| `accent` | SNX-06 token: `blue`, `green`, `indigo`, `mint`, `orange`, `pink`, `purple`, `red`, `teal`, `yellow` |
+| `media[]` | ≤ 12 `{provider: youtube \| tiktok, kind: video \| playlist \| post, id, title ≤ 80}` (SPC-13) |
+| `links[]` | ≤ 16 `{title ≤ 60, url}`, `https://` only, URL rules below (SPC-14) |
+
+No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind; unknown fields are refused
+(`SPK-02.schema`).
+
+### Experience fields (`kind: experience`)
+
+| Field | Values |
+|---|---|
+| `template` | `daily_challenge`, `calculator`, `quiz`, `tracker`, `chart` (the `chart` template is not the `chart` component) |
+| `ui` | `{catalog: fidune.native.v1, components: {<component>: {version}}, fallback: update}`. Components: `button`, `choice_chips`, `form`, `stat_tile`, `progress`, `check_in` at version 1, and (catalogue revision 3, below) `chart` at version 2 and `leaderboard` at version 1; `{version}` only (agent-only settings such as `series` or `stats` are refused) |
+| `data[]` | ≤ 64 `{id, type: number \| string \| bool \| date \| list, scope: session \| personal, label?, default?, min?, max?, input?}` (SPC-07). `input: true` = the person sets it. `min`/`max` bound a number, or a list's item count (0..500); they are refused on other types. A `string` is ≤ 280 characters; a `list` item is a scalar or a flat object of ≤ 8 scalars (a tracker entry `{x, value}`); a `default` must fit the field |
+| `formulas[]` | ≤ 64 `{id, expr}`, read at `/formulas/<id>` |
+| `rules[]` | ≤ 64 `{on: open \| input \| step \| finish, when?: expr, do: [action] (1..8)}`; an action is `{set: "/data/<id>", value: expr}`, `{goto: <step id>}`, `{reveal: <show id>}` or `{finish: true}` |
+| `steps[]` | 1..32 `{id, title?, show: [item] (1..4)}`; an item is `{c: <component>, id?, hidden?, field?, fields?, bind: [{slot, value: expr}] (≤ 8)}`; a pointer binding is `{"var": ["/data/x"]}`; `field`/`fields` say which input a control writes ("Input controls", below). The first step is where an attempt starts |
+| `content` | Template text and data (questions, options, prompts, labels), read at `/content/…`; text, key and link rules apply to every value |
+| `dataset` | `{as_of: YYYY-MM-DD, source_title ≤ 120, series: [{x, value}] (1..60)}`: a dated snapshot, always shown as "Data as of …" (SPC-04); `x` is a date or a label ≤ 16, `value` a number. The points have the `chart` version 2 shape, so `{"var": ["/dataset/series"]}` binds straight to a chart's `points` |
+| `services[]` | ⊆ `attempts`, `rankings`, `checkin`, `share` (SPC-10). `checkin` covers join and check-in. Anonymous start/complete counts are implicit for every experience and never declared |
+| `ranked`, `scoring` | `ranked: true` puts attempts on a board; `scoring {score: <formula id>, label: "For fun"}` (SPC-12, any template). The score formula must give an integer 0…1e9; the server recomputes it from the moves |
+| `today` | `{available, progress, next_step, deadline}`, each an expression (SPC-15, below) |
+
+### Space fields (`kind: space`)
+
+| Field | Values |
+|---|---|
+| `cover` (required) | `{symbol}`: one of `star.fill`, `flame.fill`, `heart.fill`, `bolt.fill`, `leaf.fill`, `book.fill`, `chart.bar.fill`, `figure.run`, `fork.knife`, `brain.head.profile`, `music.note`, `sparkles` (no image in SP-1) |
+| `experiences[]` (required) | 1..64 experience ids: the Space's index |
+| `pinned[]` | ≤ 6, a subset of `experiences` |
+| `agents[]` | ≤ 12 agent package ids |
+
+### Model pointers
+
+Expressions read the model with `{"var": ["<JSON Pointer>"]}`; rules write it with `set`.
+
+| Pointer | Holds | Written by |
+|---|---|---|
+| `/data/<id>` | The data field's value (its `default`, else null) | Moves (input fields) and rule `set` (any declared field) |
+| `/formulas/<id>` | The formula's value | Runtime, after each `set` (read-only) |
+| `/content/…`, `/dataset/…` | The manifest's `content` and `dataset` | Nobody (read-only) |
+| `/now` | ISO UTC date-time `2026-12-16T09:30:00Z` | Runtime input |
+| `/today` | The person's local date `YYYY-MM-DD` (daily rounds and check-ins use it) | Runtime input |
+| `/joined` | `true` when the person joined (device state) | Runtime input |
+| `/step` | The current step id | Runtime (read-only) |
+| `/shared/best` | integer 0..1e9 \| null: the person's best score this round | `attempts` service (read-only) |
+| `/shared/rank` | integer 1..1e9 \| null: the person's place on the board | `rankings` service (read-only) |
+| `/shared/board` | exactly `{rows: [{rank, alias, score}] (≤ 50), you: {rank, score} \| null, joined: bool}` (= `leaderboard` data); `rank` 1..1e9, `score` 0..1e9, `alias` a non-empty string ≤ 280, no other keys | `rankings` service (read-only) |
+| `/shared/checkins` | integer ≥ 0: days checked in | `checkin` service (read-only) |
+
+The `/shared/*` names and shapes are frozen here; the cloud's `space-wire.md` conforms. An experience may read a
+`/shared/*` pointer only when it declares the service that provides it. The `shared` object handed to a runtime has
+only these keys (an absent key reads null); any other key, or a value outside its shape, refuses the attempt (`env`).
+`/now` is a real UTC date-time `YYYY-MM-DDTHH:MM:SSZ` (a real calendar date in 1900..2199, hours 00..23, minutes and
+seconds 00..59, `Z`, no fraction, no offset) and `/today` a real date in the same range; anything else is `env`.
+
+### Scopes (SPC-07)
+
+| Scope | Where it lives | Who sees it |
+|---|---|---|
+| `session` | Memory, for one attempt | The person, on this device |
+| `personal` | The device only; never synced or sent in SP-1 (no `progress` service) | The person, in Fidune's own screens |
+| shared | Fidune's service (attempts, rankings, check-ins), read through `/shared/*` | Aggregates, and a board alias the person chose |
+
+### Rules and moves
+
+A **move** is `{set: "/data/<id>", value}` on an input field; an attempt's moves are an ordered list (≤ 200), the
+same list the server replays to recompute a score. The runtime, the Python reference `fidune_agents/play.py` and the
+cloud recompute all follow these steps:
+
+1. **Open.** Fields take their `default` (else null; a whole decimal such as `2.0` is the integer `2`), and the
+   device's `personal` values replace the defaults of personal fields (a personal `null` keeps the default); formulas
+   are computed; the attempt is on the first step; then `open` rules fire.
+2. **Each move.** The value is written, formulas are recomputed, then `input` rules fire. A move is **ignored**
+   (and logged) when the attempt has finished (`finished`), when it does not name an input field (`not_input`, which
+   covers `/formulas/…`, `/shared/…` and non-input fields: a client-sent score is never taken), when the value has the
+   wrong type (`type`: a non-number, a non-date string, null, a string over 280 or with a lone surrogate, a list with
+   an invalid item) or when it is outside the field's `min`/`max` or ±1e15 (`range`, judged on the exact value, so a
+   400-digit integer is `range`; for a list, its item count, at most 500).
+3. **Firing.** Rules of the event fire in declared order. A rule whose `when` is absent or truthy runs its actions in
+   order (a `when` that fails is null, so false): `set` evaluates its value and checks it against the target field
+   exactly like a move (type, `min`/`max`; null, the result of a failing expression, is `type`): a valid value is
+   written and formulas are recomputed; an invalid one is not written and is logged
+   `{type: "ignored", rule: <index in rules[]>, reason: "type" | "range"}`, and the rule's next action runs; `goto`
+   moves to the step; `reveal` shows a `hidden` item of a step (revealing an item already shown does nothing); `finish` ends the
+   attempt and stops the remaining actions and rules. `when` is evaluated when the rule's turn comes, so it sees what
+   earlier rules wrote.
+4. **Step.** If the step after the event's rules differs from the step before them (and the attempt has not
+   finished), `step` rules fire once (a `goto` inside them does not fire them again).
+5. **Finish.** When the attempt ends, `finish` rules fire once (their `goto` and `finish` do nothing; `set` and
+   `reveal` work). Later moves are ignored. The result is the model at that point; with `scoring`, the score is
+   `/formulas/<scoring.score>` when it is a whole number 0…1e9, else null.
+
+The whole attempt is refused (not played) when the moves are not a list of exactly `{set, value}` objects or number
+more than 200 (`moves`); when `now`, `today`, `joined`, `shared` or `personal` is malformed (`env`: `now`/`today`
+as in "Model pointers", `joined` a bool, `shared` the frozen shape, `personal` only personal fields, each value
+null or valid for its field's type and `min`/`max` (a non-finite or out-of-range number, a lone surrogate, a wrong
+type)); or when it runs out of its evaluation budget (`budget`).
+
+**Evaluation budget.** An attempt may evaluate at most **200,000 expression nodes** in total: every formula
+computation (on open and each recompute), rule `when` and `set` value, and the Today block at the end. Counting is
+the one in EXPRESSIONS.md "Evaluation cost" (each evaluated node 1; a skipped branch and `var`'s pointer 0). The
+200,001st evaluation refuses the whole attempt with `budget` (same shape as `moves`/`env`: no model, no result); a
+runtime stops there, so even the largest valid package (64 formulas of 256 nodes, 200 moves) costs bounded time.
+Each expression is validated once per package, never per evaluation.
+
+**Recompute.** After a write (a valid move or rule `set`), only the formulas that read the written field (directly, or
+through other formulas) are recomputed, in dependency order, plus those that read `/step` when the step changed since
+the last recompute. The result, and the budget count, equal recomputing exactly those formulas; the values equal
+recomputing every formula (a formula whose inputs did not change gives the same value).
+
+`play(package, moves, now, today, joined, shared, personal)` returns:
+
+```json
+{"model": {"data": {"<id>": value}, "formulas": {"<id>": value}, "step": "<step id>", "revealed": ["<show id>"]},
+ "result": {"finished": true, "score": 80, "today": {"available": …, "progress": …, "next_step": …, "deadline": …}},
+ "events": [{"type": "goto", "step": "q2"}, {"type": "reveal", "id": "cost"}, {"type": "finish"},
+            {"type": "ignored", "move": 3, "reason": "not_input"}]}
+```
+
+`revealed` and `events` are in the order things happened; `score` is null without `scoring`; `today` is null without
+a `today` block, else its four expressions over the final model (coerced, see Today). Events: every `goto` and
+`finish` that runs, every `reveal` that shows a new item, every ignored move (`move` = its index from 0) and every
+skipped rule write (`rule` = the rule's index in `rules[]`, from 0). `python3 -m fidune_agents play
+<package> --moves FILE [--today D] [--now T] [--joined]` prints it.
+
+Formulas are recomputed in dependency order (a cycle is refused, `SPC-05.cycle`). An expression that fails gives
+null (EXPRESSIONS.md).
+
+### Today (SPC-15)
+
+| Field | Expression gives | Shown as |
+|---|---|---|
+| `available` | bool | Whether the experience shows in Today at all |
+| `progress` | number 0..1, or null | A progress ring |
+| `next_step` | string (any string, a date-shaped one included), or null | The line in Today and the brief |
+| `deadline` | date `YYYY-MM-DD`, or null | "Due …" |
+
+`/joined`, `/today` and `/now` come from the device; Today is computed on the device with no service call. The
+validator refuses a type it can see statically (`SPC-15.today`); at runtime every value is coerced: `available` not a
+bool, `progress` not a number within 0..1, `next_step` not a string or `deadline` not a real date → null.
+
+### Media and links
+
+`media[]` holds a provider and an id, never a URL or embed markup: Fidune builds the official player, names the
+provider before anything loads and loads it only on a tap. Per-kind ids (rule `SPC-13.media`): YouTube video
+`^[A-Za-z0-9_-]{11}$`, playlist `^[A-Za-z0-9_-]{13,64}$`, TikTok post `^[0-9]{8,25}$` (ASCII digits only) (`fidune_agents/media.py` is the one
+source). A creator pastes a URL: `python3 -m fidune_agents media <url>` turns `youtube.com/watch?v=…`, `youtu.be/…`,
+`youtube.com/shorts/…`, `youtube.com/playlist?list=…` and `tiktok.com/@name/video/…` into `{provider, kind, id}`;
+anything else (embed markup, other sites) is "add it under links" (pure parsing, nothing fetched). No reward, streak or check-in
+is tied to watching. `links[]` is the only place a URL may appear in an experience (besides `creator.url`); links
+show in a labelled section and no step, rule or expression may refer to one.
+
+**Link URL rules** (`links[].url` and `creator.url`, `SPC-14.links`, `experience.url_problem`): no backslash, white
+space, control character (U+0000–U+001F, U+007F–U+009F) or bidi mark/override (U+061C, U+200E, U+200F,
+U+202A–U+202E, U+2066–U+2069) anywhere; scheme `https://`; no user name, password or port (no `@` or `:` in the
+authority); the host as written matches `^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$`:
+lowercase ASCII DNS labels, a name in another script written in its IDNA/punycode form (`xn--…`), the last label
+starting with a letter (so no IPv4 or IPv6 literal); not `localhost` or `*.localhost`. The app shows the host
+(the URL's hostname, exactly as written) beside the title.
+
+### Example: a calculator (SPC-05 test case)
+
+Two inputs, two formulas, a result card:
+
+```json
+{"format": "fidune.experience.v1", "kind": "experience", "id": "beelabs.bmi", "version": "1.0.0",
+ "name": "BMI calculator", "summary": "Body mass index from your weight and height.",
+ "creator": {"name": "BeeLabs"}, "license": {"code": "CC-BY-4.0", "content": "CC BY 4.0"},
+ "audience": {"min_age": 18}, "accent": "teal", "template": "calculator",
+ "ui": {"catalog": "fidune.native.v1", "components": {"form": {"version": 1}, "stat_tile": {"version": 1}},
+        "fallback": "update"},
+ "data": [{"id": "weight", "type": "number", "scope": "session", "label": "Weight (kg)", "min": 20, "max": 300, "input": true},
+          {"id": "height", "type": "number", "scope": "session", "label": "Height (cm)", "min": 100, "max": 250, "input": true}],
+ "formulas": [{"id": "metres", "expr": {"/": [{"var": ["/data/height"]}, 100]}},
+              {"id": "bmi", "expr": {"round": [{"/": [{"var": ["/data/weight"]},
+                 {"*": [{"var": ["/formulas/metres"]}, {"var": ["/formulas/metres"]}]}]}, 1]}}],
+ "steps": [{"id": "main", "show": [
+   {"c": "form", "bind": [{"slot": "title", "value": "Your numbers"}]},
+   {"c": "stat_tile", "bind": [{"slot": "label", "value": "BMI"}, {"slot": "value", "value": {"var": ["/formulas/bmi"]}}]}]}]}
+```
+
+Weight 70 and height 175 give `metres` 1.75 and `bmi` 22.9; with no height yet, `bmi` is null and the tile shows
+its empty state.
+
+### Catalogue revision 3 (2026-12-16, experiences only)
+
+`fidune.native.v1` revision 3 = revision 2 plus two shapes used only by experiences (agents keep revision 2). An
+experience's show item binds a component's data **slot by slot**: the component's data is `{slot: value}` over its
+`bind` list. For the two shapes defined here the slots are exactly the data keys; every component's slots are listed in "Input controls and slots" below (others are refused, `SPC-04.kind`).
+
+| Component | `ui.components` | Data (slots) | Notes |
+|---|---|---|---|
+| `leaderboard` | `{version: 1}`; needs the `rankings` service | `rows` ≤ 50 `[{rank, alias, score}]`, `you` `{rank, score}` \| null, `joined` bool | = `/shared/board`; aliases only of people who opted in to the board (SPC-12) |
+| `chart` | `{version: 2}` (version 1 stays the agents' weekly chart) | `title`, `style` `bar` \| `line`, `points` ≤ 60 `[{x, value}]` (`x` a date `YYYY-MM-DD` or a label ≤ 16), `as_of?` (date) | A literal `style` must be `bar` or `line`; `dataset.series` and a tracker's entries have this point shape |
+
+### Input controls and slots (catalogue revision 3)
+
+Every show item binds its component's data slot by slot. The slots each component takes in an experience (others are
+refused, `SPC-04.kind`):
+
+| Component | Slots |
+|---|---|
+| `button` | `label` |
+| `choice_chips` | `prompt`, `options` (`[{id, label}]` or a list of strings) |
+| `form` | `title`, `intro`, `value_label` |
+| `stat_tile` | `label`, `value`, `of` |
+| `progress` | `label`, `value` (0..1) |
+| `check_in` | `prompt`, `label` |
+| `chart` (version 2) | `title`, `style`, `points`, `as_of` (above) |
+| `leaderboard` | `rows`, `you`, `joined` (above) |
+
+**Which input a control writes.** `choice_chips` writes a `string` input, `button` and `check_in` a `bool` input
+(`true` on a tap), `form` any inputs. An item may name them: `field: "/data/<id>"` on `choice_chips`, `button`,
+`check_in`; `fields: ["/data/<id>", …]` on `form` (in the order it asks). The validator checks (`SPC-04.kind`) that
+each names a declared `input: true` field of the control's type, that `field` is only on those three and `fields`
+only on `form`, and that no field is written by two controls. Without `field`/`fields`, this convention applies
+(`experience.input_bindings`):
+
+1. Fields named explicitly are claimed first, wherever their control is.
+2. Then walk the controls in document order (steps in order, then each step's show items in order, hidden items
+   included): a `choice_chips` without `field` takes the next unclaimed `string` input, a `button` or `check_in`
+   without `field` the next unclaimed `bool` input ("next" = order of `data[]`); none left → it writes nothing.
+3. The first `form` without `fields` (document order) takes every input still unclaimed, in `data[]` order; any later
+   form without `fields` takes none.
+
+The five templates name their fields explicitly.
+
+### Rule IDs for experiences
+
+Each refusal starts with `[rule]`, as for agents (`fidune_agents/experience.py`, run by `validate`, `bundle` and
+`load_bundle`). The cloud maps `SPC-05.*` to `bundle_expr` and `SPC-13.media` to `bundle_media`. A schema error on a
+field that has its own rule carries that rule (as `SAG-04.min_age` does for agents): `ui.catalog` →
+`SNX-01.catalog`, `ui.fallback` → `SNX-04.fallback`, `media` → `SPC-13.media`, `links` → `SPC-14.links`,
+`data[].scope` and a rule's `set` → `SPC-07.scope`, `scoring.label` → `SPC-12.ranked`, `services` → `SPC-10.services`,
+`dataset` → `SPC-04.dataset`, `experiences`/`pinned`/`agents` → `SPC-01.space`.
+
+| ID | Rule |
+|---|---|
+| `SPK-02.schema` | The JSON schema (unknown fields, types, enums, bounds); an action is exactly one of `{set, value}`, `{goto}`, `{reveal}`, `{finish: true}`; JSON text rules: no duplicate key, no lone surrogate, nesting ≤ 64 levels outside expressions |
+| `SPC-04.kind` | Kind-specific fields (an experience has `template`, `ui`, `steps` and no Space field; a Space has `cover`, `experiences` and no experience field; `experience.json` holds kind `experience`, `space.json` kind `space`); template needs (calculator: an input and a formula; quiz: a step showing `choice_chips`; tracker: a personal list; chart: `dataset`; daily_challenge: `checkin`); unique data, formula, step and show ids; `goto` names a step, `reveal` a hidden show item; a shown component is declared; data `min`/`max`/`default` fit the type; slots per component and `field`/`fields` ("Input controls and slots") |
+| `SPC-04.dataset` | `as_of` a real date not after today (`validate --today`), `source_title` not blank, ≤ 60 points, a date-like `x` is a real date, a label ≤ 16 |
+| `SPC-05.expr`, `SPC-05.pointer`, `SPC-05.number` | An expression's shape, operation, arity, limits, pointers and number literals ([EXPRESSIONS.md](EXPRESSIONS.md)), ≤ 128 expressions per package; an expression nested too deep for the JSON depth check is `SPC-05.expr`; in a package every pointer names a declared field or formula, an existing `content`/`dataset` path, and a rule's `set` a declared field; every number in the manifest is finite and within ±1e15 (decimals allowed; agents keep `SPK-02.number`) |
+| `SPC-05.cycle` | Formulas depend on each other in a cycle |
+| `SPC-07.scope` | `scope` is `session` or `personal`; rules write only `/data/<id>` (never `/shared/*`, `/formulas/*` or runtime values) |
+| `SPC-10.services` | Reading `/shared/<name>` needs the service that provides it (`best` attempts; `rank`, `board` rankings; `checkins` checkin); `check_in` needs `checkin`, `leaderboard` needs `rankings`; `ranked` needs `attempts` and `rankings` |
+| `SPC-12.ranked` | `ranked` needs `scoring`; `scoring.score` names a formula that reads only session input fields, formulas, `content` and `dataset` (the server recomputes it from the moves) and gives a whole number (statically: integer literals, `round` with 0 places, `floor`, `ceil`, `count`, `weekday`, `days_between`, and `+ - * min max abs if` over those); every `input` field of a ranked package is `session` scope, because its moves go to the server; label "For fun"; in a ranked package no text says cash, prize, payout or win money |
+| `SPC-13.media` | Provider, kind and id patterns above (a URL or `<iframe>` in `media` is refused) |
+| `SPC-14.links` | `links[].url` and `creator.url` follow the link URL rules ("Media and links"); ≤ 16 links; no expression reads `/links…` or `/media…`, and no step, rule or content text contains a link's URL |
+| `SPC-15.today` | Each `today` expression is valid and, where its type is known statically, gives `available` bool, `progress` a number (a literal within 0..1), `next_step` a string, `deadline` a date (each may be null) |
+| `SPC-01.space` | `pinned` ⊆ `experiences`; `experiences`, `pinned`, `agents` without duplicates; agent ids valid |
+| `SAG-06.pressure` | Daily challenge and tracker copy (name, summary, labels, titles, content, string literals in expressions) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down". Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
+| `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
+| `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
+
+### Conformance vectors (`spec/vectors/`)
+
+`python3 -m fidune_agents vectors --out` writes them, `--check` (CI) fails when stale; `SHA256SUMS` covers every file
+(`shasum -a 256 -c SHA256SUMS`). The app and the cloud copy the folder and check the sums; `.gitattributes` marks
+`spec/vectors/**` `-text` so no checkout rewrites line endings. A package digest is the sha256 of the **exact bundle
+bytes** as stored or received; a port must never parse and re-serialise a bundle to compute or compare one.
+
+| File | Shape |
+|---|---|
+| `expr-v1.json` | Expression cases ([EXPRESSIONS.md](EXPRESSIONS.md#vectors)) |
+| `experience-v1/valid/<name>.bundle.json` | The `examples/space/<name>` packages as canonical bundles: the one copy of the five templates and the Space |
+| `experience-v1/invalid/<name>.bundle.json` | One broken manifest per rule ID (at least one per rule above), plus JSON-text cases (a duplicate key, a lone surrogate escape, a 3,000-deep expression) |
+| `experience-v1/expected.json` | `{"format": "fidune.experience-vectors.v1", "today", "valid": {file: {id, version, kind, template, digest}}, "invalid": {file: [rule IDs, sorted]}}`; validate with `today` as the date (no case depends on it) |
+| `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal}, moves, expect}` or `{…, refused: "moves" \| "env" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
+| `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |

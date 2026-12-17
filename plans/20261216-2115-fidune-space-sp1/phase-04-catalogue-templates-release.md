@@ -6,7 +6,7 @@
 - App phase-02 (`leaderboard`, template → components), phase-06 (`today`); cloud phase-01 (fixtures, sync), phase-02 (`attempt_finish` recompute)
 
 ## Overview
-- Date: 2026-12-16 · Priority: P0 · Implementation: Not started · Review: Not started
+- Date: 2026-12-16 · Priority: P0 · Implementation: Done (2026-12-16), not tagged · Review: Not started
 - Catalogue revision 3 (experience-only: `leaderboard` v1, `chart` v2 — decided 2026-12-16); five template packages + one Space under `examples/space/`; Python `play()` reference and `play-v1.json` vectors (moves → result); invalid-package fixtures; release 0.2.0.
 
 ## Key Insights
@@ -54,11 +54,12 @@ pyproject.toml                       version 0.2.0, description mentions fidune.
 5. README + FORMAT.md; bump 0.2.0; tag `v0.2.0`; tell app/cloud owners the SHA256SUMS digest.
 
 ## Todo list
-- [ ] Catalogue rev 3 in schema + FORMAT.md
-- [ ] play.py + CLI + tests
-- [ ] Five templates + Space
-- [ ] play-v1 + experience-v1 vectors, SHA256SUMS
-- [ ] README, version, tag, notify siblings
+- [x] Catalogue rev 3 in schema + FORMAT.md
+- [x] play.py + CLI + tests
+- [x] Five templates + Space
+- [x] play-v1 + experience-v1 vectors, SHA256SUMS
+- [x] README, version 0.2.0
+- [ ] Tag `v0.2.0`, notify app + cloud owners of the SHA256SUMS digest (open: after review and merge)
 
 ## Success Criteria
 - SPC-04: `daily-challenge` validates and `play` finishes with zero model calls (test).
@@ -73,6 +74,40 @@ pyproject.toml                       version 0.2.0, description mentions fidune.
 ## Security Considerations
 - Synthetic content only; no real names, no PII (`validate --pii` in CI on examples).
 - Media id is a public test video id chosen by BeeLabs; no URLs except two links.
+
+## Implementation notes (2026-12-16)
+- Files: `fidune_agents/play.py`, `fidune_agents/space_vectors.py` (called by `vectors.build`), schema (rev 3),
+  `examples/space/{daily-challenge,calculator,quiz-ranked,tracker,research-chart,beelabs-space}`,
+  `spec/vectors/play-v1.json` (26 cases, 3–9 per template), `spec/vectors/experience-v1/{valid (6), invalid (27),
+  expected.json}`, CLI `play`, CI step `validate --pii examples/space/*` + digest of `SHA256SUMS`; tests
+  `tests/test_play.py`, `tests/test_space_examples.py`; version 0.2.0 (`pyproject.toml`, `__init__`). Ids:
+  `beelabs.daily-walk`, `beelabs.fuel-cost`, `beelabs.quick-quiz`, `beelabs.sleep-log`, `beelabs.active-minutes`,
+  Space `beelabs`. Bundles 1.0–4.6 KB.
+- Deviations:
+  - `dataset.series` points are `{x, value}` (was `{x, y}`) with `x` ≤ 16 (was 24), the chart v2 point shape, so
+    `/dataset/series` binds straight to `points`; `expr-v1.json` model follows (2 cases read `/value`; regenerated).
+  - In experiences `chart` is `{version: 2}` only (v1 stays the agents' weekly chart).
+  - Bind = slots: a component's data is `{slot: value}`; slots enforced only for `leaderboard` (`rows, you, joined`)
+    and `chart` v2 (`title, style, points, as_of`).
+  - `play(pkg, moves, now, today, joined, shared, personal)`: `personal` = device values of personal fields
+    (needed to replay a streak); ignored-move reasons `finished|not_input|type|range`; attempt refused as a whole
+    (`PlayError` `moves` for > 200 or malformed moves, `env` for bad env); events `goto`, `finish`, `reveal` (only a
+    newly shown item), `ignored`; step rules fire when the step after the event differs from before; finish rules:
+    `set`/`reveal` work; `result.today` = Today block over the final model. Written into FORMAT.md "Rules and moves".
+  - Tracker appends by a move that sets the whole list (no append op in expressions v1); list `max` 60.
+  - The Space's video is a placeholder: `aqz-KE-bpKQ` (Blender's open movie, CC BY), to be replaced by a BeeLabs video.
+  - Tag not created (instruction for this run); `license.code` is `Apache-2.0`, `license.content` `CC-BY-4.0`.
+
+## Review fixes 2026-12-17
+- play: env validated (strict RFC 3339 `now`, `/shared` frozen shape, typed `personal`; personal null keeps the
+  default); defaults normalised; rule `set` checked like a move (skipped → `{type: ignored, rule, reason}`); failing
+  `when` is false; Today coerced (wrong type / progress outside 0..1 → null; `next_step` any string).
+- Budget 200,000 node evaluations per attempt (`budget` refusal); expressions validated once; recompute only the
+  formulas depending on the written field (+ `/step` readers after a step change), equal to a full recompute (test).
+- play-v1.json expectations are whole, hand-written results compared by value; new packages `play-v1/budget` and
+  `play-v1/rules`; new cases for env, huge-int move, rule writes, Today coercion, budget at limit / exceeded.
+- Templates name their input fields explicitly; `.gitattributes` marks `spec/vectors/** -text`; spec says digests
+  are over exact bundle bytes.
 
 ## Next steps
 - App phase 02/06 and cloud phase 01/02 swap draft fixtures for `v0.2.0` copies; SP-2 bundle format starts from this spec.

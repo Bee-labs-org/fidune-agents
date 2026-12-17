@@ -7,7 +7,7 @@
 - Pattern: `fidune_agents/parity.py` (`build`/`write`/`check`), cloud `scripts/sync-studio-fixtures.sh` (consumer SHA256SUMS)
 
 ## Overview
-- Date: 2026-12-16 · Priority: P0 · Implementation: Not started · Review: Not started
+- Date: 2026-12-16 · Priority: P0 · Implementation: Done (2026-12-16) · Review: Not started
 - `spec/EXPRESSIONS.md` (normative), `fidune_agents/expr.py` (validate + eval, pure, stdlib only), `spec/vectors/expr-v1.json` + `spec/vectors/SHA256SUMS`, generated and checked by `python3 -m fidune_agents vectors --out|--check`.
 
 ## Key Insights
@@ -48,11 +48,11 @@ fidune_agents/cli.py            + `vectors --out | --check`
 5. Unit tests: each op, limits, refusal IDs; cross-check selected vectors by hand.
 
 ## Todo list
-- [ ] EXPRESSIONS.md agreed (app + cloud)
-- [ ] expr.py validate/evaluate/walk
-- [ ] vectors.py + expr-v1.json + SHA256SUMS
-- [ ] CLI `vectors`, CI check
-- [ ] tests/test_expr.py
+- [ ] EXPRESSIONS.md agreed (app + cloud) (written; agreement open)
+- [x] expr.py validate/evaluate/walk
+- [x] vectors.py + expr-v1.json + SHA256SUMS (287 cases, every expectation hand-written)
+- [x] CLI `vectors`, CI check
+- [x] tests/test_expr.py
 
 ## Success Criteria
 - SPC-05: `{"pow":[2,3]}` refused `[SPC-05.expr]`; calculator formulas evaluate with no I/O.
@@ -65,6 +65,23 @@ fidune_agents/cli.py            + `vectors --out | --check`
 ## Security Considerations
 - No eval, no reflection, no recursion beyond depth budget, no loops; bounded work → no DoS on device or Lambda.
 - Vector files contain synthetic values only.
+
+## Implementation notes (2026-12-16)
+- Canonical decimal = 12 significant digits **but never fewer than the integer digits** (else `round(123456789012345)` would give `…012000`); applies to `round`, `floor`, `ceil`, every comparison and `in`.
+- An error anywhere aborts the whole expression (`null`, code `type|div_zero|range|date|arg|invalid`); this makes short-circuit observable in vectors.
+- Operation arguments are always an array (no `{"var": "/x"}` shorthand); `var` pointer must be a literal from the frozen roots.
+- Dates limited to 1900-01-01..2199-12-31.
+
+## Review fixes 2026-12-17
+- Huge integers: literals and model values are range-checked on their exact value (`expr.in_range`), never via
+  `float()`; vectors `big-int-*`. Non-finite model values: `range` in arithmetic/ordering, never equal.
+- `walk` is iterative; `validate` stops at depth 17; a 3,000-deep expression is `[SPC-05.expr]`, no RecursionError.
+- `expr.Budget` / `BudgetExceeded`: evaluation cost = nodes evaluated (`var` pointer and skipped branches free);
+  `run(..., budget, checked)` so play validates once. Spec: EXPRESSIONS.md "Evaluation cost".
+- Error order specified (args L→R, operand types, operand values, the op) and implemented for `add_days`,
+  `days_between`, `sum`; vectors `order-*` (literal null `round` places is refused statically).
+- Strings: scalar comparison, no normalisation, lone surrogates refused; vectors for NFC/NFD, combining mark, U+FFFF
+  vs U+1F600. `round` places `2.0` noted (+ vector). `var` exempt from range (values bounded where they enter).
 
 ## Next steps
 - Phase 03 calls `expr.validate`/`walk`; phase 04 `play()` reuses `evaluate`.
