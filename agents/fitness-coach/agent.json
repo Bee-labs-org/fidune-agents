@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.fitness-coach",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Everyday Strength Coach",
   "summary": "Delivers a 4-week beginner strength program at home: today's session, alternatives, progress and weekly check-ins. The creator publishes the program and monthly updates.",
   "profile": "core",
@@ -62,7 +62,7 @@
       "Never present advice as reviewed or approved by a trainer or professional unless a creator reply says so."
     ]
   },
-  "levels": ["basic"],
+  "levels": ["basic", "pro"],
   "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
   "model": {"effort": "medium", "tested_with": ["mock"]},
   "updates": [

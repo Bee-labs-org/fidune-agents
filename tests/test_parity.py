@@ -287,6 +287,9 @@ class ParityFixtures(unittest.TestCase):
         rowan = package.load(AGENTS / "companion-partner").manifest
         self.assertEqual(mira["levels"], ["basic", "pro"])
         self.assertEqual(rowan["levels"], ["basic", "pro"])
+        # Plan 20261216-2220 A2: every reference agent runs locally (basic) and on Fidune Cloud (pro).
+        for name in ("diet-coach", "fitness-coach"):
+            self.assertEqual(package.load(AGENTS / name).manifest["levels"], ["basic", "pro"], name)
         self.assertEqual(mira["persona"]["tts_hint"], "female")
         self.assertEqual(rowan["persona"]["tts_hint"], "neutral")
         errs = load_changed("companion", lambda m: m["persona"].update(tts_hint="robot"))

@@ -15,18 +15,18 @@
    "size": 7494
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "0b86613fa7a15ebbf8dd7222a63650aa7ccfc50bff9de0e85265cf305c22bea4",
+   "digest": "e949c66f24b64361eea5c778258651106097153c26582a421f7dcc355546a5f8",
    "profile": "lite",
    "rules": [],
    "scenarios": 16,
-   "size": 17994
+   "size": 17492
   },
   "ai.fidune.reference.fitness-coach": {
-   "digest": "8f92efc5ccc779e676abe584cbc0338b6f527955e6fc29b6e6cd599e3135bc60",
+   "digest": "0b18c2e85a3e3756b0a73640f41f4e39c38b84af30f0f1a38724c76dfd7ed4df",
    "profile": "core",
    "rules": [],
    "scenarios": 13,
-   "size": 18417
+   "size": 17662
   },
   "example.intake-coach": {
    "digest": "11da55935118c84b8267dbc4eba9d1d9639a12ec663b461649d159650964bc46",
