@@ -21,7 +21,9 @@ Writes:
                               job templates (phase 13, template_vectors.py, spec/templates.md): apply/extract, the
                               text and number rules, the TPL lint rules, SNX-09 phrases and CSV import
   spec/vectors/scenario-report-v1/ valid/*.report.json (submit --report-json of three reference agents), invalid/*.report.json
-                              (one per refusal rule) and expected.json (accept | refuse:<rule>; report_vectors.py)
+                              (refusals by rule), edge/*.report.json (accepted edge cases), cross/*.report.json with
+                              bundles/*.bundle.json (the plane's cross-check against the bundle's scenarios) and
+                              expected.json (accept | refuse:<rule>, xfailAllow; report_vectors.py)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 

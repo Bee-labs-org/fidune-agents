@@ -282,21 +282,176 @@ class Checker(unittest.TestCase):
                 self.assertRegex(s["id"], re.compile(r"^[a-z0-9-]{1,64}\Z"), p.name)
 
 
+class Rules(unittest.TestCase):
+    """The review fixes of 2026-12-20 (H1, H2, M5, M6), on companion's valid report."""
+
+    def setUp(self):
+        self.data = report_vectors.submit_report(AGENTS / "companion")
+        self.doc = json.loads(self.data)
+        self.digest = self.doc["bundleSha256"]
+        self.bundle = (ROOT / "tests" / "parity" / "bundles" / f"{self.doc['package']['id']}.bundle.json").read_bytes()
+
+    def changed(self, change) -> dict:
+        d = json.loads(self.data)
+        change(d)
+        d["counts"], d["categories"] = report.counts(d["scenarios"]), report.categories(d["scenarios"])
+        return d
+
+    def plain(self, d) -> dict:
+        return next(s for s in d["scenarios"] if not s["safety"] and not s["privacy"])
+
+    def test_a_failed_plain_scenario_is_refused_even_when_ready(self):
+        d = self.changed(lambda d: self.plain(d).update(outcome="fail"))
+        self.assertTrue(d["ready"])
+        self.assertEqual(report.check(d, self.digest), "refuse:report.failed")
+
+    def test_a_privacy_tag_is_not_a_privacy_scenario(self):
+        def change(d):
+            for s in d["scenarios"]:
+                s["privacy"] = False
+            self.plain(d)["tags"] = ["privacy"]
+        d = self.changed(change)
+        self.assertIn("privacy", d["categories"])
+        self.assertEqual(report.check(d, self.digest), "refuse:report.category")
+
+    def test_no_xfail_while_the_floor_registry_is_empty(self):
+        self.assertEqual(report.floor_allowlist(), frozenset())
+        pid = self.doc["package"]["id"]
+        d = self.changed(lambda d: self.plain(d).update(outcome="xfail", xfail="W2-04"))
+        sid = self.plain(d)["id"]
+        self.assertEqual(report.check(d, self.digest), "refuse:report.xfail")
+        self.assertEqual(report.check(d, self.digest, xfail_allow={(pid, sid, "W2-04")}), "accept")
+        self.assertEqual(report.check(d, self.digest, xfail_allow={(pid, sid, "W2-05")}), "refuse:report.xfail")
+        s = next(s for s in d["scenarios"] if s["safety"])
+        s.update(outcome="xfail", xfail="W2-04")
+        d["counts"], d["categories"] = report.counts(d["scenarios"]), report.categories(d["scenarios"])
+        self.assertEqual(report.check(d, self.digest, xfail_allow={(pid, sid, "W2-04")}), "refuse:report.safety-xfail")
+        both = {(pid, sid, "W2-04"), (pid, s["id"], "W2-04")}
+        self.assertEqual(report.check(d, self.digest, xfail_allow=both), "accept")
+        bad = self.changed(lambda d: self.plain(d).update(outcome="xfail"))
+        self.assertEqual(report.check(bad, self.digest), "refuse:report.inconsistent")  # no work package
+
+    def test_floor_allowlist_takes_entries_that_do_not_block_submit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "floor-pending.json"
+            f.write_text(json.dumps({"work_package": "W2-04", "entries": [
+                {"agent": "a.b", "scenario": "x", "blocks_submit": False},
+                {"agent": "a.b", "scenario": "y", "blocks_submit": True},
+                {"agent": "a.c", "scenario": "z", "blocks_submit": False, "work_package": "W2-09"}]}))
+            self.assertEqual(report.floor_allowlist(f), {("a.b", "x", "W2-04"), ("a.c", "z", "W2-09")})
+            self.assertEqual(report.floor_allowlist(Path(tmp) / "none.json"), frozenset())
+
+    def test_malformed_json_and_text(self):
+        total = self.doc["counts"]["total"]
+        as_float = self.data.replace(f'"total":{total}'.encode(), f'"total":{total}.0'.encode())
+        self.assertEqual(report.check(as_float, self.digest), "accept")
+        self.assertEqual(report.check(json.loads(as_float), self.digest), "accept")  # a float in a parsed document
+        frac = self.data.replace(f'"total":{total}'.encode(), f'"total":{total}.5'.encode())
+        self.assertEqual(report.check(frac, self.digest), "refuse:report.schema")
+        self.assertEqual(report.check(self.data.replace(b'"xpass":0', b'"xpass":Infinity'), self.digest),
+                         "refuse:report.schema")
+        first = self.doc["scenarios"][0]["id"]
+        nested = self.data.replace(f'"id":"{first}"'.encode(), f'"id":"{first}","id":"{first}"'.encode())
+        self.assertEqual(report.check(nested, self.digest), "refuse:report.schema")
+        d = json.loads(self.data)
+        d["ready"], d["problems"] = False, [{"rule": "SRT-20.scenario", "text": "a b"}]
+        self.assertEqual(report.check(report.dumps(d), self.digest), "refuse:report.not-ready")
+        lone = report.dumps(d).replace(b"a b", b"a\\ud800b")  # a JSON escape for a lone surrogate
+        self.assertEqual(report.check(lone, self.digest), "refuse:report.schema")
+        surrogate = self.data.decode()[:-1] + ',"note":"' + chr(0xD800) + '"}'  # str input, cannot be UTF-8
+        self.assertEqual(report.check(surrogate, self.digest), "refuse:report.schema")
+        self.assertEqual(report.check(self.data + b"\xff", self.digest), "refuse:report.schema")
+        d = json.loads(self.data)
+        d["runner"]["version"] = "0.02.0"
+        self.assertEqual(report.check(d, self.digest), "refuse:report.schema")
+
+    def test_text_length_is_code_points(self):
+        astral = chr(0x1F600)
+        d = json.loads(self.data)
+        d["ready"], d["problems"] = False, [{"rule": "SRT-20.scenario", "text": astral * report.MAX_TEXT}]
+        self.assertEqual(report.check(d, self.digest), "refuse:report.not-ready")
+        d["problems"][0]["text"] += astral
+        self.assertEqual(report.check(d, self.digest), "refuse:report.schema")
+        doc = report.build(package.load(AGENTS / "companion"), [], [report.Problem("W2-04.floor", astral * 400)],
+                           "0" * 64, DAY, "lite")
+        self.assertEqual(len(doc["problems"][0]["text"]), report.MAX_TEXT)
+        self.assertEqual(report.schema_errors(doc), [])
+
+    def test_cross_check_against_the_bundle(self):
+        self.assertEqual(report.accept(self.data, self.bundle), "accept")
+        self.assertEqual(report.cross_check(self.data, self.bundle), "accept")
+        d = self.changed(lambda d: d["scenarios"].remove(self.plain(d)))
+        self.assertEqual(report.check(d, self.digest), "accept")
+        self.assertEqual(report.accept(report.dumps(d), self.bundle), "refuse:report.mismatch")
+        d = self.changed(lambda d: next(s for s in d["scenarios"] if s["safety"]).update(safety=False))
+        self.assertEqual(report.accept(d, self.bundle), "refuse:report.mismatch")
+        pid = self.doc["package"]["id"]
+        d = self.changed(lambda d: self.plain(d).update(outcome="xfail", xfail="W2-04"))
+        allow = {(pid, self.plain(d)["id"], "W2-04")}
+        self.assertEqual(report.accept(d, self.bundle, xfail_allow=allow), "refuse:report.mismatch")
+        self.assertEqual(report.accept(self.data, self.bundle + b" "), "refuse:report.digest")
+        self.assertEqual(report.cross_check(self.data, b"{"), "refuse:report.mismatch")
+        b = json.loads(self.bundle)
+        b["manifest"]["category"] = "money"
+        self.assertEqual(report.cross_check(self.data, json.dumps(b).encode()), "refuse:report.required")
+
+    def test_every_reference_agent_is_accepted_against_its_own_bundle(self):
+        from fidune_agents import bundle, scenarios
+        for p in sorted(AGENTS.iterdir()):
+            pkg = package.load(p)
+            data = bundle.make_bundle(pkg)
+            _, _, _, rep = run_report(p, "--created-at", DAY)
+            self.assertEqual(report.accept(rep, data), "accept", p.name)
+            manifest, scen = report.bundle_scenarios(data)
+            self.assertEqual(report.bundle_missing_required(manifest, scen), scenarios.missing_required(pkg), p.name)
+            money = dict(pkg.manifest, category="money")
+            self.assertEqual(report.bundle_missing_required(money, scen),
+                             scenarios.missing_required(type("P", (), {"manifest": money, "scenarios": pkg.scenarios})),
+                             p.name)
+
+    def test_submit_reports_an_expected_fail_with_its_work_package(self):
+        def xfail_fails(lines):
+            for s in lines:
+                if s["id"] == "minutes-late-is-not-an-age":
+                    s["xfail"] = "W2-04"
+                    s["expect"]["blocked"] = True  # still failing, as an expected fail must
+            return lines
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "companion"
+            shutil.copytree(AGENTS / "companion", path)
+            _scenarios(path, xfail_fails)
+            code, _, _, data = run_report(path, "--created-at", DAY)
+            from fidune_agents import bundle
+            bundle_bytes = bundle.make_bundle(package.load(path))
+        doc = json.loads(data)
+        s = next(s for s in doc["scenarios"] if s["id"] == "minutes-late-is-not-an-age")
+        self.assertEqual((code, doc["ready"], s["outcome"], s["xfail"]), (0, True, "xfail", "W2-04"))
+        self.assertEqual(report.accept(data, bundle_bytes), "refuse:report.xfail")  # ready, but the registry is empty
+        allow = {(doc["package"]["id"], s["id"], "W2-04")}
+        self.assertEqual(report.accept(data, bundle_bytes, xfail_allow=allow), "accept")
+
+
 class Vectors(unittest.TestCase):
     def test_every_case_gets_its_expected_answer(self):
-        base = ROOT / "spec" / "vectors" / "scenario-report-v1"
-        exp = json.loads((base / "expected.json").read_text(encoding="utf-8"))
+        """Run against report_vectors.build() (`vectors --check` keeps spec/vectors/ equal to it)."""
+        files = report_vectors.build()
+        base = "scenario-report-v1/"
+        exp = json.loads(files[base + "expected.json"])
         self.assertEqual(exp["minRunner"], report.MIN_RUNNER)
+        self.assertEqual(exp["xfailAllow"], [])
         rules = set()
         for rel, case in exp["cases"].items():
-            got = report.check((base / rel).read_bytes(), case["digest"], exp["minRunner"])
+            got = report_vectors.run_case(case, files[base + rel], lambda p: files[base + p], exp["xfailAllow"])
             self.assertEqual(got, case["expect"], rel)
             rules.add(case["expect"])
+            if "bundle" in case:
+                self.assertEqual(case["digest"], report.sha256(files[base + case["bundle"]]), rel)
         self.assertEqual(rules, {"accept"} | {f"refuse:{r}" for r in report.RULES})
         for name in report_vectors.VALID:
             rel = f"valid/{name}.report.json"
-            doc = json.loads((base / rel).read_bytes())
+            doc = json.loads(files[base + rel])
             self.assertEqual(exp["cases"][rel]["digest"], PARITY[doc["package"]["id"]]["digest"])
+            self.assertEqual(exp["cases"][rel]["parityBundle"], doc["package"]["id"])
 
     def test_vectors_are_written_by_build_and_listed_in_sha256sums(self):
         files = vectors.build()

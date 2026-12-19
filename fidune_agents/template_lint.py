@@ -31,10 +31,11 @@ from . import schema, templates as T
 
 SCHEMA = Path(__file__).resolve().parent.parent / "spec" / "fidune-template-v1.schema.json"
 
-# Field targets in agent.json that no template may write (or contain): the floor and the inputs that decide it.
-FORBIDDEN = ["/format", "/profile", "/safety", "/audience", "/license/code", "/tests", "/requested_capabilities",
-             "/disclosure/reminder_minutes", "/memory", "/creator_contact", "/persona/relationship", "/actions"]
-PATH = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}(/[a-z0-9][a-z0-9_.-]{0,63}){0,3}")
+# Field targets in agent.json that no template may write (or contain): templates.FORBIDDEN (the floor, the inputs that
+# decide it, the fixed disclosure texts). `/knowledge[].redistributable` is never a field either: a field target never
+# indexes an array (TPL-01.pointer), and the markdown_file field asks the creator for it per material.
+FORBIDDEN = T.FORBIDDEN
+PATH = T.FILE_PATH
 JSON_KINDS = {"choice", "number", "list", "tools", "sets_reps_rest", "recipe", "week_plan", "form", "exercises"}
 ARRAY_KINDS = {"recipe": "/recipes", "week_plan": "/weeks", "form": "/forms", "exercises": "/exercises"}
 
@@ -81,6 +82,8 @@ def lint(template) -> list[str]:
 
     # TPL-03.money
     base = template["base"]
+    if isinstance(base.get("id"), str) and base["id"].startswith(T.RESERVED_ID):
+        errors.append(f"[TPL-00.format] base.id: ids under {T.RESERVED_ID} are reserved for Fidune")
     if base.get("category") == "money" or (isinstance(base.get("safety"), dict) and base["safety"].get("profile") == "money"):
         errors.append("[TPL-03.money] base: no template is a money template while the money gate is closed")
     for f in template["fields"]:

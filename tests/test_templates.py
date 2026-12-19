@@ -81,7 +81,10 @@ class Examples(unittest.TestCase):
                 self.assertEqual(T.canonical(T.apply(t, back)), T.canonical(pkg))
                 self.assertEqual(T.apply(t, back), pkg)
 
-    def test_round_trip_reference_agents(self):
+    def test_reference_agents_extract_but_apply_refuses_the_reserved_floor(self):
+        # Reference agents are Fidune's (ai.fidune.*) and carry their own floor (safety, memory, disclosure): a
+        # template shows their fields, but the portal never rebuilds them (review 2026-12-20: reserved ids, and
+        # `_rest` may not change a FORBIDDEN pointer from the template's base).
         for job, path in (("program-coach", "agents/running-coach"), ("planner", "agents/meal-prep-coach"),
                           ("program-coach", "agents/fitness-coach"), ("intake-personalize", "examples/intake-coach"),
                           ("tutor", "agents/conversation-coach-es"), ("ask-my-expertise", "agents/companion")):
@@ -89,9 +92,16 @@ class Examples(unittest.TestCase):
                 t = T.load(job)
                 pkg = T.package_from_dir(ROOT / path)
                 back = T.extract(t, pkg)
-                self.assertEqual(T.canonical(T.apply(t, back)), T.canonical(pkg))
                 self.assertIn(T.REST, back)
-                self.assertEqual(loaded(T.apply(t, back)).manifest, pkg["manifest"])
+                rules = self.refused_rules(t, back)
+                self.assertIn("TPL-02.rest", rules)
+                if pkg["manifest"]["id"].startswith("ai.fidune."):
+                    self.assertIn("TPL-02.reserved", rules)
+
+    def refused_rules(self, t, answers):
+        with self.assertRaises(T.AnswerError) as cm:
+            T.apply(t, answers)
+        return {e[1:e.index("]")] for e in cm.exception.errors}
 
     def test_running_coach_fields_are_shown(self):
         back = T.extract(T.load("program-coach"), T.package_from_dir(ROOT / "agents/running-coach"))
@@ -116,7 +126,8 @@ class Examples(unittest.TestCase):
     def test_a_field_the_template_cannot_show_stays_in_rest(self):
         t = T.load("tutor")
         pkg = T.apply(t, T.load_example("tutor", "examples/music-theory.answers.json"))
-        pkg["manifest"]["knowledge"][0]["redistributable"] = False  # not the markdown_file shape
+        k = pkg["manifest"]["knowledge"][0]
+        k["text"] = pkg["files"].pop(k.pop("file"))  # inline text: not the markdown_file shape
         back = T.extract(t, pkg)
         self.assertNotIn("materials", back)
         self.assertEqual(back[T.REST]["manifest"]["knowledge"], pkg["manifest"]["knowledge"])
@@ -201,7 +212,7 @@ class Apply(unittest.TestCase):
         self.assertEqual([k["id"] for k in pkg["manifest"]["knowledge"]], ["notes", "intervals", "major-scale"])
         for k in pkg["manifest"]["knowledge"]:
             self.assertEqual(k["file"], f"knowledge/{k['id']}.md")
-            self.assertTrue(k["redistributable"])
+            self.assertIs(k["redistributable"], True)  # the creator's explicit yes in the example
             self.assertIn(k["file"], pkg["files"])
 
     def test_numbers(self):
@@ -235,13 +246,181 @@ class Lint(unittest.TestCase):
         self.assertEqual(seen, {"TPL-00.format", "TPL-01.target", "TPL-01.pointer", "TPL-02.text", "TPL-03.money",
                                 "TPL-04.screens"})
 
+    def test_disclosure_texts_are_fixed_by_the_template(self):
+        for job in T.JOBS:
+            t = T.load(job)
+            d = t["base"]["disclosure"]
+            self.assertTrue(d["ai_label"] and d["not_professional_advice"], job)
+            self.assertFalse([f for f in t["fields"] if f["target"]["pointer"].startswith("/disclosure")], job)
+            self.assertFalse(t["base"]["id"].startswith("ai.fidune."), job)
+
     def test_unicode_vectors_cover_the_twin_traps(self):
         from fidune_agents.template_vectors import unicode_doc
         names = {c["name"] for c in unicode_doc()["cases"]}
         for want in ("nfc-vietnamese-decomposed-composes", "number-fullwidth-digits", "bidi-override-rlo-refused",
                      "zero-width-space-refused", "lone-high-surrogate", "emoji-astral-is-one-code-point",
-                     "number-nbsp-trimmed", "combining-marks-order-matters"):
+                     "number-nbsp-trimmed", "combining-marks-order-matters", "nbsp-refused", "zwnj-refused",
+                     "zwj-skin-tone-emoji-allowed", "zwj-between-letters-refused", "vs16-leading-refused",
+                     "tag-character-refused", "line-separator-refused-in-longtext", "private-use-refused",
+                     "reps-range-each-arm"):
             self.assertIn(want, names)
+
+
+class ReviewFixes(unittest.TestCase):
+    """The 2026-12-20 review of feat/studio-w3: H3, H4, M2, M3, M5, L5, L8, reserved ids."""
+
+    def setUp(self):
+        self.t = T.load("program-coach")
+        self.ans = T.load_example("program-coach", "examples/strength.answers.json")
+        self.pkg = T.apply(self.t, self.ans)
+
+    def rules(self, answers, template=None):
+        with self.assertRaises(T.AnswerError) as cm:
+            T.apply(template or self.t, answers)
+        return {e[1:e.index("]")] for e in cm.exception.errors}
+
+    def test_allergen_words_in_a_recipe_must_be_in_contains(self):
+        planner = T.load("planner")
+        a = T.load_example("planner", "examples/weeknight-dinners.answers.json")
+        r = a["recipes"][0]
+        r["ingredients"].append({"item": "parmesan cheese"})
+        self.assertEqual(self.rules(a, planner), {"TPL-02.contains"})
+        r["contains"] = sorted(set(r["contains"]) | {"milk"})
+        T.apply(planner, a)
+
+    def test_plant_phrases_and_free_from_are_not_allergens(self):
+        from fidune_agents.meals import allergens_in_recipe
+        self.assertEqual(allergens_in_recipe("wheat noodles (egg-free)"), {"wheat_gluten"})
+        self.assertEqual(allergens_in_recipe("peanut butter"), {"peanut"})
+        self.assertEqual(allergens_in_recipe("coconut milk, roast butternut squash and eggplant"), set())
+        self.assertEqual(allergens_in_recipe("butter"), {"milk"})
+
+    def test_reference_recipes_have_no_gaps(self):
+        for path in ("agents/meal-prep-coach", "agents/diet-coach"):
+            pkg = T.package_from_dir(ROOT / path)
+            recipes = json.loads(pkg["files"]["content/recipes.json"])["recipes"]
+            self.assertEqual([r["id"] for r in recipes if T.recipe_allergen_gaps(r)], [], path)
+
+    def test_reference_reps_forms_are_accepted(self):
+        for reps in ("10 each side", "8-10 each arm", "20-30 seconds", "15 seconds each side", "6-8 each leg", "8"):
+            self.assertEqual(T.check_reps(reps), reps)
+        for bad in ("8 - 10", "8-10 each", "ten", "8\u201310", "0", "10-8", "501", "3601 seconds"):
+            with self.assertRaises(T._Refuse, msg=bad):
+                T.check_reps(bad)
+
+    def test_reference_programs_decode_into_the_week_plan(self):
+        back = T.extract(self.t, T.package_from_dir(ROOT / "agents/fitness-coach"))
+        self.assertIn("weeks", back)
+        self.assertIn("exercises", back)
+
+    def test_rest_paths_are_package_paths(self):
+        for files in ({"../x.md": "x"}, {"/abs.md": "x"}, {"a/b/c/d/e.md": "x"}, {"A.md": "x"}, {"a\\b.md": "x"}):
+            rest = copy.deepcopy(self.pkg)
+            rest["files"].update(files)
+            self.assertEqual(self.rules({**self.ans, "_rest": rest}), {"TPL-02.path"}, files)
+        rest = copy.deepcopy(self.pkg)
+        rest["manifest"]["instructions_file"] = "../../etc/passwd"
+        self.assertEqual(self.rules({**self.ans, "_rest": rest}), {"TPL-02.path"})
+
+    def test_cli_never_writes_outside_the_folder(self):
+        from unittest import mock
+        evil = copy.deepcopy(self.pkg)
+        evil["files"]["../escape.md"] = "x"
+        with tempfile.TemporaryDirectory() as tmp:
+            answers = Path(tmp) / "a.json"
+            answers.write_text("{}", encoding="utf-8")
+            dest = Path(tmp) / "out" / "pkg"
+            with mock.patch.object(T, "apply_json", return_value=evil):
+                rc, _ = Cli.run_cli(self, "from-template", "program-coach", str(answers), "--out", str(dest))
+            self.assertEqual(rc, 2)
+            self.assertFalse((Path(tmp) / "out" / "escape.md").exists())
+            self.assertFalse(dest.exists())
+
+    def test_rest_cannot_change_the_floor_or_the_disclosure(self):
+        for ptr, value in (("/safety/profile", "companion"), ("/persona/relationship", "friend"),
+                           ("/audience/min_age", 13), ("/disclosure/not_professional_advice", "Advice."),
+                           ("/memory/updates", "auto"), ("/tests", "tests/other.jsonl")):
+            rest = copy.deepcopy(self.pkg)
+            T.ptr_set(rest["manifest"], T.parse_pointer(ptr), value)
+            self.assertIn("TPL-02.rest", self.rules({**self.ans, "_rest": rest}), ptr)
+
+    def test_rest_strings_follow_the_text_rule(self):
+        rest = copy.deepcopy(self.pkg)
+        rest["files"]["instructions.md"] += "\u2028"
+        self.assertEqual(self.rules({**self.ans, "_rest": rest}), {"TPL-02.rest"})
+
+    def test_reserved_ids(self):
+        self.assertEqual(self.rules({**self.ans, "package_id": "ai.fidune.mine"}), {"TPL-02.reserved"})
+
+    def test_meaningful_required_text(self):
+        for name in ("aaaa", "----", "  ", "\U0001f4aa\U0001f4aa"):
+            self.assertEqual(self.rules({**self.ans, "name": name}), {"TPL-02.blank"}, name)
+        T.apply(self.t, {**self.ans, "name": "A1"})
+
+    def test_answers_json_text_refuses_duplicates_at_any_depth(self):
+        for text in ('{"name":"a","name":"b"}', '{"weeks":[{"week":1,"week":1,"sessions":[]}]}', '[1,'):
+            with self.assertRaises(T.AnswerError) as cm:
+                T.apply_json(self.t, text)
+            self.assertTrue(cm.exception.errors[0].startswith("[TPL-02.json]"), text)
+        self.assertEqual(T.apply_json(self.t, json.dumps(self.ans)), self.pkg)
+
+    def test_materials_carry_the_creators_redistributable_answer(self):
+        t = T.load("tutor")
+        a = T.load_example("tutor", "examples/music-theory.answers.json")
+        a["materials"][0]["redistributable"] = False
+        pkg = T.apply(t, a)
+        self.assertIs(pkg["manifest"]["knowledge"][0]["redistributable"], False)
+        back = T.extract(t, pkg)
+        self.assertNotIn(T.REST, back)
+        self.assertEqual(back["materials"][0]["redistributable"], False)
+
+    def test_integral_floats_read_as_integers_others_refused(self):
+        rest = copy.deepcopy(self.pkg)
+        rest["manifest"]["limits"]["tokens"] = 6000.0
+        self.assertIs(type(T.apply(self.t, {**self.ans, "_rest": rest})["manifest"]["limits"]["tokens"]), int)
+        rest["manifest"]["limits"]["tokens"] = 6000.5
+        self.assertEqual(self.rules({**self.ans, "_rest": rest}), {"TPL-02.rest"})
+
+    def test_vector_file_replays_like_a_twin(self):
+        # Read spec/vectors/templates-v1.json as cloud ph16 would: resolve answers_from/patch/rest_from, then check.
+        from fidune_agents.template_vectors import patched, with_rest
+        doc = json.loads((ROOT / "spec/vectors/templates-v1.json").read_text(encoding="utf-8"))
+        by_name = {c["name"]: c for c in doc["cases"]}
+
+        def answers_of(c):
+            if "answers" in c:
+                return c["answers"]
+            a = patched(answers_of(by_name[c["answers_from"]]), c["patch"])
+            if "rest_from" in c:
+                a = with_rest(a, by_name[c["rest_from"]]["expect"]["package"], c["rest_patch"], c["rest_files"])
+            return a
+
+        n = 0
+        for c in doc["cases"]:
+            t = doc["templates"][c["job"]]
+            with self.subTest(case=c["name"]):
+                if "package_from" in c:
+                    continue
+                if "answers_text" in c:
+                    with self.assertRaises(T.AnswerError) as cm:
+                        T.apply_json(t, c["answers_text"])
+                elif "refused" in c["expect"]:
+                    with self.assertRaises(T.AnswerError) as cm:
+                        T.apply(t, answers_of(c))
+                else:
+                    self.assertEqual(T.apply(t, answers_of(c)), c["expect"]["package"])
+                    n += 1
+                    continue
+                self.assertEqual(sorted({e[1:e.index("]")] for e in cm.exception.errors}), c["expect"]["refused"])
+                n += 1
+        self.assertGreater(n, 90)
+
+    def test_canonical_vectors(self):
+        doc = json.loads((ROOT / "spec/vectors/unicode-v1.json").read_text(encoding="utf-8"))
+        for c in doc["canonical"]:
+            self.assertEqual(T.dump_json(T.ints(c["input"])), c["expect"]["text"], c["name"])
+        self.assertEqual(next(c for c in doc["canonical"] if c["name"] == "astral-key-sorts-after-bmp")["expect"]["text"],
+                         '{"\uff5e":2,"\U0001f600":1}')
 
 
 class Cli(unittest.TestCase):
@@ -275,6 +454,20 @@ class Cli(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("[TPL-02.required]", out)
             self.assertFalse((Path(tmp) / "o").exists())
+
+    def test_clean_errors_for_missing_or_bad_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rc, _ = self.run_cli("from-template", "planner", str(Path(tmp) / "none.json"), "--out", str(Path(tmp) / "o"))
+            self.assertEqual(rc, 2)
+            bad = Path(tmp) / "bad.json"
+            bad.write_bytes(b'{"name":')
+            rc, out = self.run_cli("from-template", "planner", str(bad), "--out", str(Path(tmp) / "o"))
+            self.assertEqual(rc, 1)
+            self.assertIn("[TPL-02.json]", out)
+            rc, _ = self.run_cli("import-csv", "planner", str(Path(tmp) / "none.csv"))
+            self.assertEqual(rc, 2)
+            rc, _ = self.run_cli("to-answers", "planner", str(Path(tmp)))
+            self.assertEqual(rc, 2)
 
     def test_lint_template(self):
         rc, out = self.run_cli("lint-template", *[str(p) for p in sorted((ROOT / "templates").glob("*/template.json"))])

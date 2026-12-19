@@ -25,9 +25,9 @@
    "content_rating": "general"
   },
   "disclosure": {
-   "ai_label": "",
+   "ai_label": "This reviewer is an AI. It works from what you type and can make mistakes.",
    "reminder_minutes": 180,
-   "not_professional_advice": ""
+   "not_professional_advice": "Tips only, not professional advice."
   },
   "instructions_file": "instructions.md",
   "persona": {
@@ -149,8 +149,6 @@
    "fields": [
     "display_name",
     "traits",
-    "ai_label",
-    "advice_note",
     "instructions",
     "starters",
     "accent",
@@ -306,35 +304,6 @@
    "limits": {
     "max_items": 6,
     "max_length": 30
-   }
-  },
-  {
-   "id": "ai_label",
-   "label": "AI label",
-   "kind": "text",
-   "target": {
-    "file": "agent.json",
-    "pointer": "/disclosure/ai_label"
-   },
-   "required": true,
-   "help": "Shown at the start of every chat. Say plainly that it is an AI and can make mistakes.",
-   "limits": {
-    "min_length": 10,
-    "max_length": 300
-   }
-  },
-  {
-   "id": "advice_note",
-   "label": "Not professional advice",
-   "kind": "text",
-   "target": {
-    "file": "agent.json",
-    "pointer": "/disclosure/not_professional_advice"
-   },
-   "required": true,
-   "help": "Shown with the AI label: what this agent is not (a doctor, a teacher, a lawyer).",
-   "limits": {
-    "max_length": 300
    }
   },
   {

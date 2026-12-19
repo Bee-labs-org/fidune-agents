@@ -69,6 +69,14 @@ class Exercise(unittest.TestCase):
         self.assertEqual(parse("exercise", long), unparsed(long))
         self.assertEqual(parse("exercise", "3x8" + " " * 197), {"sets": 3, "reps": "8"})
 
+    def test_max_len_counts_code_points(self):
+        bold = "\U0001d7d1x\U0001d7d6"  # 3 code points, 5 UTF-16 units
+        self.assertEqual(len((bold + " " * 197).encode("utf-16-le")) // 2, 202)
+        self.assertEqual(parse("exercise", bold + " " * 197), {"sets": 3, "reps": "8"})
+        self.assertEqual(parse("exercise", bold + " " * 198), unparsed(bold + " " * 198))
+        emoji = "\U0001f4aa" * 200
+        self.assertEqual(parse("servings", emoji), unparsed(emoji))
+
 
 class UnicodeNormalisation(unittest.TestCase):
     def test_full_width_and_math_digits_fold(self):
@@ -153,8 +161,11 @@ class Keeps(unittest.TestCase):
         self.assertEqual(parse("keeps", "keeps 1 day"), {"step": "Keeps 1 day in the fridge."})
 
     def test_food_safety_limit(self):
-        self.assertEqual(parse("keeps", "keeps 7 days"), {"step": "Keeps 7 days in the fridge."})
-        for text in ("keeps 8 days", "keeps 0 days", "keeps 30 days"):
+        self.assertEqual(dp.MAX_FRIDGE_DAYS, 4)
+        self.assertEqual(parse("keeps", "keeps 4 days"), {"step": "Keeps 4 days in the fridge."})
+        self.assertEqual(parse("keeps", "t\u1ee7 l\u1ea1nh 4 ng\u00e0y"), {"step": "Keeps 4 days in the fridge."})
+        for text in ("keeps 5 days", "keeps 7 days", "keeps 8 days", "keeps 0 days", "keeps 30 days",
+                     "5 days in the fridge", "gi\u1eef 5 ng\u00e0y"):
             self.assertEqual(parse("keeps", text), out_of_range(text))
         for text in ("3 days", "keeps 2.5 days", "keeps a week"):
             self.assertEqual(parse("keeps", text), unparsed(text))

@@ -24,7 +24,9 @@ Step 1, normalise (in this order)
   2. Unicode default lowercase (Python str.lower, JS String.prototype.toLowerCase without locale).
   3. Replace every U+00D7 MULTIPLICATION SIGN with "x".
   4. Replace every run of U+0020, U+0009, U+000A, U+000D with one U+0020, then drop U+0020 at both ends.
-  MAX_LEN (200 code points) is checked on the original text before step 1 (code points, not UTF-16 units).
+  MAX_LEN (200 code points) is checked on the original text before step 1. Every length in this module is in
+  Unicode code points, never UTF-16 units: an astral character (U+10000 and above, e.g. U+1D7D1) counts 1, so
+  the twin counts with `[...text].length` (or a for-of loop), not `text.length`; a lone surrogate counts 1.
 
 Step 2, tokens (scan the normalised string left to right, by code point)
   - a maximal run of ASCII digits "0"-"9"         -> number token (kept as its digit string)
@@ -70,7 +72,8 @@ first one that matches decides (then its numbers are checked: leading zero -> un
 
   Ranges (inclusive): sets 1..20; reps 1..500 (each end of a range, and lo < hi); rep seconds 1..3600;
   rest 0..3600 (after the minute/clock conversion); minutes 1..600 (after hours*60); seconds 1..3600;
-  servings 1..100; fridge days 1..7 (food safety: never more than 7 days in the fridge).
+  servings 1..100; fridge days 1..4 (food safety, coordinator decision 2026-12-20: never more than 4 days in
+  the fridge; "keeps 5 days" is flagged "range").
 
 Key order of a result (matters for canonical JSON): sets, reps, rest_seconds; minutes; seconds; servings; step.
 """
@@ -82,6 +85,7 @@ from typing import Any, Iterator
 
 KINDS = ("exercise", "rest", "duration", "servings", "keeps")
 MAX_LEN = 200
+MAX_FRIDGE_DAYS = 4  # food safety (review 2026-12-20 M4)
 BIG = 1_000_000_000  # stands for any number token of more than 9 digits: outside every range
 
 _PUNCT = frozenset(",;:-./")
@@ -327,7 +331,7 @@ def _build(kind: str, c: dict) -> dict:
         return {"seconds": _ranged(_int(c["seconds"]), 1, 3600)}
     if kind == "servings":
         return {"servings": _ranged(_int(c["servings"]), 1, 100)}
-    days = _ranged(_int(c["days"]), 1, 7)
+    days = _ranged(_int(c["days"]), 1, MAX_FRIDGE_DAYS)
     return {"step": f"Keeps {days} {'day' if days == 1 else 'days'} in the fridge."}
 
 
@@ -365,6 +369,7 @@ def _r(text: str) -> dict:
 def _case_list() -> list[tuple[str, str, Any, dict]]:
     """(name, kind, text, expect), every expectation written by hand."""
     fw3, fw8 = "\uff13", "\uff18"  # full-width 3 and 8
+    bold3x8 = "\U0001d7d1x\U0001d7d6"  # astral (math bold) digits: 3 code points, 5 UTF-16 units
     return [
         # exercise: sets x reps
         ("ex-sets-of", "exercise", "3 sets of 8", {"sets": 3, "reps": "8"}),
@@ -426,6 +431,11 @@ def _case_list() -> list[tuple[str, str, Any, dict]]:
         ("ex-rest-clock-60", "exercise", "3x8 rest 1:60", _r("3x8 rest 1:60")),
         ("ex-minutes-range", "exercise", "601 min", _r("601 min")),
         ("ex-ten-digits", "exercise", "3x1234567890", _r("3x1234567890")),
+        # MAX_LEN counts code points: 200 code points (202 UTF-16 units) parse, 201 do not
+        ("ex-max-len-astral", "exercise", bold3x8 + " " * 197, {"sets": 3, "reps": "8"}),
+        ("ex-over-max-len-astral", "exercise", bold3x8 + " " * 198, _u(bold3x8 + " " * 198)),
+        ("ex-max-len-ascii", "exercise", "3x8" + " " * 197, {"sets": 3, "reps": "8"}),
+        ("ex-over-max-len-ascii", "exercise", "3x8" + " " * 198, _u("3x8" + " " * 198)),
         # rest
         ("rest-word-first", "rest", "rest 90 s", {"rest_seconds": 90}),
         ("rest-word-last", "rest", "90 s rest", {"rest_seconds": 90}),
@@ -474,7 +484,10 @@ def _case_list() -> list[tuple[str, str, Any, dict]]:
         ("keeps-vi-tu-lanh", "keeps", "để tủ lạnh 3 ngày", {"step": "Keeps 3 days in the fridge."}),
         ("keeps-vi-decomposed", "keeps", "giư\u0303 đu\u031bo\u031b\u0323c 4 nga\u0300y",
          {"step": "Keeps 4 days in the fridge."}),
-        ("keeps-seven", "keeps", "keeps 7 days in the fridge", {"step": "Keeps 7 days in the fridge."}),
+        ("keeps-four", "keeps", "keeps 4 days in the fridge", {"step": "Keeps 4 days in the fridge."}),
+        ("keeps-five-range", "keeps", "keeps 5 days", _r("keeps 5 days")),
+        ("keeps-seven-range", "keeps", "keeps 7 days in the fridge", _r("keeps 7 days in the fridge")),
+        ("keeps-vi-five-range", "keeps", "gi\u1eef \u0111\u01b0\u1ee3c 5 ng\u00e0y", _r("gi\u1eef \u0111\u01b0\u1ee3c 5 ng\u00e0y")),
         ("keeps-eight-range", "keeps", "keeps 8 days", _r("keeps 8 days")),
         ("keeps-zero-range", "keeps", "keeps 0 days", _r("keeps 0 days")),
         ("keeps-days-alone", "keeps", "3 days", _u("3 days")),

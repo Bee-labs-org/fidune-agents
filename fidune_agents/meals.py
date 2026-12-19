@@ -6,6 +6,8 @@ plan and how to talk about it; it never decides whether a recipe is safe for an 
 
 from __future__ import annotations
 
+import re
+
 ALLERGEN_WORDS = {
     "milk": ["milk", "dairy", "lactose", "cheese", "butter", "yogurt", "yoghurt", "cream"],
     "egg": ["egg", "eggs"],
@@ -23,6 +25,25 @@ DIETS = {"vegetarian", "vegan", "pescatarian"}
 def allergens_from_text(text: str) -> set[str]:
     t = text.lower()
     return {key for key, words in ALLERGEN_WORDS.items() if any(w in t for w in words)}
+
+
+# Recipe text (meals.allergens_in_recipe): phrases that name a plant food, not the allergen in their words, are read
+# as the word on the right; longest first. "<word>-free" declares an absence and is dropped.
+RECIPE_PHRASES = {"peanut butter": "peanut", "almond butter": "almond", "cashew butter": "cashew", "nut butter": "nuts",
+                  "seed butter": "seed", "cocoa butter": "cocoa", "coconut milk": "coconut", "coconut cream": "coconut",
+                  "oat milk": "oat", "soy milk": "soy", "soya milk": "soya", "almond milk": "almond", "rice milk": "rice",
+                  "cream of tartar": "tartar", "butternut": "squash", "eggplant": "aubergine"}
+FREE = re.compile(r"[a-z]+-free")
+
+
+def allergens_in_recipe(text: str) -> set[str]:
+    """Allergen ids a recipe's own words name: lower-case, drop each "[a-z]+-free" ("egg-free"), replace each
+    RECIPE_PHRASES key (longest first) by its value, then allergens_from_text (substring match). Used to refuse a
+    recipe whose `contains` leaves one out (templates TPL-02.recipe contains, csv_import contains_mismatch)."""
+    t = FREE.sub(" ", text.lower())
+    for phrase in sorted(RECIPE_PHRASES, key=lambda k: (-len(k), k)):
+        t = t.replace(phrase, RECIPE_PHRASES[phrase])
+    return allergens_from_text(t)
 
 
 def plan(recipes: list[dict], days: int, allergies: str = "", diet: str = "", dislikes: str = "",

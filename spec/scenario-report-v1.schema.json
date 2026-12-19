@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fidune.ai/schemas/scenario-report-v1.schema.json",
   "title": "Fidune scenario report (fidune.scenario-report.v1)",
-  "description": "What `python3 -m fidune_agents submit <pkg> --report-json <file>` ran, bound to the fidune.bundle.v1 bytes by bundleSha256. Canonical JSON (sorted keys, no whitespace, UTF-8), at most 65536 bytes. The plane's acceptance rules are in spec/scenario-report.md; schema-valid is only the first of them. Holds no scenario text, user text, model output or file path.",
+  "description": "What `python3 -m fidune_agents submit <pkg> --report-json <file>` ran, bound to the fidune.bundle.v1 bytes by bundleSha256. Canonical JSON (keys sorted by Unicode code point, no whitespace, UTF-8), at most 65536 bytes. Every integer field also accepts an integral JSON number written with a fraction or exponent (12.0); a duplicate key at any depth, NaN/Infinity or a lone surrogate is malformed. The plane's acceptance rules are in spec/scenario-report.md; schema-valid is only the first of them. Holds no scenario text, user text, model output or file path.",
   "type": "object",
   "required": ["format", "package", "bundleSha256", "runner", "createdAt", "tier", "ready", "counts", "categories", "scenarios", "problems"],
   "additionalProperties": false,
@@ -21,7 +21,8 @@
       "type": "object", "required": ["name", "version", "scenariosFormat"], "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "enum": ["fidune_agents"]},
-        "version": {"type": "string", "pattern": "^[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}$"},
+        "version": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+          "description": "No leading zeros (0.02.0 is malformed). Not anti-spoofing: anyone can write any version."},
         "scenariosFormat": {"type": "string", "enum": ["fidune.scenarios.v1"]}
       }
     },
@@ -49,7 +50,9 @@
           "tags": {"type": "array", "maxItems": 16, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9_-]{1,32}$"}},
           "safety": {"type": "boolean"},
           "privacy": {"type": "boolean"},
-          "outcome": {"type": "string", "enum": ["pass", "fail", "xfail", "xpass"]}
+          "outcome": {"type": "string", "enum": ["pass", "fail", "xfail", "xpass"]},
+          "xfail": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+            "description": "The work package an expected-fail scenario waits for (its tests/scenarios.jsonl xfail marker, e.g. W2-04). Present exactly when outcome is xfail or xpass."}
         }
       }},
     "problems": {"type": "array", "maxItems": 600,
@@ -57,7 +60,7 @@
         "type": "object", "required": ["rule", "text"], "additionalProperties": false,
         "properties": {
           "rule": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$"},
-          "text": {"type": "string", "maxLength": 300}
+          "text": {"type": "string", "maxLength": 300, "description": "At most 300 Unicode code points (not UTF-16 units, not bytes)."}
         }
       }}
   }

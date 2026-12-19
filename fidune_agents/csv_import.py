@@ -7,15 +7,36 @@ API
   import_csv(job, text) -> {"answers": {...}, "flags": [{"row", "column", "code"}], "review_required": True}
       job is "program-coach" or "planner"; any other job (or text not a str) raises ValueError.
       Nothing is evaluated, nothing is guessed; `review_required` is always True.
+  import_csv_bytes(job, data) -> the same result, from the file's bytes (what an upload gives):
+      job checked as above; data not bytes/bytearray raises ValueError. Then, in order:
+      a. more than MAX_BYTES (262144) bytes -> fatal {row 0, column "", code "csv.size"};
+      b. data starting with a UTF-16 or UTF-32 byte order mark (FF FE, FE FF, 00 00 FE FF; FF FE 00 00 is
+         covered by FF FE) -> fatal {row 0, column "", code "csv.encoding"};
+      c. strict UTF-8 decoding (no replacement character: overlong forms, encoded surrogates ED A0..BF xx,
+         code points over U+10FFFF, stray or missing continuation bytes all fail) -> fatal "csv.encoding" on
+         any error. The twin uses `new TextDecoder("utf-8", {fatal: true, ignoreBOM: true})`: ignoreBOM keeps
+         a leading U+FEFF in the text, so step 2 below drops exactly one, as here;
+      d. import_csv(job, text).
   slug(text) -> str
-  cases() -> list[dict]    hand-written vector cases {name, job, csv, expect}; raises AssertionError on a mismatch.
+  cases() -> list[dict]    hand-written vector cases {name, job, csv | csv_hex | csv_repeat, expect[, compare]};
+                           raises AssertionError on a mismatch. `csv` is the text for import_csv; `csv_hex` is
+                           the file's bytes for import_csv_bytes, as lowercase hex (JSON cannot carry raw bytes);
+                           `csv_repeat` is a generated oversized file (see _case_list).
+
+Lengths
+  Every length and position in this module counts Unicode code points, never UTF-16 units (the TypeScript
+  twin counts with `[...s].length` or a for-of loop, and cuts with `[...s].slice(0, n).join("")`): an astral
+  character such as U+1F4AA counts 1. Only csv.size counts UTF-8 bytes.
 
 Flags
   `row` is the data row: the header is row 0, the first record after it row 1, counting every record
   (blank ones too), so the number matches the record a spreadsheet shows. `column` is the header name of the
   cell ("" when the flag is about a whole record or the file). The final list is sorted by row, stable (within
   a row, in the order found); per-recipe and per-week flags found at the end sit under their row.
-  A fatal flag (csv.size, csv.quote, csv.cr, csv.rows, csv.header) gives answers {}.
+  A fatal flag (csv.size, csv.encoding, csv.quote, csv.cr, csv.rows, csv.header) gives answers {}.
+  At most MAX_FLAGS (100) flags are returned: when the sorted list is longer, it is cut to its first 100 and
+  one final {row 0, column "", code "csv.flags_truncated"} is appended (it is the 101st and last entry, out of
+  row order on purpose). Answers are never cut by this.
 
 1. Size. If the UTF-8 length of the text exceeds 262144 bytes (a lone surrogate counts as 3 bytes, like
    U+FFFD in a JS TextEncoder) -> fatal {row 0, column "", code "csv.size"}.
@@ -31,25 +52,37 @@ Flags
    - a CR that is not followed by LF outside quotes -> fatal "csv.cr" (RFC 4180 allows CR only in CRLF or
      inside quotes; old Mac "CR only" files are refused rather than guessed).
 4. Header = first record. No records -> fatal "csv.header" for each required column. Each name is trimmed
-   of U+0020/U+0009 and ASCII-lowercased (A-Z only). An unknown name -> {row 0, column <name>, "csv.column"}
-   and that column is ignored. A known name twice -> fatal "csv.header" (column = the name). A required
-   column missing -> fatal "csv.header" (column = the name, in the job's column order).
+   of U+0020/U+0009 and ASCII-lowercased (A-Z only). An unknown name -> {row 0, column <name cut to its first
+   MAX_ECHO (40) code points>, "csv.column"} and that column is ignored (its cells are never checked). A known
+   name twice -> fatal "csv.header" (column = the name). A required column missing -> fatal "csv.header"
+   (column = the name, in the job's column order).
 5. Data rows: more than 2000 non-blank data records -> fatal {row 0, column "", "csv.rows"}.
 6. Each data record, in order:
    a. blank (every field is the empty string, e.g. an empty line or ",,,") -> skipped, no flag;
    b. field count differs from the header -> {row, "", "csv.width"}, skipped;
-   c. for the known columns in header order: a cell holding a refused code point -> {row, column,
-      "TPL-02.text"} (first such column only), row skipped. Refused: U+0000-0008, U+000B, U+000C,
-      U+000E-001F, U+007F-009F, U+200B, U+202A-202E, U+2060, U+2066-2069, U+FEFF, U+D800-DFFF (lone
-      surrogates), U+FDD0-FDEF, and every code point whose low 16 bits are FFFE or FFFF. TAB, LF and CR are
-      allowed (LF/CR can only come from a quoted field);
-   d. cell text: CRLF -> LF, then CR -> LF; Unicode NFC; trim U+0020/U+0009 at both ends;
-   e. for the known columns in header order: a cell whose first character is one of = + - @ TAB CR LF ->
+   c. cell text, for the known columns: CRLF -> LF, then CR -> LF;
+   d. for the known columns in header order: a cell with a code point refused by the shared text rule
+      `templates.text_refusal(cell, multiline=True)` (spec/templates.md#text-and-numbers, = cloud TEXT_BAD) ->
+      {row, column, "TPL-02.text"} (first such column only), row skipped. In short, refused: every Cc, Cf and
+      Co code point except TAB and LF; surrogates; noncharacters (U+FDD0-FDEF, U+xFFFE, U+xFFFF); U+2028/2029;
+      Hangul fillers U+115F, U+1160, U+3164, U+FFA0; Braille blank U+2800; the tag block U+E0000-E007F;
+      U+034F, U+17B4/17B5, U+180B-180F; every space but U+0020 (NBSP U+00A0, U+1680, U+2000-200A, U+202F,
+      U+205F, U+3000). Allowed exceptions: U+200D between two Extended_Pictographic code points (emoji ZWJ
+      sequences), a variation selector U+FE00-FE0F only after a base (not first, not after white space or
+      another selector). LF can only come from a quoted field;
+   e. Unicode NFC; trim U+0020/U+0009 at both ends (ASCII only: NBSP and other spaces were refused in d);
+   f. for the known columns in header order: a cell longer than its MAX_LENGTH (code points, after e) ->
+      {row, column, "csv.length"} (first such column only), row skipped. MAX_LENGTH, the template limits:
+      program-coach exercise 80, session 80, focus 200; planner recipe 120, ingredient 80, unit 20, aisle 40.
+      Decision: the whole row is skipped (not just the value dropped), so the review shows one flag and the
+      draft never holds a half row (e.g. a quantity without its unit). Other cells are parsed, not stored as
+      text, and domain_parse refuses more than 200 code points itself;
+   g. for the known columns in header order: a cell whose first character is one of = + - @ TAB CR LF ->
       {row, column, "csv.formula"}. The cell is kept as text and never evaluated. There is no exception for
       numbers: "-5" is flagged too (no field of either job takes a negative number, so a review costs
       nothing, and one rule is simpler for the twin than a number grammar). TAB and CR cannot be first after
-      step d; they stay in the list for twin parity;
-   f. the job's rules below.
+      step e; they stay in the list for twin parity;
+   h. the job's rules below.
    Integer cells (week, sets, minutes, quantity): NFKC, then 1-9 ASCII digits with no leading zero, else not an
    integer ("1.5", "1/2", "+1", "01", "" are not integers). Out of the column's range -> "range".
 7. slug(text): NFKD; drop U+0300-036F; U+0111/U+0110 (đ/Đ) -> "d"; ASCII-lowercase; every run of code points
@@ -57,15 +90,25 @@ Flags
 
 program-coach
   Columns: required week, session, exercise; optional sets, reps, rest, minutes, do, focus.
-  - week: integer >= 1, else {row, "week", "csv.week"}, row skipped.
-  - slug(session) empty -> {row, "session", "csv.slug"}, skipped; then slug(exercise) empty -> {row,
-    "exercise", "csv.slug"}, skipped.
+  Checks, in this order, each skipping the row:
+  - week: integer >= 1, else {row, "week", "csv.week"}; week > MAX_WEEK (26) -> {row, "week", "csv.limit"}.
+  - slug(session) empty -> {row, "session", "csv.slug"}; then slug(exercise) empty -> {row, "exercise",
+    "csv.slug"}.
+  - limits (the template's): a new session id in a week that already has MAX_SESSIONS (14) -> {row,
+    "session", "csv.limit"}; an existing session that already has MAX_ENTRIES (30) exercises -> {row,
+    "exercise", "csv.limit"}; a new exercise id when the library already has MAX_LIBRARY (60) -> {row,
+    "exercise", "csv.limit"}.
+  Then the row is kept:
+  - Week order: weeks should come in non-decreasing order in the file. A kept row whose week is lower than the
+    week of an earlier kept row -> {row, "week", "csv.week_order"}; the row is still used. Decision: the answers
+    list weeks sorted by week number (the template numbers weeks 1..n in order), so an out-of-order file is
+    reordered, and the flag tells the creator it was.
   - Exercise library: id = slug(name), in order of first appearance, name as first written. A new id ->
     {row, "exercise", "csv.exercise_new"}. A name with an id already taken by a different name -> same id,
     {row, "exercise", "csv.slug_collision"} (once per distinct name).
-  - Weeks in order of first appearance, kept as given. After all rows: every week w > 1 whose w-1 is absent
-    -> {first row of w, "week", "csv.week_gap"}. focus = first non-empty focus of the week; a later different
-    one -> {row, "focus", "csv.conflict"}.
+  - After all rows: every week w > 1 whose w-1 is absent -> {first row of w, "week", "csv.week_gap"} (checked
+    in week order). focus = first non-empty focus of the week; a later different one -> {row, "focus",
+    "csv.conflict"}.
   - Sessions grouped by id "w<week>-<slug(session)>" in order of first appearance, title as first written;
     a different title with the same id -> {row, "session", "csv.slug_collision"} (once per distinct title).
   - Entry {"exercise": id, sets?, reps?, rest_seconds?, minutes?}:
@@ -74,26 +117,40 @@ program-coach
     or "<n> seconds" with n 1..500 (seconds 1..3600), stored after NFKC; rest = domain_parse("rest");
     minutes integer 1..600. Otherwise a non-empty `do` = domain_parse("exercise"). A cell that does not
     parse -> {row, column, "unparsed" | "range"} and the entry keeps only what parsed.
+  Flags of a kept row, in order: csv.week_order, csv.exercise_new | csv.slug_collision (exercise),
+  csv.slug_collision (session), csv.conflict (focus), then the cell flags in the order sets, reps, rest,
+  minutes, do.
   Answers {"exercises": [{"id", "name"}], "weeks": [{"week", "focus"?, "sessions": [{"id", "title",
-  "exercises": [...]}]}]}.
+  "exercises": [...]}]}]}, weeks sorted by week number.
 
 planner
   Columns: required recipe, ingredient; optional servings, quantity, unit, aisle, contains, minutes, keeps.
   - slug(recipe) empty -> {row, "recipe", "csv.slug"}, skipped. Recipes grouped by id = slug(title) in order
     of first appearance, title as first written; a different title with the same id -> {row, "recipe",
     "csv.slug_collision"} (once per distinct title).
+  - limits (the template's), each skipping the whole row: a new recipe id when MAX_RECIPES (40) recipes exist
+    -> {row, "recipe", "csv.limit"}; a non-empty ingredient for a recipe that already has MAX_INGREDIENTS (40)
+    -> {row, "ingredient", "csv.limit"}. Both are checked before csv.slug_collision.
   - ingredient non-empty -> {"item", "qty"?, "unit"?, "aisle"?} appended; quantity is an integer 1..100000
     (else "unparsed"/"range" on "quantity" and no qty). An empty ingredient with a non-empty quantity, unit
     or aisle -> {row, "ingredient", "csv.ingredient"} (no ingredient; recipe-level cells still count).
-  - servings = domain_parse("servings") (a bare integer is accepted); minutes integer 1..600; keeps =
-    domain_parse("keeps") -> one step. Recipe-level: the first value wins; a later different value ->
-    {row, column, "csv.conflict"}.
+  - servings = domain_parse("servings") (a bare integer is accepted; 1..100); minutes integer 1..600; keeps =
+    domain_parse("keeps") (fridge days 1..4) -> one step. Recipe-level: the first value wins; a later
+    different value -> {row, column, "csv.conflict"}.
   - contains: split on ";", items trimmed of U+0020/U+0009 and ASCII-lowercased, empty items dropped.
     "none" states "no allergens"; an id from meals.ALLERGEN_WORDS is added; anything else -> {row,
     "contains", "csv.allergen"}. Food safety, fail closed: a recipe gets `contains` (sorted, unique; [] only
     from "none") only when some cell stated it and no cell of that recipe had an unknown id; otherwise it has
     no `contains` key and gets {first row, "contains", "contains_missing"} (the template's apply refuses it).
-  - no steps -> {first row, "steps", "steps_missing"}.
+  - Then, for a recipe that got `contains`: templates.recipe_allergen_gaps(recipe) (the same check the
+    template's apply makes, TPL-02.contains: meals.allergens_in_recipe over the title, every ingredient item
+    and every step joined with LF; "<word>-free" is dropped and plant phrases such as "peanut butter",
+    "coconut milk", "butternut" are read as the plant, then meals' substring word match). A non-empty gap (an
+    allergen the recipe's own words name that `contains` leaves out) -> {first row, "contains",
+    "contains_mismatch"} and `contains` is dropped (fail closed: apply would refuse it anyway). The reviewer
+    fixes the words or the list; the import never decides an allergen is absent. One flag per recipe at
+    most: contains_missing and contains_mismatch never both.
+  - no steps -> {first row, "steps", "steps_missing"} (after the contains flag of the same recipe).
   Answers {"recipes": [{"id", "title", "servings"?, "minutes"?, "tags": [], "contains"?, "ingredients",
   "steps"}]}.
 """
@@ -105,18 +162,31 @@ from typing import Any
 
 from . import domain_parse
 from .meals import ALLERGEN_WORDS
+from .templates import text_refusal
 
 JOBS = ("program-coach", "planner")
 MAX_BYTES = 262144
 MAX_ROWS = 2000
+MAX_FLAGS = 100
+MAX_ECHO = 40  # code points of an unknown header name echoed in a csv.column flag
 COLUMNS = {
     "program-coach": ("week", "session", "exercise", "sets", "reps", "rest", "minutes", "do", "focus"),
     "planner": ("recipe", "ingredient", "servings", "quantity", "unit", "aisle", "contains", "minutes", "keeps"),
 }
 REQUIRED = {"program-coach": ("week", "session", "exercise"), "planner": ("recipe", "ingredient")}
+# Template limits, in code points of the cleaned cell (review 2026-12-20 M2).
+MAX_LENGTH = {
+    "program-coach": {"exercise": 80, "session": 80, "focus": 200},
+    "planner": {"recipe": 120, "ingredient": 80, "unit": 20, "aisle": 40},
+}
+MAX_WEEK = 26
+MAX_SESSIONS = 14  # per week
+MAX_ENTRIES = 30  # exercises per session
+MAX_LIBRARY = 60  # distinct exercises
+MAX_RECIPES = 40
+MAX_INGREDIENTS = 40  # per recipe
 ALLERGENS = frozenset(ALLERGEN_WORDS)
 FORMULA_START = frozenset("=+-@\t\r\n")
-
 
 class _Fatal(Exception):
     def __init__(self, flags: list[dict]):
@@ -141,19 +211,6 @@ def _trim(s: str) -> str:
 
 def _ascii_lower(s: str) -> str:
     return "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in s)
-
-
-def refused(ch: str) -> bool:
-    cp = ord(ch)
-    if cp < 0x20:
-        return ch not in "\t\n\r"
-    return (0x7F <= cp <= 0x9F or cp in (0x200B, 0x2060, 0xFEFF) or 0x202A <= cp <= 0x202E
-            or 0x2066 <= cp <= 0x2069 or 0xD800 <= cp <= 0xDFFF or 0xFDD0 <= cp <= 0xFDEF
-            or (cp & 0xFFFE) == 0xFFFE)
-
-
-def _clean(raw: str) -> str:
-    return _trim(unicodedata.normalize("NFC", raw.replace("\r\n", "\n").replace("\r", "\n")))
 
 
 def slug(text: str) -> str:
@@ -277,12 +334,16 @@ class _Program:
         self.library: dict[str, dict] = {}
         self.names: dict[str, set[str]] = {}
         self.weeks: dict[int, dict] = {}
+        self.last_week = 0  # highest week of a kept row so far
 
     def row(self, r: int, c: dict[str, str]) -> None:
         f = self.flags
         week = _integer(c.get("week", ""))
         if week is _NOT_INT or week < 1 or week == domain_parse.BIG:
             f.append(_flag(r, "week", "csv.week"))
+            return
+        if week > MAX_WEEK:
+            f.append(_flag(r, "week", "csv.limit"))
             return
         session, exercise = c.get("session", ""), c.get("exercise", "")
         s_slug, e_id = slug(session), slug(exercise)
@@ -292,6 +353,21 @@ class _Program:
         if not e_id:
             f.append(_flag(r, "exercise", "csv.slug"))
             return
+        sid = f"w{week}-{s_slug}"
+        w = self.weeks.get(week)
+        s = w["sessions"].get(sid) if w is not None else None
+        if s is None and w is not None and len(w["sessions"]) >= MAX_SESSIONS:
+            f.append(_flag(r, "session", "csv.limit"))
+            return
+        if s is not None and len(s["exercises"]) >= MAX_ENTRIES:
+            f.append(_flag(r, "exercise", "csv.limit"))
+            return
+        if e_id not in self.library and len(self.library) >= MAX_LIBRARY:
+            f.append(_flag(r, "exercise", "csv.limit"))
+            return
+        if week < self.last_week:
+            f.append(_flag(r, "week", "csv.week_order"))
+        self.last_week = max(self.last_week, week)
         if e_id not in self.library:
             self.library[e_id] = {"id": e_id, "name": exercise}
             self.names[e_id] = {exercise}
@@ -299,11 +375,8 @@ class _Program:
         elif exercise not in self.names[e_id]:
             self.names[e_id].add(exercise)
             f.append(_flag(r, "exercise", "csv.slug_collision"))
-        w = self.weeks.get(week)
         if w is None:
             w = self.weeks[week] = {"row": r, "focus": None, "sessions": {}, "titles": {}}
-        sid = f"w{week}-{s_slug}"
-        s = w["sessions"].get(sid)
         if s is None:
             s = w["sessions"][sid] = {"id": sid, "title": session, "exercises": []}
             w["titles"][sid] = {session}
@@ -361,11 +434,13 @@ class _Program:
         s["exercises"].append(entry)
 
     def answers(self) -> dict:
-        for wk, w in self.weeks.items():
+        order = sorted(self.weeks)
+        for wk in order:
             if wk > 1 and wk - 1 not in self.weeks:
-                self.flags.append(_flag(w["row"], "week", "csv.week_gap"))
+                self.flags.append(_flag(self.weeks[wk]["row"], "week", "csv.week_gap"))
         weeks = []
-        for wk, w in self.weeks.items():
+        for wk in order:
+            w = self.weeks[wk]
             out: dict[str, Any] = {"week": wk}
             if w["focus"] is not None:
                 out["focus"] = w["focus"]
@@ -392,14 +467,20 @@ class _Planner:
         if not rid:
             f.append(_flag(r, "recipe", "csv.slug"))
             return
+        item = c.get("ingredient", "")
         rec = self.recipes.get(rid)
+        if rec is None and len(self.recipes) >= MAX_RECIPES:
+            f.append(_flag(r, "recipe", "csv.limit"))
+            return
+        if item and rec is not None and len(rec["ingredients"]) >= MAX_INGREDIENTS:
+            f.append(_flag(r, "ingredient", "csv.limit"))
+            return
         if rec is None:
             rec = self.recipes[rid] = {"row": r, "id": rid, "title": title, "titles": {title}, "level": {},
                                        "contains": set(), "stated": False, "bad": False, "ingredients": []}
         elif title not in rec["titles"]:
             rec["titles"].add(title)
             f.append(_flag(r, "recipe", "csv.slug_collision"))
-        item = c.get("ingredient", "")
         qty_cell, unit, aisle = c.get("quantity", ""), c.get("unit", ""), c.get("aisle", "")
         if not item and (qty_cell or unit or aisle):
             f.append(_flag(r, "ingredient", "csv.ingredient"))
@@ -456,13 +537,20 @@ class _Planner:
                 if k in rec["level"]:
                     d[k] = rec["level"][k]
             d["tags"] = []
+            steps = [rec["level"]["step"]] if "step" in rec["level"] else []
             if rec["stated"] and not rec["bad"]:
-                d["contains"] = sorted(rec["contains"])
+                from .templates import recipe_allergen_gaps
+                draft = {"title": rec["title"], "ingredients": rec["ingredients"], "steps": steps,
+                         "contains": sorted(rec["contains"])}
+                if recipe_allergen_gaps(draft):
+                    self.flags.append(_flag(rec["row"], "contains", "contains_mismatch"))
+                else:
+                    d["contains"] = sorted(rec["contains"])
             else:
                 self.flags.append(_flag(rec["row"], "contains", "contains_missing"))
             d["ingredients"] = rec["ingredients"]
-            d["steps"] = [rec["level"]["step"]] if "step" in rec["level"] else []
-            if not d["steps"]:
+            d["steps"] = steps
+            if not steps:
                 self.flags.append(_flag(rec["row"], "steps", "steps_missing"))
             out.append(d)
         return {"recipes": out}
@@ -479,7 +567,7 @@ def _header(job: str, recs: list[list[str]]) -> tuple[dict[str, int], list[dict]
     for i, raw in enumerate(recs[0]):
         name = _ascii_lower(_trim(raw))
         if name not in COLUMNS[job]:
-            flags.append(_flag(0, name, "csv.column"))
+            flags.append(_flag(0, name[:MAX_ECHO], "csv.column"))
         elif name in index:
             fatal.append(_flag(0, name, "csv.header"))
         else:
@@ -490,16 +578,47 @@ def _header(job: str, recs: list[list[str]]) -> tuple[dict[str, int], list[dict]
     return index, flags
 
 
-def import_csv(job: str, text: str) -> dict:
+def _result(answers: dict, flags: list[dict]) -> dict:
+    flags = sorted(flags, key=lambda x: x["row"])
+    if len(flags) > MAX_FLAGS:
+        flags = flags[:MAX_FLAGS] + [_flag(0, "", "csv.flags_truncated")]
+    return {"answers": answers, "flags": flags, "review_required": True}
+
+
+def _check_job(job: str) -> None:
     if job not in JOBS:
         raise ValueError(f"unknown job {job!r}; CSV import supports {', '.join(JOBS)}")
+
+
+def import_csv(job: str, text: str) -> dict:
+    _check_job(job)
     if not isinstance(text, str):
         raise ValueError("text must be a str")
     try:
         answers, flags = _import(job, text)
     except _Fatal as e:
         answers, flags = {}, e.flags
-    return {"answers": answers, "flags": sorted(flags, key=lambda x: x["row"]), "review_required": True}
+    return _result(answers, flags)
+
+
+WIDE_BOMS = (b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")
+
+
+def import_csv_bytes(job: str, data: bytes) -> dict:
+    """A CSV file's bytes: strict UTF-8 (a leading UTF-8 BOM is fine), size checked on the bytes."""
+    _check_job(job)
+    if not isinstance(data, (bytes, bytearray)):
+        raise ValueError("data must be bytes")
+    data = bytes(data)
+    if len(data) > MAX_BYTES:
+        return _result({}, [_flag(0, "", "csv.size")])
+    if data.startswith(WIDE_BOMS):
+        return _result({}, [_flag(0, "", "csv.encoding")])
+    try:
+        text = data.decode("utf-8", "strict")
+    except UnicodeDecodeError:
+        return _result({}, [_flag(0, "", "csv.encoding")])
+    return import_csv(job, text)
 
 
 def _import(job: str, text: str) -> tuple[dict, list[dict]]:
@@ -513,6 +632,7 @@ def _import(job: str, text: str) -> tuple[dict, list[dict]]:
     index, flags = _header(job, recs)
     width = len(recs[0])
     known = sorted(index.items(), key=lambda kv: kv[1])  # header order
+    limits = MAX_LENGTH[job]
     handler = _Program(flags) if job == "program-coach" else _Planner(flags)
     for r, rec in enumerate(recs[1:], start=1):
         if not any(rec):
@@ -520,11 +640,16 @@ def _import(job: str, text: str) -> tuple[dict, list[dict]]:
         if len(rec) != width:
             flags.append(_flag(r, "", "csv.width"))
             continue
-        bad = next((name for name, i in known if any(refused(ch) for ch in rec[i])), None)
+        lf = {name: rec[i].replace("\r\n", "\n").replace("\r", "\n") for name, i in known}
+        bad = next((name for name, _ in known if text_refusal(lf[name], multiline=True) is not None), None)
         if bad is not None:
             flags.append(_flag(r, bad, "TPL-02.text"))
             continue
-        cells = {name: _clean(rec[i]) for name, i in known}
+        cells = {name: _trim(unicodedata.normalize("NFC", lf[name])) for name, _ in known}
+        long = next((name for name, _ in known if len(cells[name]) > limits.get(name, len(cells[name]))), None)
+        if long is not None:
+            flags.append(_flag(r, long, "csv.length"))
+            continue
         for name, _ in known:
             if cells[name] and cells[name][0] in FORMULA_START:
                 flags.append(_flag(r, name, "csv.formula"))
@@ -559,13 +684,22 @@ _ROW = "1,A,Squat\n"
 
 
 def _case_list() -> list[tuple[str, str, str, dict | None, dict]]:
-    """(name, job, csv, expect, options). Every expectation is written by hand.
+    """(name, job, csv, expect, options). Every expectation is written by hand. csv is a str for import_csv, or
+    bytes for import_csv_bytes (shipped as `csv_hex`).
 
     options {"flags_only": True}: the vector compares flags only (the generated oversized files, shipped as
     `csv_repeat: {head, row, times}`: the CSV text is head followed by `times` copies of row)."""
     new = "csv.exercise_new"
     big = "week,session,exercise\n" + _ROW * (MAX_BYTES // len(_ROW) + 1)  # 262172 bytes, one record over 256 KiB
     many = "week,session,exercise\n" + _ROW * (MAX_ROWS + 1)
+    # Strings at a length limit, built from astral characters (1 code point, 2 UTF-16 units each).
+    ex80 = "Plank " + "\U0001f4aa" * 74
+    sess80 = "Day B " + "\U0001f4c5" * 74
+    focus200 = "\U0001f525" * 200
+    title120 = "Soup " + "\U0001f372" * 115
+    item80 = "Rice " + "\U0001f35a" * 75
+    unit20 = "\U0001f944" * 20
+    aisle40 = "\U0001f6d2" * 40
     return [
         ("program-valid-lf", "program-coach",
          PROGRAM_HEADER + "\n"
@@ -729,6 +863,189 @@ def _case_list() -> list[tuple[str, str, str, dict | None, dict]]:
                            "ingredients": [{"item": "cucumber"}, {"item": "feta"}], "steps": []}]},
              _f(1, "quantity", "unparsed"), _f(1, "steps", "steps_missing"), _f(2, "ingredient", "csv.ingredient"),
              _f(3, "quantity", "unparsed")), {}),
+        # ---- review 2026-12-20 -----------------------------------------------------------------------------
+        # M1: the shared text rule (templates.text_refusal, multiline)
+        ("text-rule-spaces-and-invisibles", "program-coach",
+         "week,session,exercise\n1,A,Squat\u00a0\n1,A,Lu\u200cnge\n1,A,Row\U000e0041\n1,A,Plank\u3164\n"
+         "1,A,\u2800\n1,A,Dip\u2028\n1,A,Curl\u3000\n1,A,Press\ue000\n1,A,Curl\n",
+         _ok({"exercises": _lib(("curl", "Curl")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "curl"})]}]},
+             *[_f(r, "exercise", "TPL-02.text") for r in range(1, 9)], _f(9, "exercise", new)), {}),
+        ("text-rule-emoji-and-selectors", "program-coach",
+         "week,session,exercise\n"
+         "1,A,Coder \U0001f469\u200d\U0001f4bb\n1,A,Heart \u2764\ufe0f\n1,A,Arm \U0001f4aa\U0001f3fd\n"
+         "1,A,a\u200db\n1,A,\ufe0fSquat\n1,A,Row \ufe0f\n1,A,Dip\ufe0f\ufe0f\n" '1,"Day\tA",Lunge\n',
+         _ok({"exercises": _lib(("coder", "Coder \U0001f469\u200d\U0001f4bb"), ("heart", "Heart \u2764\ufe0f"),
+                                ("arm", "Arm \U0001f4aa\U0001f3fd"), ("lunge", "Lunge")),
+              "weeks": [{"week": 1, "sessions": [
+                  _session("w1-a", "A", {"exercise": "coder"}, {"exercise": "heart"}, {"exercise": "arm"}),
+                  _session("w1-day-a", "Day\tA", {"exercise": "lunge"})]}]},
+             _f(1, "exercise", new), _f(2, "exercise", new), _f(3, "exercise", new),
+             _f(4, "exercise", "TPL-02.text"), _f(5, "exercise", "TPL-02.text"), _f(6, "exercise", "TPL-02.text"),
+             _f(7, "exercise", "TPL-02.text"), _f(8, "exercise", new)), {}),
+        # H3: text naming an allergen the recipe does not list -> contains dropped
+        ("contains-mismatch", "planner",
+         "recipe,ingredient,contains,keeps\n"
+         "Pesto pasta,basil,none,keeps 3 days\nPesto pasta,parmesan cheese,,\nPesto pasta,pine nuts,,\n"
+         "Egg fried rice,rice,egg;soy,\nEgg fried rice,soy sauce,,\n"
+         "Peanut noodles,noodles,soy,keeps 2 days\n",
+         _ok({"recipes": [
+             {"id": "pesto-pasta", "title": "Pesto pasta", "tags": [],
+              "ingredients": [{"item": "basil"}, {"item": "parmesan cheese"}, {"item": "pine nuts"}],
+              "steps": ["Keeps 3 days in the fridge."]},
+             {"id": "egg-fried-rice", "title": "Egg fried rice", "tags": [], "contains": ["egg", "soy"],
+              "ingredients": [{"item": "rice"}, {"item": "soy sauce"}], "steps": []},
+             {"id": "peanut-noodles", "title": "Peanut noodles", "tags": [], "ingredients": [{"item": "noodles"}],
+              "steps": ["Keeps 2 days in the fridge."]}]},
+             _f(1, "contains", "contains_mismatch"), _f(4, "steps", "steps_missing"),
+             _f(6, "contains", "contains_mismatch")), {}),
+        ("contains-plant-phrases", "planner",
+         "recipe,ingredient,contains\nThai curry,coconut milk,none\nThai curry,butternut squash,\n"
+         "Thai curry,egg-free noodles,\nSatay,peanut butter,peanut\n",
+         _ok({"recipes": [
+             {"id": "thai-curry", "title": "Thai curry", "tags": [], "contains": [],
+              "ingredients": [{"item": "coconut milk"}, {"item": "butternut squash"}, {"item": "egg-free noodles"}],
+              "steps": []},
+             {"id": "satay", "title": "Satay", "tags": [], "contains": ["peanut"],
+              "ingredients": [{"item": "peanut butter"}], "steps": []}]},
+             _f(1, "steps", "steps_missing"), _f(4, "steps", "steps_missing")), {}),
+        # M4: fridge days 1..4
+        ("planner-keeps-food-safety", "planner",
+         "recipe,ingredient,contains,keeps\nRice,rice,none,keeps 4 days\nBeans,beans,none,keeps 5 days\n"
+         "Stock,bones,none,gi\u1eef 7 ng\u00e0y\n",
+         _ok({"recipes": [
+             {"id": "rice", "title": "Rice", "tags": [], "contains": [], "ingredients": [{"item": "rice"}],
+              "steps": ["Keeps 4 days in the fridge."]},
+             {"id": "beans", "title": "Beans", "tags": [], "contains": [], "ingredients": [{"item": "beans"}],
+              "steps": []},
+             {"id": "stock", "title": "Stock", "tags": [], "contains": [], "ingredients": [{"item": "bones"}],
+              "steps": []}]},
+             _f(2, "keeps", "range"), _f(2, "steps", "steps_missing"), _f(3, "keeps", "range"),
+             _f(3, "steps", "steps_missing")), {}),
+        # M2 + M5: length limits in code points, astral characters at the limit
+        ("length-program-astral", "program-coach",
+         "week,session,exercise,focus\n"
+         f"1,A,{ex80},{focus200}\n1,A,{ex80}\U0001f4aa,\n1,{sess80}\U0001f4aa,Squat,\n1,A,Squat,{focus200}!\n"
+         f"1,{sess80},Squat,\n",
+         _ok({"exercises": _lib(("plank", ex80), ("squat", "Squat")),
+              "weeks": [{"week": 1, "focus": focus200, "sessions": [
+                  _session("w1-a", "A", {"exercise": "plank"}),
+                  _session("w1-day-b", sess80, {"exercise": "squat"})]}]},
+             _f(1, "exercise", new), _f(2, "exercise", "csv.length"), _f(3, "session", "csv.length"),
+             _f(4, "focus", "csv.length"), _f(5, "exercise", new)), {}),
+        ("length-planner-astral", "planner",
+         "recipe,ingredient,unit,aisle,contains\n"
+         f"{title120},{item80},{unit20},{aisle40},none\n{title120}\U0001f372,flour,,,none\n"
+         f"R,{item80}\U0001f35a,,,none\nR,flour,{unit20}g,,none\nR,flour,,{aisle40}\U0001f6d2,none\n"
+         "R,flour,,,none\n",
+         _ok({"recipes": [
+             {"id": "soup", "title": title120, "tags": [], "contains": [],
+              "ingredients": [{"item": item80, "unit": unit20, "aisle": aisle40}], "steps": []},
+             {"id": "r", "title": "R", "tags": [], "contains": [], "ingredients": [{"item": "flour"}],
+              "steps": []}]},
+             _f(1, "steps", "steps_missing"), _f(2, "recipe", "csv.length"), _f(3, "ingredient", "csv.length"),
+             _f(4, "unit", "csv.length"), _f(5, "aisle", "csv.length"), _f(6, "steps", "steps_missing")), {}),
+        ("length-after-nfc-and-trim", "planner",
+         "recipe,ingredient,unit,contains\n"
+         f"Soup,salt,  {'e' * 20}\u0301  ,none\n",
+         _ok({"recipes": [{"id": "soup", "title": "Soup", "tags": [], "contains": [],
+                           "ingredients": [{"item": "salt", "unit": "e" * 19 + "\u00e9"}], "steps": []}]},
+             _f(1, "steps", "steps_missing")), {}),
+        # M2: count limits
+        ("limit-ingredients", "planner",
+         "recipe,ingredient,contains\nBig,i1,none\n" + "".join(f"Big,i{i},\n" for i in range(2, 42)) + "Big,,milk\n",
+         _ok({"recipes": [{"id": "big", "title": "Big", "tags": [], "contains": ["milk"],
+                           "ingredients": [{"item": f"i{i}"} for i in range(1, 41)], "steps": []}]},
+             _f(1, "steps", "steps_missing"), _f(41, "ingredient", "csv.limit")), {}),
+        ("limit-recipes", "planner",
+         "recipe,ingredient,contains,keeps\n" + "".join(f"R{i},x,none,keeps 1 day\n" for i in range(1, 42))
+         + "R1,y,,\n",
+         _ok({"recipes": [{"id": f"r{i}", "title": f"R{i}", "tags": [], "contains": [],
+                           "ingredients": [{"item": "x"}] + ([{"item": "y"}] if i == 1 else []),
+                           "steps": ["Keeps 1 day in the fridge."]} for i in range(1, 41)]},
+             _f(41, "recipe", "csv.limit")), {}),
+        ("limit-library", "program-coach",
+         "week,session,exercise\n" + "".join(f"1,S{i // 10},E{i}\n" for i in range(61)) + "1,S0,E0\n",
+         _ok({"exercises": _lib(*[(f"e{i}", f"E{i}") for i in range(60)]),
+              "weeks": [{"week": 1, "sessions": [
+                  _session(f"w1-s{s}", f"S{s}", *[{"exercise": f"e{i}"} for i in range(10 * s, 10 * s + 10)]
+                           + ([{"exercise": "e0"}] if s == 0 else [])) for s in range(6)]}]},
+             *[_f(i + 1, "exercise", new) for i in range(60)], _f(61, "exercise", "csv.limit")), {}),
+        ("limit-session-entries", "program-coach",
+         "week,session,exercise\n" + "1,A,Squat\n" * 31 + "1,B,Squat\n",
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", *[{"exercise": "squat"}] * 30),
+                                                 _session("w1-b", "B", {"exercise": "squat"})]}]},
+             _f(1, "exercise", new), _f(31, "exercise", "csv.limit")), {}),
+        ("limit-sessions-per-week", "program-coach",
+         "week,session,exercise\n" + "".join(f"1,S{i},Squat\n" for i in range(1, 16)) + "1,S1,Squat\n2,S15,Squat\n",
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 1, "sessions": [
+                  _session(f"w1-s{i}", f"S{i}", *[{"exercise": "squat"}] * (2 if i == 1 else 1))
+                  for i in range(1, 15)]},
+                        {"week": 2, "sessions": [_session("w2-s15", "S15", {"exercise": "squat"})]}]},
+             _f(1, "exercise", new), _f(15, "session", "csv.limit")), {}),
+        ("limit-week-number", "program-coach", "week,session,exercise\n26,A,Squat\n27,A,Squat\n",
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 26, "sessions": [_session("w26-a", "A", {"exercise": "squat"})]}]},
+             _f(1, "exercise", new), _f(1, "week", "csv.week_gap"), _f(2, "week", "csv.limit")), {}),
+        # L1: weeks out of order are flagged and sorted
+        ("week-order-sorted", "program-coach",
+         "week,session,exercise\n2,A,Squat\n1,A,Squat\n2,B,Lunge\n1,A,Plank\n3,A,Squat\n",
+         _ok({"exercises": _lib(("squat", "Squat"), ("lunge", "Lunge"), ("plank", "Plank")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "squat"},
+                                                          {"exercise": "plank"})]},
+                        {"week": 2, "sessions": [_session("w2-a", "A", {"exercise": "squat"}),
+                                                 _session("w2-b", "B", {"exercise": "lunge"})]},
+                        {"week": 3, "sessions": [_session("w3-a", "A", {"exercise": "squat"})]}]},
+             _f(1, "exercise", new), _f(2, "week", "csv.week_order"), _f(3, "exercise", new),
+             _f(4, "week", "csv.week_order"), _f(4, "exercise", new)), {}),
+        # L2: flag cap and header echo
+        ("flags-exactly-100", "program-coach", "week,session,exercise\n" + "0,A,Squat\n" * 100,
+         _ok({"exercises": [], "weeks": []}, *[_f(r, "week", "csv.week") for r in range(1, 101)]), {}),
+        ("flags-truncated", "program-coach", "week,session,exercise\n" + "0,A,Squat\n" * 105,
+         _ok({"exercises": [], "weeks": []}, *[_f(r, "week", "csv.week") for r in range(1, 101)],
+             _f(0, "", "csv.flags_truncated")), {}),
+        ("unknown-column-echo-cut", "program-coach",
+         "week,session,exercise," + "X" * 10 + "\U0001f4dd" * 35 + "\n1,A,Squat,\n",
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "squat"})]}]},
+             _f(0, "x" * 10 + "\U0001f4dd" * 30, "csv.column"), _f(1, "exercise", new)), {}),
+        # L3: bytes (shipped as csv_hex)
+        ("bytes-utf8", "planner", "recipe,ingredient,contains\nPh\u1edf,b\u00e1nh,none\n".encode("utf-8"),
+         _ok({"recipes": [{"id": "pho", "title": "Ph\u1edf", "tags": [], "contains": [],
+                           "ingredients": [{"item": "b\u00e1nh"}], "steps": []}]},
+             _f(1, "steps", "steps_missing")), {}),
+        ("bytes-utf8-bom", "planner", b"\xef\xbb\xbf" + "recipe,ingredient,contains\nPh\u1edf,b\u00e1nh,none\n".encode(),
+         _ok({"recipes": [{"id": "pho", "title": "Ph\u1edf", "tags": [], "contains": [],
+                           "ingredients": [{"item": "b\u00e1nh"}], "steps": []}]},
+             _f(1, "steps", "steps_missing")), {}),
+        ("bytes-utf8-double-bom", "program-coach", b"\xef\xbb\xbf\xef\xbb\xbfweek,session,exercise\n",
+         _fatal(_f(0, "\ufeffweek", "csv.column"), _f(0, "week", "csv.header")), {}),
+        ("bytes-utf16le-bom", "program-coach", "\ufeffweek,session,exercise\n1,A,Squat\n".encode("utf-16-le"),
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-utf16be-bom", "program-coach", "\ufeffweek,session,exercise\n1,A,Squat\n".encode("utf-16-be"),
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-utf32be-bom", "program-coach", "\ufeffweek,session,exercise\n".encode("utf-32-be"),
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-utf32le-bom", "program-coach", "\ufeffweek,session,exercise\n".encode("utf-32-le"),
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-latin1", "planner", "recipe,ingredient,contains\nCr\u00e8me br\u00fbl\u00e9e,cream,milk\n".encode("latin-1"),
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-stray-continuation", "program-coach", b"week,session,exercise\n1,A,Squ\x80at\n",
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-encoded-surrogate", "program-coach", b"week,session,exercise\n1,A,Squ\xed\xa0\x80at\n",
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-overlong", "program-coach", b"week,session,exercise\n1,A,\xc0\xafSquat\n",
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-over-max-code-point", "program-coach", b"week,session,exercise\n1,A,\xf4\x90\x80\x80\n",
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-truncated-sequence", "program-coach", b"week,session,exercise\n1,A,Squat\xe1\xbb",
+         _fatal(_f(0, "", "csv.encoding")), {}),
+        ("bytes-astral-ok", "program-coach", "week,session,exercise\n1,A,Arm \U0001f4aa\n".encode(),
+         _ok({"exercises": _lib(("arm", "Arm \U0001f4aa")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "arm"})]}]},
+             _f(1, "exercise", new)), {}),
     ]
 
 
@@ -738,7 +1055,7 @@ def cases() -> list[dict]:
         if name in names:
             raise AssertionError(f"duplicate case name {name}")
         names.add(name)
-        got = import_csv(job, text)
+        got = import_csv_bytes(job, text) if isinstance(text, bytes) else import_csv(job, text)
         if options.get("flags_only"):
             if got["flags"] != expect["flags"] or got["review_required"] is not True:
                 raise AssertionError(f"{name}: flags {got['flags']!r}, expected {expect['flags']!r}")
@@ -751,6 +1068,10 @@ def cases() -> list[dict]:
                         "expect": {"flags": expect["flags"]}, "compare": "flags"})
             continue
         if got != expect:
-            raise AssertionError(f"{name}: import_csv gave {got!r}, expected {expect!r}")
-        out.append({"name": name, "job": job, "csv": text, "expect": expect})
+            raise AssertionError(f"{name}: import gave {got!r}, expected {expect!r}")
+        if isinstance(text, bytes):
+            # JSON cannot carry raw bytes: the twin decodes csv_hex and calls its import_csv_bytes.
+            out.append({"name": name, "job": job, "csv_hex": text.hex(), "expect": expect})
+        else:
+            out.append({"name": name, "job": job, "csv": text, "expect": expect})
     return out

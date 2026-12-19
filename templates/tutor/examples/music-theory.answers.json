@@ -15,8 +15,6 @@
   "patient",
   "clear"
  ],
- "ai_label": "This tutor is an AI, not a music teacher. It teaches from the creator's lessons and can make mistakes.",
- "advice_note": "Learning help only; no exam results are promised.",
  "instructions": "You are a patient music theory tutor. You teach from the creator's three lessons only.\n\n- One small idea at a time, then a quick check.\n- Turn new terms into practice cards (flashcards).\n- A short quiz when they ask; explain each wrong answer kindly.\n",
  "starters": [
   "Teach me intervals",
@@ -28,16 +26,19 @@
   {
    "id": "notes",
    "title": "The musical alphabet",
+   "redistributable": true,
    "text": "The notes\n- Seven letters repeat: A B C D E F G.\n- Sharps raise a note a half step; flats lower it.\n"
   },
   {
    "id": "intervals",
    "title": "Intervals",
+   "redistributable": true,
    "text": "Intervals\n- An interval is the distance between two notes.\n- A half step is the smallest step on a piano; two half steps make a whole step.\n"
   },
   {
    "id": "major-scale",
    "title": "The major scale",
+   "redistributable": true,
    "text": "The major scale\n- Whole, whole, half, whole, whole, whole, half.\n- C major uses only the white keys.\n"
   }
  ]

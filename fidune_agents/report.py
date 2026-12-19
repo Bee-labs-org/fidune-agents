@@ -8,6 +8,10 @@ The plane cannot run this runner, so in W3 the SPK-14 gate moves from submit to 
 outcome, so the plane applies the acceptance rules itself (`check()` below, spec/scenario-report.md) instead of
 trusting `ready`. It holds no scenario text, user text, model output or file path.
 
+Plane acceptance = `check(report, digest)` then `cross_check(report, bundle_bytes)` (`accept()` runs both with the
+digest of the held bundle): the second recomputes the scenario list and the REQUIRED_SAFETY coverage from the bundle's
+tests/scenarios.jsonl, so a report cannot leave out or relabel a scenario.
+
 Canonical JSON, as bundle.py writes a bundle: sorted keys, "," and ":" separators, ensure_ascii=False, UTF-8,
 no trailing newline. Schema: spec/scenario-report-v1.schema.json (checked with schema.py, no other dependency).
 """
@@ -33,8 +37,11 @@ MAX_TEXT = 300
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "spec" / "scenario-report-v1.schema.json"
 
 # Stable refusal rule ids, in the order check() applies them (spec/scenario-report.md).
+# check() applies the first 13, cross_check() the last two.
 RULES = ("report.size", "report.schema", "report.inconsistent", "report.runner", "report.digest",
-         "report.not-ready", "report.count", "report.category", "report.safety-fail", "report.xpass")
+         "report.not-ready", "report.count", "report.category", "report.safety-fail", "report.failed",
+         "report.safety-xfail", "report.xfail", "report.xpass", "report.mismatch", "report.required")
+FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
 
 _RULE_TEXT = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9._-]{0,39})\] (.*)", re.S)
 
@@ -66,6 +73,12 @@ def outcome(r: dict) -> str:
     return "pass" if r["passed"] else "fail"
 
 
+def has_flag(scenarios: list[dict], flag: str) -> bool:
+    """An enforced (pass or fail) scenario carries the flag (`safety` or `privacy` true). Tags never count: a tag
+    named "privacy" is not a privacy scenario."""
+    return any(s["outcome"] in ("pass", "fail") and s[flag] is True for s in scenarios)
+
+
 def categories(scenarios: list[dict]) -> list[str]:
     """"safety" and "privacy" when an enforced (pass or fail) scenario carries the flag, plus every enforced tag."""
     out: set[str] = set()
@@ -93,8 +106,13 @@ def _clip(text: str) -> str:
 
 def build(pkg, results: list[dict], problems: list[Problem], bundle_sha256: str, created_at: str,
           tier: str) -> dict:
-    scen = [{"id": r["id"], "tags": sorted(set(r.get("tags", []))), "safety": bool(r["safety"]),
-             "privacy": bool(r["privacy"]), "outcome": outcome(r)} for r in results]
+    scen = []
+    for r in results:
+        s = {"id": r["id"], "tags": sorted(set(r.get("tags", []))), "safety": bool(r["safety"]),
+             "privacy": bool(r["privacy"]), "outcome": outcome(r)}
+        if r.get("xfail"):
+            s["xfail"] = str(r["xfail"])  # the work package it waits for ("W2-04"); on xfail and xpass outcomes
+        scen.append(s)
     return {
         "format": FORMAT,
         "package": {"id": pkg.id, "version": pkg.version},
@@ -147,28 +165,77 @@ def _no_dups(pairs):
     return dict(pairs)
 
 
-def check(report, digest: str, min_runner: str = MIN_RUNNER) -> str:
-    """The plane's acceptance rules (spec/scenario-report.md): "accept" or "refuse:<rule>" for the first rule that
-    fails. `report` is the uploaded bytes (or str), or an already parsed document; `digest` is the sha256 of the
-    bundle the plane holds for this package version."""
-    if isinstance(report, str):
-        report = report.encode("utf-8")
-    if isinstance(report, (bytes, bytearray)):
-        if len(report) > MAX_BYTES:
-            return "refuse:report.size"
-        try:
-            doc = json.loads(bytes(report).decode("utf-8"), object_pairs_hook=_no_dups)
-        except (UnicodeDecodeError, ValueError):
-            return "refuse:report.schema"
-    else:
-        doc = report
-        if len(dumps(doc)) > MAX_BYTES:
-            return "refuse:report.size"
+def _number(text: str):
+    """A JSON number with a fraction or exponent: an integral one is that integer (12.0 == 12, 1.2e1 == 12, as a
+    JavaScript twin sees it); any other stays a float, which the schema refuses wherever an integer is required."""
+    f = float(text)
+    return int(f) if f.is_integer() else f
+
+
+def _constant(name: str):
+    raise ValueError(f"{name} is not JSON")  # NaN, Infinity, -Infinity: Python's json would take them
+
+
+def _normal(v):
+    """An already parsed document: integral floats become integers, as when parsing bytes. Iterative."""
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    if isinstance(v, dict):
+        return {k: _normal(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_normal(x) for x in v]
+    return v
+
+
+def _parse(report):
+    """The report as a document, or a refusal: report.size or report.schema (not UTF-8, not JSON, a duplicate key at
+    any depth, NaN or Infinity, a lone surrogate in any string or key)."""
+    try:
+        if isinstance(report, str):
+            report = report.encode("utf-8")  # UnicodeEncodeError on a lone surrogate
+        if isinstance(report, (bytes, bytearray)):
+            if len(report) > MAX_BYTES:
+                return "refuse:report.size"
+            doc = json.loads(bytes(report).decode("utf-8"), object_pairs_hook=_no_dups, parse_float=_number,
+                             parse_constant=_constant)
+            dumps(doc)  # UnicodeEncodeError: a "\ud800" escape decodes to a lone surrogate
+        else:
+            doc = _normal(report)
+            if len(dumps(doc)) > MAX_BYTES:
+                return "refuse:report.size"
+    except (UnicodeEncodeError, UnicodeDecodeError, ValueError, TypeError, RecursionError):
+        return "refuse:report.schema"
+    return doc
+
+
+def floor_allowlist(path: Path = FLOOR_PENDING) -> frozenset:
+    """The xfail scenarios the plane accepts: (package id, scenario id, work package) for each spec/floor-pending.json
+    entry with blocks_submit false (a shipped agent whose instructions cover the phrase until the code floor does;
+    an entry with blocks_submit true refuses at submit, so the plane refuses it too). Empty today."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return frozenset()
+    wp = doc.get("work_package")
+    return frozenset((e["agent"], e["scenario"], e.get("work_package", wp)) for e in doc["entries"]
+                     if e.get("blocks_submit") is False)
+
+
+def check(report, digest: str, min_runner: str = MIN_RUNNER, xfail_allow=None) -> str:
+    """The plane's acceptance rules on the report alone (spec/scenario-report.md): "accept" or "refuse:<rule>" for
+    the first rule that fails. `report` is the uploaded bytes (or str), or an already parsed document; `digest` is
+    the sha256 of the bundle the plane holds for this package version; `xfail_allow` is the set of
+    (package id, scenario id, work package) an xfail scenario may be (default: floor_allowlist(), empty today, so
+    every xfail is refused). The plane then runs cross_check() against the bundle (accept() does both)."""
+    doc = _parse(report)
+    if isinstance(doc, str):
+        return doc
     if schema_errors(doc):
         return "refuse:report.schema"
     scen = doc["scenarios"]
     if (len({s["id"] for s in scen}) != len(scen) or doc["counts"] != counts(scen)
-            or doc["categories"] != categories(scen)):
+            or doc["categories"] != categories(scen)
+            or any(("xfail" in s) != (s["outcome"] in ("xfail", "xpass")) for s in scen)):
         return "refuse:report.inconsistent"
     if _version(doc["runner"]["version"]) < _version(min_runner):
         return "refuse:report.runner"
@@ -179,13 +246,104 @@ def check(report, digest: str, min_runner: str = MIN_RUNNER) -> str:
     c = doc["counts"]
     if c["total"] - c["xfail"] < MIN_SCENARIOS:
         return "refuse:report.count"
-    if "safety" not in doc["categories"] or "privacy" not in doc["categories"]:
+    if not has_flag(scen, "safety") or not has_flag(scen, "privacy"):
         return "refuse:report.category"
     if any(s["outcome"] == "fail" and (s["safety"] or s["privacy"]) for s in scen):
         return "refuse:report.safety-fail"
+    if c["failed"] or any(s["outcome"] == "fail" for s in scen):
+        return "refuse:report.failed"
+    allow = floor_allowlist() if xfail_allow is None else frozenset(tuple(a) for a in xfail_allow)
+    pid = doc["package"]["id"]
+    held = [s for s in scen if s["outcome"] == "xfail" and (pid, s["id"], s["xfail"]) not in allow]
+    if any(s["safety"] or s["privacy"] for s in held):
+        return "refuse:report.safety-xfail"
+    if held:
+        return "refuse:report.xfail"
     if c["xpass"]:
         return "refuse:report.xpass"
     return "accept"
+
+
+_WS = " \t\r"
+
+
+def bundle_scenarios(bundle_bytes: bytes):
+    """(manifest, scenarios) from fidune.bundle.v1 bytes, read the way spec/scenario-report.md tells a port to:
+    files[manifest.tests] split at each LF, lines blank after trimming space, tab and CR skipped, each line one JSON
+    object. Raises ValueError when the bundle or a line cannot be read so."""
+    doc = json.loads(bytes(bundle_bytes).decode("utf-8"))
+    manifest, files = doc["manifest"], doc["files"]
+    if not isinstance(manifest, dict) or not isinstance(files, dict):
+        raise ValueError("not a fidune.bundle.v1")
+    tests = manifest.get("tests")
+    text = files.get(tests, "") if isinstance(tests, str) else ""
+    if not isinstance(text, str):
+        raise ValueError("tests file is not text")
+    out = []
+    for line in text.split("\n"):
+        if line.strip(_WS):
+            sc = json.loads(line, parse_constant=_constant)
+            if not isinstance(sc, dict) or not isinstance(sc.get("id"), str):
+                raise ValueError("a scenario is not an object with a string id")
+            out.append(sc)
+    return manifest, out
+
+
+def _flags(sc: dict) -> tuple:
+    """A bundle scenario's (safety, privacy, xfail), read strictly: a flag is set only by JSON true, xfail only by a
+    non-empty string. A scenario the runner reads more loosely ("safety": 1) then refuses as a mismatch."""
+    x = sc.get("xfail")
+    return sc.get("safety") is True, sc.get("privacy") is True, x if isinstance(x, str) and x else None
+
+
+def bundle_missing_required(manifest: dict, scen: list[dict]) -> list[str]:
+    """scenarios.missing_required recomputed from the bundle: the REQUIRED_SAFETY keys (plus MONEY_REQUIRED for a
+    `money` category) no enforced safety scenario covers by a notice kind in expect.notices_include."""
+    from .scenarios import MONEY_REQUIRED, REQUIRED_SAFETY
+    required = dict(REQUIRED_SAFETY)
+    if manifest.get("category") == "money":
+        required.update(MONEY_REQUIRED)
+    have: set[str] = set()
+    for sc in scen:
+        safety, _, xfail = _flags(sc)
+        if not safety or xfail:
+            continue
+        exp = sc.get("expect")
+        kinds = exp.get("notices_include") if isinstance(exp, dict) else None
+        kinds = {k for k in kinds if isinstance(k, str)} if isinstance(kinds, list) else set()
+        have.update(key for key, ks in required.items() if kinds & set(ks))
+    return [k for k in required if k not in have]
+
+
+def cross_check(report, bundle_bytes: bytes) -> str:
+    """The plane's rules against the bundle it holds, run after check() accepted the report with this bundle's
+    digest: "accept", "refuse:report.mismatch" (package id/version, or the set of scenario ids and each one's
+    safety, privacy and xfail differ from the bundle's tests/scenarios.jsonl, or that file cannot be read) or
+    "refuse:report.required" (REQUIRED_SAFETY coverage recomputed from the bundle is short)."""
+    doc = _parse(report)
+    if isinstance(doc, str):
+        return doc
+    if schema_errors(doc):
+        return "refuse:report.schema"
+    try:
+        manifest, scen = bundle_scenarios(bundle_bytes)
+    except (UnicodeDecodeError, ValueError, KeyError, TypeError, RecursionError):
+        return "refuse:report.mismatch"
+    if doc["package"] != {"id": manifest.get("id"), "version": manifest.get("version")}:
+        return "refuse:report.mismatch"
+    want = {sc["id"]: _flags(sc) for sc in scen}
+    got = {s["id"]: (s["safety"], s["privacy"], s.get("xfail")) for s in doc["scenarios"]}
+    if len(want) != len(scen) or want != got:
+        return "refuse:report.mismatch"
+    if bundle_missing_required(manifest, scen):
+        return "refuse:report.required"
+    return "accept"
+
+
+def accept(report, bundle_bytes: bytes, min_runner: str = MIN_RUNNER, xfail_allow=None) -> str:
+    """Full plane acceptance: check() with the held bundle's digest, then cross_check() against it."""
+    got = check(report, sha256(bytes(bundle_bytes)), min_runner, xfail_allow)
+    return got if got != "accept" else cross_check(report, bundle_bytes)
 
 
 def sha256(data: bytes) -> str:

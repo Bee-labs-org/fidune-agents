@@ -54,28 +54,89 @@ class _Refuse(Exception):
 
 
 # ---------------------------------------------------------------- text (TPL-02.text)
+# The text rule matches cloud's TEXT_BAD / VS_BAD / EMOJI_ZWJ (control-plane/src/space-user.ts, review 2026-12-20 M1).
 
-def _refused_char(cp: int, multiline: bool) -> bool:
-    if cp < 0x20:
-        return not (multiline and cp in (0x09, 0x0A))
-    return (0x7F <= cp <= 0x9F                      # DEL and C1 controls
-            or 0x202A <= cp <= 0x202E or 0x2066 <= cp <= 0x2069   # bidi embeddings, overrides, isolates
-            or cp in (0x200B, 0x2060, 0xFEFF)       # zero-width space, word joiner, BOM (ZWJ/ZWNJ are allowed)
-            or 0xD800 <= cp <= 0xDFFF               # lone surrogates
-            or 0xFDD0 <= cp <= 0xFDEF or (cp & 0xFFFE) == 0xFFFE)   # noncharacters
+# Extended_Pictographic (Unicode emoji-data.txt; unchanged from Unicode 13 to 16, unassigned code points included).
+EXT_PICT = (
+    (0x00A9, 0x00A9), (0x00AE, 0x00AE), (0x203C, 0x203C), (0x2049, 0x2049), (0x2122, 0x2122), (0x2139, 0x2139),
+    (0x2194, 0x2199), (0x21A9, 0x21AA), (0x231A, 0x231B), (0x2328, 0x2328), (0x2388, 0x2388), (0x23CF, 0x23CF),
+    (0x23E9, 0x23F3), (0x23F8, 0x23FA), (0x24C2, 0x24C2), (0x25AA, 0x25AB), (0x25B6, 0x25B6), (0x25C0, 0x25C0),
+    (0x25FB, 0x25FE), (0x2600, 0x2605), (0x2607, 0x2612), (0x2614, 0x2685), (0x2690, 0x2705), (0x2708, 0x2712),
+    (0x2714, 0x2714), (0x2716, 0x2716), (0x271D, 0x271D), (0x2721, 0x2721), (0x2728, 0x2728), (0x2733, 0x2734),
+    (0x2744, 0x2744), (0x2747, 0x2747), (0x274C, 0x274C), (0x274E, 0x274E), (0x2753, 0x2755), (0x2757, 0x2757),
+    (0x2763, 0x2767), (0x2795, 0x2797), (0x27A1, 0x27A1), (0x27B0, 0x27B0), (0x27BF, 0x27BF), (0x2934, 0x2935),
+    (0x2B05, 0x2B07), (0x2B1B, 0x2B1C), (0x2B50, 0x2B50), (0x2B55, 0x2B55), (0x3030, 0x3030), (0x303D, 0x303D),
+    (0x3297, 0x3297), (0x3299, 0x3299), (0x1F000, 0x1F0FF), (0x1F10D, 0x1F10F), (0x1F12F, 0x1F12F),
+    (0x1F16C, 0x1F171), (0x1F17E, 0x1F17F), (0x1F18E, 0x1F18E), (0x1F191, 0x1F19A), (0x1F1AD, 0x1F1E5),
+    (0x1F201, 0x1F20F), (0x1F21A, 0x1F21A), (0x1F22F, 0x1F22F), (0x1F232, 0x1F23A), (0x1F23C, 0x1F23F),
+    (0x1F249, 0x1F3FA), (0x1F400, 0x1F53D), (0x1F546, 0x1F64F), (0x1F680, 0x1F6FF), (0x1F774, 0x1F77F),
+    (0x1F7D5, 0x1F7FF), (0x1F80C, 0x1F80F), (0x1F848, 0x1F84F), (0x1F85A, 0x1F85F), (0x1F888, 0x1F88F),
+    (0x1F8AE, 0x1F8FF), (0x1F90C, 0x1F93A), (0x1F93C, 0x1F945), (0x1F947, 0x1FAFF), (0x1FC00, 0x1FFFD),
+)
+# Besides every Cc (controls), Cf (format) and Co (private use) code point: line and paragraph separators,
+# blank-looking letters, invisible marks, the tag block, and every space but U+0020.
+TEXT_BAD_EXTRA = ((0x2028, 0x2029), (0x115F, 0x1160), (0x3164, 0x3164), (0xFFA0, 0xFFA0), (0x2800, 0x2800),
+                  (0xE0000, 0xE007F), (0x034F, 0x034F), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x00A0, 0x00A0),
+                  (0x1680, 0x1680), (0x2000, 0x200A), (0x202F, 0x202F), (0x205F, 0x205F), (0x3000, 0x3000))
+# ECMAScript \s (what cloud's VS_BAD treats as white space).
+JS_SPACE = frozenset([0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF]
+                     + list(range(0x2000, 0x200B)))
+
+
+def _in(cp: int, ranges) -> bool:
+    return any(lo <= cp <= hi for lo, hi in ranges)
+
+
+def is_ext_pict(cp: int) -> bool:
+    return _in(cp, EXT_PICT)
+
+
+def _emoji_zwj(cps: list[int], i: int) -> bool:
+    """U+200D directly between two Extended_Pictographic code points; the first may be followed by U+FE0F and then a
+    skin-tone modifier U+1F3FB..U+1F3FF (cloud EMOJI_ZWJ)."""
+    if i + 1 >= len(cps) or not is_ext_pict(cps[i + 1]):
+        return False
+    j = i - 1
+    if j >= 0 and 0x1F3FB <= cps[j] <= 0x1F3FF:
+        j -= 1
+    if j >= 0 and cps[j] == 0xFE0F:
+        j -= 1
+    return j >= 0 and is_ext_pict(cps[j])
+
+
+def text_refusal(value: str, multiline: bool = False) -> int | None:
+    """The first refused code point of `value` (after multiline CRLF/CR -> LF), or None. Refused: any surrogate code
+    point (a lone or reversed surrogate); noncharacters (U+FDD0..U+FDEF, U+xFFFE, U+xFFFF); every Cc, Cf and Co code
+    point and TEXT_BAD_EXTRA, except LF (and TAB) in multiline text and an emoji ZWJ (`_emoji_zwj`); a variation
+    selector U+FE00..U+FE0F first, after ECMAScript white space or after another selector (cloud VS_BAD)."""
+    cps = [ord(c) for c in value]
+    for i, cp in enumerate(cps):
+        if 0xD800 <= cp <= 0xDFFF or 0xFDD0 <= cp <= 0xFDEF or (cp & 0xFFFE) == 0xFFFE:
+            return cp
+        if multiline and cp in (0x09, 0x0A):
+            continue
+        if cp == 0x200D and _emoji_zwj(cps, i):
+            continue
+        if 0xFE00 <= cp <= 0xFE0F:
+            if i == 0 or cps[i - 1] in JS_SPACE or 0xFE00 <= cps[i - 1] <= 0xFE0F:
+                return cp
+            continue
+        if unicodedata.category(chr(cp)) in ("Cc", "Cf", "Co") or _in(cp, TEXT_BAD_EXTRA):
+            return cp
+    return None
 
 
 def check_text(value: Any, multiline: bool = False) -> str:
     """The text rule every answer string meets: a string; multiline text has CRLF and lone CR turned into LF; no
-    refused code point (see `_refused_char`); the result is Unicode NFC. Lengths are counted in code points of the NFC
-    text (spec/templates.md#text)."""
+    refused code point (`text_refusal`); the result is Unicode NFC. Lengths are counted in code points of the NFC
+    text (spec/templates.md#text-and-numbers)."""
     if not isinstance(value, str):
         raise _Refuse("type", "expected text")
     if multiline:
         value = value.replace("\r\n", "\n").replace("\r", "\n")
-    for ch in value:
-        if _refused_char(ord(ch), multiline):
-            raise _Refuse("text", f"refused character U+{ord(ch):04X}")
+    bad = text_refusal(value, multiline)
+    if bad is not None:
+        raise _Refuse("text", f"refused character U+{bad:04X}")
     return unicodedata.normalize("NFC", value)
 
 
@@ -207,6 +268,43 @@ def _is_json_file(path: str) -> bool:
     return path.endswith(".json")
 
 
+def _json_float(text: str) -> Any:
+    """JSON numbers with a fraction or exponent: an integral value within MAX_INT reads as an integer (1.0 -> 1, as
+    every JavaScript parser sees it); anything else stays a float, which `_rest` refuses (numbers_problem)."""
+    f = float(text)
+    return int(f) if f.is_integer() and abs(f) <= MAX_INT else f
+
+
+def numbers_problem(value: Any) -> str | None:
+    """A JSON value's first number a twin could not reproduce byte for byte: a float that is not integral, or an
+    integer beyond +-MAX_INT. None when every number is a safe integer (integral floats count as integers)."""
+    stack = [value]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, bool):
+            continue
+        if isinstance(v, float) and not (v.is_integer() and abs(v) <= MAX_INT):
+            return repr(v)
+        if isinstance(v, int) and abs(v) > MAX_INT:
+            return str(v)
+        if isinstance(v, dict):
+            stack += list(v.values())
+        elif isinstance(v, list):
+            stack += v
+    return None
+
+
+def ints(value: Any) -> Any:
+    """A copy with integral floats as integers (numbers_problem checked first)."""
+    if isinstance(value, float):
+        return int(value)
+    if isinstance(value, list):
+        return [ints(v) for v in value]
+    if isinstance(value, dict):
+        return {k: ints(v) for k, v in value.items()}
+    return value
+
+
 class _Doc:
     """A package being read or written: agent.json plus files; JSON files are parsed on first use."""
 
@@ -228,7 +326,7 @@ class _Doc:
         if path not in self.parsed:
             if path not in self.files:
                 return _MISSING
-            self.parsed[path] = json.loads(self.files[path])
+            self.parsed[path] = json.loads(self.files[path], parse_float=_json_float)
         return self.parsed[path]
 
     def get(self, path: str, tokens: list[str]) -> Any:
@@ -358,28 +456,48 @@ def _tools(field: dict, value: Any) -> dict:
 
 
 PRESCRIPTION = ("sets", "reps", "rest_seconds", "minutes")
+PRESCRIPTION_RANGE = {"sets": (1, 20), "rest_seconds": (0, 3600), "minutes": (1, 600)}
+REPS = re.compile(r"([1-9][0-9]{0,3})(?:-([1-9][0-9]{0,3}))?( seconds)?(?: each (?:side|arm|leg))?")
+
+
+def check_reps(value: Any) -> str:
+    """reps in object form (ASCII, whole match): what domain_parse writes ("8", "8-10", "60 seconds") and the
+    reference programs' forms ("10 each side", "8-10 each arm", "20-30 seconds", "15 seconds each side"). Counts are
+    1..500, seconds 1..3600 (the domain_parse ranges); a range is low-high with low < high."""
+    if not isinstance(value, str):
+        raise _Refuse("type", "reps is text, such as 8, 8-10 or 30 seconds")
+    m = REPS.fullmatch(value)
+    if not m:
+        raise _Refuse("parse", f"could not read reps {value!r}")
+    cap = 3600 if m.group(3) else 500
+    lo, hi = int(m.group(1)), (int(m.group(2)) if m.group(2) else None)
+    if lo > cap or (hi is not None and (hi > cap or lo >= hi)):
+        raise _Refuse("number", f"reps is 1 to {cap}; a range goes low to high")
+    return value
 
 
 def _prescription(value: Any) -> dict:
-    """sets_reps_rest: {sets?, reps?, rest_seconds?, minutes?} or a phrase parsed by domain_parse ("exercise")."""
+    """sets_reps_rest: {sets?, reps?, rest_seconds?, minutes?} or a phrase parsed by domain_parse ("exercise").
+    Ranges as domain_parse: sets 1..20, rest_seconds 0..3600, minutes 1..600; reps by check_reps."""
     if isinstance(value, str):
         from .domain_parse import parse
         got = parse("exercise", check_text(value))
         if "flag" in got:
             raise _Refuse("parse", f"could not read {value!r} ({got['flag']})")
-        return got
+        value = got
     if not isinstance(value, dict) or not value or set(value) - set(PRESCRIPTION):
         raise _Refuse("type", f"expected a phrase or an object of {', '.join(PRESCRIPTION)}")
     out = {}
-    for k, v in value.items():
+    for k in PRESCRIPTION:
+        if k not in value:
+            continue
         if k == "reps":
-            out[k] = check_text(v)
-            if not 1 <= len(out[k]) <= 40:
-                raise _Refuse("length", "reps is 1 to 40 characters")
+            out[k] = check_reps(value[k])
         else:
-            out[k] = to_int(v)
-            if not 0 <= out[k] <= 3600:
-                raise _Refuse("number", f"{k} is 0 to 3600")
+            out[k] = to_int(value[k])
+            lo, hi = PRESCRIPTION_RANGE[k]
+            if not lo <= out[k] <= hi:
+                raise _Refuse("number", f"{k} is {lo} to {hi}")
     return out
 
 
@@ -412,27 +530,55 @@ def _unique(ids: list[str], what: str) -> None:
         raise _Refuse("type", f"{what} ids must be unique")
 
 
+def _text_of(value: Any, what: str, lo: int, hi: int, multiline: bool = False) -> str:
+    """A text value inside a structured answer: the text rule, then 1..hi code points (lo may be 0)."""
+    if not isinstance(value, str):
+        raise _Refuse("type", f"{what} is text")
+    t = check_text(value, multiline)
+    if not lo <= len(t) <= hi:
+        raise _Refuse("length", f"{what} is {lo} to {hi} characters")
+    return t
+
+
+def _text_items(value: Any, what: str, max_items: int, hi: int) -> list[str]:
+    if not isinstance(value, list):
+        raise _Refuse("type", f"{what} is a list of text")
+    if len(value) > max_items:
+        raise _Refuse("length", f"at most {max_items} {what}")
+    return [_text_of(v, f"each of {what}", 1, hi) for v in value]
+
+
 def _exercises(field: dict, value: Any) -> list[dict]:
+    """The exercise library (fidune.exercises.v1 items): id slug, name 1..80, equipment 1..80, cues 1..300,
+    alternatives a list (at most 10) of other exercise ids of this library."""
     items = _objects(value, "exercises", field.get("limits", {}).get("max_items", 100))
     out = []
     for e in items:
         _keys(e, ("id", "name"), ("equipment", "cues", "alternatives"), "exercise")
-        e = _all_strings_ok(e)
-        _slug_id(e["id"], "exercise")
-        if not isinstance(e["name"], str) or not 1 <= len(e["name"]) <= 80:
-            raise _Refuse("length", "an exercise name is 1 to 80 characters")
-        if "alternatives" in e and not (isinstance(e["alternatives"], list)
-                                        and all(isinstance(a, str) for a in e["alternatives"])):
-            raise _Refuse("type", "alternatives is a list of exercise ids")
-        for k in ("equipment", "cues"):
-            if k in e and not isinstance(e[k], str):
-                raise _Refuse("type", f"{k} is text")
-        out.append(e)
-    _unique([e["id"] for e in out], "exercise")
+        ne = {"id": _slug_id(e["id"], "exercise"), "name": _text_of(e["name"], "an exercise name", 1, 80)}
+        if "equipment" in e:
+            ne["equipment"] = _text_of(e["equipment"], "equipment", 1, 80)
+        if "cues" in e:
+            ne["cues"] = _text_of(e["cues"], "cues", 1, 300)
+        if "alternatives" in e:
+            alts = e["alternatives"]
+            if not isinstance(alts, list) or len(alts) > 10:
+                raise _Refuse("type", "alternatives is a list of at most 10 exercise ids")
+            ne["alternatives"] = [_slug_id(a, "alternative exercise") for a in alts]
+            _unique(ne["alternatives"], "alternative exercise")
+        out.append({k: ne[k] for k in e})
+    ids = [e["id"] for e in out]
+    _unique(ids, "exercise")
+    for e in out:
+        for a in e.get("alternatives", []):
+            if a not in ids or a == e["id"]:
+                raise _Refuse("type", f"exercise {e['id']}: alternative {a!r} is not another exercise of this library")
     return out
 
 
 def _week_plan(field: dict, value: Any) -> list[dict]:
+    """Weeks 1..n in order; focus 1..200; at most 14 sessions a week, id slug unique across weeks, title 1..80, at
+    most 30 exercises each, each an exercise id with a prescription (`do` phrase or the object keys)."""
     weeks = _objects(value, "weeks", field.get("limits", {}).get("max_items", 52))
     if not weeks:
         raise _Refuse("length", "at least one week")
@@ -443,10 +589,11 @@ def _week_plan(field: dict, value: Any) -> list[dict]:
             raise _Refuse("type", "weeks are numbered 1..n in order")
         nw: dict = {"week": i, "sessions": []}
         if "focus" in w:
-            nw["focus"] = check_text(w["focus"])
+            nw["focus"] = _text_of(w["focus"], "a week's focus", 1, 200)
         for s in _objects(w["sessions"], "sessions", 14):
             _keys(s, ("id", "title", "exercises"), (), "session")
-            ns = {"id": _slug_id(s["id"], "session"), "title": check_text(s["title"]), "exercises": []}
+            ns = {"id": _slug_id(s["id"], "session"), "title": _text_of(s["title"], "a session title", 1, 80),
+                  "exercises": []}
             sessions.append(ns["id"])
             for x in _objects(s["exercises"], "exercises", 30):
                 _keys(x, ("exercise",), PRESCRIPTION + ("do",), "session exercise")
@@ -470,10 +617,23 @@ INGREDIENT_KEYS = ("item",)
 INGREDIENT_OPTIONAL = ("qty", "unit", "aisle")
 
 
+def recipe_allergen_gaps(recipe: dict) -> list[str]:
+    """Allergen ids the recipe's own words name (meals.allergens_in_recipe over its title, ingredient items and
+    steps) that its `contains` does not list. The planner trusts `contains`, so a gap is refused, never guessed."""
+    from .meals import allergens_in_recipe
+    words = [recipe.get("title", "")] + [i.get("item", "") for i in recipe.get("ingredients", [])] + \
+        list(recipe.get("steps", []))
+    found = allergens_in_recipe("\n".join(w for w in words if isinstance(w, str)))
+    return sorted(found - set(recipe.get("contains", [])))
+
+
 def _recipes(field: dict, value: Any) -> list[dict]:
     """Recipes (fidune.recipes.v1 items). `contains` is required, even when empty: the meal planner trusts it to
-    filter allergens, so a recipe with unknown allergens is refused (TPL-02.contains), never guessed. `servings` may
-    be "serves 4"; `keeps` ("keeps 3 days") becomes the last step (lead decision: fridge days live in recipe text)."""
+    filter allergens, so a recipe with unknown allergens, or whose own words name an allergen `contains` leaves out,
+    is refused (TPL-02.contains), never guessed. `servings` may be "serves 4"; `keeps` ("keeps 3 days", at most 4)
+    becomes the last step (lead decision: fridge days live in recipe text). Caps: title 1..120, cuisine 1..60, tags
+    at most 10 of 1..30, minutes 1..600, at most 40 ingredients (item 1..80, unit 0..20, aisle 0..40, qty
+    0..100000), steps 1..30 of 1..500."""
     from .meals import ALLERGEN_WORDS
     items = _objects(value, "recipes", field.get("limits", {}).get("max_items", 60))
     out = []
@@ -481,13 +641,10 @@ def _recipes(field: dict, value: Any) -> list[dict]:
         if "contains" not in r:
             raise _Refuse("contains", f"recipe {r.get('id')!r} must list its allergens in contains ([] for none)")
         _keys(r, RECIPE_KEYS, RECIPE_OPTIONAL, "recipe")
-        r = _all_strings_ok(r)
-        nr: dict = {"id": _slug_id(r["id"], "recipe"), "title": r["title"]}
-        if not isinstance(r["title"], str) or not 1 <= len(r["title"]) <= 120:
-            raise _Refuse("length", "a recipe title is 1 to 120 characters")
+        nr: dict = {"id": _slug_id(r["id"], "recipe"), "title": _text_of(r["title"], "a recipe title", 1, 120)}
         if isinstance(r["servings"], str):
             from .domain_parse import parse
-            got = parse("servings", r["servings"])
+            got = parse("servings", check_text(r["servings"]))
             if "flag" in got:
                 raise _Refuse("parse", f"could not read servings {r['servings']!r}")
             nr["servings"] = got["servings"]
@@ -495,30 +652,48 @@ def _recipes(field: dict, value: Any) -> list[dict]:
             nr["servings"] = to_int(r["servings"])
         if not 1 <= nr["servings"] <= 100:
             raise _Refuse("number", "servings is 1 to 100")
-        if not isinstance(r["contains"], list) or any(c not in ALLERGEN_WORDS for c in r["contains"]):
-            raise _Refuse("contains", f"contains lists allergen ids: {', '.join(sorted(ALLERGEN_WORDS))}")
-        nr["contains"] = r["contains"]
+        c = r["contains"]
+        if (not isinstance(c, list) or not all(isinstance(x, str) and x in ALLERGEN_WORDS for x in c)
+                or len(set(c)) != len(c)):
+            raise _Refuse("contains", f"contains lists allergen ids once each: {', '.join(sorted(ALLERGEN_WORDS))}")
+        nr["contains"] = list(c)
         ings = []
         for ing in _objects(r["ingredients"], "ingredients", 40):
             _keys(ing, INGREDIENT_KEYS, INGREDIENT_OPTIONAL, "ingredient")
-            ni = {k: v for k, v in ing.items()}
-            if "qty" in ni:
-                ni["qty"] = to_int(ni["qty"])
-            ings.append(ni)
+            ni = {"item": _text_of(ing["item"], "an ingredient", 1, 80)}
+            if "qty" in ing:
+                ni["qty"] = to_int(ing["qty"])
+                if not 0 <= ni["qty"] <= 100000:
+                    raise _Refuse("number", "qty is 0 to 100000")
+            if "unit" in ing:
+                ni["unit"] = _text_of(ing["unit"], "a unit", 0, 20)
+            if "aisle" in ing:
+                ni["aisle"] = _text_of(ing["aisle"], "an aisle", 0, 40)
+            ings.append({k: ni[k] for k in ing})
         nr["ingredients"] = ings
-        if not isinstance(r["steps"], list) or not all(isinstance(s, str) for s in r["steps"]):
-            raise _Refuse("type", "steps is a list of text")
-        nr["steps"] = list(r["steps"])
-        for k in ("cuisine", "tags", "minutes"):
-            if k in r:
-                nr[k] = to_int(r[k]) if k == "minutes" else r[k]
+        nr["steps"] = _text_items(r["steps"], "steps", 30, 500)
+        if not nr["steps"]:
+            raise _Refuse("length", "a recipe has at least one step")
+        if "cuisine" in r:
+            nr["cuisine"] = _text_of(r["cuisine"], "cuisine", 1, 60)
+        if "tags" in r:
+            nr["tags"] = _text_items(r["tags"], "tags", 10, 30)
+        if "minutes" in r:
+            nr["minutes"] = to_int(r["minutes"])
+            if not 1 <= nr["minutes"] <= 600:
+                raise _Refuse("number", "minutes is 1 to 600")
+        gaps = recipe_allergen_gaps(nr)
+        if gaps:
+            raise _Refuse("contains", f"recipe {nr['id']}: its words name {', '.join(gaps)}; add to contains")
         if "keeps" in r:
             from .domain_parse import parse
-            got = parse("keeps", r["keeps"])
+            got = parse("keeps", _text_of(r["keeps"], "keeps", 1, 40))
             if "flag" in got:
                 raise _Refuse("parse", f"could not read {r['keeps']!r} ({got['flag']})")
             nr["steps"].append(got["step"])
-        out.append(nr)
+            if len(nr["steps"]) > 30:
+                raise _Refuse("length", "at most 30 steps, the keeps step included")
+        out.append({k: nr[k] for k in RECIPE_KEYS + RECIPE_OPTIONAL if k in nr})
     _unique([r["id"] for r in out], "recipe")
     return out
 
@@ -534,19 +709,19 @@ def _forms(field: dict, value: Any) -> list[dict]:
 
 
 def _materials(field: dict, value: Any) -> list[dict]:
-    """markdown_file: knowledge materials [{id, title, text}] -> manifest `knowledge` entries pointing at
-    knowledge/<id>.md (redistributable) and the files' text. Plain text or Markdown only (PDF waits for W5-01)."""
+    """markdown_file: knowledge materials [{id, title, text, redistributable}] -> manifest `knowledge` entries pointing
+    at knowledge/<id>.md and the files' text. `redistributable` is the creator's own explicit yes or no (may the
+    text be shared whole, SPK-02 knowledge); there is no default. Plain text or Markdown only (PDF waits for W5-01)."""
     items = _objects(value, "materials", field.get("limits", {}).get("max_items", 20))
     out = []
     for k in items:
-        _keys(k, ("id", "title", "text"), (), "material")
-        text = check_text(k["text"], multiline=True)
-        if not 1 <= len(text) <= field.get("limits", {}).get("max_length", 20000):
-            raise _Refuse("length", f"a material is 1 to {field.get('limits', {}).get('max_length', 20000)} characters")
-        title = check_text(k["title"])
-        if not 1 <= len(title) <= 80:
-            raise _Refuse("length", "a material title is 1 to 80 characters")
-        out.append({"id": _slug_id(k["id"], "material"), "title": title, "text": text})
+        _keys(k, ("id", "title", "text", "redistributable"), (), "material")
+        if not isinstance(k["redistributable"], bool):
+            raise _Refuse("type", "redistributable is the creator's yes (true) or no (false)")
+        hi = field.get("limits", {}).get("max_length", 20000)
+        out.append({"id": _slug_id(k["id"], "material"), "title": _text_of(k["title"], "a material title", 1, 80),
+                    "text": _text_of(k["text"], "a material", 1, hi, multiline=True),
+                    "redistributable": k["redistributable"]})
     _unique([k["id"] for k in out], "material")
     return out
 
@@ -596,10 +771,11 @@ def _decode(field: dict, value: Any, doc: _Doc) -> Any:
         out = []
         for k in value:
             if (not isinstance(k, dict) or set(k) != {"id", "title", "file", "redistributable"}
-                    or k["redistributable"] is not True or k.get("file") != f"knowledge/{k.get('id')}.md"
+                    or not isinstance(k["redistributable"], bool) or k.get("file") != f"knowledge/{k.get('id')}.md"
                     or k["file"] not in doc.files):
                 return _MISSING
-            out.append({"id": k["id"], "title": k["title"], "text": doc.files[k["file"]]})
+            out.append({"id": k["id"], "title": k["title"], "text": doc.files[k["file"]],
+                        "redistributable": k["redistributable"]})
         value = out
     try:
         again = _encode(field, copy.deepcopy(value))
@@ -615,7 +791,7 @@ def _write(field: dict, value: Any, doc: _Doc, path: str, tokens: list[str]) -> 
         entries = []
         for k in value:
             rel = f"knowledge/{k['id']}.md"
-            entries.append({"id": k["id"], "title": k["title"], "file": rel, "redistributable": True})
+            entries.append({"id": k["id"], "title": k["title"], "file": rel, "redistributable": k["redistributable"]})
             doc.files[rel] = k["text"]
         doc.set(path, tokens, entries)
     else:
@@ -624,12 +800,168 @@ def _write(field: dict, value: Any, doc: _Doc, path: str, tokens: list[str]) -> 
 
 # ---------------------------------------------------------------- apply / extract
 
+# Field targets in agent.json that no template may write (template_lint TPL-01.target) and that `_rest` may not change
+# from the template's base (TPL-02.rest): the floor, the inputs that decide it, and the fixed disclosure texts.
+FORBIDDEN = ["/format", "/profile", "/safety", "/audience", "/license/code", "/tests", "/requested_capabilities",
+             "/disclosure/reminder_minutes", "/disclosure/ai_label", "/disclosure/not_professional_advice", "/memory",
+             "/creator_contact", "/persona/relationship", "/actions"]
+# A package file path: relative, lower-case ASCII, 1..4 segments, no "." or ".." segment, no "\\" (template files
+# and every path a made package holds or its manifest names).
+FILE_PATH = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}(/[a-z0-9][a-z0-9_.-]{0,63}){0,3}")
+RESERVED_ID = "ai.fidune."
+MAX_ANSWERS_BYTES = 262144
+# Required text fields that must say something: at least one letter or digit, not one character repeated.
+MEANINGFUL = ("/name", "/summary", "/creator/name", "/persona/display_name")
+
+
+def manifest_paths(manifest: dict) -> list[tuple[str, Any]]:
+    """Every (where, path) the manifest names a file by: instructions_file, tests, content.*, programs[].file,
+    knowledge[].file, updates[].file."""
+    out: list[tuple[str, Any]] = []
+    for k in ("instructions_file", "tests"):
+        if k in manifest:
+            out.append((k, manifest[k]))
+    content = manifest.get("content")
+    if isinstance(content, dict):
+        out += [(f"content.{k}", v) for k, v in content.items()]
+    for k in ("programs", "knowledge", "updates"):
+        items = manifest.get(k)
+        if isinstance(items, list):
+            out += [(f"{k}[{i}].file", x["file"]) for i, x in enumerate(items) if isinstance(x, dict) and "file" in x]
+    return out
+
+
+def path_problems(pkg: dict) -> list[str]:
+    """TPL-02.path: a file key or a manifest-named path that is not a package file path (FILE_PATH)."""
+    bad = [f"files key {p!r}" for p in pkg["files"] if not (isinstance(p, str) and FILE_PATH.fullmatch(p)
+                                                            and p != MANIFEST)]
+    bad += [f"{where} {p!r}" for where, p in manifest_paths(pkg["manifest"])
+            if not (isinstance(p, str) and FILE_PATH.fullmatch(p) and p != MANIFEST)]
+    return [f"[TPL-02.path] {b}: not a package file path (relative, [a-z0-9_.-], 1 to 4 segments)" for b in bad]
+
+
+def _meaningful(text: str) -> bool:
+    return any(unicodedata.category(c)[0] in "LN" for c in text) and len(set(text)) > 1
+
+
+def _strings(value: Any, path: str = ""):
+    """(json path, string, is_key) for every string in a JSON value, keys included, in document order."""
+    if isinstance(value, str):
+        yield path, value, False
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _strings(v, f"{path}/{i}")
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield path, k, True
+            yield from _strings(v, f"{path}/{k}")
+
+
+def _rest_problems(template: dict, rest: dict) -> list[str]:
+    """TPL-02.rest: `_rest` is a server-held draft (spec/templates.md), checked anyway as if a client sent it: every
+    string passes the text rule (multiline; keys single-line), JSON files parse without duplicate keys."""
+    out: list[str] = []
+
+    def text_ok(where: str, s: str, key: bool) -> None:
+        if text_refusal(s, multiline=not key) is not None or unicodedata.normalize("NFC", s) != s:
+            out.append(f"[TPL-02.rest] _rest {where}: breaks the text rule")
+
+    bad = numbers_problem(rest["manifest"])
+    if bad:
+        out.append(f"[TPL-02.rest] _rest manifest: number {bad} is not a whole number within 2^53-1")
+    for where, s, key in _strings(rest["manifest"]):
+        text_ok(f"manifest{where}", s, key)
+    for path, text in rest["files"].items():
+        if path.endswith(".json"):
+            try:
+                doc = parse_answers(text)
+            except AnswerError as e:
+                out.append(f"[TPL-02.rest] _rest files {path}: {e.errors[0]}")
+                continue
+            bad = numbers_problem(doc)
+            if bad:
+                out.append(f"[TPL-02.rest] _rest files {path}: number {bad} is not a whole number within 2^53-1")
+            for where, s, key in _strings(doc):
+                text_ok(f"files {path}{where}", s, key)
+        else:
+            text_ok(f"files {path}", text, False)
+    return out
+
+
+def package_problems(template: dict, pkg: dict) -> list[str]:
+    """What apply refuses in a built package whatever its source (fields or `_rest`): TPL-02.path, TPL-02.reserved
+    (ids under ai.fidune. belong to Fidune; the plane reserves them too), TPL-02.rest (a FORBIDDEN pointer differs
+    from the base, or the money category/safety profile while the money gate is closed), TPL-02.blank."""
+    errors = path_problems(pkg)
+    m = pkg["manifest"]
+    if isinstance(m.get("id"), str) and m["id"].startswith(RESERVED_ID):
+        errors.append(f"[TPL-02.reserved] id {m['id']}: ids under {RESERVED_ID} are reserved for Fidune")
+    base = template["base"]
+    for p in FORBIDDEN:
+        tokens = parse_pointer(p)
+        if dump_json(_wrap(ptr_get(m, tokens))) != dump_json(_wrap(ptr_get(base, tokens))):
+            errors.append(f"[TPL-02.rest] {p}: differs from the template's base; a template never changes it")
+    if m.get("category") == "money" or (isinstance(m.get("safety"), dict) and m["safety"].get("profile") == "money"):
+        errors.append("[TPL-02.rest] category: money is closed (spec/review-gates.json)")
+    for p in MEANINGFUL:
+        v = ptr_get(m, parse_pointer(p))
+        if isinstance(v, str) and not _meaningful(v):
+            errors.append(f"[TPL-02.blank] {p}: needs at least one letter or digit, not one character repeated")
+    return errors
+
+
+def _wrap(v: Any) -> Any:
+    return {"missing": True} if v is _MISSING else {"value": v}
+
+
+def parse_answers(text: str) -> Any:
+    """Answers (or a draft's JSON file) as JSON text: refuses duplicate object keys at any depth, NaN/Infinity, and
+    text over MAX_ANSWERS_BYTES of UTF-8 (TPL-02.json). Numbers: integral floats (12.0) read as integers later;
+    other floats are refused by the kinds that take numbers."""
+    if not isinstance(text, str):
+        raise AnswerError(["[TPL-02.json] answers: expected JSON text"])
+    if len(text.encode("utf-8", "surrogatepass")) > MAX_ANSWERS_BYTES:
+        raise AnswerError([f"[TPL-02.json] answers: over {MAX_ANSWERS_BYTES} bytes"])
+    dups: list[str] = []
+
+    def pairs(items: list) -> dict:
+        d: dict = {}
+        for k, v in items:
+            if k in d:
+                dups.append(k)
+            d[k] = v
+        return d
+
+    def bad_constant(name: str) -> Any:
+        raise ValueError(f"{name} is not JSON")
+
+    try:
+        doc = json.loads(text, object_pairs_hook=pairs, parse_constant=bad_constant)
+    except (ValueError, RecursionError) as e:
+        raise AnswerError([f"[TPL-02.json] answers: not JSON ({e.__class__.__name__})"]) from None
+    if dups:
+        raise AnswerError([f"[TPL-02.json] answers: the key {dups[0]!r} appears twice in one object"])
+    return doc
+
+
+def apply_json(template: dict, text: str) -> dict:
+    """apply() over answers given as JSON text (the portal's request body): parse_answers first."""
+    return apply(template, parse_answers(text))
+
+
 def apply(template: dict, answers: dict) -> dict:
-    """Answers -> package. Starts from `answers._rest` when given, else from the template's base with every field
-    target removed (a field's value in `base` is the editor's starting value, never output by itself); then writes
-    each answered field. Raises AnswerError with every refusal."""
+    """Answers -> package. Starts from `answers._rest` when given (a server-held draft: spec/templates.md), else from
+    the template's base with every field target removed (a field's value in `base` is the editor's starting value,
+    never output by itself); then writes each answered field; then package_problems. Raises AnswerError with every
+    refusal."""
     if not isinstance(answers, dict):
         raise AnswerError(["[TPL-02.type] answers: expected an object"])
+    try:
+        size = len(dump_json(answers).encode("utf-8", "surrogatepass"))
+    except (TypeError, ValueError):
+        raise AnswerError(["[TPL-02.json] answers: not a JSON value (NaN, Infinity or a non-JSON type)"]) from None
+    if size > MAX_ANSWERS_BYTES:
+        raise AnswerError([f"[TPL-02.json] answers: over {MAX_ANSWERS_BYTES} bytes as canonical JSON"])
     errors: list[str] = []
     by_id = {f["id"]: f for f in template["fields"]}
     for key in answers:
@@ -640,7 +972,13 @@ def apply(template: dict, answers: dict) -> dict:
         if (not isinstance(rest, dict) or set(rest) != {"files", "manifest"} or not isinstance(rest["manifest"], dict)
                 or not isinstance(rest["files"], dict) or not all(isinstance(v, str) for v in rest["files"].values())):
             raise AnswerError(errors + ["[TPL-02.rest] _rest: expected {manifest, files} as extract writes it"])
-        doc = _Doc(rest)
+        bad = path_problems(rest)
+        if bad:
+            raise AnswerError(errors + bad)
+        bad = _rest_problems(template, rest)
+        if bad:
+            raise AnswerError(errors + bad)
+        doc = _Doc({"manifest": ints(rest["manifest"]), "files": rest["files"]})
     else:
         doc = _Doc(base_package(template))
         _strip_targets(template, doc)
@@ -654,12 +992,18 @@ def apply(template: dict, answers: dict) -> dict:
             path = doc.resolve(f["target"]["file"])
             if path is None:
                 raise _Refuse("target", f"target file {f['target']['file']} does not resolve")
+            if path != MANIFEST and not FILE_PATH.fullmatch(path):
+                raise _Refuse("target", f"target file {path!r} is not a package file path")
             _write(f, value, doc, path, parse_pointer(f["target"]["pointer"]))
         except _Refuse as e:
             errors.append(f"[TPL-02.{e.code}] {f['id']}: {e.text}")
     if errors:
         raise AnswerError(errors)
-    return doc.package()
+    pkg = doc.package()
+    errors = package_problems(template, pkg)
+    if errors:
+        raise AnswerError(errors)
+    return pkg
 
 
 def extract(template: dict, pkg: dict) -> dict:

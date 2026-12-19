@@ -457,9 +457,13 @@ def cmd_from_template(args) -> int:
     """Answers -> a package folder (templates.apply), then validate --pii and fit. The folder holds exactly the
     package's files (JSON files canonical, one line); the draft still needs the creator's review (SPK-07)."""
     from . import templates
-    answers = json.loads(Path(args.answers).read_text(encoding="utf-8"))
     try:
-        pkg = templates.apply(templates.load(args.job), answers)
+        text = Path(args.answers).read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"cannot read the answers file {args.answers}: {e.__class__.__name__}", file=sys.stderr)
+        return 2
+    try:
+        pkg = templates.apply_json(templates.load(args.job), text)
     except templates.AnswerError as e:
         print("REFUSED  the answers do not fit the template:")
         for err in e.errors:
@@ -469,9 +473,15 @@ def cmd_from_template(args) -> int:
     if out.exists() and any(out.iterdir()):
         print(f"{out} is not empty; choose a new folder", file=sys.stderr)
         return 2
-    for rel, text in {"agent.json": json.dumps(pkg["manifest"], indent=1, ensure_ascii=False) + "\n",
-                      **pkg["files"]}.items():
-        p = out / rel
+    root = out.resolve()
+    writes = {"agent.json": json.dumps(pkg["manifest"], indent=1, ensure_ascii=False) + "\n", **pkg["files"]}
+    for rel in writes:  # apply already refuses such paths (TPL-02.path); checked again before anything is written
+        target = (root / rel).resolve()
+        if not templates.FILE_PATH.fullmatch(rel) or not target.is_relative_to(root) or target == root:
+            print(f"refused: file path {rel!r} is outside the package folder", file=sys.stderr)
+            return 2
+    for rel, text in writes.items():
+        p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
     return _check_made(str(out))
@@ -480,7 +490,14 @@ def cmd_from_template(args) -> int:
 def cmd_to_answers(args) -> int:
     """A package -> the template's answers (templates.extract); `_rest` holds what the template's screens don't show."""
     from . import templates
-    answers = templates.extract(templates.load(args.job), templates.package_from_dir(args.package))
+    try:
+        pkg = templates.package_from_dir(args.package)
+    except pkgmod.PackageError as e:
+        print("INVALID  the package does not load:", file=sys.stderr)
+        for err in e.errors:
+            print("  - " + err, file=sys.stderr)
+        return 2
+    answers = templates.extract(templates.load(args.job), pkg)
     print(json.dumps(answers, indent=1, sort_keys=True, ensure_ascii=False))
     return 0
 
@@ -499,8 +516,13 @@ def cmd_lint_template(args) -> int:
 
 def cmd_import_csv(args) -> int:
     """A CSV file -> draft answers for a template plus review flags (csv_import.py); always needs review (SPK-07)."""
-    from .csv_import import import_csv
-    out = import_csv(args.job, Path(args.csv).read_bytes().decode("utf-8", errors="replace"))
+    from .csv_import import import_csv_bytes
+    try:
+        data = Path(args.csv).read_bytes()
+    except OSError as e:
+        print(f"cannot read the CSV file {args.csv}: {e.__class__.__name__}", file=sys.stderr)
+        return 2
+    out = import_csv_bytes(args.job, data)
     print(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
     return 0 if out["answers"] else 1
 
