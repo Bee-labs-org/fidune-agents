@@ -48,8 +48,12 @@ class NoCrash(unittest.TestCase):
 
     def test_wide_fan_out_is_bounded(self):
         out = surface.check({"surface": 1, "root": {"layout": "stack", "children": [7] * 100000}}, 1, DECL4)
+        self.assertEqual([r["rule"] for r in out["refusals"]], ["SUI-01.caps"])  # over MAX_INPUT_BYTES (EIF-B H2)
+        out = surface.check({"surface": 1, "root": {"layout": "stack", "children": [7] * 30000}}, 1, DECL4)
         self.assertEqual(len(out["refusals"]), surface.MAX_REFUSALS + 1)
         out = a2ui.to_surface([{"bogus": {}}] * 100000, 1, DECL4)
+        self.assertEqual([r["rule"] for r in out["refusals"]], ["SUI-01.caps"])
+        out = a2ui.to_surface([{"bogus": {}}] * 5000, 1, DECL4)
         self.assertLessEqual(len(out["refusals"]), 2 * surface.MAX_REFUSALS + 2)
 
     def test_bool_columns(self):

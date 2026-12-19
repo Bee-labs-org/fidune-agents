@@ -83,7 +83,7 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SPK-02.*` (`profile`, `instructions`, `safety`, `memory`, `update`, `program`, `knowledge`, `json`, `card`) | The semantic rules above |
 | `SPK-02.number` | Whole numbers only in package JSON |
 | `SPK-03.key` | No `script`, `code`, `exec`, `endpoint`, `webhook`, `server`, `command`, `url`, `href`, `src`, `link` keys in any case (`URL`, `Href` too), except `creator.url` and `license.code` |
-| `SPK-03.url` | No link in any field or file (instructions, knowledge, update files) except `creator.url` (shown, never fetched): `http:`, `https:`, `ftp:`, `data:`, `file:` followed by a non-space, `javascript:`, a protocol-relative `//host.tld`, or `www.host.tld` (`rules.URL` is the shared pattern) |
+| `SPK-03.url` | No link in any field or file (instructions, knowledge, update files) except `creator.url` (shown, never fetched): `http:`, `https:`, `ftp:`, `data:`, `file:` followed by a non-space, `javascript:`, a protocol-relative `//host.tld`, or `www.host.tld` (`rules.URL` is the shared pattern). Since the EIF-B review of 2026-12-20 this pattern, and the `SAG-06.pressure` and `SPK-06.pii` patterns, run on both text views of spec/surface.md "Text views" (marks and format characters removed, and replaced by a space; U+001C..1F as spaces), with ASCII word edges instead of `\b` |
 | `SPK-04.caps` | Capabilities need their data |
 | `SPK-05.file` | Files exist and stay inside the package |
 | `SPK-06.pii` | `validate --pii [--names FILE]`: emails, phone numbers, street addresses, denied real names |

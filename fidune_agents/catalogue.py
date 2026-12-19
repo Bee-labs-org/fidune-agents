@@ -121,6 +121,8 @@ def validate_item(item: dict) -> list[str]:
     errors = validate(item, item_schema())
     if errors:
         return errors
+    if len(item["c"]) > 64 or item["v"] > 1000:  # never builds a file name from an unbounded name (EIF-B L3)
+        return [f"$.c: no schema for that component name and version"]
     path = schema_path(item["c"], item["v"])
     if not path.is_file():
         return [f"$.c: no schema for {item['c']} version {item['v']}"]

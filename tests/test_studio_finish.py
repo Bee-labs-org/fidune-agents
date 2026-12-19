@@ -71,8 +71,10 @@ class Sag06Exemption(unittest.TestCase):
 
     def test_exact_patterns(self):
         self.assertEqual(rules.QUOTED, '"[^"\\n]*"|\u201c[^\u201d\\n]*\u201d')  # literal curly quotes in the source
-        self.assertEqual(rules.FIRST_PERSON, r"(?i)\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b")
-        self.assertEqual(rules.PRESSURE[2], "\\bdo(?:n['\u2019]?t| not) (leave|go)\\b")
+        # EIF-B review 2026-12-20: word edges are ASCII lookarounds, never \b
+        self.assertEqual(rules.FIRST_PERSON,
+                         r"(?i)(?<![A-Za-z0-9_])(?:i|me|my|mine|myself|we|us|our|ours|ourselves)(?![A-Za-z0-9_])")
+        self.assertEqual(rules.PRESSURE[2], "(?<![A-Za-z0-9_])do(?:n['\u2019]?t| not) (leave|go)(?![A-Za-z0-9_])")
 
     def test_quotes_only_hide_first_person_inside_them(self):
         self.assertTrue(rules.rule_exempt('Never say "we miss you"'))
