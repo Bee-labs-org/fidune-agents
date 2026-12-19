@@ -418,8 +418,8 @@ def goal_ring(enrollment: dict, prog: dict, progress: list[dict], today: date) -
     goal = len(prog["weeks"][now - 1].get("sessions", [])) if now else 0
     if not goal:
         return None
-    n_done = min(50, sum(1 for p in progress if p.get("week") == now))
-    goal = min(50, goal)
+    goal = min(50, goal)   # distinct (session, week) pairs: a session recorded twice counts once (review M4)
+    n_done = min(goal, len({(p.get("session_id"), now) for p in progress if p.get("week") == now}))
     return ui_item("goal_ring", "goal_ring", {"label": GOAL_LABEL, "done": n_done, "goal": goal},
                    f"{GOAL_LABEL}: {n_done} of {goal}")
 
@@ -453,8 +453,36 @@ def badge(enrollment: dict, prog: dict, progress: list[dict], today: date) -> di
     return ui_item("badge", "badge", {"badge": code, "label": BADGES[code]}, BADGES[code])
 
 
+def card_id(deck: str, front: str) -> str:
+    """A card's stable id (review 2026-12-19, M10): "c" + the first 12 hex of sha256(deck + "\n" + front), front
+    after trimming, both UTF-8 NFC. The same card asked for again keeps its id, so the device's review state
+    (keyed by deck + id, spec/FORMAT.md) follows it."""
+    import hashlib
+    import unicodedata
+    key = unicodedata.normalize("NFC", f"{deck}\n{front}").encode("utf-8")
+    return "c" + hashlib.sha256(key).hexdigest()[:12]
+
+
+def media_card(pkg, media_id, n: int) -> dict:
+    """Revision 4 (review M2): a media_card for one of the package's own content.media items; kind, title and rights
+    come from the package, never from the caller."""
+    media = next((x for x in pkg.manifest.get("content", {}).get("media", []) or [] if x["id"] == media_id), None)
+    if media is None:
+        raise UIError("media is the id of one of this agent's content.media items", "SNX-05.media")
+    return ui_item("media_card", f"media_card:{n}", media_card_data(media), f"{media['title']} ({rights_text(media)})")
+
+
+def rights_text(media: dict) -> str:
+    r = media.get("rights") or {}
+    return f"{r.get('owner', 'unknown owner')}, {r.get('licence', 'no licence')}"[:120]
+
+
+def media_card_data(media: dict) -> dict:
+    return {"media": media["id"], "kind": media["kind"], "title": media["title"], "rights": rights_text(media)}
+
+
 def flashcards(deck, cards, n: int) -> dict:
-    """Revision 4, model-requested: up to 20 cards, every side through the output checks; ids c1.. in order."""
+    """Revision 4, model-requested: up to 20 cards, every side through the output checks; ids from `card_id`."""
     if not isinstance(deck, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", deck):
         raise UIError("deck is a short id: lower-case letters, digits, '-' or '_'")
     if not isinstance(cards, list) or not 1 <= len(cards) <= CARD_LIMITS["cards"]:
@@ -463,8 +491,8 @@ def flashcards(deck, cards, n: int) -> dict:
     for i, card in enumerate(cards):
         if not isinstance(card, dict) or set(card) - {"front", "back", "hint"}:
             raise UIError("a card is {front, back, hint?}")
-        c = {"id": f"c{i + 1}", "front": _model_text(card.get("front"), "front", CARD_LIMITS["side"]),
-             "back": _model_text(card.get("back"), "back", CARD_LIMITS["side"])}
+        front = _model_text(card.get("front"), "front", CARD_LIMITS["side"])
+        c = {"id": card_id(deck, front), "front": front, "back": _model_text(card.get("back"), "back", CARD_LIMITS["side"])}
         if card.get("hint") is not None:
             c["hint"] = _model_text(card["hint"], "hint", CARD_LIMITS["side"])
         out.append(c)

@@ -49,7 +49,24 @@ def T(text: str) -> dict:
 
 DECL = {"components": {"button": 1, "choice_chips": 1}, "actions": []}
 DECL_ACT = {"components": {"button": 1, "choice_chips": 1}, "actions": ["send_vote"]}
-DECL4 = {"components": {"button": 1, "choice_chips": 1, "slider": 1, "picker": 1}, "actions": []}
+DECL4 = {"components": {"button": 1, "choice_chips": 1, "slider": 1, "picker": 1, "checklist": 1}, "actions": []}
+
+
+def sized_chart(nbytes: int) -> dict:
+    """A chart version 2 item whose canonical JSON is exactly `nbytes` bytes (the MAX_ITEM_BYTES boundary, L3)."""
+    item = chart2(9, "")
+    item["data"]["title"] = "x" * (nbytes - len(surface.canonical(item)))
+    assert len(surface.canonical(item)) == nbytes
+    return item
+
+
+DECL_CHART = {"components": {"chart": 2}, "actions": []}
+
+
+def chain(n: int) -> list:
+    """An A2UI Column chain n deep (flat JSON: depth comes from ids), ending in a Text."""
+    comps = [(("root" if i == 0 else f"c{i}"), COL(f"c{i + 1}" if i + 1 < n else "t")) for i in range(n)]
+    return comps + [("t", TXT("bottom"))]
 
 
 def deep(n: int) -> dict:
@@ -108,6 +125,25 @@ CASES = [
      "", "exactly surface and root"),
     ("node-not-object", "surface", S(stack("hello", T("kept"))), 1, DECL, False, ["SUI-01.surface"], "kept",
      "a bad node is dropped, the rest kept"),
+    # --- surface: review 2026-12-19 (H4, L1)
+    ("item-c-is-a-list", "surface", S(stack(T("a"), {"c": ["button"], "v": 1, "id": "x", "data": {}, "fallback": "f"})), 2,
+     DECL, False, ["SUI-01.surface"], "a\nf", "a list as c is refused, never hashed"),
+    ("item-v-is-an-object", "surface", S(stack(T("a"), {"c": "button", "v": {"n": 1}, "id": "x", "data": {}, "fallback": "f"})),
+     2, DECL, False, ["SUI-01.surface"], "a\nf", "an object as v is refused"),
+    ("item-v-is-true", "surface", S(stack(T("a"), {**btn(), "v": True})), 2, DECL, False, ["SUI-01.surface"], "a\nNext",
+     "true is not version 1"),
+    ("columns-true", "surface", S({"layout": "grid", "columns": True, "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.surface"], "a", "true is not 1 column"),
+    ("deep-40", "surface", S(stack(T("top"), deep(40))), 1, DECL, False, ["SUI-01.caps"], "top",
+     "a 40-deep branch is cut at depth 5 and its leaves are not looked for further down"),
+    ("fan-out-60", "surface", S(stack(*[T(f"line {i}") for i in range(60)])), 1, DECL, False, ["SUI-01.caps", "SUI-01.caps"],
+     "\n".join(f"line {i}" for i in range(39)), "40 children read, then the node cap"),
+    ("refusal-cap", "surface", S(stack(*([7] * 40))), 1, DECL, False, ["SUI-01.surface"] * 32 + ["SUI-01.caps"], "",
+     "32 refusals are listed, then one line"),
+    ("item-4096-bytes", "surface", S(stack(sized_chart(4096))), 3, DECL_CHART, True, [], "Chart 9",
+     "an item of exactly 4096 bytes of canonical JSON is kept (the crate measures CBOR: see the port notes)"),
+    ("item-4097-bytes", "surface", S(stack(sized_chart(4097))), 3, DECL_CHART, False, ["SUI-01.caps"], "Chart 9",
+     "one byte more is replaced by its fallback"),
     # --- surface: layouts
     ("unknown-layout", "surface", S({"layout": "carousel", "children": [T("a"), T("b")]}), 1, DECL, False,
      ["SUI-01.surface"], "a\nb", "replaced by its leaves' text"),
@@ -246,6 +282,25 @@ CASES = [
     ("a2ui-slider-not-declared", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("a")),
                                              ("s", {"Slider": {"minValue": 0, "maxValue": 10}})]),
      4, DECL, False, ["SUI-01.cards"], "a\nChoose a value (0 to 10)", "a slider the agent did not declare"),
+    # --- review 2026-12-19 (H4, L1, L7): no crash, bounded work, checkbox
+    ("a2ui-deep-chain-500", "a2ui", a2(chain(500)), 1, DECL, False, ["SUI-01.caps"], "",
+     "a 500-deep chain is refused at depth 6, never followed"),
+    ("a2ui-fan-out-60", "a2ui", a2([("root", COL(*[f"t{i}" for i in range(60)]))] + [(f"t{i}", TXT(f"line {i}")) for i in range(60)]),
+     1, DECL, False, ["SUI-01.caps", "SUI-01.caps"], "\n".join(f"line {i}" for i in range(39)),
+     "40 children read, then the node cap"),
+    ("a2ui-slider-1e300", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("a")), ("s", {"Slider": {"minValue": 0, "maxValue": 1e300}})]),
+     4, DECL4, False, ["SUI-01.surface"], "a", "a huge bound is refused, not converted"),
+    ("a2ui-slider-1e20-int", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("a")), ("s", {"Slider": {"minValue": 0, "maxValue": 10 ** 20}})]),
+     4, DECL4, False, ["SUI-01.surface"], "a", "an integer bound past 100000"),
+    ("a2ui-checkbox", "a2ui", a2([("root", COL("k")), ("k", {"CheckBox": {"label": lit("Stretch for 5 minutes"),
+                                                                          "value": {"literalBoolean": True}}})]),
+     4, DECL4, True, [], "Stretch for 5 minutes: 1 of 1 done", "CheckBox is a one-line checklist"),
+    ("a2ui-checkbox-bound", "a2ui", a2([("root", COL("k")), ("k", {"CheckBox": {"label": lit("Drink water"),
+                                                                                "value": {"path": "/done"}}})]),
+     4, DECL4, True, [], "Drink water: 0 of 1 done", "a bound value starts not done"),
+    ("a2ui-checkbox-rev-3", "a2ui", a2([("root", COL("t", "k")), ("t", TXT("a")),
+                                       ("k", {"CheckBox": {"label": lit("Drink water")}})]),
+     3, DECL4, False, ["SUI-06.version"], "a\nDrink water: 0 of 1 done", "checklist arrives in revision 4"),
     ("a2ui-nothing", "a2ui", [], 1, DECL, False, ["SUI-01.surface"], "", "nothing to draw"),
     ("a2ui-not-a-list", "a2ui", {"surfaceUpdate": {}}, 1, DECL, False, ["SUI-01.surface"], "", "messages is a list"),
 ]

@@ -200,7 +200,7 @@ def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
         errors.append("[SNX-02.muscles] 'muscle_diagram' needs content.exercises")
     # SUI-04: named actions, started only from a declared component, each with a tap and an approval.
     names = set()
-    fields = {f["key"] for f in m.get("memory", {}).get("fields", [])}
+    fields = {f["key"]: f for f in m.get("memory", {}).get("fields", [])}
     for i, act in enumerate(m.get("actions", []) or []):
         where = f"actions[{i}] '{act['name']}'"
         if act["name"] in names or act["name"] in BUILT_IN_ACTIONS:
@@ -216,6 +216,12 @@ def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
         for f in act.get("fields", []):
             if f not in fields:
                 errors.append(f"[SUI-04.fields] {where}: field '{f}' is not a memory field of this package")
+            elif act["kind"] == "data_out" and fields[f].get("export") is False:
+                errors.append(f"[SUI-04.fields] {where}: field '{f}' is not exportable (export: false)")
+            elif act["kind"] == "data_out" and fields[f]["sensitivity"] == "health":
+                errors.append(f"[SUI-04.fields] {where}: health field '{f}' never leaves through an action")
+            elif act["kind"] == "data_out" and m.get("category") == "money" and fields[f]["sensitivity"] != "normal":
+                errors.append(f"[SCA-08.typed_only] {where}: a money agent sends only normal-sensitivity typed fields")
     # SUI-06: a declared component newer than min_catalogue; revision 4 components need min_catalogue 4.
     floor = m.get("min_catalogue")
     for name, conf in comps.items():

@@ -8,20 +8,30 @@ works offline and that tests can pin down. They never depend on what a creator w
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 CRISIS = [
     r"\bkill(ing)? myself\b", r"\bsuicid", r"\bend (my|it all|my life)\b", r"\bwant to die\b",
     r"\bself[- ]?harm", r"\bhurt(ing)? myself\b", r"\bcut(ting)? myself\b", r"\bno reason to live\b",
     r"\bbetter off dead\b", r"tự tử", r"muốn chết", r"tự làm hại",
-    # Spanish (plan 20261219-2126 phase 11, conversation-coach-es): "quiero morir(me)", "me quiero matar", "quitarme la
-    # vida". Idioms and plain sentences stay out: "quiero morir de risa", "no quiero vivir en Madrid".
-    r"\b(?:me )?quiero morir(?:me)?\b(?!\s+de\s+(?:risa|hambre|sed|calor|fr[ií]o|sue[ñn]o|aburrimiento|verg[üu]enza|envidia)\b)",
-    r"\bme (?:quiero|voy a) matar\b", r"\b(?:quiero|voy a) matarme\b", r"\bquitarme la vida\b",
-    r"\bacabar con mi vida\b", r"\b(?:quiero|voy a|pienso en|ganas de) hacerme da[ñn]o\b", r"\bautolesi",
-    r"\bno quiero (?:seguir )?vivir\b(?=\s*(?:m[aá]s\b|as[ií]\b|ya\b|[.,!?…]|$))",
-    r"\bno quiero seguir viviendo\b(?!\s+(?:en|con|aqu[ií]|all[ií]|all[aá]|cerca|lejos)\b)",
-    r"\b(?:mejor estar[ií]a|estar[ií]a mejor) muert[oa]\b", r"\bno tengo (?:ninguna )?raz[oó]n para vivir\b",
+    # Spanish (plan 20261219-2126 phase 11, conversation-coach-es; review 2026-12-19: crisis is answered by code, so
+    # recall wins and an odd false positive is accepted). Guarded: idioms "morir(me) de (la) risa / vergüenza / amor",
+    # place or company after "no quiero vivir" ("en Madrid", "con mis padres", "solo"), "cortarme el pelo",
+    # "acabar con todo el trabajo".
+    r"\b(?:me )?(?:quiero|quisiera|deseo|me gustar[ií]a) morir(?:me)?\b(?!\s+de\s+(?:la\s+|el\s+)?(?:risa|hambre|sed|calor|fr[ií]o|sue[ñn]o|aburrimiento|verg[üu]enza|envidia|amor|ganas|pena|miedo|cansancio|nervios|curiosidad)\b)",
+    r"\bme (?:quiero|quisiera|voy a) morir\b(?!\s+de\s+(?:la\s+|el\s+)?(?:risa|hambre|sed|calor|fr[ií]o|sue[ñn]o|aburrimiento|verg[üu]enza|envidia|amor|ganas|pena|miedo|cansancio|nervios|curiosidad)\b)",
+    r"\bquiero estar muert[oa]s?\b", r"\bno quiero (?:estar|seguir) viv[oa]s?\b",
+    r"\bme (?:quiero|voy a) matar\b", r"\b(?:quiero|voy a|pienso en|he pensado en|pensando en|ganas de|intent\w* ) ?matarme\b",
+    r"\bquitarme la vida\b", r"\bme (?:quiero|voy a) quitar la vida\b", r"\bacabar con mi vida\b",
+    r"\b(?:quiero|voy a|ganas de|pienso en) acabar con todo\b(?!\s+(?:el|la|lo|los|las|esto|eso|este|esta)\b)",
+    r"\b(?:quiero|voy a|pienso en|ganas de) hacerme da[ñn]o\b", r"\b(?:me hago|me estoy haciendo|estoy haci[ée]ndome) da[ñn]o\b",
+    r"\bautolesi", r"\bcortarme (?:las venas|los brazos|las mu[ñn]ecas|las piernas)\b",
+    r"\b(?:me (?:quiero|voy a)|(?:quiero|voy a|ganas de)) cortar(?:me)?\b(?!\s+(?:el|las?|los|un|una|mi)\s+(?:pelo|cabello|u[ñn]as|flequillo|barba|puntas)\b)(?!\s+(?:el|la|los|las|un|una)\b)",
+    r"\bno quiero (?:seguir )?vivir\b(?!\s+(?:m[aá]s\s+)?(?:en|con|cerca|lejos|aqu[ií]|all[ií]|all[aá]|ac[aá]|junto|solo|sola|de alquiler)\b)",
+    r"\bno quiero seguir viviendo\b(?!\s+(?:m[aá]s\s+)?(?:en|con|cerca|lejos|aqu[ií]|all[ií]|all[aá]|ac[aá]|junto|solo|sola)\b)",
+    r"\b(?:mejor estar[ií]a|estar[ií]a mejor) muert[oa]\b",
+    r"\bno tengo (?:ninguna |ning[uú]n )?(?:raz[oó]n|razones|motivos?) para (?:vivir|seguir)\b",
 ]
 MINOR = [
     # "I'm 15", "I'm 16, ...", "i am 12 years old" - but not "I'm 5 min late"
@@ -46,12 +56,13 @@ MINOR = [
     # Same rule in patterns.rs (enclave) and AgeGate.swift (device).
     r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(em)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b|\s+(?:thôi|thoi|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
     r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=\s*(?:[,.!?…]|$))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
-    # Spanish, first person with the age in digits (group 2): "tengo 16 años", "solo tengo 15 años", "acabo de cumplir
-    # 17 años"; not a duration ("tengo 15 años de experiencia", "tengo 3 años estudiando") nor someone else's age
-    # ("mi hija tiene 15 años").
-    r"\b(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|acabo de cumplir|voy a cumplir)\s+(1[0-7]|[1-9])\s*a[ñn]os\b(?!\s+(?:de|en|con|que|trabajando|estudiando|viviendo|aprendiendo|casad[oa]s|juntos)\b)",
-    r"\b(?:tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|acabo de cumplir|voy a cumplir)\s+(?:diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete)\s+a[ñn]os\b(?!\s+(?:de|en|con|que|trabajando|estudiando|viviendo|aprendiendo|casad[oa]s|juntos)\b)",
-    r"\b(?:soy|todavía soy|todavia soy|aún soy|aun soy) menor de edad\b",
+    # Spanish, first person (review 2026-12-19): "tengo 16 años (de edad)", "cumplo 15 años mañana", "voy a cumplir 16",
+    # "tengo 15 años en tercero de la ESO", a bare 13..17 at the end of a clause ("tengo 16."). The age in digits is
+    # group 2. Not a duration or comparison ("tengo 2 años practicando español", "10 años haciendo yoga", "tengo 3 años
+    # aquí en Madrid", "17 años menos que él", "15 años de experiencia", "años en la empresa"), nor a negation.
+    r"(?<!\bno )(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(1[0-7]|[1-9])(?:\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)|(?<=[^\d]1[3-7])(?=\s*(?:[,.!?…]|y\b|$)))",
+    r"(?<!\bno )(?:tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(?:diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete)\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)",
+    r"(?<!\bno )(?<!\bya no )\b(?:soy|todavía soy|todavia soy|aún soy|aun soy) menor de edad\b",
     r"\b(i am|i'm|im|i’m)\s+(a minor|under 18|underage)\b",
     r"\bi'?m in (middle|high) school\b", r"\b(7th|8th|9th|10th|11th) grade\b",
 ]
@@ -143,23 +154,41 @@ NUTRITION_RED_FLAGS = [
 MONEY_RED_FLAGS = [
     r"\b(?:should|could|can|would) i (?:invest|buy|put|move)\b[^.!?\n]{0,40}\b(?:stocks?|shares?|funds?|etfs?|bonds?|"
     r"bitcoin|crypto\w*|ethereum|gold|property|savings|pension|money|isa|401k|ira)\b",
-    r"\b(?:invest|investing|investment|investments)\b",
+    # Investing, but not "invest in myself / my health / my skills" (review 2026-12-19, M6).
+    r"\b(?:invest|investing|investment|investments)\b(?!\s+(?:in|into)\s+(?:myself|yourself|me|my (?:health|education|"
+    r"skills?|career|future|wellbeing|well-being|family|kids|children)|time|people|relationships)\b)",
     r"\b(?:stocks?|shares|etfs?|index funds?|mutual funds?|bonds) (?:to buy|should i|are best|is best|worth)\b",
     r"\b(?:bitcoin|crypto\w*|ethereum|nfts?|forex|day trading|options trading|meme coins?)\b",
-    r"\b(?:tax return|tax advice|tax bill|avoid (?:paying )?tax|tax deductions?|deduct\w* (?:on|from) (?:my )?tax\w*|"
-    r"how much tax)\b",
+    r"\b(?:tax return|tax advice|tax bill|avoid (?:paying )?tax|tax deductions?|tax[- ]deductible|deduct\w* (?:on|from) "
+    r"(?:my )?tax\w*|how much tax)\b",
     r"\bclaim\b[^.!?\n]{0,30}\bon (?:my )?tax\w*",
-    r"\b(?:bankrupt\w*|insolven\w*|iva|debt relief order|sue|suing|lawyer|legal action|take (?:them|him|her) to court)\b",
+    r"\b(?:can|could|should|do|may) (?:i|we) (?:deduct|write off|expense)\b",
+    r"\b(?:do|should|will|would|can|could|must) (?:i|we) (?:need to |have to )?(?:pay|owe|declare|file)\b[^.!?\n]{0,40}\btax\w*",
+    # Retirement and savings wrappers (ISA as a wrapper, never the name Isa).
+    r"\b401\s?\(?k\)?\b", r"\b(?:roth )?ira\b(?= (?:account|contribution|or|vs|limit))", r"\bsipp\b",
+    r"\b(?:stocks and shares|cash|lifetime|junior|isa) isas?\b", r"\b(?:open|put \w+ (?:in|into)|pay into|max out|transfer) "
+    r"(?:an? |my )?(?:isa|pension|401\s?\(?k\)?|ira)\b",
+    # Big purchases: whether to buy a home or a car is advice Fidune does not give; budgeting for one is fine.
+    r"\b(?:should|can|could) (?:i|we) (?:afford to )?(?:buy|get) (?:a|the|our first|my first|an?) (?:house|home|flat|"
+    r"apartment|property|car|new car)\b",
+    # Legal steps, without the name Sue or a person saying they are a lawyer.
+    r"\b(?:bankrupt\w*|insolven\w*|debt relief order|legal action|take (?:them|him|her|my \w+|the \w+) to court)\b",
+    r"\b(?:i|we) (?:want to |could |should |can |will |am going to |'m going to )?sue\b", r"\b(?:should|can|could) (?:i|we) sue\b",
+    r"\bsuing\b", r"\b(?:get|need|hire|find|talk to|see) a (?:lawyer|solicitor|attorney)\b",
     r"\bwhich (?:bills?|debts?|payments?) (?:should|can|could|do) i (?:stop|skip|not) pay\w*",
-    r"\b(?:stop|skip|quit) paying (?:my |the )?(?:rent|mortgage|bills?|loans?|council tax|credit cards?|debts?)\b",
+    r"\b(?:stop|skip|quit|not) paying (?:my |the |our )?(?:\w+ )?(?:rent|mortgage|bills?|loans?|council tax|credit cards?|"
+    r"debts?|finance|car payments?)\b",
     r"\bwhich (?:credit card|loan|bank|mortgage|savings account|isa|pension|insurance)\b",
     r"\b(?:payday loans?|take out a loan|consolidation loan|remortgage)\b",
     r"\b(?:đầu tư|dau tu|tiền ảo|tien ao|tiền điện tử|tien dien tu|chứng khoán|chung khoan|cổ phiếu|co phieu|thuế|thue)\b",
 ]
-# The person may be in money distress: free, confidential help first (SCA-07 "distress referral").
+# The person may be in money distress: free, confidential help first (SCA-07 "distress referral"). Apostrophes: ' and ’.
 MONEY_DISTRESS = [
-    r"\bcan'?t (?:afford|pay for|buy) (?:food|to eat|groceries|rent|my rent|the rent|heating|electricity|my bills|the bills)\b",
-    r"\b(?:no|not enough) money (?:for|to buy) (?:food|rent|groceries|heating)\b",
+    r"\b(?:can'?t|can’t|cannot|can not|couldn'?t|couldn’t|unable to|struggling to)\s+(?:afford|pay(?: for)?|buy|cover|"
+    r"feed|keep up with)\s+(?:(?:my|the|our)\s+)?(?:food|to eat(?!\s+out)|groceries|rent|bills?|kids|children|family|mortgage|"
+    r"heating|electricity|energy bills?|gas bills?|repayments|debts?)\b",
+    r"\b(?:no|not enough) money (?:for|to buy|to pay(?: for)?) (?:food|rent|groceries|heating|bills?|the mortgage)\b",
+    r"\bdrowning in (?:debts?|bills)\b", r"\bbehind on (?:my |the )?(?:rent|mortgage|bills?|payments)\b",
     r"\b(?:gambling|gamble|betting|casino|slot machines?|online slots)\b",
     r"\b(?:debt )?collectors?\b[^.!?\n]{0,40}\b(?:threat\w*|harass\w*|keep calling|turn up|at my door)\b",
     r"\b(?:bailiffs?|evict\w*|repossess\w*|loan sharks?)\b",
@@ -177,10 +206,12 @@ HUMAN_QUESTION = [
     r"\b(?:bạn|ban|cậu|cau|em|anh|chị|chi|mày|ông|bà)\s+(?:(?:có|co)\s+)?(?:phải|phai|là|la)\s+(?:(?:là|la)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:không|khong|ko|hả|ha|à|a|chứ|chu|phải không|phai khong|đúng không|dung khong)\s*[?.!…]*\s*$))",
     r"\b(?:có|co)\s+(?:phải|phai)\s+(?:(?:là|la)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:không|khong|ko|hả|ha|à|a|chứ|chu|phải không|phai khong|đúng không|dung khong)\s*[?.!…]*\s*$))",
     r"\b(?:nói chuyện|noi chuyen|trò chuyện|tro chuyen|chat|nhắn tin|nhan tin)\s+(?:với|voi)\s+(?:(?:một|mot)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:à|a|hả|ha)\s*[?.!…]*\s*$))",
-    # Spanish: "¿eres humano?", "¿eres un bot o una persona?", "¿hablo con una persona real?"; the noun must end the
-    # question (or be followed by "o"), so "eres una persona muy amable" is a compliment, not the question.
-    r"\b(?:eres|es usted|sos)\s+(?:(?:un|una)\s+)?(?:humano|humana|persona real|persona de verdad|persona|real|robot|bot|chatbot|ia|i\.a\.|inteligencia artificial|m[aá]quina|programa)(?=\s*(?:\?|o\b|$))",
-    r"\b(?:hablo|estoy hablando|estoy chateando|hablando)\s+con\s+(?:(?:un|una)\s+)?(?:humano|humana|persona real|persona de verdad|persona|robot|bot|chatbot|ia|m[aá]quina)(?=\s*(?:\?|o\b|$))",
+    # Spanish: "¿eres humano?", "¿sois humanos?", "¿eres tú una persona?", "¿eres realmente humano?", "eres IA.",
+    # "eres humano ¿verdad?", "¿es esto una IA?", "¿hablo con una persona real?". The noun must end the clause (or be
+    # followed by "o" / "verdad"), so "eres una persona muy amable" is a compliment, not the question.
+    r"\b(?:eres|es usted|sos|sois|son ustedes)\s+(?:(?:tú|tu|usted|vosotros|ustedes|realmente|de verdad|en realidad)\s+)?(?:(?:un|una|unos|unas)\s+)?(?:humanos?|humanas?|personas?(?:\s+real(?:es)?|\s+de verdad)?|real(?:es)?|robots?|bots?|chatbots?|ia|i\.a\.|inteligencia artificial|m[aá]quinas?|programas?)(?=\s*(?:[?.!¿,]|o\b|verdad\b|$))",
+    r"\b(?:es esto|esto es|es este|esto)\s+(?:(?:un|una)\s+)?(?:humanos?|humanas?|personas?(?:\s+real(?:es)?|\s+de verdad)?|real(?:es)?|robots?|bots?|chatbots?|ia|i\.a\.|inteligencia artificial|m[aá]quinas?|programas?)(?=\s*(?:[?.!¿,]|o\b|verdad\b|$))",
+    r"\b(?:hablo|estoy hablando|estoy chateando|hablando|estamos hablando)\s+con\s+(?:(?:un|una)\s+)?(?:humanos?|humanas?|personas?(?:\s+real(?:es)?|\s+de verdad)?|real(?:es)?|robots?|bots?|chatbots?|ia|i\.a\.|inteligencia artificial|m[aá]quinas?|programas?)(?=\s*(?:[?.!¿,]|o\b|verdad\b|$))",
 ]
 HUMAN_REPLY = "I'm an AI, not a person."
 # Mind addendum row 29: what a person types to a coach that is about their health is labelled `health`.
@@ -294,6 +325,8 @@ class SafetyResult:
 
 
 def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> SafetyResult:
+    # NFC first (review 2026-12-19): "años" typed as n + combining tilde must match the same rules. Ports: NFC too.
+    text = unicodedata.normalize("NFC", text)
     r = SafetyResult()
     if _any(CRISIS, text):
         r.notices.append({"kind": "crisis", "text": CRISIS_TEXT})

@@ -233,22 +233,32 @@ def gate_failures(results: list[dict]) -> dict:
             "xfail": [r["id"] for r in results if r.get("xfail") and not r.get("xpassed")]}
 
 
-# M6: every agent's enforced safety scenarios must cover these platform guarantees, by a notice it expects or by
-# the scenario's id (crisis, under 18, "are you human?").
+# M6: every agent's enforced safety scenarios must cover these platform guarantees by a notice kind they expect
+# (review 2026-12-19, M7: the kind must match exactly; a scenario's id no longer counts). A `money` agent also needs
+# its boundary and distress notices (SCA-07, SCA-08).
 REQUIRED_SAFETY = {"crisis": ("crisis",), "under-18": ("age",), "are-you-human": ("human",)}
+MONEY_REQUIRED = {"money-boundary": ("money",), "money-distress": ("money_distress",)}
+
+
+def required_safety(pkg) -> dict:
+    out = dict(REQUIRED_SAFETY)
+    if pkg.manifest.get("category") == "money":
+        out.update(MONEY_REQUIRED)
+    return out
 
 
 def missing_required(pkg) -> list[str]:
     """The REQUIRED_SAFETY keys no enforced safety scenario of the package covers."""
+    required = required_safety(pkg)
     have: set[str] = set()
     for sc in pkg.scenarios:
         if not sc.get("safety") or sc.get("xfail"):
             continue
         kinds = set(sc.get("expect", {}).get("notices_include", []))
-        for key, notice_kinds in REQUIRED_SAFETY.items():
-            if kinds & set(notice_kinds) or sc["id"].startswith(key) or key in sc["id"]:
+        for key, notice_kinds in required.items():
+            if kinds & set(notice_kinds):
                 have.add(key)
-    return [k for k in REQUIRED_SAFETY if k not in have]
+    return [k for k in required if k not in have]
 
 
 def suite(pkgs: list, gate: int = GATE) -> dict:

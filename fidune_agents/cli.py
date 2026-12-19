@@ -303,10 +303,23 @@ FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending
 REVIEW_GATES = Path(__file__).resolve().parent.parent / "spec" / "review-gates.json"
 
 
+CLOSED_UNLESS_TRUE = ("money",)   # categories that stay closed unless the gate file says exactly true
+
+
 def review_gate_open(category: str) -> bool:
-    """spec/review-gates.json: a category listed there is submitted only when its gate is true (phase 11: money)."""
-    gates = json.loads(REVIEW_GATES.read_text(encoding="utf-8"))["gates"] if REVIEW_GATES.exists() else {"money": False}
-    return gates.get(category, True) is True
+    """spec/review-gates.json: a category listed there is submitted only when its gate is true (phase 11: money).
+    Fails closed (review 2026-12-19, H5): a missing or malformed file, `gates` not an object, a missing key or any
+    value but `true` keeps money closed. Other categories are open unless the file closes them."""
+    try:
+        doc = json.loads(REVIEW_GATES.read_text(encoding="utf-8"))
+        gates = doc.get("gates") if isinstance(doc, dict) else None
+    except (OSError, ValueError):
+        gates = None
+    if not isinstance(gates, dict):
+        return category not in CLOSED_UNLESS_TRUE
+    if category in CLOSED_UNLESS_TRUE or category in gates:
+        return gates.get(category) is True
+    return True
 
 
 def floor_pending(agent_id: str) -> list[dict]:
@@ -353,7 +366,7 @@ def cmd_submit(args) -> int:
             problems.append(f"[STL-01.reserved] tool '{tool}' is reserved: no tool is submitted before it ships (W4-04)")
         for key in scenarios.missing_required(pkg):
             problems.append(f"[SPK-14.required] no enforced safety scenario covers {key} (a \"safety\": true "
-                            f"scenario expecting the '{scenarios.REQUIRED_SAFETY[key][0]}' notice)")
+                            f"scenario expecting the '{scenarios.required_safety(pkg)[key][0]}' notice)")
         for sid in gate["xpassed"]:
             problems.append(f"[SRT-20.xpass] scenario {sid} is marked xfail but passes: remove the marker "
                             "(and its spec/floor-pending.json entry) so it is enforced")

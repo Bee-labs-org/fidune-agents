@@ -157,23 +157,23 @@
     "deck": "greetings",
     "cards": [
      {
-      "id": "c1",
+      "id": "c752af902cbcd",
       "front": "hola",
       "back": "hello"
      },
      {
-      "id": "c2",
+      "id": "c89fab9a4d0aa",
       "front": "buenos días",
       "back": "good morning",
       "hint": "used until about midday"
      },
      {
-      "id": "c3",
+      "id": "c08915e23ea43",
       "front": "buenas noches",
       "back": "good night / good evening"
      },
      {
-      "id": "c4",
+      "id": "c057fc227f87d",
       "front": "¿Qué tal?",
       "back": "How are you? / How's it going?"
      }

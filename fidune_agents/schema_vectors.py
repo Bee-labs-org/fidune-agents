@@ -53,6 +53,15 @@ def ui(**components) -> dict:
 
 
 V1 = {"version": 1}
+
+
+def DATA_OUT(fields: list) -> dict:
+    return {"name": "send_goal", "kind": "data_out", "fields": fields, "callers": ["poll"], "approval": "always"}
+
+
+def MEM(**field) -> dict:
+    return {"updates": "confirm_each", "fields": [{"key": "goal", "description": "What the person wants to practise",
+                                              "kind": "fact", "sensitivity": "normal", "export": True, **field}]}
 MONEY = dict(category="money", safety={"profile": "money"})
 # (name, manifest, expected rule ids, why)
 CASES = [
@@ -141,6 +150,17 @@ CASES = [
     ("money-photo-check-in", m(**MONEY, min_catalogue=4, ui=ui(photo_check_in=V1)), ["SCA-08.typed_only"],
      "no photos of statements"),
     ("money-files-tool", m(**MONEY, tools={"files": {"max_files": 2}}), ["SCA-08.typed_only"], "no files"),
+    # Review 2026-12-19 (M3): what a data_out action may send
+    ("action-field-valid", m(min_catalogue=4, ui=ui(poll=V1), actions=[DATA_OUT(["goal"])]), [], "an exportable field"),
+    ("action-field-not-exportable", m(min_catalogue=4, ui=ui(poll=V1), memory=MEM(export=False),
+                                      actions=[DATA_OUT(["goal"])]), ["SUI-04.fields"], "export: false never leaves"),
+    ("action-field-health", m(min_catalogue=4, ui=ui(poll=V1), memory=MEM(sensitivity="health"),
+                              actions=[DATA_OUT(["goal"])]), ["SUI-04.fields"], "a health field never leaves"),
+    ("money-action-personal-field", m(**MONEY, min_catalogue=4, ui=ui(poll=V1), memory=MEM(sensitivity="personal"),
+                                      actions=[DATA_OUT(["goal"])]), ["SCA-08.typed_only"],
+     "a money agent sends only normal-sensitivity fields"),
+    ("money-action-normal-field", m(**MONEY, min_catalogue=4, ui=ui(poll=V1), actions=[DATA_OUT(["goal"])]), [],
+     "a normal field is fine"),
 ]
 
 

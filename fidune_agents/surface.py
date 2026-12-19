@@ -29,8 +29,16 @@ MAX_UI_BYTES = 16384     # canonical JSON of the checked surface
 MAX_TABS = 5
 MAX_TITLE = 80
 MAX_TEXT = 280
+MAX_REFUSALS = 32        # refusals listed; one more line says the rest were dropped (review 2026-12-19, H4)
 BUILT_IN_ACTIONS = ("reply", "today", "form_submit")
-MARKUP = r"<\s*[a-zA-Z!/]|&[a-zA-Z]+;|&#\d+;"
+MARKUP = r"<\s*[a-zA-Z!/]|&[a-zA-Z]+;|&#\d+;|&#[xX][0-9a-fA-F]+;"
+# Review 2026-12-19 (M5): any scheme ("mailto:", "tel:", "sms:", "x://"), a Markdown link, a bare domain. Tested after
+# removing zero-width and bidi control characters, so "exa\u200bmple.com" is still a domain.
+LINKS = (r"(?i)\b(?:mailto|tel|sms|javascript|data|file|blob|intent|fidune):(?=\S)|\b[a-z][a-z0-9+.-]*://"
+         r"|\[[^\]\n]*\]\([^)\n]*\)"
+         r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|ai|co|app|dev|me|info|biz|xyz|ly|gg|tv|uk|us|vn|es|de|fr|"
+         r"link|site|online|shop|store|page|club|live|to|cc|ws)\b(?![.-]?\w)")
+INVISIBLE = "[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]"
 
 
 def canonical(value) -> bytes:
@@ -38,8 +46,12 @@ def canonical(value) -> bytes:
 
 
 def clean_text(s) -> bool:
-    """A string a surface may carry: no markup, no URL (SUI-01.text)."""
-    return isinstance(s, str) and not re.search(MARKUP, s) and not re.search(rules.URL, s)
+    """A string a surface may carry: no markup, no URL or other link (SUI-01.text). Zero-width and bidi controls are
+    removed before testing."""
+    if not isinstance(s, str):
+        return False
+    t = re.sub(INVISIBLE, "", s)
+    return not re.search(MARKUP, t) and not re.search(rules.URL, t) and not re.search(LINKS, t)
 
 
 def _strings(value):
@@ -62,8 +74,10 @@ def catalogue_since() -> dict:
 def declared_of(manifest: dict) -> dict:
     """What a package declares: {components: {name: version}, actions: [names]} (built-in actions are always there)."""
     comps = (manifest.get("ui", {}) or {}).get("components", {}) or {}
+    from .kit import media_card_data
     return {"components": {k: v["version"] for k, v in comps.items()},
-            "actions": sorted({a["name"] for a in manifest.get("actions", []) or []})}
+            "actions": sorted({a["name"] for a in manifest.get("actions", []) or []}),
+            "media": {m["id"]: media_card_data(m) for m in (manifest.get("content", {}) or {}).get("media", []) or []}}
 
 
 class _Checker:
@@ -76,7 +90,10 @@ class _Checker:
         self.items = 0
 
     def refuse(self, path: str, rule: str, why: str) -> None:
-        self.refusals.append({"path": path, "rule": rule, "why": why})
+        if len(self.refusals) < MAX_REFUSALS:
+            self.refusals.append({"path": path, "rule": rule, "why": why})
+        elif len(self.refusals) == MAX_REFUSALS:
+            self.refusals.append({"path": "$", "rule": "SUI-01.caps", "why": f"more than {MAX_REFUSALS} refusals"})
 
     def text_leaf(self, text) -> dict | None:
         if isinstance(text, str) and text.strip() and clean_text(text):
@@ -86,6 +103,8 @@ class _Checker:
     def item_rule(self, item: dict) -> tuple[str, str] | None:
         from .catalogue import validate_item
         c, v = item.get("c"), item.get("v")
+        if not isinstance(c, str) or not isinstance(v, int) or isinstance(v, bool):
+            return "SUI-01.surface", "an item is {c: name, v: whole number, id, data, fallback}"
         if (c, v) not in self.since:
             return "SUI-02.not_in_catalogue", f"'{c}' version {v} is not in the fidune.native.v1 catalogue"
         if self.since[(c, v)] > self.rev:
@@ -95,6 +114,8 @@ class _Checker:
         errs = validate_item(item)
         if errs:
             return "SNX-19.data", errs[0]
+        if c == "media_card" and (self.declared.get("media") or {}).get(item["data"]["media"]) != item["data"]:
+            return "SNX-05.media", "a media_card shows one of the package's content.media items, as the package names it"
         action = item["data"].get("action")
         if action is not None and action not in BUILT_IN_ACTIONS and action not in self.declared["actions"]:
             return "SUI-04.undeclared", f"action '{action}' is not declared"
@@ -104,11 +125,15 @@ class _Checker:
             return "SUI-01.caps", f"the item is over {MAX_ITEM_BYTES} bytes"
         return None
 
-    def leaf_fallbacks(self, node) -> list[str]:
+    def leaf_fallbacks(self, node, depth: int = 1) -> list[str]:
+        """Leaf texts in order, at most MAX_DEPTH + 1 layouts deep and MAX_NODES children per layout (deeper or later
+        nodes are dropped, never recursed into)."""
         if isinstance(node, dict) and "layout" in node and isinstance(node.get("children"), list):
+            if depth > MAX_DEPTH + 1:
+                return []
             out = []
-            for ch in node["children"]:
-                out += self.leaf_fallbacks(ch)
+            for ch in node["children"][:MAX_NODES]:
+                out += self.leaf_fallbacks(ch, depth + 1)
             return out
         if isinstance(node, dict) and isinstance(node.get("text"), str):
             return [node["text"]]
@@ -164,7 +189,8 @@ class _Checker:
             why = ("SUI-01.surface", f"title is 1 to {MAX_TITLE} characters")
         elif "title" in node and not clean_text(node["title"]):
             why = ("SUI-01.text", "markup or a link in a string")
-        elif "columns" in node and (kind != "grid" or node["columns"] not in (1, 2, 3)):
+        elif "columns" in node and (kind != "grid" or isinstance(node["columns"], bool)
+                                    or not isinstance(node["columns"], int) or node["columns"] not in (1, 2, 3)):
             why = ("SUI-01.surface", "columns is 1 to 3, on a grid only")
         elif kind == "tabs" and len(children) > MAX_TABS:
             why = ("SUI-01.caps", f"at most {MAX_TABS} tabs")
@@ -182,6 +208,9 @@ class _Checker:
         if kind == "grid":
             out["columns"] = node.get("columns", 1)
         kids = []
+        if len(children) > MAX_NODES:
+            self.refuse(f"{path}.children", "SUI-01.caps", f"more than {MAX_NODES} children; the rest are dropped")
+            children = children[:MAX_NODES]
         for i, ch in enumerate(children):
             got = self.node(ch, f"{path}.children[{i}]", depth + 1)
             if got is not None:

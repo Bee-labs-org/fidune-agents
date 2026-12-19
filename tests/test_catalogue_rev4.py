@@ -157,7 +157,7 @@ class Builders(unittest.TestCase):
         pkg = _pkg({"flashcards": {"version": 1}, "quiz": {"version": 1}})
         item = kit.ui_show(pkg, {}, date(2026, 12, 7), "flashcards",
                            {"deck": "d", "cards": [{"front": "hola", "back": "hello"}]}, 1, set())
-        self.assertEqual((item["id"], item["data"]["cards"][0]["id"]), ("flashcards:1", "c1"))
+        self.assertEqual((item["id"], item["data"]["cards"][0]["id"]), ("flashcards:1", kit.card_id("d", "hola")))
         q = kit.ui_show(pkg, {}, date(2026, 12, 7), "quiz",
                         {"title": "T", "questions": [{"prompt": "P", "options": ["a", "b"], "answer": 2}]}, 2, set())
         self.assertEqual(q["data"]["questions"][0]["answer"], "o2")
@@ -170,3 +170,43 @@ class Builders(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Semantics(unittest.TestCase):
+    """Review 2026-12-19 (M1, M4, M10)."""
+
+    def item(self, c, data, v=1):
+        return {"c": c, "v": v, "id": "x", "data": data, "fallback": "f"}
+
+    def test_rules_a_schema_cannot_say(self):
+        bad = [
+            self.item("quiz", {"title": "T", "questions": [{"id": "q1", "prompt": "P", "options": [
+                {"id": "o1", "label": "a"}, {"id": "o2", "label": "b"}], "answer": "o3"}]}),
+            self.item("quiz", {"title": "T", "questions": [{"id": "q1", "prompt": "P", "options": [
+                {"id": "o1", "label": "a"}, {"id": "o1", "label": "b"}], "answer": "o1"}]}),
+            self.item("choice_chips", {"prompt": "P", "options": [{"id": "o1", "label": "a"}, {"id": "o1", "label": "b"}]}),
+            self.item("goal_ring", {"label": "Sessions this week", "done": 4, "goal": 3}),
+            self.item("slider", {"label": "L", "min": 5, "max": 5, "step": 1}),
+            self.item("event", {"title": "E", "date": "2027-02-30"}),
+            self.item("challenge", {"title": "C", "start": "2027-02-10", "end": "2027-02-01", "goal": "g", "joined": False}),
+            self.item("muscle_diagram", {"exercise": "squat", "primary": ["quads"], "secondary": ["quads"]}),
+            self.item("checklist", {"title": "T", "session": "s", "items": [{"id": "i1", "label": "a", "done": False},
+                                                                          {"id": "i1", "label": "b", "done": False}]}),
+        ]
+        for x in bad:
+            self.assertNotEqual(catalogue.validate_item(x), [], x["c"])
+        self.assertEqual(catalogue.validate_item(self.item("goal_ring", {"label": "Sessions this week", "done": 3, "goal": 3})), [])
+
+    def test_goal_ring_counts_a_session_once(self):
+        fit = package.load(ROOT / "agents" / "fitness-coach")
+        prog = fit.programs["everyday-strength"]
+        enr = program.enroll(prog, date(2026, 12, 7))
+        twice = [{"session_id": "w1-a", "week": 1, "date": "2026-12-07"}] * 5
+        self.assertEqual(kit.goal_ring(enr, prog, twice, date(2026, 12, 8))["data"]["done"], 1)
+
+    def test_card_ids_are_stable(self):
+        a = kit.flashcards("d", [{"front": "hola", "back": "hello"}, {"front": "adiós", "back": "bye"}], 1)
+        b = kit.flashcards("d", [{"front": "adiós", "back": "goodbye"}], 2)
+        self.assertEqual(a["data"]["cards"][1]["id"], b["data"]["cards"][0]["id"])
+        self.assertNotEqual(kit.card_id("d", "hola"), kit.card_id("e", "hola"))
+        self.assertRegex(kit.card_id("d", "hola"), r"^c[0-9a-f]{12}$")

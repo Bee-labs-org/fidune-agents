@@ -12,7 +12,8 @@ The SM-2 rule (P. Wozniak, SuperMemo 2), in whole numbers so every port gives th
       grade >= 3: interval = 1 when reps == 0, 6 when reps == 1, else (interval * ease + 50) // 100
                   (rounded half up), at most 3650; reps + 1
       grade <  3: reps = 0, interval = 1, lapses + 1 (a lapse starts the card again)
-      then, for every grade, ease += 10 - (5 - grade) * (8 + (5 - grade) * 2), never below 130
+      then, for every grade, ease += 10 - (5 - grade) * (8 + (5 - grade) * 2), kept in 130..1000
+      reps and lapses stop at 100000; a card with reps > 0 has interval >= 1; a due date past 9999-12-31 is refused
       (+10, 0, -14, -32, -54, -80 for grades 5..0; the interval above uses the ease before this answer)
       due = today + interval
   due(deck, today) -> the ids of the cards with due <= today, by due date then id
@@ -25,7 +26,9 @@ from datetime import date, timedelta
 
 EASE_START = 250
 EASE_MIN = 130
+EASE_MAX = 1000          # review 2026-12-19 (L2): bounded, so no port overflows
 MAX_INTERVAL = 3650
+MAX_COUNT = 100000       # reps and lapses
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 FIELDS = ("id", "reps", "interval", "ease", "lapses", "due")
 
@@ -48,10 +51,14 @@ def check_card(card) -> None:
     for k in ("reps", "interval", "lapses"):
         if not _whole(card[k]) or card[k] < 0:
             raise ValueError(f"{k} is a whole number >= 0")
-    if not _whole(card["ease"]) or card["ease"] < EASE_MIN:
-        raise ValueError(f"ease is a whole number >= {EASE_MIN}")
+    if card["reps"] > MAX_COUNT or card["lapses"] > MAX_COUNT:
+        raise ValueError(f"reps and lapses are at most {MAX_COUNT}")
+    if not _whole(card["ease"]) or not EASE_MIN <= card["ease"] <= EASE_MAX:
+        raise ValueError(f"ease is a whole number from {EASE_MIN} to {EASE_MAX}")
     if card["interval"] > MAX_INTERVAL:
         raise ValueError(f"interval is at most {MAX_INTERVAL}")
+    if card["reps"] > 0 and card["interval"] < 1:
+        raise ValueError("a card already answered has an interval of at least 1")
     _day(card["due"])
 
 
@@ -74,12 +81,15 @@ def schedule(card: dict, grade, today: str) -> dict:
             out["interval"] = 6
         else:
             out["interval"] = min(MAX_INTERVAL, (card["interval"] * card["ease"] + 50) // 100)
-        out["reps"] = card["reps"] + 1
+        out["reps"] = min(MAX_COUNT, card["reps"] + 1)
     else:
-        out["reps"], out["interval"], out["lapses"] = 0, 1, card["lapses"] + 1
+        out["reps"], out["interval"], out["lapses"] = 0, 1, min(MAX_COUNT, card["lapses"] + 1)
     miss = 5 - grade
-    out["ease"] = max(EASE_MIN, card["ease"] + 10 - miss * (8 + miss * 2))
-    out["due"] = (day + timedelta(days=out["interval"])).isoformat()
+    out["ease"] = min(EASE_MAX, max(EASE_MIN, card["ease"] + 10 - miss * (8 + miss * 2)))
+    try:
+        out["due"] = (day + timedelta(days=out["interval"])).isoformat()
+    except OverflowError:
+        raise ValueError("the next date is past 9999-12-31") from None
     return out
 
 

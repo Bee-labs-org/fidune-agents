@@ -12,6 +12,7 @@ read, and a value bound to the data model (`path`, a `template` child list) is r
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from . import surface as surf
@@ -37,7 +38,10 @@ class _Mapper:
         self.seen: set[str] = set()
 
     def refuse(self, path: str, rule: str, why: str) -> None:
-        self.refusals.append({"path": path, "rule": rule, "why": why})
+        if len(self.refusals) < surf.MAX_REFUSALS:
+            self.refusals.append({"path": path, "rule": rule, "why": why})
+        elif len(self.refusals) == surf.MAX_REFUSALS:
+            self.refusals.append({"path": "$", "rule": "SUI-01.caps", "why": f"more than {surf.MAX_REFUSALS} refusals"})
 
     def literal(self, value):
         """A literalString, or None (a path binding is refused by the caller)."""
@@ -57,14 +61,19 @@ class _Mapper:
     def child_ids(self, body: dict, path: str) -> list:
         ch = body.get("children")
         if isinstance(ch, dict) and isinstance(ch.get("explicitList"), list):
-            return ch["explicitList"]
+            if len(ch["explicitList"]) > surf.MAX_NODES:
+                self.refuse(path, "SUI-01.caps", f"more than {surf.MAX_NODES} children; the rest are dropped")
+            return ch["explicitList"][:surf.MAX_NODES]
         if isinstance(ch, dict) and "template" in ch:
             self.refuse(path, "SUI-02.binding", "a template child list is bound to the data model")
         else:
             self.refuse(path, "SUI-01.surface", "children.explicitList is a list of ids")
         return []
 
-    def node(self, cid, path: str):
+    def node(self, cid, path: str, depth: int = 1):
+        if depth > surf.MAX_DEPTH + 1:   # never recurse further (review 2026-12-19, H4); surface.check refuses depth
+            self.refuse(path, "SUI-01.caps", f"layouts nest at most {surf.MAX_DEPTH} deep")
+            return None
         if not isinstance(cid, str) or cid not in self.components:
             self.refuse(path, "SUI-01.surface", f"unknown component id {cid!r}")
             return None
@@ -79,7 +88,7 @@ class _Mapper:
         (kind, body), = comp.items()
         where = f"{path}({kind} {cid})"
         if kind in self.layouts:
-            return self.layout(kind, body, cid, where)
+            return self.layout(kind, body, cid, where, depth)
         if kind in self.leaves:
             return self.leaf(kind, body, cid, where)
         self.refuse(where, "SUI-02.not_in_catalogue", f"A2UI {kind} has no Fidune component")
@@ -89,16 +98,16 @@ class _Mapper:
         t = self.literal(body.get("text")) or self.literal(body.get("label"))
         return {"text": t} if t and t.strip() else None
 
-    def layout(self, kind: str, body: dict, cid: str, where: str):
+    def layout(self, kind: str, body: dict, cid: str, where: str, depth: int = 1):
         to = self.layouts[kind]["layout"]
         if kind == "Card":
-            kid = self.node(body.get("child"), f"{where}.child")
+            kid = self.node(body.get("child"), f"{where}.child", depth + 1)
             return {"layout": "section", "children": [kid]} if kid is not None else None
         if kind == "Tabs":
             tabs = []
-            for i, t in enumerate(body.get("tabItems", []) if isinstance(body.get("tabItems"), list) else []):
+            for i, t in enumerate((body.get("tabItems", []) if isinstance(body.get("tabItems"), list) else [])[:surf.MAX_TABS]):
                 title = self.literal(t.get("title")) if isinstance(t, dict) else None
-                kid = self.node(t.get("child"), f"{where}.tabItems[{i}]") if isinstance(t, dict) else None
+                kid = self.node(t.get("child"), f"{where}.tabItems[{i}]", depth + 2) if isinstance(t, dict) else None
                 if title is None:
                     self.refuse(f"{where}.tabItems[{i}]", "SUI-02.binding", "a tab title is a literal string")
                     continue
@@ -107,7 +116,7 @@ class _Mapper:
             return {"layout": "tabs", "children": tabs} if tabs else None
         kids = []
         for i, k in enumerate(self.child_ids(body, where)):
-            got = self.node(k, f"{where}.children[{i}]")
+            got = self.node(k, f"{where}.children[{i}]", depth + 1)
             if got is not None:
                 kids.append(got)
         if not kids:
@@ -146,8 +155,9 @@ class _Mapper:
                     "fallback": f"{PROMPT} " + " / ".join(labels)}
         if kind == "Slider":
             lo, hi = body.get("minValue"), body.get("maxValue")
-            whole = all(isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer()
-                        and abs(v) <= SLIDER_RANGE for v in (lo, hi))
+            whole = all(not isinstance(v, bool) and ((isinstance(v, int) and abs(v) <= SLIDER_RANGE) or (
+                isinstance(v, float) and math.isfinite(v) and abs(v) <= SLIDER_RANGE and v.is_integer()))
+                for v in (lo, hi))
             if not whole or lo >= hi:
                 self.refuse(where, "SUI-01.surface", "minValue and maxValue are whole numbers, min below max")
                 return None
@@ -155,6 +165,18 @@ class _Mapper:
             return {"c": "slider", "v": 1, "id": f"a2ui:{cid}",
                     "data": {"label": SLIDER_LABEL, "min": lo, "max": hi, "step": 1},
                     "fallback": f"{SLIDER_LABEL} ({lo} to {hi})"}
+        if kind == "CheckBox":
+            label = self.literal(body.get("label"))
+            if label is None or not label.strip():
+                self.refuse(where, "SUI-02.binding", "a checkbox label is a literal string")
+                return None
+            value = body.get("value")
+            done = value.get("literalBoolean") is True if isinstance(value, dict) else False
+            label = label.strip()[:120]
+            return {"c": "checklist", "v": 1, "id": f"a2ui:{cid}",
+                    "data": {"title": label[:80], "session": cid[:40] or "a2ui",
+                             "items": [{"id": "i1", "label": label, "done": done}]},
+                    "fallback": f"{label[:80]}: {int(done)} of 1 done"}
         if kind == "DateTimeInput":
             d, t = body.get("enableDate"), body.get("enableTime")
             if (d, t) not in ((True, False), (False, True)):
@@ -170,25 +192,32 @@ class _Mapper:
         return None
 
 
+def _add(refusals: list, r: dict) -> None:
+    if len(refusals) < surf.MAX_REFUSALS:
+        refusals.append(r)
+    elif len(refusals) == surf.MAX_REFUSALS:
+        refusals.append({"path": "$", "rule": "SUI-01.caps", "why": f"more than {surf.MAX_REFUSALS} refusals"})
+
+
 def parse(messages) -> tuple[dict, str | None, list[dict]]:
     """-> (components by id of the first surface, root id, refusals)."""
     refusals, comps, sid, root = [], {}, None, None
     if not isinstance(messages, list):
         return {}, None, [{"path": "$", "rule": "SUI-01.surface", "why": "messages is a list"}]
-    for i, msg in enumerate(messages):
+    for i, msg in enumerate(messages[:256]):   # at most 256 messages are read (review 2026-12-19, H4)
         if not isinstance(msg, dict) or len(msg) != 1:
-            refusals.append({"path": f"$[{i}]", "rule": "SUI-01.surface", "why": "a message has one key"})
+            _add(refusals, {"path": f"$[{i}]", "rule": "SUI-01.surface", "why": "a message has one key"})
             continue
         (kind, body), = msg.items()
         if kind == "dataModelUpdate":
             continue
         if kind not in ("surfaceUpdate", "beginRendering") or not isinstance(body, dict):
-            refusals.append({"path": f"$[{i}]", "rule": "SUI-02.not_in_catalogue", "why": f"message {kind!r} is not read"})
+            _add(refusals, {"path": f"$[{i}]", "rule": "SUI-02.not_in_catalogue", "why": f"message {kind!r} is not read"})
             continue
         if sid is None:
             sid = body.get("surfaceId")
         if body.get("surfaceId") != sid:
-            refusals.append({"path": f"$[{i}]", "rule": "SUI-01.surface", "why": "one surface per answer"})
+            _add(refusals, {"path": f"$[{i}]", "rule": "SUI-01.surface", "why": "one surface per answer"})
             continue
         if kind == "beginRendering":
             root = body.get("root")
@@ -197,7 +226,7 @@ def parse(messages) -> tuple[dict, str | None, list[dict]]:
             if isinstance(c, dict) and isinstance(c.get("id"), str):
                 comps[c["id"]] = c.get("component")
             else:
-                refusals.append({"path": f"$[{i}].components[{j}]", "rule": "SUI-01.surface", "why": "{id, component}"})
+                _add(refusals, {"path": f"$[{i}].components[{j}]", "rule": "SUI-01.surface", "why": "{id, component}"})
     return comps, (root if isinstance(root, str) else "root"), refusals
 
 

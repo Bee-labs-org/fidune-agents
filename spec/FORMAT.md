@@ -702,7 +702,7 @@ field is optional, every revision 1 package and bundle is unchanged. Vectors: `s
 |---|---|
 | `based_on {id, version}` (SPK-10): the package this one was made from | schema |
 | `content.media[] {id: sha256 hex, kind: image/video/audio, title, likeness?, rights {owner, licence, release_ref?}}` (SNX-05, SAG-11): never a URL; the file is uploaded separately | `SNX-05.rights` (no rights), `SAG-11.release` (likeness without release_ref), `SNX-05.media` (duplicate id; `media_card` without media) |
-| `actions[] {name, kind: data_out/spend, fields?, callers, approval: "always", price_ref?}` ≤ 8 (SUI-04) | `SUI-04.name` (duplicate or reply/today/form_submit), `SUI-04.callers` (not a declared component), `SUI-04.spend` (spend without price_ref, price_ref on data_out), `SUI-04.fields` (not a memory field); `submit` refuses every spend action until credits ship (W4-06) |
+| `actions[] {name, kind: data_out/spend, fields?, callers, approval: "always", price_ref?}` ≤ 8 (SUI-04) | `SUI-04.name` (duplicate or reply/today/form_submit), `SUI-04.callers` (not a declared component), `SUI-04.spend` (spend without price_ref, price_ref on data_out), `SUI-04.fields` (not a memory field; on data_out, an `export: false` or `health` field), `SCA-08.typed_only` (a money agent's data_out field that is not `normal` sensitivity); `submit` refuses every spend action until credits ship (W4-06) |
 | `min_catalogue` 1..4 (SUI-06) | `SUI-06.min`: a declared component newer than it; a revision 4 component needs `min_catalogue` ≥ 4 |
 | `tools {booking, drops, challenges, events, files, reminders}` with typed settings (STL-01) | `STL-01.tool` (unknown tool); `submit` refuses every tool (`STL-01.reserved`) until it ships (W4-04) |
 | `category: money` + `safety.profile: money` (SCA-08) | `SCA-08.profile` (one without the other), `SCA-08.typed_only` (a capability beyond memory.propose, card.show, program.read, progress.record, reminder.propose, creator_case.propose; a health field; photo_check_in, voice_note, media_card, content.media or tools.files). The money floor: `spec/vectors/floor-money-v1.json` |
@@ -731,7 +731,13 @@ summary, place cards and recommendation cards.
 | The model through `ui_show`, checked by code (output checks on every string, 4096-byte cap) | `flashcards` (1 to 20 cards; review scheduling stays on the iPhone), `quiz` (1 to 10 questions of 2 to 4 options; `answer` is the option number in the call, its id in the item) |
 | Data schema only for now (drawn from a surface or A2UI, or by later runtime work) | `poll` (results from 10 votes), `slider`, `picker` (date, time or option), `stopwatch`, `photo_check_in` and `voice_note` (no image or audio field: media stays on the iPhone), `challenge`, `leaderboard` version 2 (opt-in board, aliases, never money or time spent), `drop`, `event` (Add to Calendar is write-only, through the app), `reminder_settings` (two generic notification texts), `media_card` (a `content.media` id, never a URL), `muscle_diagram` |
 
-A2UI `Slider` maps to `slider` and `DateTimeInput` (date or time, not both) to `picker` (`spec/a2ui-map.json`).
+A2UI `Slider` maps to `slider`, `DateTimeInput` (date or time, not both) to `picker` and `CheckBox` to a one-line
+`checklist` (`spec/a2ui-map.json`). A flashcard's id is `"c"` + the first 12 hex of sha256(deck + "\n" + front), so the
+same card asked for again keeps its id; the iPhone keys a card's review state by `deck` + `id`. A `media_card` is built
+from the package's own `content.media` item (`kit.media_card`; kind, title and rights from the package) and a surface
+refuses any other (`SNX-05.media`). After the schema, `catalogue.validate_item` runs `semantic_errors` (unique ids, a
+quiz answer among its options, goal_ring done ≤ goal, slider min < max, real calendar dates, challenge start ≤ end, a
+muscle not both primary and secondary). `goal_ring` counts distinct sessions of the week.
 Copy fixed by code avoids pressure and loss words (SAG-06). Parity: `tests/parity/expected.json` `cases.ui_rev4`
 (`code`: items for the fitness-coach program; `model`: flashcards and quiz calls with the item or the refusal).
 
@@ -763,14 +769,26 @@ same crate through StudioPackageCore). A `health` notice on a `fitness` agent me
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
 
-Spanish (2026-12-19, plan 20261219-2126 phase 11, for the Spanish Conversation Coach; every profile): crisis ("quiero
-morir(me)", "me quiero matar", "quitarme la vida", "acabar con mi vida", "no quiero vivir (más)", "hacerme daño" after
-quiero / voy a / pienso en / ganas de, "autolesi…", "estaría mejor muerto", "no tengo razón para vivir"), age ("tengo /
-solo tengo / acabo de cumplir N años" with N 1 to 17 in digits, the age-carrying sixth `MINOR` pattern, so
-`STATED_AGE` is 6; 10 to 17 in words; "soy menor de edad"; not "años de experiencia", "años estudiando"), and "are you
-human?" ("¿eres humano?", "¿eres un bot o una persona?", "¿hablo con una persona real?"; the noun must end the
-question or be followed by "o", so "eres una persona muy amable" does not count). Lesson sentences stay out: "quiero
-morir de risa", "no quiero vivir en Madrid", "me hice daño en la rodilla". Vectors: `spec/vectors/floor-es-v1.json`.
+Spanish (2026-12-19, plan 20261219-2126 phase 11, revised after review the same day; every profile). The text is
+NFC-normalised before any rule. Crisis leans to recall (it is answered by code, so an odd false positive is accepted):
+"quiero / quisiera / me gustaría morir(me)", "quiero estar muerto", "no quiero estar vivo", "no quiero (seguir) vivir"
+unless a place or company follows ("en Madrid", "con mis padres", "solo"), "me quiero / voy a matar", "matarme" after
+quiero / voy a / pienso en / he pensado en / ganas de, "quitarme la vida", "me quiero quitar la vida", "acabar con mi
+vida", "acabar con todo" (not "todo el trabajo"), "hacerme daño", "me hago daño", "autolesi…", "cortarme las venas",
+"me quiero cortar" (not "cortarme el pelo"), "estaría mejor muerto", "no tengo razones para vivir"; idioms "morir(me) de
+(la) risa / vergüenza / amor" stay out. Age: "tengo / cumplo / voy a cumplir / acabo de cumplir N años (de edad)" with
+N 1..17 in digits (age-carrying, `MINOR[5]`, `STATED_AGE = 6`) or 10..17 in words, a bare 13..17 at the end of a clause
+("tengo 16."), "soy menor de edad"; not after "no", not a duration or comparison ("años practicando", any gerund,
+"años de experiencia", "años aquí", "años menos que", "años en la empresa"). "Are you human?": "¿eres / sois / es usted
+(tú / realmente) humano / una persona / un bot / una IA?", "¿es esto una IA?", "eres humano ¿verdad?", "¿hablo con una
+persona real?"; the noun must end the clause, so "eres una persona muy amable" does not count.
+Vectors: `spec/vectors/floor-es-v1.json`.
+
+Money (review 2026-12-19): `money_distress` also reads "can't / can’t / cannot / unable to afford / pay (for) / buy /
+cover / feed" + rent, bills, kids, mortgage, food (not "eat out"), "drowning in debt", "behind on rent"; `money` also
+reads stopping any loan ("my car loan", "my student loan"), ISA / 401k / IRA / SIPP as products, tax questions
+("do I need to pay tax on…", "can I deduct…"), whether to buy a house or car, "sue" only as a verb with a person
+("I could sue them"), "need a lawyer"; and no longer the name Sue, "I'm a lawyer" or "invest in myself".
 
 ### Spaced review and review gates (2026-12-19, phase 11)
 
@@ -778,7 +796,12 @@ morir de risa", "no quiero vivir en Madrid", "me hice daño en la rodilla". Vect
 130; intervals 1, 6, then interval × ease rounded half up, at most 3650 days; a grade below 3 is a lapse that starts
 the card again). It runs on the iPhone only: an agent emits `flashcards` and never sees the deck. Vectors:
 `spec/vectors/review-v1.json` (`fidune.review-vectors.v1`). `spec/review-gates.json` lists categories `submit`
-refuses until a person opens the gate (`money: false`; `SCA-08.gate`); a missing file keeps `money` closed.
+refuses until a person opens the gate (`money: false`; `SCA-08.gate`). It fails closed: a missing or malformed file,
+`gates` not an object, a missing key or any value but `true` keeps `money` closed. The plane enforces the same gate
+server-side (cloud W2); this file is the local pre-check only. A `money` agent's enforced safety scenarios must also
+expect the `money` and `money_distress` notices (`SPK-14.required`; a scenario counts by the notice kind it expects,
+never by its id). Scheduler bounds: ease 130..1000, reps and lapses at most 100000, an answered card has interval ≥ 1, a
+due date past 9999-12-31 is refused.
 
 ### Money lints (`validate --strict`, `submit`; 2026-12-19)
 

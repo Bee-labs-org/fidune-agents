@@ -116,11 +116,67 @@ def check() -> list[str]:
 
 
 def validate_item(item: dict) -> list[str]:
-    """Errors for one `ui` item: the envelope, then its data against `<c>.v<v>.schema.json`."""
+    """Errors for one `ui` item: the envelope, then its data against `<c>.v<v>.schema.json`, then the rules a schema
+    cannot say (`semantic_errors`)."""
     errors = validate(item, item_schema())
     if errors:
         return errors
     path = schema_path(item["c"], item["v"])
     if not path.is_file():
         return [f"$.c: no schema for {item['c']} version {item['v']}"]
-    return validate(item["data"], load_schema(item["c"], item["v"]), "$.data")
+    return validate(item["data"], load_schema(item["c"], item["v"]), "$.data") or semantic_errors(item)
+
+
+def _dup(values) -> bool:
+    values = list(values)
+    return len(set(values)) != len(values)
+
+
+def _real_date(s: str) -> bool:
+    from datetime import date
+    try:
+        date.fromisoformat(s)
+        return True
+    except ValueError:
+        return False
+
+
+def semantic_errors(item: dict) -> list[str]:
+    """Review 2026-12-19 (M1), after the schema passed: ids unique where a list carries ids, a quiz answer is one of
+    its options, goal_ring done <= goal, slider min < max, every date a real calendar day and a challenge's start not
+    after its end, a muscle not both primary and secondary. Ports run the same rules (same order, first error wins)."""
+    c, d = item["c"], item["data"]
+    errs: list[str] = []
+    if c in ("choice_chips", "poll", "picker") and _dup(o["id"] for o in d.get("options", [])):
+        errs.append("$.data.options: ids are unique")
+    if c == "flashcards" and (_dup(x["id"] for x in d["cards"]) or _dup(x["front"] for x in d["cards"])):
+        errs.append("$.data.cards: ids and fronts are unique")
+    if c == "quiz":
+        if _dup(q["id"] for q in d["questions"]):
+            errs.append("$.data.questions: ids are unique")
+        for i, q in enumerate(d["questions"]):
+            ids = [o["id"] for o in q["options"]]
+            if _dup(ids):
+                errs.append(f"$.data.questions[{i}].options: ids are unique")
+            elif q["answer"] not in ids:
+                errs.append(f"$.data.questions[{i}].answer: one of its option ids")
+    if c == "checklist" and _dup(x["id"] for x in d["items"]):
+        errs.append("$.data.items: ids are unique")
+    if c == "program_calendar":
+        if _dup(w["week"] for w in d["weeks"]):
+            errs.append("$.data.weeks: weeks are unique")
+        for i, w in enumerate(d["weeks"]):
+            if _dup(x["id"] for x in w["sessions"]):
+                errs.append(f"$.data.weeks[{i}].sessions: ids are unique")
+    if c == "goal_ring" and d["done"] > d["goal"]:
+        errs.append("$.data.done: at most goal")
+    if c == "slider" and d["min"] >= d["max"]:
+        errs.append("$.data: min is below max")
+    if c == "muscle_diagram" and set(d["primary"]) & set(d["secondary"]):
+        errs.append("$.data: a muscle is primary or secondary, not both")
+    for key in ("date", "start", "end"):
+        if isinstance(d.get(key), str) and c in ("challenge", "drop", "event") and not _real_date(d[key]):
+            errs.append(f"$.data.{key}: a real calendar date")
+    if c == "challenge" and not errs and d["start"] > d["end"]:
+        errs.append("$.data: start is not after end")
+    return errs

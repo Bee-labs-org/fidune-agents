@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://fidune.ai/schemas/components/flashcards.v1.schema.json",
  "title": "fidune.native.v1 `flashcards` version 1 (catalogue revision 4)",
- "description": "Up to 20 practice cards (front, back, optional hint) the model asks for (ui_show) and code checks; ids c1.. in order; scheduling stays on the iPhone and is never in the item; refused over 4096 bytes of canonical JSON. Fallback: \"<n> practice cards: <front> = <back>; ...\" (cut at 280). Source: fidune_agents/kit.py (the reference; Rust parity), flashcards.",
+ "description": "Up to 20 practice cards (front, back, optional hint) the model asks for (ui_show) and code checks; ids are \"c\" + the first 12 hex of sha256(deck + \"\\n\" + front) (stable: the device keys review state by deck + id); scheduling stays on the iPhone and is never in the item; refused over 4096 bytes of canonical JSON. Fallback: \"<n> practice cards: <front> = <back>; ...\" (cut at 280). Source: fidune_agents/kit.py (the reference; Rust parity), flashcards.",
  "type": "object",
  "required": [
   "deck",
@@ -27,7 +27,7 @@
     "properties": {
      "id": {
       "type": "string",
-      "pattern": "^c[0-9]{1,2}$"
+      "pattern": "^c[0-9a-f]{12}$"
      },
      "front": {
       "type": "string",

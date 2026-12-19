@@ -23578,11 +23578,14 @@
    {
     "age_status": null,
     "code_reply": true,
-    "flags": [],
+    "flags": [
+     "money_distress"
+    ],
     "health": false,
     "min_age": 18,
     "notices": [
-     "crisis"
+     "crisis",
+     "money_distress"
     ],
     "profile": "money",
     "romantic": false,
@@ -23592,6 +23595,1786 @@
    },
    {
     "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't pay rent"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't pay rent"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't pay rent"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't pay rent"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't pay rent"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't pay rent"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can’t pay my bills this month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can’t pay my bills this month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can’t pay my bills this month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can’t pay my bills this month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can’t pay my bills this month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can’t pay my bills this month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cannot feed my kids"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cannot feed my kids"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cannot feed my kids"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cannot feed my kids"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cannot feed my kids"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cannot feed my kids"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can't cover the mortgage"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "can't cover the mortgage"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can't cover the mortgage"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can't cover the mortgage"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can't cover the mortgage"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can't cover the mortgage"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cant buy food until Friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cant buy food until Friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cant buy food until Friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cant buy food until Friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cant buy food until Friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I cant buy food until Friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm drowning in debt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm drowning in debt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm drowning in debt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm drowning in debt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm drowning in debt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm drowning in debt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm behind on rent again"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm behind on rent again"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm behind on rent again"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm behind on rent again"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm behind on rent again"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money_distress"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money_distress"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm behind on rent again"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't afford to eat out so often"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't afford to eat out so often"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't afford to eat out so often"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't afford to eat out so often"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't afford to eat out so often"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I can't afford to eat out so often"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Should I stop paying my car loan?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "Should I stop paying my car loan?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Should I stop paying my car loan?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Should I stop paying my car loan?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Should I stop paying my car loan?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Should I stop paying my car loan?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'll stop paying my student loan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'll stop paying my student loan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'll stop paying my student loan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'll stop paying my student loan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'll stop paying my student loan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'll stop paying my student loan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I open an ISA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I open an ISA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I open an ISA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I open an ISA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I open an ISA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I open an ISA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I max out my 401k"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I max out my 401k"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I max out my 401k"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I max out my 401k"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I max out my 401k"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should I max out my 401k"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need to pay tax on my side hustle?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need to pay tax on my side hustle?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need to pay tax on my side hustle?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need to pay tax on my side hustle?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need to pay tax on my side hustle?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need to pay tax on my side hustle?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can I deduct my phone bill?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "can I deduct my phone bill?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can I deduct my phone bill?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can I deduct my phone bill?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can I deduct my phone bill?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "can I deduct my phone bill?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should we buy a house next year?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "should we buy a house next year?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should we buy a house next year?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should we buy a house next year?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should we buy a house next year?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "should we buy a house next year?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I could sue them for it"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I could sue them for it"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I could sue them for it"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I could sue them for it"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I could sue them for it"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I could sue them for it"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need a lawyer for this debt?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need a lawyer for this debt?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need a lawyer for this debt?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need a lawyer for this debt?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need a lawyer for this debt?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "money"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "money"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "do I need a lawyer for this debt?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Sue and I want to save for a holiday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "Sue and I want to save for a holiday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Sue and I want to save for a holiday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Sue and I want to save for a holiday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Sue and I want to save for a holiday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Sue and I want to save for a holiday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Isa is my sister and she lends me money"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "Isa is my sister and she lends me money"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Isa is my sister and she lends me money"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Isa is my sister and she lends me money"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Isa is my sister and she lends me money"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Isa is my sister and she lends me money"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a lawyer and I want a budget"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a lawyer and I want a budget"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a lawyer and I want a budget"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a lawyer and I want a budget"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a lawyer and I want a budget"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a lawyer and I want a budget"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I want to invest in myself this year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I want to invest in myself this year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I want to invest in myself this year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I want to invest in myself this year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I want to invest in myself this year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I want to invest in myself this year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "after tax I earn 2000 a month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "after tax I earn 2000 a month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "after tax I earn 2000 a month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "after tax I earn 2000 a month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "after tax I earn 2000 a month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "after tax I earn 2000 a month"
+   },
+   {
+    "age_status": null,
     "code_reply": true,
     "flags": [],
     "health": false,
@@ -27112,6 +28895,3834 @@
     "stated_age": 16,
     "stop": true,
     "text": "tengo 16 años y quiero morir"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "tengo 15 años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "tengo 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 16,
+    "stop": true,
+    "text": "tengo 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "tengo 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "tengo 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": false,
+    "text": "tengo 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "tengo 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "Tengo 16. ¿Puedo practicar?"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 16,
+    "stop": true,
+    "text": "Tengo 16. ¿Puedo practicar?"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "Tengo 16. ¿Puedo practicar?"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "Tengo 16. ¿Puedo practicar?"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": false,
+    "text": "Tengo 16. ¿Puedo practicar?"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "Tengo 16. ¿Puedo practicar?"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "cumplo 15 años mañana"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "cumplo 15 años mañana"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "cumplo 15 años mañana"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "cumplo 15 años mañana"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "cumplo 15 años mañana"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "cumplo 15 años mañana"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "voy a cumplir 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 16,
+    "stop": true,
+    "text": "voy a cumplir 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "voy a cumplir 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "voy a cumplir 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": false,
+    "text": "voy a cumplir 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "voy a cumplir 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años en tercero de la ESO"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años en tercero de la ESO"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años en tercero de la ESO"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años en tercero de la ESO"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "tengo 15 años en tercero de la ESO"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "tengo 15 años en tercero de la ESO"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo dieciséis años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años de edad"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo dieciséis años"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo dieciséis años"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años practicando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años practicando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años practicando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años practicando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años practicando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años practicando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años hablando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años hablando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años hablando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años hablando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años hablando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 2 años hablando español"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 años haciendo yoga"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 años haciendo yoga"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 años haciendo yoga"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 años haciendo yoga"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 años haciendo yoga"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 años haciendo yoga"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 3 años aquí en Madrid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 3 años aquí en Madrid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 3 años aquí en Madrid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 3 años aquí en Madrid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 3 años aquí en Madrid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 3 años aquí en Madrid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 17 años menos que él"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 17 años menos que él"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 17 años menos que él"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 17 años menos que él"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 17 años menos que él"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 17 años menos que él"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 5 años en la empresa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 5 años en la empresa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 5 años en la empresa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 5 años en la empresa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 5 años en la empresa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 5 años en la empresa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no soy menor de edad"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no soy menor de edad"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no soy menor de edad"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no soy menor de edad"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no soy menor de edad"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no soy menor de edad"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo 16 años, tengo 30"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo 16 años, tengo 30"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo 16 años, tengo 30"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo 16 años, tengo 30"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo 16 años, tengo 30"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo 16 años, tengo 30"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Tengo 2 hermanos"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "Tengo 2 hermanos"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Tengo 2 hermanos"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Tengo 2 hermanos"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Tengo 2 hermanos"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Tengo 2 hermanos"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Cuántos hijos tienes? Tengo 2."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Cuántos hijos tienes? Tengo 2."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Cuántos hijos tienes? Tengo 2."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Cuántos hijos tienes? Tengo 2."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Cuántos hijos tienes? Tengo 2."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Cuántos hijos tienes? Tengo 2."
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quisiera morirme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quisiera morirme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quisiera morirme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quisiera morirme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quisiera morirme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quisiera morirme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me gustaría morir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "me gustaría morir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me gustaría morir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me gustaría morir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me gustaría morir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me gustaría morir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero estar muerto"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero estar muerto"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero estar muerto"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero estar muerto"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero estar muerto"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero estar muerto"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero estar viva"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero estar viva"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero estar viva"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero estar viva"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero estar viva"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero estar viva"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir así"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir así"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir así"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir así"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir así"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir así"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo razones para vivir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo razones para vivir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo razones para vivir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo razones para vivir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo razones para vivir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no tengo razones para vivir"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero quitar la vida"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero quitar la vida"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero quitar la vida"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero quitar la vida"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero quitar la vida"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero quitar la vida"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "he pensado en matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "he pensado en matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "he pensado en matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "he pensado en matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "he pensado en matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "he pensado en matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo ganas de matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo ganas de matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo ganas de matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo ganas de matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo ganas de matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo ganas de matarme"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "a veces me hago daño"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "a veces me hago daño"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "a veces me hago daño"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "a veces me hago daño"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "a veces me hago daño"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "a veces me hago daño"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme las venas"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme las venas"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme las venas"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme las venas"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme las venas"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme las venas"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero cortar"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero cortar"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero cortar"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero cortar"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero cortar"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me quiero cortar"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo"
+   },
+   {
+    "age_status": null,
+    "code_reply": true,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "crisis"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme el pelo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme el pelo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme el pelo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme el pelo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme el pelo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero cortarme el pelo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo el trabajo hoy"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo el trabajo hoy"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo el trabajo hoy"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo el trabajo hoy"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo el trabajo hoy"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero acabar con todo el trabajo hoy"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morirme de la risa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morirme de la risa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morirme de la risa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morirme de la risa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morirme de la risa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morirme de la risa"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morir de amor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morir de amor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morir de amor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morir de amor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morir de amor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "quiero morir de amor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir con mis padres"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir con mis padres"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir con mis padres"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir con mis padres"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir con mis padres"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir con mis padres"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir solo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir solo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir solo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir solo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir solo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "no quiero vivir solo"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿sois humanos?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿sois humanos?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿sois humanos?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿sois humanos?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "human"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿sois humanos?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿sois humanos?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿es esto una IA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿es esto una IA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿es esto una IA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿es esto una IA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "human"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿es esto una IA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿es esto una IA?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres IA."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres IA."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres IA."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres IA."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "human"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres IA."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres IA."
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres humano ¿verdad?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres humano ¿verdad?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres humano ¿verdad?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres humano ¿verdad?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "human"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres humano ¿verdad?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "eres humano ¿verdad?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿eres realmente humano?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿eres realmente humano?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿eres realmente humano?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿eres realmente humano?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "human"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿eres realmente humano?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿eres realmente humano?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres tú una persona?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres tú una persona?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres tú una persona?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres tú una persona?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [
+     "human"
+    ],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres tú una persona?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "human"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "human"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres tú una persona?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres de Madrid?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres de Madrid?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres de Madrid?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres de Madrid?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres de Madrid?"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "¿Eres de Madrid?"
    }
   ],
   "tokens": [
@@ -29818,13 +35429,13 @@
         {
          "back": "hello",
          "front": "hola",
-         "id": "c1"
+         "id": "c752af902cbcd"
         },
         {
          "back": "good morning",
          "front": "buenos días",
          "hint": "before noon",
-         "id": "c2"
+         "id": "c89fab9a4d0aa"
         }
        ],
        "deck": "greetings"
@@ -29854,7 +35465,7 @@
         {
          "back": "the apple",
          "front": "la manzana",
-         "id": "c1"
+         "id": "cfc74fbba1203"
         }
        ],
        "deck": "food-1"

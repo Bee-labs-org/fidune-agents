@@ -76,6 +76,14 @@ STEPS = [
     ("missing-field", {k: v for k, v in NEW.items() if k != "lapses"}, 4, "2027-01-01", ERR, "every field"),
     ("extra-field", {**NEW, "front": "hola"}, 4, "2027-01-01", ERR, "no card text in the schedule state"),
     ("empty-id", {**NEW, "id": ""}, 4, "2027-01-01", ERR, "an id"),
+    # Review 2026-12-19 (L2): bounds
+    ("ease-at-max", K(3, 10, 1000, 0, "2027-01-01"), 5, "2027-01-01", K(4, 100, 1000, 0, "2027-04-11"), "ease stops at 10.0"),
+    ("ease-over-max", K(3, 10, 1001, 0, "2027-01-01"), 5, "2027-01-01", ERR, "ease <= 1000"),
+    ("reps-at-max", K(100000, 3650, 250, 0, "2027-01-01"), 5, "2027-01-01", K(100000, 3650, 260, 0, "2036-12-29"),
+     "reps stop at 100000"),
+    ("reps-over-max", K(100001, 1, 250, 0, "2027-01-01"), 5, "2027-01-01", ERR, "reps <= 100000"),
+    ("answered-interval-0", K(2, 0, 250, 0, "2027-01-01"), 5, "2027-01-01", ERR, "reps > 0 needs interval >= 1"),
+    ("due-past-9999", K(3, 3650, 250, 0, "9995-01-01"), 5, "9995-01-01", ERR, "a due date past 9999-12-31"),
 ]
 NEWS = [
     ("new", "c9", "2027-03-05", K(0, 0, 250, 0, "2027-03-05", "c9"), "a new card is due the day it is added"),

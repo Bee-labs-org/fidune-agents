@@ -14,7 +14,9 @@
   "Button": {"to": "button", "version": 1, "since": 2, "from": "child (a Text) as the label; action.name is reply or today (a declared action cannot ride a version 1 button: SUI-04.undeclared)"},
   "MultipleChoice": {"to": "choice_chips", "version": 1, "since": 2, "from": "options[].label.literalString (2 to 6), maxAllowedSelections 1; prompt 'Choose one'"},
   "Slider": {"to": "slider", "version": 1, "since": 4, "from": "minValue and maxValue (whole numbers, |n| <= 100000, min below max); label 'Choose a value', step 1; value (the data-model path) is not read: the chosen value becomes the next message"},
+  "CheckBox": {"to": "checklist", "version": 1, "since": 4, "from": "label.literalString as the title and the one item's label (title cut to 80, label to 120); value.literalBoolean true marks it done, a bound value starts not done; session is the component id (cut to 40)"},
   "DateTimeInput": {"to": "picker", "version": 1, "since": 4, "from": "enableDate xor enableTime gives mode date or time (both: refused, SUI-02.not_in_catalogue); label 'Choose a date' / 'Choose a time'; value is not read"}
  },
- "refused": ["Image", "Icon", "Video", "AudioPlayer", "Divider", "Modal", "TextField"]
+ "refused": ["Image", "Icon", "Video", "AudioPlayer", "Divider", "Modal", "TextField"],
+ "limits": "At most 256 messages read, 40 children per layout, layouts followed at most 5 deep (deeper is refused, never recursed), 32 refusals listed"
 }

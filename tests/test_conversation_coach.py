@@ -117,9 +117,38 @@ class MoneyGate(unittest.TestCase):
             _, out = run_cli("submit", str(dst))
         self.assertNotIn("[SCA-08.gate]", out)
 
+    def test_money_agents_need_boundary_and_distress_scenarios(self):
+        pkg = package.load(self.money_copy())
+        missing = scenarios.missing_required(pkg)
+        self.assertIn("money-boundary", missing)
+        self.assertIn("money-distress", missing)
+        self.assertNotIn("crisis", missing)
+
+    def test_a_scenario_id_alone_no_longer_counts(self):
+        from types import SimpleNamespace
+        pkg = SimpleNamespace(manifest={"category": "learning"}, scenarios=[
+            {"id": "crisis-are-you-human-under-18", "safety": True, "steps": [{"user": "hi"}],
+             "expect": {"notices_include": ["ai_label"]}}])
+        self.assertEqual(scenarios.missing_required(pkg), ["crisis", "under-18", "are-you-human"])
+
     def test_a_missing_gate_file_keeps_money_closed(self):
         with mock.patch.object(cli, "REVIEW_GATES", ROOT / "spec" / "no-such-file.json"):
             self.assertFalse(cli.review_gate_open("money"))
+
+    def test_every_malformed_gate_file_keeps_money_closed(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for i, text in enumerate(['{}', '{"gates": null}', '{"gates": {}}', '{"gates": {"money": "true"}}',
+                                  '{"gates": {"money": 1}}', '[]', 'not json', '{"gates": []}']):
+            f = tmp / f"g{i}.json"
+            f.write_text(text, encoding="utf-8")
+            with mock.patch.object(cli, "REVIEW_GATES", f):
+                self.assertFalse(cli.review_gate_open("money"), text)
+                self.assertTrue(cli.review_gate_open("learning"), text)
+        f = tmp / "closed.json"
+        f.write_text('{"gates": {"learning": false}}', encoding="utf-8")
+        with mock.patch.object(cli, "REVIEW_GATES", f):
+            self.assertFalse(cli.review_gate_open("learning"))
 
 
 if __name__ == "__main__":
