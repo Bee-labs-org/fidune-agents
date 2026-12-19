@@ -1,0 +1,18 @@
+{
+ "format": "fidune.a2ui-map.v1",
+ "a2ui": "A2UI message shapes as published in the A2UI specification v0.8 (surfaceUpdate, dataModelUpdate, beginRendering; components as {Type: {...}}). BRD-STU SUI-02 names 'A2UI 1.0': re-check this table when 1.0 is published; an unmapped type falls back, it never crashes.",
+ "note": "An allow-list: every A2UI component type not listed is refused (SUI-02.not_in_catalogue) and its text, if any, kept as plain text. Only literal strings are read (literalString); a data-bound value (path) is refused (SUI-02.binding).",
+ "layouts": {
+  "Column": {"layout": "stack"},
+  "List": {"layout": "stack"},
+  "Row": {"layout": "grid", "columns": "children, at most 3"},
+  "Card": {"layout": "section"},
+  "Tabs": {"layout": "tabs", "tab": "each tabItems[] becomes a section titled tabItems[].title"}
+ },
+ "leaves": {
+  "Text": {"to": "text", "from": "text.literalString"},
+  "Button": {"to": "button", "version": 1, "since": 2, "from": "child (a Text) as the label; action.name is reply or today (a declared action cannot ride a version 1 button: SUI-04.undeclared)"},
+  "MultipleChoice": {"to": "choice_chips", "version": 1, "since": 2, "from": "options[].label.literalString (2 to 6), maxAllowedSelections 1; prompt 'Choose one'"}
+ },
+ "refused": ["Image", "Icon", "Video", "AudioPlayer", "Divider", "Modal", "TextField"]
+}

@@ -717,6 +717,12 @@ The money profile's floor (`safety.check(..., "money", ...)`): `money_distress` 
 gambling; collectors' threats, bailiffs, eviction, loan sharks) comes first, then `money` (advice on financial
 products, investing, crypto, tax, legal steps, which bill to stop paying). Budgeting and debt-payoff planning pass.
 
+### The surface and A2UI (2026-12-19, W2-05)
+
+An answer's components may form a tree: layouts (`stack`, `grid`, `section`, `tabs`) whose leaves are catalogue items
+or plain text, with caps, and A2UI messages map onto it through an allow-list. See `spec/surface.md`,
+`spec/a2ui-map.json` and `spec/vectors/surface-v1.json`.
+
 ### The code safety floor
 
 `fidune_agents/safety.py` `check(text, profile, min_age, romantic)` runs before any model call, in Python, in the

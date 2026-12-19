@@ -1,0 +1,237 @@
+"""The surface: a tree of layout nodes whose leaves are catalogue items (W2-05, plan 20261219-2126 phase 09;
+BRD-STU SUI-01..04, SUI-06). The Python reference; the Rust crate (`enclave/studio-package` surface.rs) ports it and
+the app calls the crate (no Swift copy). Spec: spec/surface.md. Vectors: spec/vectors/surface-v1.json.
+
+    {"surface": 1, "root": <node>}
+    node = {"layout": "stack" | "grid" | "section" | "tabs", "title"?: str, "columns"?: 1..3, "children": [node, ...]}
+         | a catalogue item {c, v, id, data, fallback}                (spec/components/ui-item.schema.json)
+         | {"text": str}                                              (plain text, every app draws it)
+
+`check(surface, catalogue_rev, declared)` never loses the whole answer: a node that breaks a rule is replaced by a
+text leaf holding its fallback (an item's `fallback`; a layout node's leaf fallbacks joined by newlines), or dropped
+when there is no clean text, and each replacement is listed in `refusals`.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from . import rules
+
+FORMAT = 1
+LAYOUTS = ("stack", "grid", "section", "tabs")
+MAX_DEPTH = 4            # layout nodes on the way from the root to a leaf, the root included
+MAX_NODES = 40           # layout nodes and leaves in all
+MAX_ITEMS = 8            # catalogue items (ui.rs MAX_ITEMS)
+MAX_ITEM_BYTES = 4096    # canonical JSON of one item (the crate measures its CBOR with the same cap)
+MAX_UI_BYTES = 16384     # canonical JSON of the checked surface
+MAX_TABS = 5
+MAX_TITLE = 80
+MAX_TEXT = 280
+BUILT_IN_ACTIONS = ("reply", "today", "form_submit")
+MARKUP = r"<\s*[a-zA-Z!/]|&[a-zA-Z]+;|&#\d+;"
+
+
+def canonical(value) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def clean_text(s) -> bool:
+    """A string a surface may carry: no markup, no URL (SUI-01.text)."""
+    return isinstance(s, str) and not re.search(MARKUP, s) and not re.search(rules.URL, s)
+
+
+def _strings(value):
+    if isinstance(value, dict):
+        for v in value.values():
+            yield from _strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v)
+    elif isinstance(value, str):
+        yield value
+
+
+def catalogue_since() -> dict:
+    """(name, version) -> the catalogue revision it arrived in."""
+    from .catalogue import ENTRIES
+    return {(n, v): since for n, v, since, _ in ENTRIES}
+
+
+def declared_of(manifest: dict) -> dict:
+    """What a package declares: {components: {name: version}, actions: [names]} (built-in actions are always there)."""
+    comps = (manifest.get("ui", {}) or {}).get("components", {}) or {}
+    return {"components": {k: v["version"] for k, v in comps.items()},
+            "actions": sorted({a["name"] for a in manifest.get("actions", []) or []})}
+
+
+class _Checker:
+    def __init__(self, catalogue_rev: int, declared: dict):
+        self.rev = catalogue_rev
+        self.declared = declared
+        self.since = catalogue_since()
+        self.refusals: list[dict] = []
+        self.nodes = 0
+        self.items = 0
+
+    def refuse(self, path: str, rule: str, why: str) -> None:
+        self.refusals.append({"path": path, "rule": rule, "why": why})
+
+    def text_leaf(self, text) -> dict | None:
+        if isinstance(text, str) and text.strip() and clean_text(text):
+            return {"text": text.strip()[:MAX_TEXT]}
+        return None
+
+    def item_rule(self, item: dict) -> tuple[str, str] | None:
+        from .catalogue import validate_item
+        c, v = item.get("c"), item.get("v")
+        if (c, v) not in self.since:
+            return "SUI-02.not_in_catalogue", f"'{c}' version {v} is not in the fidune.native.v1 catalogue"
+        if self.since[(c, v)] > self.rev:
+            return "SUI-06.version", f"'{c}' version {v} needs catalogue revision {self.since[(c, v)]}"
+        if self.declared["components"].get(c) is None or self.declared["components"][c] < v:
+            return "SUI-01.cards", f"'{c}' is not a component this package declares"
+        errs = validate_item(item)
+        if errs:
+            return "SNX-19.data", errs[0]
+        action = item["data"].get("action")
+        if action is not None and action not in BUILT_IN_ACTIONS and action not in self.declared["actions"]:
+            return "SUI-04.undeclared", f"action '{action}' is not declared"
+        if not all(clean_text(s) for s in _strings(item)):
+            return "SUI-01.text", "markup or a link in a string"
+        if len(canonical(item)) > MAX_ITEM_BYTES:
+            return "SUI-01.caps", f"the item is over {MAX_ITEM_BYTES} bytes"
+        return None
+
+    def leaf_fallbacks(self, node) -> list[str]:
+        if isinstance(node, dict) and "layout" in node and isinstance(node.get("children"), list):
+            out = []
+            for ch in node["children"]:
+                out += self.leaf_fallbacks(ch)
+            return out
+        if isinstance(node, dict) and isinstance(node.get("text"), str):
+            return [node["text"]]
+        if isinstance(node, dict) and isinstance(node.get("fallback"), str):
+            return [node["fallback"]]
+        return []
+
+    def replace(self, node, path: str, rule: str, why: str):
+        self.refuse(path, rule, why)
+        leaf = self.text_leaf("\n".join(self.leaf_fallbacks(node)))
+        if leaf is not None:
+            self.nodes += 1
+        return leaf
+
+    def node(self, node, path: str, depth: int):
+        if self.nodes >= MAX_NODES:
+            self.refuse(path, "SUI-01.caps", f"more than {MAX_NODES} nodes")
+            return None
+        if not isinstance(node, dict):
+            self.refuse(path, "SUI-01.surface", "a node is an object")
+            return None
+        if "layout" in node:
+            return self.layout(node, path, depth)
+        if set(node) == {"text"}:
+            if not isinstance(node["text"], str) or not node["text"].strip() or len(node["text"]) > MAX_TEXT:
+                self.refuse(path, "SUI-01.surface", f"text is 1 to {MAX_TEXT} characters")
+                return None
+            if not clean_text(node["text"]):
+                self.refuse(path, "SUI-01.text", "markup or a link in a string")
+                return None
+            self.nodes += 1
+            return {"text": node["text"]}
+        bad = self.item_rule(node)
+        if bad:
+            return self.replace(node, path, *bad)
+        if self.items >= MAX_ITEMS:
+            return self.replace(node, path, "SUI-01.caps", f"more than {MAX_ITEMS} items")
+        self.items += 1
+        self.nodes += 1
+        return node
+
+    def layout(self, node: dict, path: str, depth: int):
+        kind, children = node.get("layout"), node.get("children")
+        extra = set(node) - {"layout", "title", "columns", "children"}
+        why = None
+        if kind not in LAYOUTS:
+            why = ("SUI-01.surface", f"layout is one of {list(LAYOUTS)}")
+        elif extra:
+            why = ("SUI-01.surface", f"unknown field {sorted(extra)[0]!r}")
+        elif not isinstance(children, list) or not children:
+            why = ("SUI-01.surface", "children is a non-empty list")
+        elif "title" in node and (not isinstance(node["title"], str) or not 1 <= len(node["title"]) <= MAX_TITLE):
+            why = ("SUI-01.surface", f"title is 1 to {MAX_TITLE} characters")
+        elif "title" in node and not clean_text(node["title"]):
+            why = ("SUI-01.text", "markup or a link in a string")
+        elif "columns" in node and (kind != "grid" or node["columns"] not in (1, 2, 3)):
+            why = ("SUI-01.surface", "columns is 1 to 3, on a grid only")
+        elif kind == "tabs" and len(children) > MAX_TABS:
+            why = ("SUI-01.caps", f"at most {MAX_TABS} tabs")
+        elif kind == "tabs" and not all(isinstance(c, dict) and c.get("layout") == "section" and "title" in c
+                                        for c in children):
+            why = ("SUI-01.surface", "each tab is a section with a title")
+        elif depth > MAX_DEPTH:
+            why = ("SUI-01.caps", f"layouts nest at most {MAX_DEPTH} deep")
+        if why:
+            return self.replace(node, path, *why)
+        self.nodes += 1
+        out = {"layout": kind}
+        if "title" in node:
+            out["title"] = node["title"]
+        if kind == "grid":
+            out["columns"] = node.get("columns", 1)
+        kids = []
+        for i, ch in enumerate(children):
+            got = self.node(ch, f"{path}.children[{i}]", depth + 1)
+            if got is not None:
+                kids.append(got)
+        if not kids:
+            self.nodes -= 1
+            return None
+        out["children"] = kids
+        return out
+
+
+def fallback_text(node) -> str:
+    """The whole surface as plain text for an app that cannot draw it: every leaf's text, in order."""
+    c = _Checker(0, {"components": {}, "actions": []})
+    return "\n".join(c.leaf_fallbacks(node))
+
+
+def check(surface, catalogue_rev: int, declared: dict) -> dict:
+    """-> {ok, surface, fallback_text, refusals: [{path, rule, why}]}. `surface` is None only when nothing is left."""
+    c = _Checker(catalogue_rev, declared)
+    if not isinstance(surface, dict) or surface.get("surface") != FORMAT or set(surface) != {"surface", "root"}:
+        c.refuse("$", "SUI-01.surface", f"a surface is {{surface: {FORMAT}, root}}")
+        return {"ok": False, "surface": None, "fallback_text": "", "refusals": c.refusals}
+    root = c.node(surface["root"], "$.root", 1)
+    out = {"surface": FORMAT, "root": root} if root is not None else None
+    while out is not None and len(canonical(out)) > MAX_UI_BYTES:
+        if "layout" not in out["root"] or not _drop_last_leaf(out["root"]) or not out["root"]["children"]:
+            out = None
+        c.refuse("$.root", "SUI-01.caps", f"the surface is over {MAX_UI_BYTES} bytes; the last leaf is dropped")
+    return {"ok": not c.refusals, "surface": out, "fallback_text": fallback_text(out["root"]) if out else "",
+            "refusals": c.refusals}
+
+
+def _drop_last_leaf(node) -> bool:
+    """Remove the last leaf of a layout node (and any layout left empty). False when there is none."""
+    kids = node["children"]
+    while kids:
+        last = kids[-1]
+        if isinstance(last, dict) and "layout" in last:
+            if _drop_last_leaf(last):
+                if not last["children"]:
+                    kids.pop()
+                return True
+            kids.pop()
+            continue
+        kids.pop()
+        return True
+    return False
+
+
+def from_items(items: list[dict]) -> dict:
+    """Today's flat `ui` list as a surface: one stack (an older answer is a surface too)."""
+    return {"surface": FORMAT, "root": {"layout": "stack", "children": list(items)}}

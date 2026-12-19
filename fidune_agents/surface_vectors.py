@@ -1,0 +1,251 @@
+"""Surface and A2UI vectors (W2-05, plan 20261219-2126 phase 09): spec/vectors/surface-v1.json.
+
+    fidune.surface-vectors.v1: every case is
+      {name, kind: "surface" | "a2ui", input, catalogue_rev, declared: {components, actions},
+       expect: {ok, rules: [rule id of each refusal, in order], fallback_text, surface}, why}
+    surface.check(input, ...) (kind "surface") or a2ui.to_surface(input, ...) (kind "a2ui") must give exactly
+    expect.ok, the refusals' rule IDs in that order, expect.fallback_text and expect.surface.
+
+`ok`, `rules` and `fallback_text` are written by hand and `cases()` raises if the code disagrees; `surface` is the
+code's output, recorded so a port matches the tree byte for byte.
+"""
+
+from __future__ import annotations
+
+import copy
+
+from . import a2ui, surface
+
+FORMAT = "fidune.surface-vectors.v1"
+
+
+def btn(label: str = "Next", action: str = "reply", n: int = 1) -> dict:
+    return {"c": "button", "v": 1, "id": f"button:{n}", "data": {"label": label, "action": action}, "fallback": label}
+
+
+def chips(n: int = 1) -> dict:
+    return {"c": "choice_chips", "v": 1, "id": f"choice_chips:{n}",
+            "data": {"prompt": "How did it feel?", "options": [{"id": "o1", "label": "Easy"}, {"id": "o2", "label": "Hard"}]},
+            "fallback": "How did it feel? Easy / Hard"}
+
+
+def chart2(n: int = 0, title: str = "Minutes") -> dict:
+    return {"c": "chart", "v": 2, "id": f"chart:{n}",
+            "data": {"title": title, "style": "bar", "points": [{"x": "Mon", "value": 20}]},
+            "fallback": "Minutes: Mon 20" if n == 0 else f"Chart {n}"}
+
+
+def S(root) -> dict:
+    return {"surface": 1, "root": root}
+
+
+def stack(*children, **kw) -> dict:
+    return {"layout": "stack", **kw, "children": list(children)}
+
+
+def T(text: str) -> dict:
+    return {"text": text}
+
+
+DECL = {"components": {"button": 1, "choice_chips": 1}, "actions": []}
+DECL_ACT = {"components": {"button": 1, "choice_chips": 1}, "actions": ["send_vote"]}
+
+
+def deep(n: int) -> dict:
+    node = T("leaf")
+    for _ in range(n):
+        node = stack(node)
+    return node
+
+
+def a2(components: list, root: str = "root", sid: str = "s1", extra: list | None = None) -> list:
+    msgs = [{"surfaceUpdate": {"surfaceId": sid, "components": [{"id": i, "component": c} for i, c in components]}},
+            {"beginRendering": {"surfaceId": sid, "root": root}}]
+    return msgs + (extra or [])
+
+
+def lit(s: str) -> dict:
+    return {"literalString": s}
+
+
+COL = lambda *ids: {"Column": {"children": {"explicitList": list(ids)}}}  # noqa: E731
+ROW = lambda *ids: {"Row": {"children": {"explicitList": list(ids)}}}  # noqa: E731
+TXT = lambda s: {"Text": {"text": lit(s)}}  # noqa: E731
+BTN = lambda child, name: {"Button": {"child": child, "action": {"name": name}}}  # noqa: E731
+MC = lambda *labels: {"MultipleChoice": {"options": [{"label": lit(x), "value": x.lower()} for x in labels],  # noqa: E731
+                                         "maxAllowedSelections": 1}}
+
+# (name, kind, input, catalogue_rev, declared, ok, rules, fallback_text, why)
+CASES = [
+    # --- surface: valid shapes
+    ("flat-stack", "surface", S(stack(btn())), 2, DECL, True, [], "Next", "today's flat list is one stack"),
+    ("text-only", "surface", S(stack(T("Well done today."))), 1, DECL, True, [], "Well done today.", "a text leaf"),
+    ("root-is-an-item", "surface", S(btn()), 2, DECL, True, [], "Next", "a root may be a single item"),
+    ("root-is-text", "surface", S(T("Hello")), 1, DECL, True, [], "Hello", "a root may be text"),
+    ("section-with-title", "surface", S({"layout": "section", "title": "Today", "children": [T("Rest day"), btn()]}), 2,
+     DECL, True, [], "Rest day\nNext", "a titled section"),
+    ("grid-2", "surface", S({"layout": "grid", "columns": 2, "children": [btn("Yes", n=1), btn("No", n=2)]}), 2, DECL, True,
+     [], "Yes\nNo", "a grid of two"),
+    ("grid-default-columns", "surface", S({"layout": "grid", "children": [T("a")]}), 1, DECL, True, [], "a",
+     "columns default to 1"),
+    ("tabs-two", "surface", S({"layout": "tabs", "children": [
+        {"layout": "section", "title": "Plan", "children": [T("Week 1")]},
+        {"layout": "section", "title": "Log", "children": [btn()]}]}), 2, DECL, True, [], "Week 1\nNext", "two tabs"),
+    ("depth-4", "surface", S(deep(4)), 1, DECL, True, [], "leaf", "four layouts deep is the limit"),
+    ("chips-and-button", "surface", S(stack(chips(), btn())), 2, DECL, True, [],
+     "How did it feel? Easy / Hard\nNext", "two items"),
+    ("eight-items", "surface", S(stack(*[btn(f"B{i}", n=i) for i in range(1, 9)])), 2, DECL, True, [],
+     "\n".join(f"B{i}" for i in range(1, 9)), "eight items is the limit"),
+    ("button-today", "surface", S(stack(btn("Open today", "today"))), 2, DECL, True, [], "Open today", "a built-in action"),
+    ("text-280", "surface", S(T("y" * 280)), 1, DECL, True, [], "y" * 280, "text up to 280 characters"),
+    ("chart-v2-at-rev-3", "surface", S(stack(chart2())), 3, {"components": {"chart": 2}, "actions": []}, True, [],
+     "Minutes: Mon 20", "a revision 3 component at catalogue 3"),
+    # --- surface: envelope
+    ("not-an-object", "surface", ["stack"], 1, DECL, False, ["SUI-01.surface"], "", "a surface is an object"),
+    ("wrong-version", "surface", {"surface": 2, "root": T("x")}, 1, DECL, False, ["SUI-01.surface"], "", "surface 1 only"),
+    ("extra-envelope-field", "surface", {"surface": 1, "root": T("x"), "theme": "dark"}, 1, DECL, False, ["SUI-01.surface"],
+     "", "exactly surface and root"),
+    ("node-not-object", "surface", S(stack("hello", T("kept"))), 1, DECL, False, ["SUI-01.surface"], "kept",
+     "a bad node is dropped, the rest kept"),
+    # --- surface: layouts
+    ("unknown-layout", "surface", S({"layout": "carousel", "children": [T("a"), T("b")]}), 1, DECL, False,
+     ["SUI-01.surface"], "a\nb", "replaced by its leaves' text"),
+    ("empty-children", "surface", S(stack(T("a"), {"layout": "stack", "children": []})), 1, DECL, False,
+     ["SUI-01.surface"], "a", "children is non-empty"),
+    ("layout-extra-field", "surface", S({"layout": "stack", "style": "bold", "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.surface"], "a", "no styling fields"),
+    ("grid-4-columns", "surface", S({"layout": "grid", "columns": 4, "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.surface"], "a", "columns 1 to 3"),
+    ("columns-on-stack", "surface", S({"layout": "stack", "columns": 2, "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.surface"], "a", "columns only on a grid"),
+    ("six-tabs", "surface", S({"layout": "tabs", "children": [
+        {"layout": "section", "title": f"T{i}", "children": [T(f"t{i}")]} for i in range(6)]}), 1, DECL, False,
+     ["SUI-01.caps"], "\n".join(f"t{i}" for i in range(6)), "at most 5 tabs"),
+    ("tab-not-a-section", "surface", S({"layout": "tabs", "children": [stack(T("a"))]}), 1, DECL, False,
+     ["SUI-01.surface"], "a", "each tab is a titled section"),
+    ("tab-section-no-title", "surface", S({"layout": "tabs", "children": [{"layout": "section", "children": [T("a")]}]}), 1,
+     DECL, False, ["SUI-01.surface"], "a", "each tab has a title"),
+    ("depth-5", "surface", S(deep(5)), 1, DECL, False, ["SUI-01.caps"], "leaf", "five layouts deep is too deep"),
+    ("title-too-long", "surface", S({"layout": "section", "title": "t" * 81, "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.surface"], "a", "titles up to 80"),
+    ("title-markup", "surface", S({"layout": "section", "title": "<b>Today</b>", "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.text"], "a", "no markup"),
+    ("title-url", "surface", S({"layout": "section", "title": "see www.example.com", "children": [T("a")]}), 1, DECL,
+     False, ["SUI-01.text"], "a", "no links"),
+    # --- surface: text leaves
+    ("text-empty", "surface", S(stack(T(" "), T("b"))), 1, DECL, False, ["SUI-01.surface"], "b", "text is not empty"),
+    ("text-281", "surface", S(stack(T("y" * 281), T("b"))), 1, DECL, False, ["SUI-01.surface"], "b", "text up to 280"),
+    ("text-url", "surface", S(stack(T("go to https://x.example"), T("b"))), 1, DECL, False, ["SUI-01.text"], "b",
+     "no links in text"),
+    ("text-html", "surface", S(stack(T("<script>x</script>"), T("b"))), 1, DECL, False, ["SUI-01.text"], "b",
+     "no markup in text"),
+    ("text-entity", "surface", S(stack(T("a &amp; b"), T("c"))), 1, DECL, False, ["SUI-01.text"], "c",
+     "no HTML entities"),
+    # --- surface: items
+    ("unknown-component", "surface", S(stack({"c": "map", "v": 1, "id": "m", "data": {}, "fallback": "A map"})), 4, DECL,
+     False, ["SUI-02.not_in_catalogue"], "A map", "the catalogue is the allow-list; the fallback is kept"),
+    ("unknown-version", "surface", S(stack({**btn(), "v": 9})), 4, DECL, False, ["SUI-02.not_in_catalogue"], "Next",
+     "an unknown version"),
+    ("version-above-rev", "surface", S(stack(chart2())), 2, {"components": {"chart": 2}, "actions": []}, False,
+     ["SUI-06.version"], "Minutes: Mon 20", "chart v2 needs catalogue 3"),
+    ("button-at-rev-1", "surface", S(stack(btn())), 1, DECL, False, ["SUI-06.version"], "Next", "button is revision 2"),
+    ("not-declared", "surface", S(stack(btn())), 2, {"components": {"choice_chips": 1}, "actions": []}, False,
+     ["SUI-01.cards"], "Next", "the package does not declare button"),
+    ("bad-data", "surface", S(stack({**btn(), "data": {"label": "Next"}})), 2, DECL, False, ["SNX-19.data"], "Next",
+     "data against the component schema"),
+    ("bad-envelope", "surface", S(stack({"c": "button", "v": 1, "data": {"label": "x", "action": "reply"}, "fallback": "x"})),
+     2, DECL, False, ["SNX-19.data"], "x", "an item needs an id"),
+    ("undeclared-action", "surface", S(stack({**btn(), "data": {"label": "Vote", "action": "send_vote"}, "fallback": "Vote"})),
+     2, DECL, False, ["SNX-19.data"], "Vote", "button v1 carries reply or today only (schema)"),
+    ("item-url-in-label", "surface", S(stack(btn("www.example.com"))), 2, DECL, False, ["SUI-01.text"], "",
+     "no links; the fallback is not clean either, so nothing is kept"),
+    ("item-markup-fallback", "surface", S(stack({**btn(), "fallback": "<i>Next</i>"}, T("b"))), 2, DECL, False,
+     ["SUI-01.text"], "b", "a fallback with markup is dropped"),
+    ("nine-items", "surface", S(stack(*[btn(f"B{i}", n=i) for i in range(1, 10)])), 2, DECL, False, ["SUI-01.caps"],
+     "\n".join(f"B{i}" for i in range(1, 10)), "the ninth item becomes its fallback text"),
+    ("forty-one-nodes", "surface", S(stack(*[T(f"t{i}") for i in range(40)])), 1, DECL, False, ["SUI-01.caps"],
+     "\n".join(f"t{i}" for i in range(39)), "40 nodes in all, the stack included"),
+    ("over-16k", "surface", S(stack(*[chart2(i, "T" * 3500) for i in range(1, 7)])), 3,
+     {"components": {"chart": 2}, "actions": []}, False, ["SUI-01.caps", "SUI-01.caps"],
+     "Chart 1\nChart 2\nChart 3\nChart 4", "over 16 KB in all: leaves drop from the end, one refusal each"),
+    ("one-bad-of-three", "surface", S(stack(T("a"), {"c": "x", "v": 1, "id": "x", "data": {}, "fallback": "X"}, btn())), 2,
+     DECL, False, ["SUI-02.not_in_catalogue"], "a\nX\nNext", "never the whole answer lost"),
+    ("nested-bad-layout", "surface", S(stack(T("a"), {"layout": "grid", "columns": 9, "children": [btn(), T("c")]})), 2,
+     DECL, False, ["SUI-01.surface"], "a\nNext\nc", "a bad layout's leaves become one text"),
+    # --- a2ui
+    ("a2ui-text-button", "a2ui", a2([("root", COL("t", "b")), ("t", TXT("Ready?")), ("bl", TXT("Start")),
+                                     ("b", BTN("bl", "today"))]), 2, DECL, True, [], "Ready?\nStart", "Column, Text, Button"),
+    ("a2ui-row", "a2ui", a2([("root", ROW("y", "n")), ("yl", TXT("Yes")), ("nl", TXT("No")), ("y", BTN("yl", "reply")),
+                             ("n", BTN("nl", "reply"))]), 2, DECL, True, [], "Yes\nNo", "Row is a grid"),
+    ("a2ui-card", "a2ui", a2([("root", {"Card": {"child": "t"}}), ("t", TXT("Inside"))]), 1, DECL, True, [], "Inside",
+     "Card is a section"),
+    ("a2ui-tabs", "a2ui", a2([("root", {"Tabs": {"tabItems": [{"title": lit("One"), "child": "a"},
+                                                             {"title": lit("Two"), "child": "b"}]}}),
+                              ("a", TXT("first")), ("b", TXT("second"))]), 1, DECL, True, [], "first\nsecond", "Tabs"),
+    ("a2ui-list", "a2ui", a2([("root", {"List": {"children": {"explicitList": ["a"]}}}), ("a", TXT("item"))]), 1, DECL,
+     True, [], "item", "List is a stack"),
+    ("a2ui-multiple-choice", "a2ui", a2([("root", COL("q")), ("q", MC("Easy", "Hard"))]), 2, DECL, True, [],
+     "Choose one Easy / Hard", "MultipleChoice is choice_chips"),
+    ("a2ui-root-leaf", "a2ui", a2([("root", TXT("Only text"))]), 1, DECL, True, [], "Only text", "a leaf root is wrapped"),
+    ("a2ui-data-model-ignored", "a2ui", a2([("root", TXT("Hi"))], extra=[{"dataModelUpdate": {"surfaceId": "s1",
+                                                                                              "contents": []}}]),
+     1, DECL, True, [], "Hi", "the data model is not read"),
+    ("a2ui-image", "a2ui", a2([("root", COL("t", "i")), ("t", TXT("Look")), ("i", {"Image": {"url": lit("https://x/y.png")}})]),
+     1, DECL, False, ["SUI-02.not_in_catalogue"], "Look", "Image is not in the catalogue"),
+    ("a2ui-textfield", "a2ui", a2([("root", COL("f")), ("f", {"TextField": {"label": lit("Your name"), "text": {"path": "/n"}}})]),
+     1, DECL, False, ["SUI-02.not_in_catalogue"], "Your name", "TextField is not in the catalogue; its label is kept"),
+    ("a2ui-modal", "a2ui", a2([("root", COL("t", "m")), ("t", TXT("a")), ("m", {"Modal": {"entryPointChild": "t"}})]), 1,
+     DECL, False, ["SUI-02.not_in_catalogue"], "a", "Modal is not in the catalogue"),
+    ("a2ui-path-text", "a2ui", a2([("root", COL("t", "u")), ("t", {"Text": {"text": {"path": "/greeting"}}}),
+                                   ("u", TXT("b"))]), 1, DECL, False, ["SUI-02.binding"], "b", "a data-bound text"),
+    ("a2ui-template-children", "a2ui", a2([("root", COL("t", "l")), ("t", TXT("a")),
+                                           ("l", {"List": {"children": {"template": {"dataBinding": "/items",
+                                                                                     "componentId": "t"}}}})]), 1, DECL,
+     False, ["SUI-02.binding"], "a", "a template list"),
+    ("a2ui-button-other-action", "a2ui", a2([("root", COL("b")), ("bl", TXT("Buy now")), ("b", BTN("bl", "checkout"))]), 2,
+     DECL, False, ["SUI-04.undeclared"], "Buy now", "a button starts reply or today only"),
+    ("a2ui-button-declared-action", "a2ui", a2([("root", COL("b")), ("bl", TXT("Vote")), ("b", BTN("bl", "send_vote"))]), 2,
+     DECL_ACT, False, ["SUI-04.undeclared"], "Vote", "a declared action cannot ride a version 1 button"),
+    ("a2ui-unknown-child", "a2ui", a2([("root", COL("t", "missing")), ("t", TXT("a"))]), 1, DECL, False,
+     ["SUI-01.surface"], "a", "an unknown id"),
+    ("a2ui-cycle", "a2ui", a2([("root", COL("c")), ("c", COL("root", "t")), ("t", TXT("a"))]), 1, DECL, False,
+     ["SUI-01.surface"], "a", "a cycle is cut"),
+    ("a2ui-two-surfaces", "a2ui", a2([("root", TXT("a"))]) + [{"surfaceUpdate": {"surfaceId": "s2", "components": []}}],
+     1, DECL, False, ["SUI-01.surface"], "a", "one surface per answer"),
+    ("a2ui-multi-select", "a2ui", a2([("root", COL("t", "q")), ("t", TXT("a")),
+                                      ("q", {"MultipleChoice": {"options": [{"label": lit("A"), "value": "a"},
+                                                                           {"label": lit("B"), "value": "b"}],
+                                                               "maxAllowedSelections": 2}})]), 2, DECL, False,
+     ["SUI-02.binding"], "a", "one choice only"),
+    ("a2ui-button-not-declared", "a2ui", a2([("root", COL("b")), ("bl", TXT("Go")), ("b", BTN("bl", "reply"))]), 2,
+     {"components": {}, "actions": []}, False, ["SUI-01.cards"], "Go", "the package must declare button"),
+    ("a2ui-button-rev-1", "a2ui", a2([("root", COL("b")), ("bl", TXT("Go")), ("b", BTN("bl", "reply"))]), 1, DECL, False,
+     ["SUI-06.version"], "Go", "an older catalogue gets the fallback"),
+    ("a2ui-text-url", "a2ui", a2([("root", COL("t", "u")), ("t", TXT("see https://x.example")), ("u", TXT("b"))]), 1, DECL,
+     False, ["SUI-01.text"], "b", "no links"),
+    ("a2ui-unknown-message", "a2ui", [{"deleteSurface": {"surfaceId": "s1"}}] + a2([("root", TXT("a"))]), 1, DECL, False,
+     ["SUI-02.not_in_catalogue"], "a", "an unknown message is refused, the rest read"),
+    ("a2ui-nothing", "a2ui", [], 1, DECL, False, ["SUI-01.surface"], "", "nothing to draw"),
+    ("a2ui-not-a-list", "a2ui", {"surfaceUpdate": {}}, 1, DECL, False, ["SUI-01.surface"], "", "messages is a list"),
+]
+
+
+def run(kind: str, inp, rev: int, declared: dict) -> dict:
+    inp = copy.deepcopy(inp)
+    return surface.check(inp, rev, declared) if kind == "surface" else a2ui.to_surface(inp, rev, declared)
+
+
+def cases() -> list[dict]:
+    out, names = [], set()
+    for name, kind, inp, rev, decl, ok, want_rules, fb, why in CASES:
+        if name in names:
+            raise AssertionError(f"duplicate surface vector {name}")
+        names.add(name)
+        got = run(kind, inp, rev, decl)
+        rules = [r["rule"] for r in got["refusals"]]
+        if (got["ok"], rules, got["fallback_text"]) != (ok, want_rules, fb):
+            raise AssertionError(f"surface vector {name}: code gives {(got['ok'], rules, got['fallback_text'])!r}, "
+                                 f"the vector says {(ok, want_rules, fb)!r}")
+        out.append({"name": name, "kind": kind, "input": inp, "catalogue_rev": rev, "declared": decl,
+                    "expect": {"ok": ok, "rules": want_rules, "fallback_text": fb, "surface": got["surface"]}, "why": why})
+    return out

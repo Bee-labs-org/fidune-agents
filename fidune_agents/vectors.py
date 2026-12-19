@@ -12,6 +12,7 @@ Writes:
                               W2-04 safety-floor rules, the Rust crate and the app's demo copy run the same file)
   spec/vectors/floor-money-v1.json  the same format for the `money` profile (schema revision 2, SCA-07/SCA-08)
   spec/vectors/schema-rev2-v1.json  fidune.schema-rev2-vectors.v1: bundle -> rule IDs ([] = valid) (schema_vectors.py)
+  spec/vectors/surface-v1.json fidune.surface-vectors.v1: surface or A2UI messages -> checked surface (surface_vectors.py)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
                               expected.json (digests of the valid ones, rule IDs of the invalid ones)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
@@ -469,6 +470,9 @@ def build() -> dict[str, bytes]:
                                     "cases": floor_vectors.cases()})
     files["floor-money-v1.json"] = _dump({"format": floor_vectors.MONEY_FORMAT,
                                           "spec": "spec/FORMAT.md#the-code-safety-floor", "cases": floor_vectors.money_cases()})
+    from . import surface_vectors
+    files["surface-v1.json"] = _dump({"format": surface_vectors.FORMAT, "spec": "spec/surface.md",
+                                      "cases": surface_vectors.cases()})
     from . import schema_vectors
     files["schema-rev2-v1.json"] = _dump({"format": schema_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-2",
                                           "cases": schema_vectors.cases()})
