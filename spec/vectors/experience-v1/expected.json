@@ -55,6 +55,12 @@
   "snx-04-fallback-cards.bundle.json": [
    "SNX-04.fallback"
   ],
+  "snx-05-rights-blank-owner.bundle.json": [
+   "SNX-05.rights"
+  ],
+  "snx-05-rights-control-in-release.bundle.json": [
+   "SNX-05.rights"
+  ],
   "snx-05-rights-fidune-media.bundle.json": [
    "SNX-05.rights"
   ],
@@ -110,6 +116,15 @@
    "SPC-06.planner",
    "SPC-10.services"
   ],
+  "spc-06-poll-choice-default.bundle.json": [
+   "SPC-06.poll"
+  ],
+  "spc-06-poll-duplicate-option-ids.bundle.json": [
+   "SPC-06.poll"
+  ],
+  "spc-06-poll-label-over-80.bundle.json": [
+   "SPC-06.poll"
+  ],
   "spc-06-poll-personal-choice.bundle.json": [
    "SPC-06.poll"
   ],
@@ -119,6 +134,9 @@
   "spc-06-poll-without-vote.bundle.json": [
    "SPC-06.poll",
    "SPC-10.services"
+  ],
+  "spc-06-routine-list-not-dates.bundle.json": [
+   "SPC-06.routine"
   ],
   "spc-06-routine-no-personal-record.bundle.json": [
    "SPC-06.routine"
@@ -155,6 +173,9 @@
   ],
   "spc-12-ranked-score-reads-personal.bundle.json": [
    "SPC-12.ranked"
+  ],
+  "spc-13-media-duplicate-id.bundle.json": [
+   "SPC-13.media"
   ],
   "spc-13-media-fidune-upper-hex.bundle.json": [
    "SPC-13.media"

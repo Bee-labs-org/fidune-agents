@@ -186,6 +186,17 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("spc-06-lesson-one-content-step", "lesson", _lesson_one_content_step, ["SPC-06.lesson"]),
     ("spc-06-poll-seven-options", "poll", _seven_options, ["SPC-06.poll"]),
     ("spc-06-poll-personal-choice", "poll", _set(["data", 0, "scope"], "personal"), ["SPC-06.poll"]),
+    ("spc-06-poll-duplicate-option-ids", "poll", _set(["content", "options", 3, "id"], "morning"), ["SPC-06.poll"]),
+    ("spc-06-poll-label-over-80", "poll", _set(["content", "options", 3, "label"], "Whenever " * 10), ["SPC-06.poll"]),
+    ("spc-06-poll-choice-default", "poll", _set(["data", 0, "default"], "morning"), ["SPC-06.poll"]),
+    ("spc-06-routine-list-not-dates", "routine",
+     lambda m: m["data"].append({"id": "log", "type": "list", "scope": "personal", "default": ["yesterday"]}),
+     ["SPC-06.routine"]),
+    ("spc-13-media-duplicate-id", "media-collection", lambda m: m["media"].append(dict(m["media"][0], title="Again")),
+     ["SPC-13.media"]),
+    ("snx-05-rights-blank-owner", "media-collection", _set(["media", 1, "rights", "owner"], " "), ["SNX-05.rights"]),
+    ("snx-05-rights-control-in-release", "media-collection",
+     _set(["media", 1, "rights", "release_ref"], "rel\u0007-1"), ["SNX-05.rights"]),
     ("spc-06-poll-without-vote", "poll", _set(["services"], ["share"]), ["SPC-06.poll", "SPC-10.services"]),
     ("spc-06-media-collection-empty", "media-collection", _set(["media"], []), ["SPC-06.media_collection"]),
     ("spc-06-workbook-without-progress", "workbook", _set(["services"], ["share"]), ["SPC-06.workbook"]),
@@ -387,7 +398,7 @@ def chart(detail, revealed: list, events: list) -> dict:
 DONE_TODAY = {"available": True, "progress": 1, "next_step": None, "deadline": None}
 STRETCH_DUE = {"available": True, "progress": 0, "next_step": "Three-minute morning stretch", "deadline": None}
 PLANS = [{"date": "2026-12-21", "text": "Swim before work"}, {"date": "2026-12-23", "text": "Call a friend"}]
-VOTES = {"counts": [5, 3, 2, 2], "total": 12, "mine": None}
+VOTES = {"counts": [6, 4, 3, 2], "total": 15, "mine": None}  # a snapshot: totals 10, 15, 20, ...
 QUIZ_ALL = {"a1": "b", "a2": "b", "a3": "a", "a4": "b", "a5": "c"}
 NIGHTS = [{"x": "D1", "value": 7}, {"x": "D2", "value": 7}, {"x": "D3", "value": 6.5}]
 # f00 = x + 123, f01 = f00 + 123, ... f63 = x + 64 * 123 (x = 1 after the moves)
@@ -519,6 +530,12 @@ PLAY: list[tuple[str, str, dict, list, dict]] = [
     ("env-shared-votes-sum", "poll", {"shared": {"votes": {"counts": [6, 5], "total": 12, "mine": 0}}}, [],
      {"refused": "env"}),
     ("env-shared-votes-mine-out-of-range", "poll", {"shared": {"votes": {**VOTES, "mine": 4}}}, [], {"refused": "env"}),
+    ("env-shared-votes-not-a-snapshot", "poll", {"shared": {"votes": {"counts": [5, 3, 2, 2], "total": 12, "mine": None}}},
+     [], {"refused": "env"}),
+    ("env-shared-votes-count-per-option", "poll", {"shared": {"votes": {"counts": [5, 5], "total": 10, "mine": None}}},
+     [], {"refused": "env"}),
+    ("env-shared-votes-mine-beyond-options-below-ten", "poll",
+     {"shared": {"votes": {"counts": None, "total": None, "mine": 4}}}, [], {"refused": "env"}),
     ("env-shared-votes-seven-counts", "poll",
      {"shared": {"votes": {"counts": [2] * 7, "total": 14, "mine": None}}}, [], {"refused": "env"}),
     # media collection: nothing to play; it opens on its one step.

@@ -179,7 +179,8 @@
               "owner": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "pattern": "\\S"
               },
               "licence": {
                 "type": "string",
@@ -194,7 +195,8 @@
               "release_ref": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 80
+                "maxLength": 80,
+                "pattern": "\\S"
               }
             }
           }

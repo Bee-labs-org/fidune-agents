@@ -35,6 +35,7 @@ ROOTS = ("data", "formulas", "content", "dataset", "shared", "now", "today", "jo
 SHARED = ("best", "rank", "board", "checkins", "votes")  # votes: W2-09, the poll template (vote service)
 # Shared values whose inside may be read (`/shared/board/rows/0/alias`); the others are read whole.
 SHARED_OBJECTS = ("board", "votes")
+VOTES_KEYS = ("counts", "total", "mine")
 
 # op -> (fewest arguments, most arguments or None for no upper bound)
 ARITY = {
@@ -89,7 +90,12 @@ def pointer_ok(p: Any) -> bool:
     if root in ("data", "formulas"):
         return len(segs) >= 2
     if root == "shared":
-        return len(segs) >= 2 and segs[1] in SHARED and (segs[1] in SHARED_OBJECTS or len(segs) == 2)
+        if len(segs) < 2 or segs[1] not in SHARED:
+            return False
+        if segs[1] == "votes":  # {counts, total, mine}: counts may be indexed, the others are read whole
+            return len(segs) == 2 or (segs[2] in VOTES_KEYS and (len(segs) == 3 or (
+                segs[2] == "counts" and len(segs) == 4 and bool(_INDEX.fullmatch(segs[3])))))
+        return segs[1] in SHARED_OBJECTS or len(segs) == 2
     return True
 
 

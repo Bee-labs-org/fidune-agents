@@ -17,7 +17,7 @@ import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import rules
+from . import media, rules
 from .card import CardError, card_to_manifest
 from .schema import validate
 
@@ -192,7 +192,9 @@ def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
         seen.add(item["id"])
         if "rights" not in item:
             errors.append(f"[SNX-05.rights] {where}: every media item needs rights (owner and licence)")
-        elif item.get("likeness") and "release_ref" not in item["rights"]:
+            continue
+        errors.extend(media.rights_problems(item["rights"], where))
+        if item.get("likeness") and "release_ref" not in item["rights"]:
             errors.append(f"[SAG-11.release] {where}: a real person's likeness needs rights.release_ref")
     if "media_card" in comps and not m.get("content", {}).get("media"):
         errors.append("[SNX-05.media] 'media_card' needs content.media")

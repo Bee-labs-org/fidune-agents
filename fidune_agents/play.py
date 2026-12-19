@@ -20,7 +20,7 @@ from datetime import datetime
 from typing import Any
 
 from . import expr
-from .experience import Experience, expressions, formula_order, value_problem
+from .experience import Experience, expressions, formula_order, poll_options, value_problem
 
 MAX_MOVES = 200
 MAX_EVALS = 200_000
@@ -28,6 +28,7 @@ MAX_SCORE = 1_000_000_000
 _NOW = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 SHARED_KEYS = ("best", "rank", "checkins", "board", "votes")
 MIN_VOTES = 10  # D-12: a poll's counts exist only from 10 votes (cloud `poll_get`)
+VOTE_STEP = 5   # counts and total are a snapshot taken when the total reaches 10, 15, 20, ... (no 1-vote differencing)
 
 
 class PlayError(ValueError):
@@ -86,7 +87,7 @@ def _row_ok(r: Any, keys: tuple) -> bool:
                                    and expr.text_ok(r["alias"]))
 
 
-def shared_problem(shared: Any) -> str | None:
+def shared_problem(shared: Any, options: int | None = None) -> str | None:
     """Why `shared` is not the frozen /shared shape (FORMAT.md "Model pointers"), or None. Absent keys read null."""
     if not isinstance(shared, dict):
         return "shared must be an object"
@@ -111,11 +112,11 @@ def shared_problem(shared: Any) -> str | None:
         if not isinstance(b["joined"], bool):
             return "shared.board.joined is a bool"
     if "votes" in shared:
-        return _votes_problem(shared["votes"])
+        return _votes_problem(shared["votes"], options)
     return None
 
 
-def _votes_problem(v: Any) -> str | None:
+def _votes_problem(v: Any, options: int | None) -> str | None:
     """`/shared/votes` = the cloud's `poll_get` answer {counts, total, mine} (W2-09, D-12): counts and total are both
     null below 10 votes, else 2..6 whole counts summing to total >= 10; mine is the person's option index or null."""
     if not isinstance(v, dict) or set(v) != {"counts", "total", "mine"}:
@@ -129,8 +130,13 @@ def _votes_problem(v: Any) -> str | None:
             return "shared.votes.counts is 2 to 6 whole numbers >= 0"
         if not _whole(total, MIN_VOTES, 10**15) or sum(int(c) for c in counts) != total:
             return f"shared.votes.total is the sum of the counts and at least {MIN_VOTES}"
-    if mine is not None and (not _whole(mine, 0, 5) or (counts is not None and mine >= len(counts))):
-        return "shared.votes.mine is an option index 0..5 or null"
+        if total % VOTE_STEP:
+            return f"shared.votes is a snapshot: total is a multiple of {VOTE_STEP}"
+        if options is not None and len(counts) != options:
+            return "shared.votes.counts has one count per poll option"
+    if mine is not None and (not _whole(mine, 0, 5) or (counts is not None and mine >= len(counts))
+                             or (options is not None and mine >= options)):
+        return "shared.votes.mine is an option index of this poll, or null"
     return None
 
 
@@ -143,7 +149,8 @@ def _check_env(m: dict, now: Any, today: Any, joined: Any, shared: Any, personal
         raise PlayError("env", "today must be a real date YYYY-MM-DD in 1900..2199") from None
     if not isinstance(joined, bool) or not isinstance(personal, dict):
         raise PlayError("env", "joined is a bool; personal is an object")
-    problem = shared_problem(shared)
+    opts = poll_options(m)
+    problem = shared_problem(shared, None if opts is None else len(opts))
     if problem:
         raise PlayError("env", problem)
     fields = {d["id"]: d for d in m.get("data", [])}

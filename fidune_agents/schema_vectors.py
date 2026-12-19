@@ -82,6 +82,14 @@ CASES = [
      "SNX-05: rights are required"),
     ("media-likeness-no-release", m(content={"media": [{"id": HEX, "kind": "video", "title": "Coach demo", "likeness": True,
                                                        "rights": RIGHTS}]}), ["SAG-11.release"], "SAG-11"),
+    # review 2026-12-20: rights text needs a visible character and no control or bidi character (code check; the
+    # agent schema is unchanged so the EIF-B schema digest stays)
+    ("media-rights-blank-owner", m(content={"media": [{"id": HEX, "kind": "image", "title": "A",
+                                                      "rights": {"owner": "   ", "licence": "own"}}]}),
+     ["SNX-05.rights"], "an owner is a visible name"),
+    ("media-rights-bidi-release", m(content={"media": [{"id": HEX, "kind": "video", "title": "A", "likeness": True,
+                                                       "rights": {**RIGHTS, "release_ref": "rel\u202e-1"}}]}),
+     ["SNX-05.rights"], "no bidi override in rights text"),
     ("media-duplicate-id", m(content={"media": [{"id": HEX, "kind": "image", "title": "A", "rights": RIGHTS},
                                                 {"id": HEX, "kind": "image", "title": "B", "rights": RIGHTS}]}),
      ["SNX-05.media"], "ids are unique"),

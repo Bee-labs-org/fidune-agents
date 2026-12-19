@@ -476,10 +476,10 @@ Browser games wait for SP-2 (W4-02).
 
 | Template | Needs (`SPC-06.<template>`) |
 |---|---|
-| `routine` | ≥ 2 steps, done in order; a personal `date` or `list` field (what was done, kept on the device, e.g. the last day); steps may carry `timer` (only a routine may) |
-| `planner` | exactly one personal `list` input field: the dated items `{date: YYYY-MM-DD, text}` (each `default` item is checked; the app's planner writes that shape); every data field personal; no `checkin` |
+| `routine` | ≥ 2 steps, done in order; a personal `date` or `list` field (what was done, kept on the device, e.g. the last day); every personal `list` of a routine holds real dates `YYYY-MM-DD` (the days done; each `default` item is checked); steps may carry `timer` (only a routine may) |
+| `planner` | exactly one personal `list` input field: the dated items `{date: YYYY-MM-DD, text}` (exactly those keys, a real date, text 1..280 and not blank; each `default` item is checked; the app's planner writes that shape); every data field personal; no `checkin` |
 | `lesson` | ≥ 2 content steps (steps showing no `choice_chips` and no `form`; a `button` to move on is fine); a question step is optional and follows the quiz rules; may have `scoring` and be ranked under `SPC-12` |
-| `poll` | the `vote` service; exactly one input control in the package, a `choice_chips` whose `options` is a `/content` list (`{"var": ["/content/…"]}`, no default) of 2 to 6 options (strings or `{id, label}`, none blank); the field it writes is a `session` string input; services ⊆ `vote`, `share` |
+| `poll` | the `vote` service; exactly one input control in the package, a `choice_chips` whose `options` is a `/content` list (`{"var": ["/content/…"]}`, no default) of 2 to 6 options (strings or `{id, label}`, none blank, a label or string option at most 80 characters, ids unique; a string option is its own id); the field it writes is a `session` string input with no `default` (a vote is always the person's own tap); services ⊆ `vote`, `share` |
 | `media_collection` | ≥ 1 `media[]` item, shown in the order of `media[]`; no `checkin` (nothing is tied to watching) |
 | `workbook` | the `progress` service; a step with an input control that writes an input field; every input field personal; no `checkin` |
 
@@ -491,15 +491,25 @@ the names here). A package may declare a service; the app calls the operation:
 
 | Service | Rule | Operations (cloud wire) |
 |---|---|---|
-| `vote` | only the `poll` template (`SPC-10.services`); needed to read `/shared/votes` | `vote {exp, choice: 0..5}`: `choice` is the index of the option the person picked in the poll's `options` list; one vote per key per experience, the first one counts. `poll_get {exp}` → the `/shared/votes` object above (counts only from 10 votes, D-12) |
+| `vote` | only the `poll` template (`SPC-10.services`); needed to read `/shared/votes` | `vote {exp, choice: 0..5}`: `choice` is the index of the option the person picked in the poll's `options` list; one vote per key per experience, the first one counts. `poll_get {exp}` → the `/shared/votes` object above (counts only from 10 votes, D-12; a snapshot, see "Poll privacy") |
 | `progress` | needs at least one personal data field (`SPC-10.services`); any template except `poll` | `progress_save {exp, blob, ver}`, `progress_load {exp}` → `{blob, savedAt} \| null`, `progress_delete {exp}`. The blob (≤ 16 KB) is ciphertext only the device can open (D-11, OPR row 32); the server never sees a personal value |
 | `booking` | any template except `poll` | none yet: the app shows a disabled "Book" button until booking ships (STL-02, W4-04) |
 
 **What a saved progress holds.** The plaintext the device encrypts is the experience's `personal` object (the same
 object `play` takes: personal field id → value). On load, `experience.restore_progress(manifest, saved)` keeps a key
 only when it names a personal field of the version now installed and its value is null or fits the field (type,
-`min`/`max`); anything else is dropped, never an error, so a restore after an update never refuses the attempt
+`min`/`max`, and the template's item shape for a planner's or routine's list: one bad item drops the whole key);
+anything else is dropped, never an error, so a restore after an update never refuses the attempt
 (`env`). Session fields and moves are never saved.
+
+**Poll privacy (D-12, review 2026-12-20).** `counts` and `total` are a **snapshot**: null until the 10th vote, then
+taken again each time the total reaches a multiple of 5 (10, 15, 20, …), so `total` is always a multiple of 5 and
+one new vote never changes what anyone sees; nobody can learn a single person's choice by reading before and after
+it. `mine` is live (the person's own choice, as soon as they vote). A runtime refuses (`env`) a `votes` object whose
+`total` is not a multiple of 5, whose `counts` do not have one count per option of the poll, or whose `mine` is not
+an index of the poll's options (also when `counts` is null). Expressions read `/shared/votes`,
+`/shared/votes/counts`, `/shared/votes/counts/<index>`, `/shared/votes/total` or `/shared/votes/mine`; any other
+path under `/shared/votes` is `SPC-05.pointer`.
 
 **Votes and moves.** The poll's choice is an ordinary move on its session input field; the vote is a separate
 operation the app sends after it, never part of an attempt's moves, never scored. No other operation body carries a
@@ -522,7 +532,7 @@ Expressions read the model with `{"var": ["<JSON Pointer>"]}`; rules write it wi
 | `/shared/rank` | integer 1..1e9 \| null: the person's place on the board | `rankings` service (read-only) |
 | `/shared/board` | exactly `{rows: [{rank, alias, score}] (≤ 50), you: {rank, score} \| null, joined: bool}` (= `leaderboard` data); `rank` 1..1e9, `score` 0..1e9, `alias` a non-empty string ≤ 280, no other keys | `rankings` service (read-only) |
 | `/shared/checkins` | integer ≥ 0: days checked in | `checkin` service (read-only) |
-| `/shared/votes` | exactly `{counts: [integer ≥ 0] (2..6) \| null, total: integer \| null, mine: 0..5 \| null}` (W2-09, = the cloud's `poll_get` answer): `counts` and `total` are both null below 10 votes (D-12), else `total` = the sum of `counts` and ≥ 10; `mine` is the person's option index (null before voting; `< len(counts)` when counts are shown) | `vote` service (read-only) |
+| `/shared/votes` | exactly `{counts: [integer ≥ 0] (one per option) \| null, total: integer \| null, mine: option index \| null}` (W2-09, = the cloud's `poll_get` answer): `counts` and `total` are both null below 10 votes (D-12), else a snapshot with `total` = the sum of `counts`, ≥ 10 and a multiple of 5 ("Poll privacy"); `mine` is the person's option index (live; null before voting) | `vote` service (read-only) |
 
 The `/shared/*` names and shapes are frozen here; the cloud's `space-wire.md` conforms. An experience may read a
 `/shared/*` pointer only when it declares the service that provides it. The `shared` object handed to a runtime has
@@ -624,7 +634,9 @@ provider before anything loads and loads it only on a tap. Per-kind ids (rule `S
 since W2-09 Fidune `image`, `video` or `audio` `^[0-9a-f]{64}$` (`fidune_agents/media.py` is the one
 source). **Fidune media** (`provider: fidune`) is a file the creator uploaded to Fidune, named by the sha256 of its
 bytes (the agents' `content.media` shape, schema revision 2): it needs `rights {owner, licence: own | cc-by |
-cc-by-sa | cc0 | licensed, release_ref?}` (`SNX-05.rights`), and `likeness: true` needs `rights.release_ref`
+cc-by-sa | cc0 | licensed, release_ref?}` (`SNX-05.rights`; `owner` and `release_ref` hold a visible character and no
+control (U+0000–U+001F, U+007F–U+009F) or bidi character (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), the
+same rule as an agent's `content.media` rights), and `likeness: true` needs `rights.release_ref`
 (`SAG-11.release`); `rights` and `likeness` on YouTube or TikTok media are refused (`SPC-13.media`). The validator
 checks the shape only; the cloud accepts only digests it has approved (at `space_sync`) and the app fetches the
 file by digest. A pasted URL never becomes Fidune media. A creator pastes a URL: `python3 -m fidune_agents media <url>` turns `youtube.com/watch?v=…`, `youtu.be/…`,
@@ -731,9 +743,9 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SPC-05.cycle` | Formulas depend on each other in a cycle |
 | `SPC-07.scope` | `scope` is `session` or `personal`; rules write only `/data/<id>` (never `/shared/*`, `/formulas/*` or runtime values) |
 | `SPC-10.services` | Reading `/shared/<name>` needs the service that provides it (`best` attempts; `rank`, `board` rankings; `checkins` checkin; `votes` vote); `check_in` needs `checkin`, `leaderboard` needs `rankings`; `ranked` needs `attempts` and `rankings`; `vote` only on a poll; `progress` needs a personal field |
-| `SNX-05.rights`, `SAG-11.release` | Fidune media needs `rights`; a likeness needs `rights.release_ref` ("Media and links") |
+| `SNX-05.rights`, `SAG-11.release` | Fidune media needs `rights` (a schema error under `media[].rights` carries `SNX-05.rights`; owner and release_ref text rule above); a likeness needs `rights.release_ref` ("Media and links") |
 | `SPC-12.ranked` | `ranked` needs `scoring`; `scoring.score` names a formula that reads only session input fields, formulas, `content` and `dataset` (the server recomputes it from the moves) and gives a whole number (statically: integer literals, `round` with 0 places, `floor`, `ceil`, `count`, `weekday`, `days_between`, and `+ - * min max abs if` over those); every `input` field of a ranked package is `session` scope, because its moves go to the server; label "For fun"; in a ranked package no text says cash, prize, payout or win money |
-| `SPC-13.media` | Provider, kind and id patterns above (a URL or `<iframe>` in `media` is refused); `rights`/`likeness` only on Fidune media |
+| `SPC-13.media` | Provider, kind and id patterns above (a URL or `<iframe>` in `media` is refused); `rights`/`likeness` only on Fidune media; media ids unique |
 | `SPC-14.links` | `links[].url` and `creator.url` follow the link URL rules ("Media and links"); ≤ 16 links; no expression reads `/links…` or `/media…`, and no step, rule or content text contains a link's URL |
 | `SPC-15.today` | Each `today` expression is valid and, where its type is known statically, gives `available` bool, `progress` a number (a literal within 0..1), `next_step` a string, `deadline` a date (each may be null) |
 | `SPC-01.space` | `pinned` ⊆ `experiences`; `experiences`, `pinned`, `agents` without duplicates; agent ids valid |
@@ -750,7 +762,7 @@ field is optional, every revision 1 package and bundle is unchanged. Vectors: `s
 | Field | Rule IDs |
 |---|---|
 | `based_on {id, version}` (SPK-10): the package this one was made from | schema |
-| `content.media[] {id: sha256 hex, kind: image/video/audio, title, likeness?, rights {owner, licence, release_ref?}}` (SNX-05, SAG-11): never a URL; the file is uploaded separately | `SNX-05.rights` (no rights), `SAG-11.release` (likeness without release_ref), `SNX-05.media` (duplicate id; `media_card` without media) |
+| `content.media[] {id: sha256 hex, kind: image/video/audio, title, likeness?, rights {owner, licence, release_ref?}}` (SNX-05, SAG-11): never a URL; the file is uploaded separately | `SNX-05.rights` (no rights; since 2026-12-20 also an `owner` or `release_ref` that is blank or holds a control or bidi character, a code check: the schema is unchanged), `SAG-11.release` (likeness without release_ref), `SNX-05.media` (duplicate id; `media_card` without media) |
 | `actions[] {name, kind: data_out/spend, fields?, callers, approval: "always", price_ref?}` ≤ 8 (SUI-04) | `SUI-04.name` (duplicate or reply/today/form_submit), `SUI-04.callers` (not a declared component), `SUI-04.spend` (spend without price_ref, price_ref on data_out), `SUI-04.fields` (not a memory field; on data_out, an `export: false` or `health` field), `SCA-08.typed_only` (a money agent's data_out field that is not `normal` sensitivity); `submit` refuses every spend action until credits ship (W4-06) |
 | `min_catalogue` 1..4 (SUI-06) | `SUI-06.min`: a declared component newer than it; a revision 4 component needs `min_catalogue` ≥ 4 |
 | `tools {booking, drops, challenges, events, files, reminders}` with typed settings (STL-01) | `STL-01.tool` (unknown tool); `submit` refuses every tool (`STL-01.reserved`) until it ships (W4-04) |

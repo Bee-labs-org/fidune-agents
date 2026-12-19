@@ -61,7 +61,7 @@ M = {
                "board": {"rows": [{"rank": 1, "alias": "sun", "score": 9}], "you": None, "joined": False}},
     "now": "2026-12-16T09:30:00Z", "today": "2026-12-16", "joined": True, "step": "q1",
 }
-VOTES = {"shared": {"votes": {"counts": [5, 3, 2, 2], "total": 12, "mine": None}}}
+VOTES = {"shared": {"votes": {"counts": [6, 4, 3, 2], "total": 15, "mine": None}}}
 HUGE = {"data": {"huge": 1e300}}
 BIG_INT = {"data": {"big": 10**400}}  # an integer no double can hold (JSON allows it; JS reads Infinity)
 
@@ -100,8 +100,8 @@ CASES: list[tuple] = [
     ("var-shared-board-you", V("/shared/board/you"), None),
     ("var-shared-checkins", V("/shared/checkins"), 3),
     # W2-09: /shared/votes is the poll's `poll_get` answer, read whole or inside (like the board)
-    ("var-shared-votes-count", V("/shared/votes/counts/1"), 3, VOTES),
-    ("var-shared-votes-total", V("/shared/votes/total"), 12, VOTES),
+    ("var-shared-votes-count", V("/shared/votes/counts/1"), 4, VOTES),
+    ("var-shared-votes-total", V("/shared/votes/total"), 15, VOTES),
     ("var-shared-votes-below-ten", V("/shared/votes/counts/0", "fewer than 10"), "fewer than 10",
      {"shared": {"votes": {"counts": None, "total": None, "mine": 1}}}),
     ("var-today", V("/today"), "2026-12-16"),
@@ -383,6 +383,10 @@ CASES: list[tuple] = [
     ("pointer-relative", V("data/weight"), R("SPC-05.pointer")),
     ("pointer-shared-unknown", V("/shared/progress"), R("SPC-05.pointer")),
     ("pointer-shared-best-child", V("/shared/best/x"), R("SPC-05.pointer")),
+    ("pointer-shared-votes-unknown-key", V("/shared/votes/x"), R("SPC-05.pointer")),
+    ("pointer-shared-votes-total-child", V("/shared/votes/total/x"), R("SPC-05.pointer")),
+    ("pointer-shared-votes-count-child", V("/shared/votes/counts/0/x"), R("SPC-05.pointer")),
+    ("pointer-shared-votes-count-not-index", V("/shared/votes/counts/01"), R("SPC-05.pointer")),
     ("pointer-computed", {"var": [{"concat": ["/data/", "weight"]}]}, R("SPC-05.pointer")),
     ("pointer-bad-escape", V("/data/a~2b"), R("SPC-05.pointer")),
     ("pointer-now-child", V("/now/x"), R("SPC-05.pointer")),

@@ -56,6 +56,8 @@ TEMPLATE_REFUSES = {"poll": ("checkin", "progress", "booking"), "planner": ("che
                     "media_collection": ("checkin",), "workbook": ("checkin",)}
 POLL_OPTIONS = (2, 6)       # the vote op's choice is the option's index, 0..5
 POLL_MIN_VOTES = 10         # D-12: counts are shown (and handed to /shared/votes) only from 10 votes
+POLL_STEP = 5               # /shared/votes is a snapshot taken when the total reaches 10, 15, 20, ... (review 2026-12-20)
+POLL_LABEL = 80             # an option's label (or string option) at most this long
 # SPC-12: ranked packages are recreational; no money talk.
 MONEY = re.compile(r"(?i)\b(cash|prizes?|payouts?|win(ning)? money)\b")
 
@@ -64,6 +66,7 @@ SCHEMA_RULES = [
     (re.compile(r"\$\.audience\.min_age:"), "SAG-04.min_age"),
     (re.compile(r"\$\.ui(\.catalog:|: missing required field 'catalog')"), "SNX-01.catalog"),
     (re.compile(r"\$\.ui(\.fallback:|: missing required field 'fallback')"), "SNX-04.fallback"),
+    (re.compile(r"\$\.media\[\d+\]\.rights[.:]"), "SNX-05.rights"),
     (re.compile(r"\$\.media[\[.:]"), "SPC-13.media"),
     (re.compile(r"\$\.links[\[.:]"), "SPC-14.links"),
     (re.compile(r"\$\.data\[\d+\]\.scope:"), "SPC-07.scope"),
@@ -208,7 +211,28 @@ def restore_progress(manifest: dict, saved: Any) -> dict:
         return {}
     fields = {d["id"]: d for d in manifest.get("data", []) if d["scope"] == "personal"}
     return {k: v for k, v in saved.items()
-            if k in fields and (v is None or value_problem(fields[k], v) is None)}
+            if k in fields and (v is None or (value_problem(fields[k], v) is None
+                                               and not template_item_problems(manifest, fields[k], v)))}
+
+
+def _planner_item_ok(it: Any) -> bool:
+    return isinstance(it, dict) and set(it) == {"date", "text"} and _is_date(it["date"]) \
+        and isinstance(it["text"], str) and bool(it["text"].strip()) and len(it["text"]) <= expr.MAX_STRING \
+        and expr.text_ok(it["text"])
+
+
+def template_item_problems(manifest: dict, field_def: dict, value: Any) -> list[int]:
+    """Indexes of the items of a list value that break the template's item shape (W2-09): a planner's personal list
+    input holds {date: YYYY-MM-DD, text (1..280, not blank)}; a routine's personal lists hold real dates YYYY-MM-DD
+    (the days done). Other fields and templates: []. Used for defaults (SPC-06.<template>) and restore_progress."""
+    if field_def["type"] != "list" or field_def["scope"] != "personal" or not isinstance(value, list):
+        return []
+    template = manifest.get("template")
+    if template == "planner" and field_def.get("input"):
+        return [i for i, it in enumerate(value) if not _planner_item_ok(it)]
+    if template == "routine":
+        return [i for i, it in enumerate(value) if not _is_date(it)]
+    return []
 
 
 def formula_order(manifest: dict) -> list[str]:
@@ -602,10 +626,27 @@ def _poll_options(m: dict, item: dict) -> Any:
     return _MISSING
 
 
-def _option_ok(o: Any) -> bool:
+def _option_id(o: Any) -> str | None:
+    """An option's id (a string option is its own id), or None when the option is malformed: blank, a label over
+    POLL_LABEL, other keys."""
     if isinstance(o, str):
-        return bool(o.strip())
-    return isinstance(o, dict) and set(o) == {"id", "label"} and all(isinstance(o[k], str) and o[k].strip() for k in o)
+        return o if o.strip() and len(o) <= POLL_LABEL else None
+    if isinstance(o, dict) and set(o) == {"id", "label"} and all(isinstance(o[k], str) and o[k].strip() for k in o) \
+            and len(o["label"]) <= POLL_LABEL:
+        return o["id"]
+    return None
+
+
+def poll_options(m: dict) -> list | None:
+    """The fixed options of a valid poll (the list the vote's `choice` indexes), else None."""
+    if m.get("template") != "poll":
+        return None
+    for s in m.get("steps", []):
+        for item in s["show"]:
+            if item["c"] == "choice_chips":
+                options = _poll_options(m, item)
+                return options if isinstance(options, list) else None
+    return None
 
 
 def _template_checks(m: dict, errors: list[str]) -> None:
@@ -639,6 +680,9 @@ def _template_checks(m: dict, errors: list[str]) -> None:
             err("a routine needs at least two steps, in order")
         if not any(d["scope"] == "personal" and d["type"] in ("date", "list") for d in data):
             err("a routine needs a personal date or list field (what was done, kept on the device)")
+        for d in data:
+            for k in template_item_problems(m, d, d.get("default")):
+                err(f"data '{d['id']}' default[{k}]: a routine's personal list holds dates YYYY-MM-DD")
     elif template == "planner":
         items = [d for d in data if d["type"] == "list" and d["scope"] == "personal" and d.get("input")]
         if len(items) != 1:
@@ -647,10 +691,8 @@ def _template_checks(m: dict, errors: list[str]) -> None:
             if d["scope"] != "personal":
                 err(f"data '{d['id']}': a planner keeps personal fields only")
         for d in items:
-            for k, it in enumerate(d.get("default") or []):
-                if not (isinstance(it, dict) and set(it) == {"date", "text"} and _is_date(it["date"])
-                        and isinstance(it["text"], str) and it["text"].strip()):
-                    err(f"data '{d['id']}' default[{k}]: a planner item is {{date: YYYY-MM-DD, text}}")
+            for k in template_item_problems(m, d, d.get("default")):
+                err(f"data '{d['id']}' default[{k}]: a planner item is {{date: YYYY-MM-DD, text: 1..280}}")
     elif template == "lesson":
         content_steps = [s for s in steps if not any(item["c"] in ("choice_chips", "form") for item in s["show"])]
         if len(content_steps) < 2:
@@ -665,11 +707,17 @@ def _template_checks(m: dict, errors: list[str]) -> None:
             where, item = controls[0]
             options = _poll_options(m, item)
             lo, hi = POLL_OPTIONS
-            if not isinstance(options, list) or not lo <= len(options) <= hi or not all(map(_option_ok, options)):
-                err(f"{where}: a poll's options are fixed: a /content list of {lo} to {hi}")
+            ids = [_option_id(o) for o in options] if isinstance(options, list) else []
+            if not isinstance(options, list) or not lo <= len(options) <= hi or None in ids:
+                err(f"{where}: a poll's options are fixed: a /content list of {lo} to {hi}, each a string or "
+                    f"{{id, label}}, labels 1..{POLL_LABEL}")
+            elif len(set(ids)) != len(ids):
+                err(f"{where}: a poll's option ids are unique")
             fields = bindings.get(where, [])
             if len(fields) != 1 or by_id[fields[0]]["scope"] != "session":
                 err(f"{where}: a poll's choice writes one session string input (a vote never carries a personal value)")
+            elif "default" in by_id[fields[0]]:
+                err(f"{where}: a poll's choice field has no default (a vote is always the person's own tap)")
     elif template == "media_collection":
         if not m.get("media"):
             err("a media collection needs at least one media item (shown in the order of media[])")
@@ -899,7 +947,11 @@ def _ranking_checks(m: dict, errors: list[str]) -> None:
 
 
 def _media_checks(m: dict, errors: list[str]) -> None:
+    seen: set[str] = set()
     for i, x in enumerate(m.get("media", [])):
+        if x["id"] in seen:
+            errors.append(f"[SPC-13.media] media[{i}]: id {x['id']!r} is used twice")
+        seen.add(x["id"])
         if not media.valid_id(x["provider"], x["kind"], x["id"]):
             errors.append(f"[SPC-13.media] media[{i}]: '{x['provider']}' {x['kind']} id {x['id']!r} is not valid "
                           "(YouTube video 11 characters, playlist 13-64, TikTok post 8-25 digits, Fidune image, "
@@ -909,7 +961,10 @@ def _media_checks(m: dict, errors: list[str]) -> None:
                 errors.append(f"[SPC-13.media] media[{i}]: rights and likeness are for Fidune media only")
         elif "rights" not in x:
             errors.append(f"[SNX-05.rights] media[{i}]: Fidune media needs rights (owner and licence)")
-        elif x.get("likeness") and "release_ref" not in x["rights"]:
+            continue
+        if x["provider"] == "fidune":
+            errors.extend(media.rights_problems(x["rights"], f"media[{i}]"))
+        if x["provider"] == "fidune" and x.get("likeness") and "release_ref" not in x["rights"]:
             errors.append(f"[SAG-11.release] media[{i}]: a real person's likeness needs rights.release_ref")
 
 

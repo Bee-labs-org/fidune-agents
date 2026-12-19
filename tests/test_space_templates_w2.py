@@ -292,3 +292,73 @@ class RestoreProgress(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewFixes(unittest.TestCase):
+    """Review of e90aea0 (2026-12-20)."""
+
+    def test_restore_drops_a_planner_list_with_a_bad_item(self):
+        m = manifest("planner")
+        good = [{"date": "2026-12-21", "text": "Swim"}]
+        for bad in ({"date": "2026-02-30", "text": "Swim"}, {"date": "2026-12-21", "text": " "},
+                    {"date": "2026-12-21", "text": "x", "extra": 1}, "Swim", {"x": "2026-12-21", "value": 1}):
+            self.assertEqual(restore_progress(m, {"items": good + [bad]}), {}, bad)
+        self.assertEqual(restore_progress(m, {"items": good}), {"items": good})
+
+    def test_restore_drops_a_routine_list_of_non_dates(self):
+        m = manifest("routine")
+        m["data"].append({"id": "log", "type": "list", "scope": "personal", "default": []})
+        self.assertEqual(restore_progress(m, {"log": ["2026-12-15", "2026-12-16"]}), {"log": ["2026-12-15", "2026-12-16"]})
+        self.assertEqual(restore_progress(m, {"log": ["2026-12-15", "yesterday"], "days": 2}), {"days": 2})
+
+    def test_rights_text(self):
+        for owner in ("", " ", "\t", "Bee‮Labs", "Bee\x00Labs", "Bee‏Labs"):
+            m = manifest("media-collection")
+            m["media"][1]["rights"]["owner"] = owner
+            self.assertEqual(rules_of(m), ["SNX-05.rights"], repr(owner))
+        m = manifest("media-collection")
+        m["media"][1]["rights"]["owner"] = "Bee Labs Ltd."
+        self.assertEqual(rules_of(m), [])
+
+    def test_agent_media_rights_text(self):
+        from fidune_agents.schema_vectors import HEX as AHEX, RIGHTS, bundle_doc, got_rules, m as agent
+        def media_with(rights):
+            return got_rules(bundle_doc(agent(content={"media": [{"id": AHEX, "kind": "image", "title": "A",
+                                                                   "rights": rights}]})))
+        self.assertEqual(media_with(RIGHTS), [])
+        self.assertEqual(media_with({"owner": " ", "licence": "own"}), ["SNX-05.rights"])
+        self.assertEqual(media_with({**RIGHTS, "release_ref": "rel\u2066x"}), ["SNX-05.rights"])
+
+    def test_poll_options_unique_and_short(self):
+        m = manifest("poll")
+        m["content"]["options"][1]["id"] = "morning"
+        self.assertIn("option ids are unique", " ".join(errors_of(m)))
+        m = manifest("poll")
+        m["content"]["options"][0]["label"] = "x" * 81
+        self.assertEqual(rules_of(m), ["SPC-06.poll"])
+        m["content"]["options"][0]["label"] = "x" * 80
+        self.assertEqual(rules_of(m), [])
+
+    def test_media_ids_unique(self):
+        space = json.loads((SPACE / "beelabs-space" / "space.json").read_text())
+        space["media"].append(dict(space["media"][0], title="Again"))
+        self.assertEqual(rules_of(space), ["SPC-13.media"])
+
+    def test_votes_pointer_keys(self):
+        for p in ("/shared/votes", "/shared/votes/counts", "/shared/votes/counts/5", "/shared/votes/total",
+                  "/shared/votes/mine"):
+            self.assertTrue(expr.pointer_ok(p), p)
+        for p in ("/shared/votes/x", "/shared/votes/total/0", "/shared/votes/mine/x", "/shared/votes/counts/0/x",
+                  "/shared/votes/counts/a"):
+            self.assertFalse(expr.pointer_ok(p), p)
+
+    def test_votes_snapshot_and_options(self):
+        pkg = package.load(SPACE / "poll")
+        for votes in ({"counts": [5, 3, 2, 2], "total": 12, "mine": None},   # not a multiple of 5
+                      {"counts": [5, 5], "total": 10, "mine": None},         # one count per option (4)
+                      {"counts": None, "total": None, "mine": 4}):           # mine beyond the 4 options
+            with self.assertRaises(PlayError, msg=votes):
+                play(pkg, [], NOW, TODAY, shared={"votes": votes})
+        for votes in ({"counts": [4, 3, 2, 1], "total": 10, "mine": 3}, {"counts": [9, 6, 3, 2], "total": 20, "mine": None},
+                      {"counts": None, "total": None, "mine": 3}):
+            play(pkg, [], NOW, TODAY, shared={"votes": votes})
