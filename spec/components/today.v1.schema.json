@@ -1,0 +1,60 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/today.v1.schema.json",
+ "title": "fidune.native.v1 `today` version 1 (catalogue revision 1)",
+ "description": "This week of the program. Week 0: not started yet (`starts` is the start date, `of_weeks` 0); otherwise `starts` is empty. Fallback text: \"Week <w> of <n>: <d> of <s> sessions done.\" or \"Your program starts on <date>.\" Source: cloud docs/api/studio-wire.md §4 and enclave runtime src/studio/ui.rs.",
+ "type": "object",
+ "required": [
+  "program",
+  "week",
+  "of_weeks",
+  "focus",
+  "starts",
+  "sessions"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "program": {
+   "type": "string"
+  },
+  "week": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "of_weeks": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "focus": {
+   "type": "string"
+  },
+  "starts": {
+   "type": "string",
+   "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$"
+  },
+  "sessions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "done"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+     },
+     "title": {
+      "type": "string"
+     },
+     "done": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/chart.v1.schema.json",
+ "title": "fidune.native.v1 `chart` version 1 (catalogue revision 2)",
+ "description": "Agents: a bar or line chart over program weeks max(1, now - 11)..now, built by code from recorded progress (effort as x10 integers). Fallback: \"<title>: week 1 2, week 2 3.\" or \"<title>: nothing recorded yet.\" Source: fidune_agents/kit.py (the reference; Rust parity), chart.",
+ "type": "object",
+ "required": [
+  "title",
+  "style",
+  "series",
+  "points"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "enum": [
+    "Sessions per week",
+    "Effort per week"
+   ]
+  },
+  "style": {
+   "type": "string",
+   "enum": [
+    "bar",
+    "line"
+   ]
+  },
+  "series": {
+   "type": "string",
+   "enum": [
+    "sessions_per_week",
+    "effort_per_week"
+   ]
+  },
+  "points": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "week",
+     "value"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "week": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "value": {
+      "type": "integer",
+      "minimum": 0
+     }
+    }
+   },
+   "maxItems": 12
+  }
+ }
+}

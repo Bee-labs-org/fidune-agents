@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/chart.v2.schema.json",
+ "title": "fidune.native.v1 `chart` version 2 (catalogue revision 3)",
+ "description": "Experiences only: a dated or labelled series (dataset or tracker entries); `x` is a date YYYY-MM-DD or a label of at most 16 characters. Agents keep chart version 1. Fallback: the title and the points as text. Source: spec/FORMAT.md 'Catalogue revision 3' and fidune_agents/experience.py.",
+ "type": "object",
+ "required": [
+  "title",
+  "style",
+  "points"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string"
+  },
+  "style": {
+   "type": "string",
+   "enum": [
+    "bar",
+    "line"
+   ]
+  },
+  "points": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "x",
+     "value"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "x": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+     },
+     "value": {
+      "type": "number",
+      "minimum": -1000000000000000.0,
+      "maximum": 1000000000000000.0
+     }
+    }
+   },
+   "maxItems": 60
+  },
+  "as_of": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  }
+ }
+}

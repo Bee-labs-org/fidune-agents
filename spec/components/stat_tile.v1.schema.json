@@ -1,0 +1,46 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/stat_tile.v1.schema.json",
+ "title": "fidune.native.v1 `stat_tile` version 1 (catalogue revision 2)",
+ "description": "Agents: one number with a code-written label, from recorded progress; `of` is the week's session count for sessions_this_week, else null. Fallback: \"<label>: <value>[ of <of>]\". Source: fidune_agents/kit.py (the reference; Rust parity), stat_tile.",
+ "type": "object",
+ "required": [
+  "stat",
+  "label",
+  "value",
+  "of"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "stat": {
+   "type": "string",
+   "enum": [
+    "sessions_this_week",
+    "sessions_total",
+    "active_days_streak",
+    "effort_last_week"
+   ]
+  },
+  "label": {
+   "type": "string",
+   "enum": [
+    "Sessions this week",
+    "Sessions done",
+    "Active days in a row",
+    "Start today",
+    "Effort last week"
+   ]
+  },
+  "value": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "of": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  }
+ }
+}

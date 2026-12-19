@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/set_logger.v1.schema.json",
+ "title": "fidune.native.v1 `set_logger` version 1 (catalogue revision 1)",
+ "description": "The set logger's settings as they travel in `session.kit.set_logger` (runs inside the session player). Fallback: the player logs the session without sets. Source: fidune_agents/kit.py (the reference; Rust parity).",
+ "type": "object",
+ "required": [
+  "version",
+  "weight_unit",
+  "weight_step"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 1
+  },
+  "weight_unit": {
+   "type": "string",
+   "enum": [
+    "kg",
+    "lb"
+   ]
+  },
+  "weight_step": {
+   "type": "string",
+   "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$"
+  },
+  "max_weight": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 1000
+  },
+  "max_reps": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 200
+  },
+  "effort": {
+   "type": "boolean"
+  }
+ }
+}

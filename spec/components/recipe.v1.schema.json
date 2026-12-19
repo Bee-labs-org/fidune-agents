@@ -1,0 +1,69 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/recipe.v1.schema.json",
+ "title": "fidune.native.v1 `recipe` version 1 (catalogue revision 1)",
+ "description": "One recipe from the package, quantities scaled by code to `servings` (1 to 12) and written as text with at most one decimal. Fallback text: \"<title> (<servings> servings).\" Source: cloud docs/api/studio-wire.md §4 and enclave runtime src/studio/ui.rs.",
+ "type": "object",
+ "required": [
+  "id",
+  "title",
+  "servings",
+  "base_servings",
+  "minutes",
+  "ingredients",
+  "steps"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*$"
+  },
+  "title": {
+   "type": "string"
+  },
+  "servings": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 12
+  },
+  "base_servings": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "minutes": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "ingredients": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "item",
+     "qty",
+     "unit"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "item": {
+      "type": "string"
+     },
+     "qty": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9])?$"
+     },
+     "unit": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "steps": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+}

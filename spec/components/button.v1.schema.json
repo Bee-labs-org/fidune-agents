@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/button.v1.schema.json",
+ "title": "fidune.native.v1 `button` version 1 (catalogue revision 2)",
+ "description": "A button the model asks for (ui_show); its label starts a normal turn (`reply`) or opens today (`today`). Never a purchase, consent, message or link. Fallback: the label. Source: fidune_agents/kit.py (the reference; Rust parity), button.",
+ "type": "object",
+ "required": [
+  "label",
+  "action"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 40
+  },
+  "action": {
+   "type": "string",
+   "enum": [
+    "reply",
+    "today"
+   ]
+  }
+ }
+}

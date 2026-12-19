@@ -1,0 +1,182 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/session_player.v1.schema.json",
+ "title": "fidune.native.v1 `session_player` version 1 (catalogue revision 1)",
+ "description": "The `session` map of a `today` answer (fidune.kit-session.v1): one step per exercise of the chosen session, with the set logger's and rest timer's settings. Not a `ui` item: the device draws the player from it. Fallback: the `today` item and cards. Source: fidune_agents/kit.py (the reference; Rust parity), kit_session.",
+ "type": "object",
+ "required": [
+  "format",
+  "session",
+  "program",
+  "version",
+  "week",
+  "title",
+  "focus",
+  "steps",
+  "kit"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "format": {
+   "type": "string",
+   "enum": [
+    "fidune.kit-session.v1"
+   ]
+  },
+  "session": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*$"
+  },
+  "program": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*$"
+  },
+  "version": {
+   "type": "string"
+  },
+  "week": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "title": {
+   "type": "string"
+  },
+  "focus": {
+   "type": "string"
+  },
+  "steps": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "exercise",
+     "name",
+     "cues",
+     "alternatives"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "exercise": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "cues": {
+      "type": "string"
+     },
+     "sets": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+     },
+     "reps": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "rest_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+     },
+     "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+     },
+     "alternatives": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "exercise",
+        "name"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "exercise": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "name": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+   "maxItems": 40
+  },
+  "kit": {
+   "type": "object",
+   "required": [],
+   "additionalProperties": false,
+   "properties": {
+    "set_logger": {
+     "type": "object",
+     "required": [
+      "version",
+      "weight_unit",
+      "weight_step"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "version": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1
+      },
+      "weight_unit": {
+       "type": "string",
+       "enum": [
+        "kg",
+        "lb"
+       ]
+      },
+      "weight_step": {
+       "type": "string",
+       "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$"
+      },
+      "max_weight": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000
+      },
+      "max_reps": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 200
+      },
+      "effort": {
+       "type": "boolean"
+      }
+     }
+    },
+    "rest_timer": {
+     "type": "object",
+     "required": [
+      "version"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "version": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1
+      },
+      "default_seconds": {
+       "type": "integer",
+       "minimum": 10,
+       "maximum": 600
+      },
+      "live_activity": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  }
+ }
+}

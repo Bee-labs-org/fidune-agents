@@ -275,6 +275,23 @@ the same text rules as other creator text. See [`examples/intake-coach`](../exam
 | client event | `reply` → `{name: "reply", context: {label}}`; `form_submit` → the edge op |
 | functions | none on the agent side |
 
+### Component schemas and the catalogue version list (2026-12-19, SNX-10, SNX-19, SUI-06)
+
+Each component's `data` has a JSON Schema in [`spec/components/`](components/) (`<c>.v<v>.schema.json`, draft
+2020-12, `additionalProperties: false`, the subset `fidune_agents/schema.py` reads plus `type` lists for `null`).
+`ui-item.schema.json` is the item envelope `{c, v, id, data, fallback}` (fallback ≤ 280 characters). The schemas are
+part of the open format: another runtime can draw a Fidune package its own way from them; the SwiftUI views stay
+Fidune's.
+
+[`spec/catalogue.json`](catalogue.json) (`fidune.catalogue.v1`) is the published version list: each revision of
+`fidune.native.v1` with its components and versions, the actions (`today`, `reply`, `form_submit`) and, from
+revision 3, the expression functions; and per component its schema, its text fallback rule, who uses it (agents,
+experiences) and an experience's bind slots. `python3 -m fidune_agents catalogue --check` fails when the file is not
+what the reference code writes (`fidune_agents/catalogue.py`). Agents use revisions 1 and 2; experiences use the
+revision 3 shapes (`chart` version 2, `leaderboard`) and bind other components slot by slot (their slot data is not
+the agent `data` above). A package that declares the minimum catalogue it needs (`min_catalogue`) waits for package
+schema revision 2; until then `ui.components` versions and `ui.fallback` do that job (SNX-04).
+
 ## Harness (SRT-12..20, 2026-12-14)
 
 Python twins of the enclave runner (`fidune_agents/passages.py`, `context.py`, `gateway.py`, `scenarios.py`):

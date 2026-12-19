@@ -1,0 +1,37 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/ui-item.schema.json",
+ "title": "One `ui` item of an answer (fidune.native.v1)",
+ "description": "StudioOut `ui` list entry: the component id `c`, its version `v`, a stable item `id`, its `data` (validated by spec/components/<c>.v<v>.schema.json) and the plain-text `fallback` an app without the component shows (SNX-04, SNX-19). Integers and text only for agents; no URLs.",
+ "type": "object",
+ "required": [
+  "c",
+  "v",
+  "id",
+  "data",
+  "fallback"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "c": {
+   "type": "string",
+   "pattern": "^[a-z][a-z_]*$"
+  },
+  "v": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "data": {
+   "type": "object"
+  },
+  "fallback": {
+   "type": "string",
+   "maxLength": 280
+  }
+ }
+}

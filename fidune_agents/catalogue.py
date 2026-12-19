@@ -1,0 +1,117 @@
+"""The published catalogue version list (BRD-STU SUI-06, SNX-10, SNX-19; plan 20261219-2126 phase 04).
+
+    python3 -m fidune_agents catalogue --out     # (re)write spec/catalogue.json
+    python3 -m fidune_agents catalogue --check   # fail if spec/catalogue.json is not what this code writes
+
+`spec/catalogue.json` (`fidune.catalogue.v1`) lists each revision of the `fidune.native.v1` catalogue: its
+components with their versions, the JSON Schema of each component's `data` (`spec/components/<c>.v<v>.schema.json`),
+the text fallback rule, who may use it (agents, experiences) and an experience's bind slots, the expression
+functions and the actions. It is built here from the code that emits the data (kit.py, experience.py, expr.py), so the
+list cannot drift from the reference. The app vendors it and checks its own component list against it (app phase 06).
+These are new files, not a change to the package schema: no EIF impact. A package's `min_catalogue` waits for package
+schema revision 2 (W2-04).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import expr, kit
+from .experience import SLOTS
+from .schema import validate
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = ROOT / "spec"
+OUT = SPEC / "catalogue.json"
+COMPONENTS = SPEC / "components"
+FORMAT = "fidune.catalogue.v1"
+CATALOG = "fidune.native.v1"
+
+# (name, version, revision it arrived in, who uses it)
+ENTRIES = [
+    ("session_player", 1, 1, ["agents"]), ("set_logger", 1, 1, ["agents"]), ("rest_timer", 1, 1, ["agents"]),
+    ("today", 1, 1, ["agents"]), ("progress", 1, 1, ["agents", "experiences"]), ("recipe", 1, 1, ["agents"]),
+    ("shopping_list", 1, 1, ["agents"]), ("check_in", 1, 1, ["agents", "experiences"]),
+    ("button", 1, 2, ["agents", "experiences"]), ("choice_chips", 1, 2, ["agents", "experiences"]),
+    ("form", 1, 2, ["agents", "experiences"]), ("chart", 1, 2, ["agents"]),
+    ("stat_tile", 1, 2, ["agents", "experiences"]),
+    ("chart", 2, 3, ["experiences"]), ("leaderboard", 1, 3, ["experiences"]),
+]
+REVISIONS = [
+    {"revision": 1, "date": "2026-12-08", "note": "Native components for program and meal agents (SNX-01..04)."},
+    {"revision": 2, "date": "2026-12-14", "note": "Buttons, choice chips, intake forms, charts and stat tiles (contract 2026-12-14 §F, §G)."},
+    {"revision": 3, "date": "2026-12-16", "note": "Fidune Space experiences: chart version 2, leaderboard, bind slots and the expression functions."},
+]
+ACTIONS = [
+    {"name": "today", "since": 1, "what": "Open this week's session (the `today` op)."},
+    {"name": "reply", "since": 2, "what": "Send a button's or chip's label as the next message."},
+    {"name": "form_submit", "since": 2, "what": "Submit typed form answers (code only, no model call)."},
+]
+FUNCTIONS_SINCE = 3
+
+
+def schema_path(name: str, version: int) -> Path:
+    return COMPONENTS / f"{name}.v{version}.schema.json"
+
+
+def load_schema(name: str, version: int) -> dict:
+    return json.loads(schema_path(name, version).read_text(encoding="utf-8"))
+
+
+def item_schema() -> dict:
+    return json.loads((COMPONENTS / "ui-item.schema.json").read_text(encoding="utf-8"))
+
+
+def fallback_rule(schema: dict) -> str:
+    """The fallback sentence of a schema's description (the text after 'Fallback'), up to its source note."""
+    desc = schema["description"]
+    start = desc.index("Fallback")
+    end = desc.index(" Source:", start)
+    return desc[start:end]
+
+
+def build() -> dict:
+    comps = []
+    for name, version, since, used_by in ENTRIES:
+        schema = load_schema(name, version)
+        entry = {"name": name, "version": version, "since": since, "used_by": used_by,
+                 "schema": f"components/{name}.v{version}.schema.json", "fallback": fallback_rule(schema)}
+        if "experiences" in used_by:
+            entry["slots"] = sorted(SLOTS[name])
+        comps.append(entry)
+    revisions = []
+    for r in REVISIONS:
+        names = [{"name": n, "version": v} for n, v, s, _ in ENTRIES if s <= r["revision"]]
+        revisions.append({**r, "components": names,
+                          "functions": len(expr.ARITY) if r["revision"] >= FUNCTIONS_SINCE else 0,
+                          "actions": [a["name"] for a in ACTIONS if a["since"] <= r["revision"]]})
+    functions = [{"name": op, "since": FUNCTIONS_SINCE} for op in sorted(expr.ARITY)]
+    return {"format": FORMAT, "catalog": CATALOG, "revision": REVISIONS[-1]["revision"],
+            "item": "components/ui-item.schema.json", "revisions": revisions, "components": comps,
+            "functions": functions, "actions": ACTIONS,
+            "limits": {"fallback_chars": kit.FALLBACK_CHARS, "ui_show_per_turn": kit.UI_SHOW_MAX}}
+
+
+def text() -> str:
+    return json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
+
+
+def write() -> int:
+    OUT.write_text(text(), encoding="utf-8")
+    return 0
+
+
+def check() -> list[str]:
+    return [] if OUT.is_file() and OUT.read_text(encoding="utf-8") == text() else [str(OUT.relative_to(ROOT))]
+
+
+def validate_item(item: dict) -> list[str]:
+    """Errors for one `ui` item: the envelope, then its data against `<c>.v<v>.schema.json`."""
+    errors = validate(item, item_schema())
+    if errors:
+        return errors
+    path = schema_path(item["c"], item["v"])
+    if not path.is_file():
+        return [f"$.c: no schema for {item['c']} version {item['v']}"]
+    return validate(item["data"], load_schema(item["c"], item["v"]), "$.data")

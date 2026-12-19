@@ -93,6 +93,10 @@ the expression language in [spec/EXPRESSIONS.md](spec/EXPRESSIONS.md), and the r
    `[{"set": "/data/<input id>", "value": …}, …]`.
 4. `python3 -m fidune_agents bundle <folder> --out x.bundle.json` writes the bundle Fidune reviews (≤ 64 KB).
 
+Every native component's data has a JSON Schema in [`spec/components/`](spec/components/), and
+[`spec/catalogue.json`](spec/catalogue.json) lists each catalogue revision with its components, schemas, fallbacks
+and functions (`python3 -m fidune_agents catalogue --check`).
+
 `python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
 template bundles, invalid packages with their rule IDs, and play scripts) that the app and cloud must also pass.
 

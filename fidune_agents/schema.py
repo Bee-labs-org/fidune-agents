@@ -1,7 +1,9 @@
 """A small JSON Schema validator for the subset of draft 2020-12 that fidune_agents/fidune-agent-v1.schema.json uses.
 
 Supported keywords: type, required, properties, additionalProperties (boolean), enum, pattern,
-minLength, maxLength, minimum, maximum, items, minItems, maxItems, uniqueItems.
+minLength, maxLength, minimum, maximum, items, minItems, maxItems, uniqueItems. `type` may be a list of names
+(`["integer", "null"]`) and "null" is a type: the component data schemas (spec/components/) use both; the package
+schemas do not.
 Anything else in a schema is a programming error and raises, so the schema file and this
 validator cannot silently drift apart.
 """
@@ -25,7 +27,11 @@ _TYPES = {
 }
 
 
-def _is_type(value: Any, name: str) -> bool:
+def _is_type(value: Any, name) -> bool:
+    if isinstance(name, list):
+        return any(_is_type(value, n) for n in name)
+    if name == "null":
+        return value is None
     if name == "integer":
         return isinstance(value, int) and not isinstance(value, bool)
     if name == "number":
@@ -49,7 +55,8 @@ def validate(value: Any, schema: dict, path: str = "$") -> list[str]:
     errors: list[str] = []
     expected = schema.get("type")
     if expected and not _is_type(value, expected):
-        return [f"{path}: expected {expected}, got {type(value).__name__}"]
+        want = " or ".join(expected) if isinstance(expected, list) else expected
+        return [f"{path}: expected {want}, got {type(value).__name__}"]
     if "enum" in schema and value not in schema["enum"]:
         errors.append(f"{path}: {value!r} is not one of {schema['enum']}")
     if isinstance(value, str):

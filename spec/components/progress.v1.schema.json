@@ -1,0 +1,55 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/progress.v1.schema.json",
+ "title": "fidune.native.v1 `progress` version 1 (catalogue revision 1)",
+ "description": "Sessions recorded and average effort per program week (effort x10, integers only). Fallback text: \"Sessions recorded so far: <total>.\" Source: cloud docs/api/studio-wire.md §4 and enclave runtime src/studio/ui.rs.",
+ "type": "object",
+ "required": [
+  "week",
+  "of_weeks",
+  "total",
+  "weeks"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "week": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "of_weeks": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "total": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "weeks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "week",
+     "sessions",
+     "avg_effort_x10"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "week": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "sessions": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "avg_effort_x10": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   }
+  }
+ }
+}

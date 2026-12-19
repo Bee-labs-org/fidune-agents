@@ -39,6 +39,8 @@ jobs:
         run: for a in agents/*; do python3 -m fidune_agents submit "$a" || exit 1; done
       - name: Parity fixtures are up to date
         run: python3 -m fidune_agents parity --check
+      - name: Catalogue version list is up to date (spec/catalogue.json, SUI-06)
+        run: python3 -m fidune_agents catalogue --check
       - name: Space vectors are up to date
         run: python3 -m fidune_agents vectors --check
       - name: Space examples validate (with the personal-data scan)
@@ -46,6 +48,6 @@ jobs:
       - name: Fixture and schema digests (compare with the cloud and app copies)
         if: matrix.python == '3.14'
         run: |
-          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json fidune_agents/fidune-experience-v1.schema.json | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json fidune_agents/fidune-experience-v1.schema.json spec/catalogue.json | tee -a "$GITHUB_STEP_SUMMARY"
           (cd spec/vectors && shasum -a 256 -c SHA256SUMS && sed 's|  |  spec/vectors/|' SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
           sha256sum spec/vectors/SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"  # the one digest app and cloud pin

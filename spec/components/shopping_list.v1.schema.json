@@ -1,0 +1,38 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/shopping_list.v1.schema.json",
+ "title": "fidune.native.v1 `shopping_list` version 1 (catalogue revision 1)",
+ "description": "The shopping list of the latest meal plan, one row per item with its aisle; ticks stay on the device. Fallback text: \"Shopping list: <n> items.\" Source: cloud docs/api/studio-wire.md §4 and enclave runtime src/studio/ui.rs.",
+ "type": "object",
+ "required": [
+  "servings",
+  "items"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "servings": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 12
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "item",
+     "aisle"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "item": {
+      "type": "string"
+     },
+     "aisle": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

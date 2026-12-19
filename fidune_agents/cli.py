@@ -14,6 +14,7 @@
     python -m fidune_agents bundle agents/companion --out mira.bundle.json   # fidune.bundle.v1 + its sha256
     python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/)
     python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/)
+    python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas list)
     python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
     python -m fidune_agents media "https://youtu.be/aqz-KE-bpKQ"      # pasted URL -> {provider, kind, id}
     python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
@@ -223,6 +224,17 @@ def cmd_vectors(args) -> int:
     return vectors.write()
 
 
+def cmd_catalogue(args) -> int:
+    from . import catalogue
+    if args.check:
+        problems = catalogue.check()
+        for p in problems:
+            print("STALE " + p)
+        print("catalogue " + ("stale: run `catalogue --out`" if problems else "unchanged"))
+        return 1 if problems else 0
+    return catalogue.write()
+
+
 def cmd_fit(args) -> int:
     from .fit import fit, report
     failed = False
@@ -358,6 +370,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("vectors"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_vectors)
+    s = sub.add_parser("catalogue", help="spec/catalogue.json, the published catalogue version list")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
+    s.set_defaults(fn=cmd_catalogue)
     s = sub.add_parser("fit", help="does the package fit Studio Free (the on-device model)?")
     s.add_argument("packages", nargs="+"); s.set_defaults(fn=cmd_fit)
     s = sub.add_parser("card"); s.add_argument("card"); s.set_defaults(fn=cmd_card)

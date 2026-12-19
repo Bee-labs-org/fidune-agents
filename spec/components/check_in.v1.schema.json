@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/check_in.v1.schema.json",
+ "title": "fidune.native.v1 `check_in` version 1 (catalogue revision 1)",
+ "description": "The program's check-in questions, answered in the person's own words. Fallback text: \"Check-in: <questions>\". Source: cloud docs/api/studio-wire.md §4 and enclave runtime src/studio/ui.rs.",
+ "type": "object",
+ "required": [
+  "questions"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "questions": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  }
+ }
+}

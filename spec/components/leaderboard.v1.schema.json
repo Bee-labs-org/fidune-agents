@@ -1,0 +1,71 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/leaderboard.v1.schema.json",
+ "title": "fidune.native.v1 `leaderboard` version 1 (catalogue revision 3)",
+ "description": "Experiences only, with the `rankings` service: aliases of people who opted in (SPC-12), recreational scores, never money. Fallback: the rows as text. Source: spec/FORMAT.md 'Catalogue revision 3' and fidune_agents/experience.py (`/shared/board`).",
+ "type": "object",
+ "required": [
+  "rows",
+  "you",
+  "joined"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "rank",
+     "alias",
+     "score"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "rank": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000
+     },
+     "alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280
+     },
+     "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000
+     }
+    }
+   },
+   "maxItems": 50
+  },
+  "you": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "rank",
+    "score"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "rank": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000000000
+    },
+    "score": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    }
+   }
+  },
+  "joined": {
+   "type": "boolean"
+  }
+ }
+}

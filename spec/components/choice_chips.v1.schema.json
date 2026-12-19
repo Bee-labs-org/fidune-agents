@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/choice_chips.v1.schema.json",
+ "title": "fidune.native.v1 `choice_chips` version 1 (catalogue revision 2)",
+ "description": "A prompt with 2 to 6 single-choice chips; a tap sends the chip's label as the next message. Fallback: \"<prompt> \" + labels joined by \" / \". Source: fidune_agents/kit.py (the reference; Rust parity), choice_chips.",
+ "type": "object",
+ "required": [
+  "prompt",
+  "options"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "prompt": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "options": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "label"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^o[1-6]$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     }
+    }
+   },
+   "minItems": 2,
+   "maxItems": 6,
+   "uniqueItems": true
+  }
+ }
+}

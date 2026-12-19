@@ -1,0 +1,123 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/form.v1.schema.json",
+ "title": "fidune.native.v1 `form` version 1 (catalogue revision 2)",
+ "description": "An intake form from content.forms (STL-07), answered with typed fields through form_submit (code only). Fallback: \"<title>: N question(s).\" or \", answered.\" Source: fidune_agents/kit.py (the reference; Rust parity), form_item.",
+ "type": "object",
+ "required": [
+  "form",
+  "title",
+  "intro",
+  "answered",
+  "fields"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "form": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]*$"
+  },
+  "title": {
+   "type": "string"
+  },
+  "intro": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "answered": {
+   "type": "boolean"
+  },
+  "fields": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "type",
+     "required",
+     "sensitivity",
+     "options",
+     "min",
+     "max",
+     "max_len"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+     },
+     "label": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "text",
+       "integer",
+       "choice",
+       "multi_choice",
+       "boolean",
+       "date"
+      ]
+     },
+     "required": {
+      "type": "boolean"
+     },
+     "sensitivity": {
+      "type": "string",
+      "enum": [
+       "normal",
+       "personal",
+       "health"
+      ]
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "label"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "label": {
+         "type": "string"
+        }
+       }
+      },
+      "maxItems": 12
+     },
+     "min": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "max": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "max_len": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 1
+     }
+    }
+   },
+   "minItems": 1
+  }
+ }
+}

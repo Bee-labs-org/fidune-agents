@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/rest_timer.v1.schema.json",
+ "title": "fidune.native.v1 `rest_timer` version 1 (catalogue revision 1)",
+ "description": "The rest timer's settings as they travel in `session.kit.rest_timer` (runs inside the session player; the rest is each step's rest_seconds). Fallback: no timer. Source: fidune_agents/kit.py (the reference; Rust parity).",
+ "type": "object",
+ "required": [
+  "version"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "version": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 1
+  },
+  "default_seconds": {
+   "type": "integer",
+   "minimum": 10,
+   "maximum": 600
+  },
+  "live_activity": {
+   "type": "boolean"
+  }
+ }
+}

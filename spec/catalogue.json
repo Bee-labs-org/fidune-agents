@@ -1,0 +1,522 @@
+{
+ "format": "fidune.catalogue.v1",
+ "catalog": "fidune.native.v1",
+ "revision": 3,
+ "item": "components/ui-item.schema.json",
+ "revisions": [
+  {
+   "revision": 1,
+   "date": "2026-12-08",
+   "note": "Native components for program and meal agents (SNX-01..04).",
+   "components": [
+    {
+     "name": "session_player",
+     "version": 1
+    },
+    {
+     "name": "set_logger",
+     "version": 1
+    },
+    {
+     "name": "rest_timer",
+     "version": 1
+    },
+    {
+     "name": "today",
+     "version": 1
+    },
+    {
+     "name": "progress",
+     "version": 1
+    },
+    {
+     "name": "recipe",
+     "version": 1
+    },
+    {
+     "name": "shopping_list",
+     "version": 1
+    },
+    {
+     "name": "check_in",
+     "version": 1
+    }
+   ],
+   "functions": 0,
+   "actions": [
+    "today"
+   ]
+  },
+  {
+   "revision": 2,
+   "date": "2026-12-14",
+   "note": "Buttons, choice chips, intake forms, charts and stat tiles (contract 2026-12-14 §F, §G).",
+   "components": [
+    {
+     "name": "session_player",
+     "version": 1
+    },
+    {
+     "name": "set_logger",
+     "version": 1
+    },
+    {
+     "name": "rest_timer",
+     "version": 1
+    },
+    {
+     "name": "today",
+     "version": 1
+    },
+    {
+     "name": "progress",
+     "version": 1
+    },
+    {
+     "name": "recipe",
+     "version": 1
+    },
+    {
+     "name": "shopping_list",
+     "version": 1
+    },
+    {
+     "name": "check_in",
+     "version": 1
+    },
+    {
+     "name": "button",
+     "version": 1
+    },
+    {
+     "name": "choice_chips",
+     "version": 1
+    },
+    {
+     "name": "form",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 1
+    },
+    {
+     "name": "stat_tile",
+     "version": 1
+    }
+   ],
+   "functions": 0,
+   "actions": [
+    "today",
+    "reply",
+    "form_submit"
+   ]
+  },
+  {
+   "revision": 3,
+   "date": "2026-12-16",
+   "note": "Fidune Space experiences: chart version 2, leaderboard, bind slots and the expression functions.",
+   "components": [
+    {
+     "name": "session_player",
+     "version": 1
+    },
+    {
+     "name": "set_logger",
+     "version": 1
+    },
+    {
+     "name": "rest_timer",
+     "version": 1
+    },
+    {
+     "name": "today",
+     "version": 1
+    },
+    {
+     "name": "progress",
+     "version": 1
+    },
+    {
+     "name": "recipe",
+     "version": 1
+    },
+    {
+     "name": "shopping_list",
+     "version": 1
+    },
+    {
+     "name": "check_in",
+     "version": 1
+    },
+    {
+     "name": "button",
+     "version": 1
+    },
+    {
+     "name": "choice_chips",
+     "version": 1
+    },
+    {
+     "name": "form",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 1
+    },
+    {
+     "name": "stat_tile",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 2
+    },
+    {
+     "name": "leaderboard",
+     "version": 1
+    }
+   ],
+   "functions": 29,
+   "actions": [
+    "today",
+    "reply",
+    "form_submit"
+   ]
+  }
+ ],
+ "components": [
+  {
+   "name": "session_player",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/session_player.v1.schema.json",
+   "fallback": "Fallback: the `today` item and cards."
+  },
+  {
+   "name": "set_logger",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/set_logger.v1.schema.json",
+   "fallback": "Fallback: the player logs the session without sets."
+  },
+  {
+   "name": "rest_timer",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/rest_timer.v1.schema.json",
+   "fallback": "Fallback: no timer."
+  },
+  {
+   "name": "today",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/today.v1.schema.json",
+   "fallback": "Fallback text: \"Week <w> of <n>: <d> of <s> sessions done.\" or \"Your program starts on <date>.\""
+  },
+  {
+   "name": "progress",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents",
+    "experiences"
+   ],
+   "schema": "components/progress.v1.schema.json",
+   "fallback": "Fallback text: \"Sessions recorded so far: <total>.\"",
+   "slots": [
+    "label",
+    "value"
+   ]
+  },
+  {
+   "name": "recipe",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/recipe.v1.schema.json",
+   "fallback": "Fallback text: \"<title> (<servings> servings).\""
+  },
+  {
+   "name": "shopping_list",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/shopping_list.v1.schema.json",
+   "fallback": "Fallback text: \"Shopping list: <n> items.\""
+  },
+  {
+   "name": "check_in",
+   "version": 1,
+   "since": 1,
+   "used_by": [
+    "agents",
+    "experiences"
+   ],
+   "schema": "components/check_in.v1.schema.json",
+   "fallback": "Fallback text: \"Check-in: <questions>\".",
+   "slots": [
+    "label",
+    "prompt"
+   ]
+  },
+  {
+   "name": "button",
+   "version": 1,
+   "since": 2,
+   "used_by": [
+    "agents",
+    "experiences"
+   ],
+   "schema": "components/button.v1.schema.json",
+   "fallback": "Fallback: the label.",
+   "slots": [
+    "label"
+   ]
+  },
+  {
+   "name": "choice_chips",
+   "version": 1,
+   "since": 2,
+   "used_by": [
+    "agents",
+    "experiences"
+   ],
+   "schema": "components/choice_chips.v1.schema.json",
+   "fallback": "Fallback: \"<prompt> \" + labels joined by \" / \".",
+   "slots": [
+    "options",
+    "prompt"
+   ]
+  },
+  {
+   "name": "form",
+   "version": 1,
+   "since": 2,
+   "used_by": [
+    "agents",
+    "experiences"
+   ],
+   "schema": "components/form.v1.schema.json",
+   "fallback": "Fallback: \"<title>: N question(s).\" or \", answered.\"",
+   "slots": [
+    "intro",
+    "title",
+    "value_label"
+   ]
+  },
+  {
+   "name": "chart",
+   "version": 1,
+   "since": 2,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/chart.v1.schema.json",
+   "fallback": "Fallback: \"<title>: week 1 2, week 2 3.\" or \"<title>: nothing recorded yet.\""
+  },
+  {
+   "name": "stat_tile",
+   "version": 1,
+   "since": 2,
+   "used_by": [
+    "agents",
+    "experiences"
+   ],
+   "schema": "components/stat_tile.v1.schema.json",
+   "fallback": "Fallback: \"<label>: <value>[ of <of>]\".",
+   "slots": [
+    "label",
+    "of",
+    "value"
+   ]
+  },
+  {
+   "name": "chart",
+   "version": 2,
+   "since": 3,
+   "used_by": [
+    "experiences"
+   ],
+   "schema": "components/chart.v2.schema.json",
+   "fallback": "Fallback: the title and the points as text.",
+   "slots": [
+    "as_of",
+    "points",
+    "style",
+    "title"
+   ]
+  },
+  {
+   "name": "leaderboard",
+   "version": 1,
+   "since": 3,
+   "used_by": [
+    "experiences"
+   ],
+   "schema": "components/leaderboard.v1.schema.json",
+   "fallback": "Fallback: the rows as text.",
+   "slots": [
+    "joined",
+    "rows",
+    "you"
+   ]
+  }
+ ],
+ "functions": [
+  {
+   "name": "!=",
+   "since": 3
+  },
+  {
+   "name": "%",
+   "since": 3
+  },
+  {
+   "name": "*",
+   "since": 3
+  },
+  {
+   "name": "+",
+   "since": 3
+  },
+  {
+   "name": "-",
+   "since": 3
+  },
+  {
+   "name": "/",
+   "since": 3
+  },
+  {
+   "name": "<",
+   "since": 3
+  },
+  {
+   "name": "<=",
+   "since": 3
+  },
+  {
+   "name": "==",
+   "since": 3
+  },
+  {
+   "name": ">",
+   "since": 3
+  },
+  {
+   "name": ">=",
+   "since": 3
+  },
+  {
+   "name": "abs",
+   "since": 3
+  },
+  {
+   "name": "add_days",
+   "since": 3
+  },
+  {
+   "name": "and",
+   "since": 3
+  },
+  {
+   "name": "ceil",
+   "since": 3
+  },
+  {
+   "name": "concat",
+   "since": 3
+  },
+  {
+   "name": "count",
+   "since": 3
+  },
+  {
+   "name": "days_between",
+   "since": 3
+  },
+  {
+   "name": "floor",
+   "since": 3
+  },
+  {
+   "name": "if",
+   "since": 3
+  },
+  {
+   "name": "in",
+   "since": 3
+  },
+  {
+   "name": "max",
+   "since": 3
+  },
+  {
+   "name": "min",
+   "since": 3
+  },
+  {
+   "name": "not",
+   "since": 3
+  },
+  {
+   "name": "or",
+   "since": 3
+  },
+  {
+   "name": "round",
+   "since": 3
+  },
+  {
+   "name": "sum",
+   "since": 3
+  },
+  {
+   "name": "var",
+   "since": 3
+  },
+  {
+   "name": "weekday",
+   "since": 3
+  }
+ ],
+ "actions": [
+  {
+   "name": "today",
+   "since": 1,
+   "what": "Open this week's session (the `today` op)."
+  },
+  {
+   "name": "reply",
+   "since": 2,
+   "what": "Send a button's or chip's label as the next message."
+  },
+  {
+   "name": "form_submit",
+   "since": 2,
+   "what": "Submit typed form answers (code only, no model call)."
+  }
+ ],
+ "limits": {
+  "fallback_chars": 280,
+  "ui_show_per_turn": 3
+ }
+}
