@@ -17,6 +17,9 @@ Writes:
   spec/vectors/surface-v1.json fidune.surface-vectors.v1: surface or A2UI messages -> checked surface (surface_vectors.py)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
                               expected.json (digests of the valid ones, rule IDs of the invalid ones)
+  spec/vectors/templates-v1.json, unicode-v1.json, template-lint-v1.json, domain-parse-v1.json, csv-import-v1.json
+                              job templates (phase 13, template_vectors.py, spec/templates.md): apply/extract, the
+                              text and number rules, the TPL lint rules, SNX-09 phrases and CSV import
   spec/vectors/scenario-report-v1/ valid/*.report.json (submit --report-json of three reference agents), invalid/*.report.json
                               (one per refusal rule) and expected.json (accept | refuse:<rule>; report_vectors.py)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
@@ -455,10 +458,12 @@ def _case(name: str, e: Any, want: Any, model: Any = None) -> dict:
     return {"name": name, "expr": e, "model": model, "expect": expect}
 
 
-def _dump(doc: dict) -> bytes:
-    """One case per line, keys sorted, UTF-8, shortest round-trip numbers: readable diffs, same bytes every run."""
-    lines = [json.dumps(c, ensure_ascii=False, sort_keys=True, allow_nan=False) for c in doc["cases"]]
-    head = json.dumps({k: v for k, v in doc.items() if k != "cases"}, ensure_ascii=False, sort_keys=True)
+def _dump(doc: dict, ascii_only: bool = False) -> bytes:
+    """One case per line, keys sorted, UTF-8, shortest round-trip numbers: readable diffs, same bytes every run.
+    `ascii_only` writes every non-ASCII character as a \\uXXXX escape (Unicode vectors: lone surrogates, invisible and
+    combining characters stay visible and survive any editor or JSON parser)."""
+    lines = [json.dumps(c, ensure_ascii=ascii_only, sort_keys=True, allow_nan=False) for c in doc["cases"]]
+    head = json.dumps({k: v for k, v in doc.items() if k != "cases"}, ensure_ascii=ascii_only, sort_keys=True)
     return (head[:-1] + ', "cases": [\n' + ",\n".join(lines) + "\n]}\n").encode()
 
 
@@ -497,6 +502,12 @@ def build() -> dict[str, bytes]:
                                           "cases": schema_vectors.cases()})
     from . import report_vectors
     files.update(report_vectors.build())
+    from . import template_vectors as tv
+    files["templates-v1.json"] = _dump(tv.templates_doc(), ascii_only=True)
+    files["unicode-v1.json"] = _dump(tv.unicode_doc(), ascii_only=True)
+    files["template-lint-v1.json"] = _dump(tv.lint_doc(), ascii_only=True)
+    files["domain-parse-v1.json"] = _dump(tv.domain_doc(), ascii_only=True)
+    files["csv-import-v1.json"] = _dump(tv.csv_doc(), ascii_only=True)
     files["SHA256SUMS"] = sha256sums(files)
     return files
 

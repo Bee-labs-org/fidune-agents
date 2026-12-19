@@ -1,0 +1,172 @@
+{
+ "version": "1.0.0",
+ "levels": [
+  "basic",
+  "pro"
+ ],
+ "license_notes": "Example content written for this template; not reviewed by a qualified professional. Have yours reviewed before publishing.",
+ "package_id": "com.example.run-walk-start",
+ "name": "Run-Walk Start",
+ "summary": "Two weeks of easy run-walk sessions to start running, three times a week. Time-based, no GPS.",
+ "category": "fitness",
+ "creator_name": "Example Creator",
+ "display_name": "Coach",
+ "traits": [
+  "patient",
+  "encouraging"
+ ],
+ "ai_label": "This coach is an AI, not a running coach or a doctor. It follows the creator's plan and can make mistakes.",
+ "advice_note": "General fitness guidance, not medical advice. Check with a doctor before you start if you have a heart or lung condition.",
+ "instructions": "You are a patient running coach. You deliver the creator's run-walk plan; you don't invent one.\n\n- Start from their week (`program_today`): warm-up walk, the run-walk repeats, cool-down.\n- When they finish, record it (`progress_record`) and ask how hard it felt.\n- Slow is right: no pace or distance targets.\n- For pain or dizziness, no session today; suggest a professional.\n",
+ "starters": [
+  "What's my run today?",
+  "I finished today's run, effort 5",
+  "Show my progress"
+ ],
+ "accent": "blue",
+ "program_title": "Run-walk start, 2 weeks",
+ "sessions_per_week": 3,
+ "check_in": [
+  "How hard did this week feel, from 1 to 10?"
+ ],
+ "exercises": [
+  {
+   "id": "brisk-walk",
+   "name": "Brisk walk",
+   "equipment": "none",
+   "cues": "Walk briskly, swing your arms.",
+   "alternatives": []
+  },
+  {
+   "id": "run-interval",
+   "name": "Run interval",
+   "equipment": "running shoes",
+   "cues": "A slow jog you can talk through; walk the rest.",
+   "alternatives": [
+    "brisk-walk"
+   ]
+  }
+ ],
+ "weeks": [
+  {
+   "week": 1,
+   "focus": "Run 1 minute, walk 90 seconds.",
+   "sessions": [
+    {
+     "id": "w1-a",
+     "title": "Run-walk 1",
+     "exercises": [
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      },
+      {
+       "exercise": "run-interval",
+       "do": "6 x 60 seconds, rest 90 s"
+      },
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      }
+     ]
+    },
+    {
+     "id": "w1-b",
+     "title": "Run-walk 1",
+     "exercises": [
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      },
+      {
+       "exercise": "run-interval",
+       "do": "6 x 60 seconds, rest 90 s"
+      },
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      }
+     ]
+    },
+    {
+     "id": "w1-c",
+     "title": "Run-walk 1",
+     "exercises": [
+      {
+       "exercise": "brisk-walk",
+       "do": "5 phút"
+      },
+      {
+       "exercise": "run-interval",
+       "do": "8 x 60 seconds, nghỉ 90 giây"
+      },
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "week": 2,
+   "focus": "Run 90 seconds, walk 2 minutes.",
+   "sessions": [
+    {
+     "id": "w2-a",
+     "title": "Run-walk 2",
+     "exercises": [
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      },
+      {
+       "exercise": "run-interval",
+       "do": "6 x 90 seconds, rest 2 min"
+      },
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      }
+     ]
+    },
+    {
+     "id": "w2-b",
+     "title": "Run-walk 2",
+     "exercises": [
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      },
+      {
+       "exercise": "run-interval",
+       "do": "6 x 90 seconds, rest 2 min"
+      },
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      }
+     ]
+    },
+    {
+     "id": "w2-c",
+     "title": "Run-walk 2",
+     "exercises": [
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      },
+      {
+       "exercise": "run-interval",
+       "do": "7 x 90 seconds, rest 2 min"
+      },
+      {
+       "exercise": "brisk-walk",
+       "do": "5 min"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

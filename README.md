@@ -80,6 +80,12 @@ privacy policy says it is. Private instances are JSON files under `--home` (defa
 3. Write a few scenarios in `tests/scenarios.jsonl` with synthetic users only.
 4. `python3 -m fidune_agents validate <folder>` and `python3 -m fidune_agents test <folder>`.
 
+Or start from a template by job ([`templates/`](templates/): program coach, tutor, ask my expertise, planner, habit
+buddy, tracker and reviewer, intake and personalize): write the answers, then
+`python3 -m fidune_agents from-template <job> <answers.json> --out <folder>`; `to-answers <job> <folder>` reads a
+package back, `import-csv program-coach|planner <file>` drafts answers from a spreadsheet for review, and
+`lint-template` checks a template ([spec/templates.md](spec/templates.md)).
+
 What goes in a package and the rules it must follow are in [spec/FORMAT.md](spec/FORMAT.md). Requested
 capabilities are only a request: the platform offers a tool only when the capability is in its catalog and the
 user allowed it, and editing the manifest never grants anything.
@@ -120,7 +126,8 @@ Every native component's data has a JSON Schema in [`spec/components/`](spec/com
 and functions (`python3 -m fidune_agents catalogue --check`).
 
 `python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
-template bundles, invalid packages with their rule IDs, and play scripts) that the app and cloud must also pass.
+template bundles, invalid packages with their rule IDs, play scripts, scenario reports, and the job templates' apply,
+text, lint, phrase and CSV vectors) that the app and cloud must also pass.
 
 ## What the platform guarantees (and the tests check)
 

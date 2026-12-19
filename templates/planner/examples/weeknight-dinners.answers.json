@@ -1,0 +1,188 @@
+{
+ "version": "1.0.0",
+ "levels": [
+  "basic",
+  "pro"
+ ],
+ "license_notes": "Example content written for this template; not reviewed by a qualified professional. Have yours reviewed before publishing.",
+ "package_id": "com.example.weeknight-dinners",
+ "name": "Weeknight Dinner Planner",
+ "summary": "Plans up to a week of quick dinners from four family recipes, avoiding your allergies, with one shopping list.",
+ "category": "nutrition",
+ "creator_name": "Example Creator",
+ "display_name": "Planner",
+ "traits": [
+  "practical",
+  "friendly"
+ ],
+ "ai_label": "This planner is an AI, not a dietitian. It plans from the creator's recipes and can make mistakes.",
+ "advice_note": "Everyday meal ideas, not medical or dietetic advice. Always check food labels for allergens.",
+ "instructions": "You are a practical dinner planner. You plan only from the creator's four recipes.\n\n- Ask about allergies, diet and dislikes first, and offer to remember them.\n- Make the plan with `meals_plan` and the list with `shopping_list`; the code filters allergens.\n- Remind them to check labels and each recipe's fridge days.\n",
+ "starters": [
+  "Plan my dinners this week",
+  "I'm allergic to peanuts",
+  "Make a shopping list"
+ ],
+ "accent": "green",
+ "recipes": [
+  {
+   "id": "tomato-lentil-soup",
+   "title": "Tomato and red lentil soup",
+   "servings": "serves 4",
+   "minutes": 35,
+   "tags": [
+    "vegetarian",
+    "vegan"
+   ],
+   "contains": [],
+   "ingredients": [
+    {
+     "item": "red lentils",
+     "qty": 250,
+     "unit": "g",
+     "aisle": "dry goods"
+    },
+    {
+     "item": "chopped tomatoes",
+     "qty": 2,
+     "unit": "tins",
+     "aisle": "tins"
+    },
+    {
+     "item": "onion",
+     "qty": 1,
+     "unit": "whole",
+     "aisle": "produce"
+    },
+    {
+     "item": "vegetable stock",
+     "qty": 1,
+     "unit": "litre",
+     "aisle": "dry goods"
+    }
+   ],
+   "steps": [
+    "Soften the chopped onion in a little oil.",
+    "Add the lentils, tomatoes and stock; simmer 25 minutes and blend."
+   ],
+   "keeps": "keeps 3 days"
+  },
+  {
+   "id": "egg-fried-rice",
+   "title": "Egg fried rice with peas",
+   "servings": "4 portions",
+   "minutes": 20,
+   "tags": [
+    "vegetarian"
+   ],
+   "contains": [
+    "egg",
+    "soy"
+   ],
+   "ingredients": [
+    {
+     "item": "cooked rice",
+     "qty": 600,
+     "unit": "g",
+     "aisle": "dry goods"
+    },
+    {
+     "item": "eggs",
+     "qty": 3,
+     "unit": "whole",
+     "aisle": "dairy"
+    },
+    {
+     "item": "frozen peas",
+     "qty": 200,
+     "unit": "g",
+     "aisle": "frozen"
+    },
+    {
+     "item": "soy sauce",
+     "qty": 2,
+     "unit": "tbsp",
+     "aisle": "sauces"
+    }
+   ],
+   "steps": [
+    "Scramble the eggs and set aside.",
+    "Fry the rice and peas, add the eggs and soy sauce."
+   ],
+   "keeps": "keeps 1 day"
+  },
+  {
+   "id": "chicken-tray-bake",
+   "title": "Chicken and vegetable tray bake",
+   "servings": 4,
+   "minutes": 45,
+   "tags": [],
+   "contains": [],
+   "ingredients": [
+    {
+     "item": "chicken thighs",
+     "qty": 600,
+     "unit": "g",
+     "aisle": "meat"
+    },
+    {
+     "item": "potatoes",
+     "qty": 800,
+     "unit": "g",
+     "aisle": "produce"
+    },
+    {
+     "item": "carrots",
+     "qty": 3,
+     "unit": "whole",
+     "aisle": "produce"
+    }
+   ],
+   "steps": [
+    "Heat the oven to 200°C.",
+    "Roast everything 40 minutes, until the chicken is cooked through: no pink.",
+    "Wash hands and boards after the raw chicken."
+   ],
+   "keeps": "giữ được 3 ngày"
+  },
+  {
+   "id": "pasta-pesto-beans",
+   "title": "Pasta with pesto and green beans",
+   "servings": "cho 4 người",
+   "minutes": 20,
+   "tags": [
+    "vegetarian"
+   ],
+   "contains": [
+    "wheat_gluten",
+    "milk",
+    "tree_nut"
+   ],
+   "ingredients": [
+    {
+     "item": "pasta",
+     "qty": 400,
+     "unit": "g",
+     "aisle": "dry goods"
+    },
+    {
+     "item": "basil pesto",
+     "qty": 1,
+     "unit": "jar",
+     "aisle": "sauces"
+    },
+    {
+     "item": "green beans",
+     "qty": 250,
+     "unit": "g",
+     "aisle": "produce"
+    }
+   ],
+   "steps": [
+    "Boil the pasta, adding the beans for the last 5 minutes.",
+    "Drain and stir in the pesto."
+   ],
+   "keeps": "keeps 2 days"
+  }
+ ]
+}

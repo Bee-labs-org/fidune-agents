@@ -21,6 +21,10 @@
     python -m fidune_agents fit agents/fitness-coach                # fits Studio Free (on-device model)?
     python -m fidune_agents submit agents/running-coach             # staff pre-check before a plane submit (SPK-14)
     python -m fidune_agents submit agents/running-coach --report-json r.json  # + fidune.scenario-report.v1 (W3-04)
+    python -m fidune_agents from-template program-coach answers.json --out ./my-coach   # templates by job (W3-04)
+    python -m fidune_agents to-answers program-coach agents/running-coach              # package -> the template's answers
+    python -m fidune_agents lint-template templates/*/template.json                    # TPL-* manifest rules
+    python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
 """
 
 from __future__ import annotations
@@ -433,6 +437,74 @@ def _write_report(args, pkg, results, problems) -> None:
         print(f"report: no report written: {detail}", file=sys.stderr)
 
 
+def _check_made(path: str) -> int:
+    """After `from-template`: validate (with the personal-data scan) and fit, as for any package (SPK-01)."""
+    from .fit import fit, report
+    try:
+        pkg = pkgmod.load(path, pii=True)
+    except pkgmod.PackageError as e:
+        print("INVALID")
+        for err in e.errors:
+            print("  - " + err)
+        return 1
+    out = fit(pkg)
+    print(f"OK  {pkg.id} {pkg.version}  digest={pkg.digest}")
+    print(report(pkg, out))
+    return 1 if out["errors"] else 0
+
+
+def cmd_from_template(args) -> int:
+    """Answers -> a package folder (templates.apply), then validate --pii and fit. The folder holds exactly the
+    package's files (JSON files canonical, one line); the draft still needs the creator's review (SPK-07)."""
+    from . import templates
+    answers = json.loads(Path(args.answers).read_text(encoding="utf-8"))
+    try:
+        pkg = templates.apply(templates.load(args.job), answers)
+    except templates.AnswerError as e:
+        print("REFUSED  the answers do not fit the template:")
+        for err in e.errors:
+            print("  - " + err)
+        return 1
+    out = Path(args.out)
+    if out.exists() and any(out.iterdir()):
+        print(f"{out} is not empty; choose a new folder", file=sys.stderr)
+        return 2
+    for rel, text in {"agent.json": json.dumps(pkg["manifest"], indent=1, ensure_ascii=False) + "\n",
+                      **pkg["files"]}.items():
+        p = out / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+    return _check_made(str(out))
+
+
+def cmd_to_answers(args) -> int:
+    """A package -> the template's answers (templates.extract); `_rest` holds what the template's screens don't show."""
+    from . import templates
+    answers = templates.extract(templates.load(args.job), templates.package_from_dir(args.package))
+    print(json.dumps(answers, indent=1, sort_keys=True, ensure_ascii=False))
+    return 0
+
+
+def cmd_lint_template(args) -> int:
+    from .template_lint import lint_file
+    status = 0
+    for path in args.templates:
+        errors = lint_file(path)
+        print(("INVALID  " if errors else "OK  ") + path)
+        for err in errors:
+            print("  - " + err)
+        status |= bool(errors)
+    return status
+
+
+def cmd_import_csv(args) -> int:
+    """A CSV file -> draft answers for a template plus review flags (csv_import.py); always needs review (SPK-07)."""
+    from .csv_import import import_csv
+    out = import_csv(args.job, Path(args.csv).read_bytes().decode("utf-8", errors="replace"))
+    print(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
+    return 0 if out["answers"] else 1
+
+
 def cmd_export(args) -> int:
     pkg = pkgmod.load(args.package)
     store = Store(args.home)
@@ -526,6 +598,15 @@ def main(argv=None) -> int:
     s.add_argument("--created-at", metavar="YYYY-MM-DD", type=_iso_date,
                    help="with --report-json: the report's createdAt (default: today), for reproducible reports")
     s.set_defaults(fn=cmd_submit)
+    s = sub.add_parser("from-template", help="answers -> a package folder from a template by job, then validate and fit")
+    s.add_argument("job"); s.add_argument("answers"); s.add_argument("--out", required=True)
+    s.set_defaults(fn=cmd_from_template)
+    s = sub.add_parser("to-answers", help="a package -> the template's answers (JSON on stdout)")
+    s.add_argument("job"); s.add_argument("package"); s.set_defaults(fn=cmd_to_answers)
+    s = sub.add_parser("lint-template", help="the TPL-* rules over template manifests")
+    s.add_argument("templates", nargs="+"); s.set_defaults(fn=cmd_lint_template)
+    s = sub.add_parser("import-csv", help="a CSV file -> draft answers and review flags (program-coach, planner)")
+    s.add_argument("job", choices=["program-coach", "planner"]); s.add_argument("csv"); s.set_defaults(fn=cmd_import_csv)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])
     s.add_argument("--ask-creator", action="store_true", help="turn on Ask the Creator for this user")

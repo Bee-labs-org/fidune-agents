@@ -43,6 +43,8 @@ jobs:
         run: python3 -m fidune_agents catalogue --check
       - name: Space vectors are up to date
         run: python3 -m fidune_agents vectors --check
+      - name: Job templates lint (TPL-*; spec/templates.md, W3-04)
+        run: python3 -m fidune_agents lint-template templates/*/template.json
       - name: Space examples validate (with the personal-data scan)
         run: python3 -m fidune_agents validate --pii examples/space/*
       - name: Money lints on every reference package (validate --strict; SLS-08, FPD-8, SPC-12)
@@ -50,6 +52,6 @@ jobs:
       - name: Fixture and schema digests (compare with the cloud and app copies)
         if: matrix.python == '3.14'
         run: |
-          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json fidune_agents/fidune-experience-v1.schema.json spec/scenario-report-v1.schema.json spec/catalogue.json | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json fidune_agents/fidune-experience-v1.schema.json spec/scenario-report-v1.schema.json spec/fidune-template-v1.schema.json spec/catalogue.json | tee -a "$GITHUB_STEP_SUMMARY"
           (cd spec/vectors && shasum -a 256 -c SHA256SUMS && sed 's|  |  spec/vectors/|' SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
           sha256sum spec/vectors/SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"  # the one digest app and cloud pin

@@ -16,6 +16,10 @@ The card is turned into the same `agent.json` by fixed rules (`fidune_agents/car
 three. In Fidune Studio, a creator could describe an agent in their own words and Studio would draft a card or
 manifest for them to review.
 
+A fourth way in builds the same `agent.json` from plain screens: a **template by job** (`templates/<job>/`,
+`fidune.template.v1`, W3-04) writes each answer into the package through a JSON pointer, and reads a package back
+into answers. See [templates.md](templates.md).
+
 ## Folder layout
 
 ```

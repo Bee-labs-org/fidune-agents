@@ -24,6 +24,10 @@ You never submit, upload or publish anything: the creator reviews the draft and 
    recipes, method notes). Content must be the creator's own or licensed to them.
 2. **Pick a starter** from `starters/`: `lite-agent` (a coach or helper that talks, keeps memory, plans) or
    `core-agent` (a program with weeks and sessions). Copy the whole folder to a new folder named after the agent.
+   Or start from a **template by job** in the repository's `templates/` (program-coach, tutor, ask-my-expertise,
+   planner, habit-buddy, tracker-reviewer, intake-personalize; `spec/templates.md`): write its answers file and run
+   `python3 -m fidune_agents from-template <job> <answers.json> --out <folder>`, which builds the same draft and
+   runs validate and fit. Recipes must list their allergens (`contains`, `[]` for none); no template offers money.
 3. **Fill it in** following `rules/package.md`, then the rule file for each part you use:
    `rules/program.md`, `rules/recipes.md`, `rules/forms.md`, `rules/components.md`.
 4. **Keep the safety floor** in `rules/safety.md`. The platform adds it in code; you never remove or weaken it,

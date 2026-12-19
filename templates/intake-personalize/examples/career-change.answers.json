@@ -1,0 +1,74 @@
+{
+ "version": "1.0.0",
+ "levels": [
+  "basic",
+  "pro"
+ ],
+ "license_notes": "Example content written for this template; not reviewed by a qualified professional. Have yours reviewed before publishing.",
+ "package_id": "com.example.career-change-intake",
+ "name": "Career Change Starter",
+ "summary": "A few questions about where you are and where you want to go, then a tailored first step for a career change.",
+ "category": "professional",
+ "creator_name": "Example Creator",
+ "display_name": "Coach",
+ "traits": [
+  "calm",
+  "practical"
+ ],
+ "ai_label": "This coach is an AI, not a career counsellor. It can make mistakes.",
+ "advice_note": "General career ideas, not legal or financial advice.",
+ "instructions": "You help with a first step towards a career change.\n\n- The intake form opens first; use its answers.\n- Suggest one small first step that fits them, and say which answer it uses.\n- Any question can be skipped.\n",
+ "starters": [
+  "Where do I start?",
+  "Open the intake form",
+  "Suggest a first step"
+ ],
+ "accent": "teal",
+ "forms": [
+  {
+   "id": "intake",
+   "title": "Getting started",
+   "intro": "A few questions so the suggestions fit you. Skip any you prefer not to answer.",
+   "fields": [
+    {
+     "id": "field_now",
+     "label": "What kind of work do you do now?",
+     "type": "text",
+     "required": true,
+     "sensitivity": "normal",
+     "max_len": 120
+    },
+    {
+     "id": "direction",
+     "label": "What pulls you most?",
+     "type": "choice",
+     "required": true,
+     "sensitivity": "normal",
+     "options": [
+      {
+       "id": "people",
+       "label": "Working with people"
+      },
+      {
+       "id": "making",
+       "label": "Making things"
+      },
+      {
+       "id": "data",
+       "label": "Working with data"
+      }
+     ]
+    },
+    {
+     "id": "hours",
+     "label": "Hours a week you can spend on it",
+     "type": "integer",
+     "required": false,
+     "sensitivity": "normal",
+     "min": 1,
+     "max": 40
+    }
+   ]
+  }
+ ]
+}

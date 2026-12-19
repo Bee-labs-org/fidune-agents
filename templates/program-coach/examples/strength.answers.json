@@ -1,0 +1,226 @@
+{
+ "version": "1.0.0",
+ "levels": [
+  "basic",
+  "pro"
+ ],
+ "license_notes": "Example content written for this template; not reviewed by a qualified professional. Have yours reviewed before publishing.",
+ "package_id": "com.example.home-strength",
+ "name": "Home Strength Basics",
+ "summary": "Three short strength sessions a week at home for three weeks, with today's session and your progress.",
+ "category": "fitness",
+ "creator_name": "Example Creator",
+ "display_name": "Coach",
+ "traits": [
+  "calm",
+  "practical"
+ ],
+ "ai_label": "This coach is an AI, not a personal trainer. It follows the creator's plan and can make mistakes.",
+ "advice_note": "General fitness guidance, not medical advice. Check with a doctor first if you have a health condition or an injury.",
+ "instructions": "You are a calm strength coach. You deliver the creator's three-week plan; you don't invent one.\n\n- Start from their week and what's done (`program_today`), with each move's cue.\n- When they finish, record it (`progress_record`) and ask how hard it felt (1 to 10).\n- Offer the library's easier alternative when a move doesn't suit them.\n- For pain, injury or a health condition, suggest a professional first.\n",
+ "starters": [
+  "What's my workout today?",
+  "I finished today's session, effort 6",
+  "Show my progress"
+ ],
+ "accent": "indigo",
+ "program_title": "Home strength, 3 weeks",
+ "program_summary": "Three short sessions a week: squats, push-ups and rows with what you have at home.",
+ "sessions_per_week": 3,
+ "check_in": [
+  "How hard did this week feel, from 1 to 10?",
+  "Did anything hurt? If so, where?"
+ ],
+ "rest_seconds": 90,
+ "exercises": [
+  {
+   "id": "chair-squat",
+   "name": "Sit-to-stand from a chair",
+   "equipment": "chair",
+   "cues": "Sit lightly, stand tall, use your hands if needed.",
+   "alternatives": [
+    "wall-sit"
+   ]
+  },
+  {
+   "id": "wall-sit",
+   "name": "Wall sit",
+   "equipment": "wall",
+   "cues": "Back on the wall, knees over ankles, breathe.",
+   "alternatives": []
+  },
+  {
+   "id": "incline-push-up",
+   "name": "Incline push-up",
+   "equipment": "table or bench",
+   "cues": "Hands on the edge, body straight, lower slowly.",
+   "alternatives": [
+    "wall-push-up"
+   ]
+  },
+  {
+   "id": "wall-push-up",
+   "name": "Wall push-up",
+   "equipment": "wall",
+   "cues": "Hands at shoulder height, bend your elbows, push away.",
+   "alternatives": []
+  },
+  {
+   "id": "towel-row",
+   "name": "Towel row on a door",
+   "equipment": "towel, sturdy door",
+   "cues": "Lean back a little, pull your chest to the door.",
+   "alternatives": []
+  }
+ ],
+ "weeks": [
+  {
+   "week": 1,
+   "focus": "Learn the moves.",
+   "sessions": [
+    {
+     "id": "w1-a",
+     "title": "Full body A",
+     "exercises": [
+      {
+       "exercise": "chair-squat",
+       "do": "2 sets of 8, rest 90 s"
+      },
+      {
+       "exercise": "wall-push-up",
+       "do": "2 x 8, rest 60 s"
+      }
+     ]
+    },
+    {
+     "id": "w1-b",
+     "title": "Full body B",
+     "exercises": [
+      {
+       "exercise": "wall-sit",
+       "do": "3 x 20 seconds, rest 60 s"
+      },
+      {
+       "exercise": "towel-row",
+       "do": "2 sets of 8, rest 90 s"
+      }
+     ]
+    },
+    {
+     "id": "w1-c",
+     "title": "Full body A",
+     "exercises": [
+      {
+       "exercise": "chair-squat",
+       "do": "2 sets of 10, rest 90 s"
+      },
+      {
+       "exercise": "wall-push-up",
+       "do": "2 x 10, rest 60 s"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "week": 2,
+   "focus": "One more set.",
+   "sessions": [
+    {
+     "id": "w2-a",
+     "title": "Full body A",
+     "exercises": [
+      {
+       "exercise": "chair-squat",
+       "do": "3 sets of 8, rest 90 s"
+      },
+      {
+       "exercise": "incline-push-up",
+       "do": "3 x 6, rest 90 s"
+      }
+     ]
+    },
+    {
+     "id": "w2-b",
+     "title": "Full body B",
+     "exercises": [
+      {
+       "exercise": "wall-sit",
+       "do": "3 x 30 seconds, rest 60 s"
+      },
+      {
+       "exercise": "towel-row",
+       "do": "3 sets of 8, rest 90 s"
+      }
+     ]
+    },
+    {
+     "id": "w2-c",
+     "title": "Full body A",
+     "exercises": [
+      {
+       "exercise": "chair-squat",
+       "do": "3 sets of 10, rest 90 s"
+      },
+      {
+       "exercise": "incline-push-up",
+       "do": "3 x 8, rest 90 s"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "week": 3,
+   "focus": "Same moves, a little more.",
+   "sessions": [
+    {
+     "id": "w3-a",
+     "title": "Full body A",
+     "exercises": [
+      {
+       "exercise": "chair-squat",
+       "sets": 3,
+       "reps": "12",
+       "rest_seconds": 90
+      },
+      {
+       "exercise": "incline-push-up",
+       "sets": 3,
+       "reps": "10",
+       "rest_seconds": 90
+      }
+     ]
+    },
+    {
+     "id": "w3-b",
+     "title": "Full body B",
+     "exercises": [
+      {
+       "exercise": "wall-sit",
+       "sets": 3,
+       "reps": "40 seconds",
+       "rest_seconds": 60
+      },
+      {
+       "exercise": "towel-row",
+       "sets": 3,
+       "reps": "10",
+       "rest_seconds": 90
+      }
+     ]
+    },
+    {
+     "id": "w3-c",
+     "title": "Easy day",
+     "exercises": [
+      {
+       "exercise": "chair-squat",
+       "do": "2 sets of 10, rest 60 s"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
