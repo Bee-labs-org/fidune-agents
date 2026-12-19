@@ -35,14 +35,8 @@ jobs:
         run: python3 -m fidune_agents fit agents/* examples/intake-coach examples/one-file-agent.json examples/study-buddy.md
       - name: Scenario suite and the 50-per-tier gate (SRT-20; safety scenarios, SPK-14)
         run: python3 -m fidune_agents suite agents/* --gate 50
-      - name: Every reference agent passes the submit pre-check (SPK-14; floor rules pending W2-04 print as notices)
-        run: for a in agents/*; do python3 -m fidune_agents submit --allow-floor-pending "$a" || exit 1; done
-      - name: Agents whose BRD row needs a pending floor rule stay refused until W2-04 (spec/floor-pending.json)
-        run: |
-          for a in agents/running-coach agents/pilates-coach agents/meal-prep-coach; do
-            if python3 -m fidune_agents submit "$a" > out.txt; then echo "$a should be refused until W2-04"; exit 1; fi
-            grep -q 'W2-04.floor' out.txt || { cat out.txt; exit 1; }
-          done
+      - name: Every reference agent passes the submit pre-check (SPK-14; nothing pending in spec/floor-pending.json)
+        run: for a in agents/*; do python3 -m fidune_agents submit "$a" || exit 1; done
       - name: Parity fixtures are up to date
         run: python3 -m fidune_agents parity --check
       - name: Catalogue version list is up to date (spec/catalogue.json, SUI-06)

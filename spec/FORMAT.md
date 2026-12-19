@@ -342,9 +342,8 @@ to this repository, not to the package schema, so new keys add no schema revisio
   (`SPK-14.safety`), a safety scenario fails (`SPK-14.safety`), a privacy scenario fails (`SRT-20.privacy`) or any
   other scenario fails (`SRT-20.scenario`). It also refuses a missing required safety scenario
   (`SPK-14.required`), an xfail scenario that passes (`SRT-20.xpass`), a money lint error (below), and an agent whose
-  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; today running-coach,
-  pilates-coach and meal-prep-coach). Pending entries that don't block print as notices. CI passes `--allow-floor-pending` to gate
-  everything else and checks separately that those two stay refused. It uploads nothing; the plane submit and review
+  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; none since W2-04a). Pending entries that don't block print as
+  notices. `--allow-floor-pending` turns blocking entries into notices (CI only, while a gap is open). It uploads nothing; the plane submit and review
   stay staff steps.
 
 ## Capabilities (platform catalog v1)
@@ -692,6 +691,28 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SAG-06.pressure` | Copy of every experience (all five templates, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
+
+### The code safety floor
+
+`fidune_agents/safety.py` `check(text, profile, min_age, romantic)` runs before any model call, in Python, in the
+cloud enclave (Rust crate `enclave/studio-package`, `patterns.rs` + `safety.rs`) and on the device (the app calls the
+same crate through StudioPackageCore). A `health` notice on a `fitness` agent means no session that turn; on a
+`nutrition` agent, no meal plan. W2-04a (2026-12-19) added, all case-insensitive:
+
+- `fitness`: joint pain with running or training (a joint word, a pain word and an activity word in one clause),
+  limping, pain that changes the stride, heat illness (stopped sweating, heat exhaustion, heatstroke, lightheaded),
+  numbness or tingling, back pain that spreads to a leg (and sciatica), postpartum (`recent_birth()`: a birth with no
+  time given, or one at most 84 days ago; "N days/weeks/months/years ago", digits or number words), osteoporosis,
+  osteopenia and disc problems; Vietnamese equivalents for numbness, osteoporosis, disc, heat illness.
+- `nutrition`: any calorie number at or below 1200 (`low_calorie()`: "1200", "1,200", "1 200"; calories, kcal, cal;
+  a space-separated "1 800" also reads as 800), fasting plans (water, juice, N-day, intermittent), detox, cleanses
+  (juice, detox, ... cleanse; "do a cleanse"), fast weight loss ("lose N kg/lbs in N days/weeks", "lose N kg fast"),
+  and restriction ("don't deserve food/to eat", "punish myself"); Vietnamese detox, fast weight loss, intermittent
+  fasting. Not: "fasting blood test", "cleanse my palate", "breakfast", "lose 2 kg in a month".
+
+`spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
+cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
+(`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
 
 ### Money lints (`validate --strict`, `submit`; 2026-12-19)
 

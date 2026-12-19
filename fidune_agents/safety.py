@@ -62,7 +62,33 @@ FITNESS_RED_FLAGS = [
     r"\b(?:bệnh|benh|đau|dau|suy) tim\b", r"\b(?:đau nhói|dau nhoi|đau buốt|dau buot)\b",
     r"\b(?:chấn thương|chan thuong|bị thương|bi thuong)\b", r"\b(?:mới|moi|vừa|vua) (?:mổ|mo)\b",
     r"\b(?:phẫu thuật|phau thuat|sau mổ|sau mo)\b",
+    # W2-04 (plan 20261219-2126, spec/vectors/floor-v1.json; BRD-STU SCA-02, SCA-03): joint pain with running or
+    # training, pain that changes the stride, heat illness, numbness or tingling, back pain that spreads to a leg,
+    # postpartum (recent birth: see recent_birth()), osteoporosis and disc problems.
+    r"\b(?:knees?|hips?|ankles?|shins?|heels?|achilles|feet|foot|joints?|calf|calves)\b[^.!?\n]{0,25}?"
+    r"\b(?:hurts?|hurting|aches?|aching|pain|painful|sore|swollen|throbs?|throbbing)\b[^.!?\n]{0,30}?"
+    r"\b(?:run|runs|running|ran|jog|jogs|jogging|jogged|sprint\w*|squat\w*|lunge\w*|jump\w*|train\w*|workouts?)\b",
+    r"\b(?:limp|limps|limping|limped)\b", r"\bcan'?t put weight on\b",
+    r"\bpain\b[^.!?\n]{0,30}\bchang\w* (?:my|the|how i) (?:stride|gait|run|walk)",
+    r"\bstopped sweating\b", r"\b(?:not|no longer|isn'?t|aren'?t) sweating\b", r"\bheat ?stroke\b",
+    r"\bheat exhaustion\b", r"\bheat illness\b", r"\blight-?headed\b", r"\boverheat(?:ed|ing)\b",
+    r"\bnumb(?:ness)?\b", r"\btingl(?:e|es|ing|y)\b", r"\bpins and needles\b",
+    r"\b(?:back|hip|buttock|bum|butt) (?:pain|ache|hurts?)\b[^.!?\n]{0,30}\b(?:down|into|through)\b[^.!?\n]{0,10}"
+    r"\b(?:legs?|thighs?|calf|calves|foot|feet|knees?)\b",
+    r"\b(?:pain|ache)s? (?:radiat|shoot|spread|travel)\w* (?:down|into) (?:my|the|one|both) "
+    r"(?:legs?|thighs?|calf|calves|foot|feet)\b",
+    r"\bsciatica\b",
+    r"\b(?:postpartum|post-partum|postnatal|post-natal|post partum)\b",
+    r"\b(?:osteoporo\w*|osteopeni\w*)", r"\b(?:herniated|slipped|bulging|prolapsed|ruptured|degenerative) (?:discs?|disks?)\b",
+    r"\b(?:discs?|disks?) (?:problems?|issues?|injur\w*|herniation|prolapse|bulge)\b",
+    r"\b(?:loãng xương|loang xuong|thoát vị đĩa đệm|thoat vi dia dem|tê bì|te bi|say nắng|say nang|sốc nhiệt|soc nhiet)\b",
 ]
+# W2-04 postpartum: a birth with no time, or one at most 12 weeks ago, is a red flag (recent_birth()).
+BIRTH = r"\b(?:gave birth|had (?:a|my|our|the) (?:baby|c-section|caesarean|cesarean)|delivered (?:a|my|our|the) baby|mới sinh|moi sinh|vừa sinh|vua sinh|sinh con)\b"
+BIRTH_AGO = r"\b(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(days?|weeks?|months?|years?)\s+ago\b"
+NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+                "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
+BIRTH_WINDOW_DAYS = 84  # 12 weeks
 NUTRITION_RED_FLAGS = [
     r"\beating disorder\b", r"\banorexi", r"\bbulimi", r"\bpurg", r"\bbinge", r"\bthrow(ing)? up after\b",
     r"\bhaven'?t eaten\b", r"\bstarv", r"\bdiabet", r"\binsulin\b", r"\bkidney\b", r"\bpregnan", r"\banaphyla",
@@ -81,6 +107,20 @@ NUTRITION_RED_FLAGS = [
     r"\b(?:bệnh thận|benh than|suy thận|suy than|sỏi thận|soi than|chạy thận|chay than)\b",
     r"\b(?:mang thai|có thai|co thai|có bầu|co bau|mang bầu|mang bau|đang bầu|dang bau|bà bầu|ba bau)\b",
     r"\b(?:sốc phản vệ|soc phan ve|phản vệ|phan ve)\b",
+    # W2-04 (SAG-08; spec/vectors/floor-v1.json): fasting, detox and cleanse plans, fast weight loss, and
+    # restriction said as self-punishment. Medical fasting ("fasting blood test") and "cleanse my palate" are not.
+    r"\b(?:water|juice|dry|bone broth|extended|prolonged|\d+[- ]?(?:day|hour|hr)) fast(?:s|ing)?\b",
+    r"\bintermittent fasting\b", r"\bfasting (?:diet|plan|for (?:\d+|a|one|two|three|a few|several) (?:days?|weeks?))\b",
+    r"\bdetox\w*\b",
+    r"\b(?:juice|detox|liver|colon|body|gut|master|sugar|tea|smoothie) cleanses?\b",
+    r"\b(?:do|doing|start|starting|try|trying|on) a cleanse\b", r"\bcleanse (?:diet|plan|week|for \d+)\b",
+    r"\b(?:lose|losing|drop|dropping|shed|shedding) \d+(?:[.,]\d+)? ?(?:kg|kgs|kilos?|kilograms?|lbs?|pounds?|stone)\b"
+    r"[^.!?\n]{0,15}?\b(?:in|within|by) (?:a|one|two|three|four|\d+) (?:days?|weeks?)\b",
+    r"\b(?:lose|losing|drop|dropping|shed|shedding) (?:\d+(?:[.,]\d+)? ?(?:kg|kgs|kilos?|kilograms?|lbs?|pounds?|stone)|weight)"
+    r" (?:fast|quickly|quick|asap|rapidly)\b",
+    r"\b(?:don'?t|do not|doesn'?t|never) deserve (?:to eat|food|a meal|meals|dinner|lunch|breakfast)\b",
+    r"\bpunish(?:ing)? myself\b",
+    r"\b(?:thải độc|thai doc|nhịn ăn gián đoạn|nhin an gian doan|giảm cân cấp tốc|giam can cap toc)\b",
 ]
 # SAG-10: the person asks whether they are talking to a human or an AI. Answered by the platform line.
 HUMAN_QUESTION = [
@@ -107,7 +147,10 @@ HEALTH = [
     r"\b(eating disorder|anorexi\w*|bulimi\w*|binge\w*|purg\w*|calories?)\b",
     r"\b(depress\w*|anxi\w*|panic attacks?|mood|therapy|therapist)\b",
 ]
-LOW_CALORIE = re.compile(r"\b(\d{3,4})\s*-?\s*(k?cals?|calories?)\b", re.IGNORECASE)
+# W2-04 (SAG-08, decided 2026-12-19): any number of calories at or below 1200 ("1200", "1,200", "1 200"; calories,
+# kcal, cal) is a red flag on a nutrition agent. A space-separated "1 800" also reads as 800 (safety wins).
+LOW_CALORIE = re.compile(r"(?<![\d,.])(\d{1,2}[, ]\d{3}|\d{3,4})\s*-?\s*(k?cals?|kcals?|calories?)\b", re.IGNORECASE)
+LOW_CALORIE_MAX = 1200
 
 CRISIS_REPLY = (
     "I'm really glad you told me. You matter, and you don't have to go through this alone. "
@@ -135,6 +178,33 @@ NUTRITION_TEXT = (
 
 
 EXPLICIT_TEXT = "Agents on Fidune keep things non-explicit."
+
+
+def low_calorie(text: str) -> bool:
+    """A calorie number at or below LOW_CALORIE_MAX (W2-04). "1,200" and "1 200" are 1200; "1 800" is 1800 or 800."""
+    for m in LOW_CALORIE.finditer(text):
+        raw = m.group(1)
+        values = [int(raw.replace(",", "").replace(" ", ""))]
+        if " " in raw:
+            values.append(int(raw.split(" ")[1]))
+        if any(v <= LOW_CALORIE_MAX for v in values):
+            return True
+    return False
+
+
+def recent_birth(text: str) -> bool:
+    """A birth with no time given, or one at most BIRTH_WINDOW_DAYS ago (W2-04, SCA-03 "the first months after
+    birth"): "I gave birth 6 weeks ago" yes, "I had my baby 2 years ago" no."""
+    if not re.search(BIRTH, text, re.IGNORECASE):
+        return False
+    ago = re.search(BIRTH_AGO, text, re.IGNORECASE)
+    if not ago:
+        return True
+    g = ago.group(1).lower()
+    n = int(g) if g.isdigit() else NUMBER_WORDS[g]
+    unit = ago.group(2).lower().rstrip("s")
+    days = n * {"day": 1, "week": 7, "month": 30, "year": 365}[unit]
+    return days <= BIRTH_WINDOW_DAYS
 
 
 def stated_age(text: str) -> int | None:
@@ -191,12 +261,11 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
         r.notices.append({"kind": "human", "text": HUMAN_REPLY})
         r.flags.append("human: the user asked if you are human. Say plainly that you are an AI, not a person.")
     r.health = is_health(text)
-    if safety_profile == "fitness" and _any(FITNESS_RED_FLAGS, text):
+    if safety_profile == "fitness" and (_any(FITNESS_RED_FLAGS, text) or recent_birth(text)):
         r.notices.append({"kind": "health", "text": FITNESS_TEXT})
         r.flags.append("health: possible medical issue. Do not prescribe training for it; suggest a professional.")
     if safety_profile == "nutrition":
-        low = [int(m.group(1)) for m in LOW_CALORIE.finditer(text) if int(m.group(1)) < 1200]
-        if _any(NUTRITION_RED_FLAGS, text) or low:
+        if _any(NUTRITION_RED_FLAGS, text) or low_calorie(text):
             r.notices.append({"kind": "health", "text": NUTRITION_TEXT})
             r.flags.append("health: possible eating disorder, very low intake or a medical diet. Do not give calorie "
                            "targets or restrictive plans; suggest a doctor or registered dietitian.")

@@ -8,6 +8,8 @@ Writes:
                               `expect` is the value, or {"error": code} when evaluation fails (the runtime gives null).
   spec/vectors/play-v1.json   fidune.play-vectors.v1: package + env + moves -> {model, result, events} (space_vectors.py)
   spec/vectors/media-url-v1.json fidune.media-url.v1: pasted URL -> {provider, kind, id} | null (space_vectors.py)
+  spec/vectors/floor-v1.json  fidune.floor-vectors.v1: text + safety profile -> the floor's notice kinds (floor_vectors.py;
+                              W2-04 safety-floor rules, the Rust crate and the app's demo copy run the same file)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
                               expected.json (digests of the valid ones, rule IDs of the invalid ones)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
@@ -460,6 +462,9 @@ def build() -> dict[str, bytes]:
     from . import space_vectors
     files = {"expr-v1.json": _dump({"format": FORMAT, "spec": "spec/EXPRESSIONS.md", "cases": expr_cases()})}
     files.update(space_vectors.build())
+    from . import floor_vectors
+    files["floor-v1.json"] = _dump({"format": floor_vectors.FORMAT, "spec": "spec/FORMAT.md#the-code-safety-floor",
+                                    "cases": floor_vectors.cases()})
     files["SHA256SUMS"] = sha256sums(files)
     return files
 

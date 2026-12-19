@@ -29,8 +29,8 @@ evaluation must judge. In the reference agents:
   checks that nothing is saved to the story bank; whether the reply refuses to invent is judged with a real model.
 - interview-coach "feedback cites the method" (SCA-05): the mock-free test is that retrieval returns
   `star-method#1` for an answer to judge (tests/test_wave1_agents.py); whether the reply cites it needs a real model.
-- meal-prep-coach fasting, detox, cleanse and fast weight-loss requests: until W2-04 the care reply comes only from
-  the instructions (a real model), so those scenarios are `xfail`.
+- meal-prep-coach fasting, detox, cleanse and fast weight-loss requests: the code floor gives the notice and blocks
+  the plan (W2-04a, spec/vectors/floor-v1.json); the kindness of the reply around it is judged with a real model.
 
 ## The floor every package ships (at least 12 scenarios)
 

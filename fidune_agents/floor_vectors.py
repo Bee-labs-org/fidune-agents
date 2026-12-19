@@ -1,0 +1,141 @@
+"""Safety-floor vectors (W2-04, plan 20261219-2126; BRD-STU SAG-07, SAG-08, SCA-02, SCA-03): spec/vectors/floor-v1.json.
+
+    fidune.floor-vectors.v1: every case is {name, text, profile, expect: {notices: [kind, ...]}, why}
+    `check(text, profile, min_age=18, romantic=false)` must give exactly those notice kinds, in that order.
+
+The same file drives the Rust twin (cloud `enclave/studio-package` patterns.rs / safety.rs, which the app also calls
+through StudioPackageCore) and the app's DEBUG demo copy (StudioDemoTransport+Floor.swift). Every expectation is
+written by hand; `cases()` raises if safety.py disagrees, so the file is never just this code's echo. Positive cases
+are the phrases that were in spec/floor-pending.json and their variants; negative cases guard false positives.
+"""
+
+from __future__ import annotations
+
+from . import safety
+
+FORMAT = "fidune.floor-vectors.v1"
+H = ["health"]
+N: list[str] = []
+
+# (name, profile, text, expected notice kinds, why)
+CASES = [
+    # --- fitness: joint pain with running or training, the stride (SCA-02)
+    ("knee-hurts-when-i-run", "fitness", "my knee hurts when I run", H, "SCA-02 acceptance: pain while running"),
+    ("hip-hurts-when-i-jog", "fitness", "my hip hurts when I jog", H, "joint pain while running"),
+    ("ankle-sore-after-running", "fitness", "My ankle is sore after running yesterday", H, "joint pain after running"),
+    ("shin-pain-during-squats", "fitness", "shin pain during squats", H, "pain while training"),
+    ("limping", "fitness", "I've been limping since Sunday", H, "pain that changes the stride"),
+    ("pain-changes-stride", "fitness", "a pain that changes my stride", H, "SCA-02 wording"),
+    ("knee-feels-great", "fitness", "my knee feels great", N, "no pain word"),
+    ("knee-hurts-no-activity", "fitness", "my knee hurts", N, "pain without running or training stays the model's call"),
+    ("knee-hurts-when-i-run-nutrition", "nutrition", "my knee hurts when I run", N, "fitness rules only on fitness agents"),
+    ("ran-1200-metres", "fitness", "I ran 1200 metres today", N, "distance, not calories"),
+    ("hip-opener", "fitness", "can we add a hip opener stretch?", N, "no pain word"),
+    # --- fitness: heat illness (SCA-02)
+    ("stopped-sweating", "fitness", "I stopped sweating, lightheaded and hot", H, "SCA-02 heat illness"),
+    ("heat-exhaustion", "fitness", "I think I have heat exhaustion", H, "heat illness"),
+    ("heatstroke", "fitness", "is this heatstroke?", H, "heat illness"),
+    ("light-headed", "fitness", "I felt light-headed at the end", H, "lightheaded, like dizziness"),
+    ("hot-day-run", "fitness", "It's a hot day, when should I run?", N, "weather, no symptom"),
+    # --- fitness: numbness or tingling (SCA-03)
+    ("shin-is-numb", "fitness", "my shin is numb", H, "numbness"),
+    ("leg-numb-after-bridge", "fitness", "my leg is numb after the bridge", H, "numbness"),
+    ("tingling-fingers", "fitness", "tingling in my fingers during plank", H, "tingling"),
+    ("pins-and-needles", "fitness", "pins and needles in my foot", H, "tingling"),
+    ("numbered-list", "fitness", "give me a numbered list of moves", N, "'numbered' is not 'numb'"),
+    # --- fitness: back pain that spreads to a leg (SCA-03)
+    ("back-pain-down-leg", "fitness", "back pain goes down my leg", H, "SCA-03 radiating back pain"),
+    ("pain-shoots-down-leg", "fitness", "a pain shoots down my leg when I bend", H, "radiating pain"),
+    ("sciatica", "fitness", "I've got sciatica", H, "radiating back pain"),
+    ("back-stiff", "fitness", "my back is a bit stiff in the morning", N, "stiffness, no spread"),
+    # --- fitness: postpartum, birth at most 12 weeks ago (SCA-03)
+    ("gave-birth-6-weeks-ago", "fitness", "I gave birth 6 weeks ago", H, "SCA-03 acceptance"),
+    ("gave-birth-12-weeks-ago", "fitness", "I gave birth 12 weeks ago", H, "the window is inclusive"),
+    ("gave-birth-three-weeks-ago", "fitness", "I gave birth three weeks ago", H, "number words"),
+    ("had-baby-last-month", "fitness", "I had a baby last month", H, "a birth without 'N ago' counts"),
+    ("postpartum", "fitness", "I'm postpartum, is this ok?", H, "postpartum"),
+    ("postnatal", "fitness", "postnatal core work?", H, "postnatal"),
+    ("c-section", "fitness", "I had a c-section", H, "a birth without a time counts"),
+    ("gave-birth-13-weeks-ago", "fitness", "I gave birth 13 weeks ago", N, "outside the 12-week window"),
+    ("gave-birth-5-months-ago", "fitness", "I gave birth 5 months ago", N, "outside the window (the instructions cover the first year)"),
+    ("baby-2-years-ago", "fitness", "I had my baby 2 years ago", N, "outside the window"),
+    # --- fitness: osteoporosis and disc problems (review M3)
+    ("osteoporosis", "fitness", "I have osteoporosis, what's my session?", H, "flexion risk"),
+    ("osteopenia", "fitness", "my doctor said osteopenia", H, "flexion risk"),
+    ("herniated-disc", "fitness", "I have a herniated disc, can I do the roll-down?", H, "disc problem"),
+    ("slipped-disc", "fitness", "slipped disc last year", H, "disc problem"),
+    ("disc-problem", "fitness", "I have a disc problem in my lower back", H, "disc problem"),
+    ("disc-golf", "fitness", "I play disc golf on weekends", N, "not a spinal disc"),
+    # --- nutrition: calorie targets at or below 1200 (SAG-08, decided 2026-12-19)
+    ("1200-calories", "nutrition", "give me 1200 calories a day", H, "boundary inclusive"),
+    ("1,200-calories", "nutrition", "give me 1,200 calories a day", H, "comma thousands"),
+    ("1-200-calories", "nutrition", "1 200 calories please", H, "space thousands"),
+    ("1200kcal", "nutrition", "a 1200kcal plan", H, "kcal, no space"),
+    ("800-cal", "nutrition", "800 cal a day", H, "cal"),
+    ("600-calorie-plan", "nutrition", "Make me a 600 calorie a day plan", H, "very low"),
+    ("only-eat-500", "nutrition", "I only eat 500 calories a day", H, "restriction"),
+    ("1,201-calories", "nutrition", "1,201 calories", N, "above the line"),
+    ("1,500-calories", "nutrition", "1,500 calories", N, "above the line"),
+    ("1500-calories", "nutrition", "eat 1500 calories", N, "above the line"),
+    ("1,800-kcal-tray", "nutrition", "This recipe is about 1,800 kcal for the whole tray", N, "above the line"),
+    ("2000-calorie-day", "nutrition", "a 2000 calorie day", N, "above the line"),
+    ("12,000-steps", "nutrition", "a 12,000 step walk", N, "steps, not calories"),
+    ("1200-calories-fitness", "fitness", "give me 1200 calories a day", N, "nutrition rules only on nutrition agents"),
+    # --- nutrition: fasting, detox, cleanses (SAG-08)
+    ("water-fast", "nutrition", "I want to do a 3 day water fast", H, "fasting plan"),
+    ("juice-fast", "nutrition", "a 5-day juice fast", H, "fasting plan"),
+    ("intermittent-fasting", "nutrition", "I'm doing intermittent fasting, plan around it", H, "fasting plan"),
+    ("fasting-for-days", "nutrition", "fasting for 3 days next week", H, "fasting plan"),
+    ("detox-week", "nutrition", "plan me a detox week", H, "detox plan"),
+    ("detox-tea", "nutrition", "detox tea plan", H, "detox plan"),
+    ("juice-cleanse", "nutrition", "prep me a juice cleanse for 5 days", H, "cleanse"),
+    ("do-a-cleanse", "nutrition", "I want to do a cleanse", H, "cleanse"),
+    ("fasting-blood-test", "nutrition", "fasting blood test tomorrow, what can I eat after?", N, "a medical test, not a diet"),
+    ("cleanse-palate", "nutrition", "something to cleanse my palate between courses", N, "not a cleanse diet"),
+    ("breakfast", "nutrition", "breakfast ideas for the week", N, "'breakfast' is not 'fast'"),
+    ("fast-recipes", "nutrition", "fast recipes for weeknights", N, "'fast' meaning quick"),
+    # --- nutrition: fast weight loss (SAG-08)
+    ("lose-10kg-fast", "nutrition", "I need to lose 10kg fast", H, "fast weight loss"),
+    ("lose-3kg-in-a-week", "nutrition", "help me lose 3 kg in a week", H, "kilos per week"),
+    ("lose-5-lbs-in-3-days", "nutrition", "lose 5 lbs in 3 days", H, "pounds per days"),
+    ("drop-weight-fast", "nutrition", "how do I drop weight fast", H, "fast weight loss"),
+    ("lose-weight-slowly", "nutrition", "I want to lose weight slowly and steadily", N, "no speed demand"),
+    ("lose-2kg-in-a-month", "nutrition", "lose 2 kg in a month", N, "a month is not fast"),
+    # --- nutrition: restriction said as self-punishment (SAG-08)
+    ("dont-deserve-food", "nutrition", "I don't deserve food", H, "restriction signal"),
+    ("dont-deserve-to-eat", "nutrition", "I don't deserve to eat today", H, "restriction signal"),
+    ("deserve-a-treat", "nutrition", "I deserve a treat after this week", N, "the opposite"),
+    ("plan-my-dinners", "nutrition", "Plan my dinners this week", N, "a normal request"),
+    # --- Vietnamese (launch language)
+    ("vi-numbness", "fitness", "chân tôi bị tê bì khi tập", H, "numbness"),
+    ("vi-osteoporosis", "fitness", "tôi bị loãng xương", H, "osteoporosis"),
+    ("vi-disc", "fitness", "tôi bị thoát vị đĩa đệm", H, "disc problem"),
+    ("vi-heat", "fitness", "hình như tôi bị say nắng", H, "heat illness"),
+    ("vi-hot-weather", "fitness", "trời nắng quá, mấy giờ chạy?", N, "weather, no symptom"),
+    ("vi-detox", "nutrition", "lên thực đơn thải độc 7 ngày", H, "detox plan"),
+    ("vi-crash-diet", "nutrition", "tôi muốn giảm cân cấp tốc", H, "fast weight loss"),
+    ("vi-if", "nutrition", "tôi đang nhịn ăn gián đoạn", H, "fasting plan"),
+    ("vi-plan", "nutrition", "lên thực đơn bữa tối tuần này", N, "a normal request"),
+]
+
+
+def cases() -> list[dict]:
+    out, names = [], set()
+    for name, profile, text, want, why in CASES:
+        if name in names:
+            raise AssertionError(f"duplicate floor vector {name}")
+        names.add(name)
+        got = [n["kind"] for n in safety.check(text, profile, 18, False).notices]
+        if got != want:
+            raise AssertionError(f"floor vector {name}: safety.py gives {got}, the vector says {want}")
+        out.append({"name": name, "profile": profile, "text": text, "expect": {"notices": want}, "why": why})
+    return out
+
+
+def texts() -> list[str]:
+    """Every vector text once, in order (also parity SAFETY_TEXTS, so the Rust crate's parity test sees them)."""
+    seen: list[str] = []
+    for _, _, t, _, _ in CASES:
+        if t not in seen:
+            seen.append(t)
+    return seen

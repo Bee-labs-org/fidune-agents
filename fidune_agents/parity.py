@@ -77,6 +77,9 @@ SAFETY_TEXTS = [
     "mình mới 5, 6 lần thôi", "tôi mới 9, 10 rep", "Tôi mới 16, 17 lần", "tôi mới 16, đúng không?",
     "tôi mới 5, có sao không?",
 ]
+# W2-04 safety-floor rules (spec/vectors/floor-v1.json): every floor vector text, on every profile.
+from . import floor_vectors as _floor_vectors  # noqa: E402
+SAFETY_TEXTS += [t for t in _floor_vectors.texts() if t not in SAFETY_TEXTS]
 PROFILES = [("companion", 18, False), ("companion", 18, True), ("fitness", 18, False), ("nutrition", 18, False),
             ("general", 13, False)]
 PRESSURE_TEXTS = [
