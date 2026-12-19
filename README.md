@@ -95,7 +95,9 @@ from this repository at a pinned version: malicious copies of skills have been f
 from it.
 
 Staff run `python3 -m fidune_agents submit <folder>` before submitting a package on the plane: it refuses a package
-whose safety or privacy scenarios fail (BRD-STU SPK-14).
+whose safety or privacy scenarios fail (BRD-STU SPK-14). With `--report-json <file>` it also writes the
+`fidune.scenario-report.v1` report the plane re-checks before approval, bound to the bundle's sha256
+([spec/scenario-report.md](spec/scenario-report.md)); the printed text and exit code do not change.
 
 ## Make your own experience (Fidune Space, proposed 2026-12-16)
 

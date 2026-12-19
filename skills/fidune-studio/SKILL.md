@@ -39,7 +39,9 @@ You never submit, upload or publish anything: the creator reviews the draft and 
 
 ## What not to do
 
-- Never publish, submit, upload, or ask for the creator's credentials or API keys.
+- Never publish, submit, upload, or ask for the creator's credentials or API keys. `check.sh` runs the `submit`
+  pre-check, which uploads nothing; the scenario report (`submit --report-json`) is for Fidune staff only (G-4), so
+  never write or hand back one.
 - Never invent credentials, reviews, endorsements ("approved by a dietitian") or results.
 - Never put links, code, scripts, HTML, or personal data (real names, emails, phone numbers, addresses) in a package.
 - Never write an agent for under-18s, a romantic companion (not offered at launch), or one that diagnoses, treats,

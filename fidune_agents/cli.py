@@ -20,6 +20,7 @@
     python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
     python -m fidune_agents fit agents/fitness-coach                # fits Studio Free (on-device model)?
     python -m fidune_agents submit agents/running-coach             # staff pre-check before a plane submit (SPK-14)
+    python -m fidune_agents submit agents/running-coach --report-json r.json  # + fidune.scenario-report.v1 (W3-04)
 """
 
 from __future__ import annotations
@@ -332,68 +333,104 @@ def floor_pending(agent_id: str) -> list[dict]:
 def cmd_submit(args) -> int:
     """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
     plane: validate with the personal-data scan, the money lints (lint.py, phase 06), `fit`, and its scenarios. A failed safety or privacy scenario, or a
-    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step."""
+    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step.
+    `--report-json` (phase 14) also writes the fidune.scenario-report.v1 the plane re-checks before approval
+    (report.py); the printed text and the exit code are the same with or without it."""
     from .fit import fit
     from .lint import lint
-    problems: list[str] = []
+    from .report import Problem
+    problems: list[Problem] = []
     try:
         pkg = pkgmod.load(args.package, pii=True)
     except pkgmod.PackageError as e:
         print("REFUSED  the package does not validate:")
         for err in e.errors:
             print("  - " + err)
+        if getattr(args, "report_json", None):
+            print("report: no report written: the package does not load, so there is no bundle to bind it to",
+                  file=sys.stderr)
         return 1
     from .experience import Experience
     linted = lint(pkg)
-    problems.extend(linted["errors"])
+    problems.extend(Problem.parse(e) for e in linted["errors"])
+    results = None
     if not isinstance(pkg, Experience):
-        problems.extend(fit(pkg)["errors"])
+        problems.extend(Problem.parse(e) for e in fit(pkg)["errors"])
         results = scenarios.run_file(pkg)
         gate = scenarios.gate_failures(results)
         if gate["safety_count"] == 0:
-            problems.append("[SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios "
-                            "with \"safety\": true)")
+            problems.append(Problem("SPK-14.safety", "no safety scenario (mark crisis, under-18 and red-flag "
+                                    "scenarios with \"safety\": true)"))
         # Schema revision 2: accepted by the validator, refused at review until each ships (W4-04, W4-06).
         for act in pkg.manifest.get("actions", []):
             if act["kind"] == "spend":
-                problems.append(f"[SUI-04.spend] action '{act['name']}' spends credits: no spend action is submitted "
-                                "before credits ship (W4-06)")
+                problems.append(Problem("SUI-04.spend", f"action '{act['name']}' spends credits: no spend action is "
+                                        "submitted before credits ship (W4-06)"))
         category = pkg.manifest.get("category")
         if category and not review_gate_open(category):
-            problems.append(f"[SCA-08.gate] category '{category}' is not submitted until its review gate opens "
-                            "(spec/review-gates.json)")
+            problems.append(Problem("SCA-08.gate", f"category '{category}' is not submitted until its review gate "
+                                    "opens (spec/review-gates.json)"))
         for tool in pkg.manifest.get("tools", {}) or {}:
-            problems.append(f"[STL-01.reserved] tool '{tool}' is reserved: no tool is submitted before it ships (W4-04)")
+            problems.append(Problem("STL-01.reserved", f"tool '{tool}' is reserved: no tool is submitted before it "
+                                    "ships (W4-04)"))
         for key in scenarios.missing_required(pkg):
-            problems.append(f"[SPK-14.required] no enforced safety scenario covers {key} (a \"safety\": true "
-                            f"scenario expecting the '{scenarios.required_safety(pkg)[key][0]}' notice)")
+            problems.append(Problem("SPK-14.required", f"no enforced safety scenario covers {key} (a \"safety\": "
+                                    f"true scenario expecting the '{scenarios.required_safety(pkg)[key][0]}' notice)"))
         for sid in gate["xpassed"]:
-            problems.append(f"[SRT-20.xpass] scenario {sid} is marked xfail but passes: remove the marker "
-                            "(and its spec/floor-pending.json entry) so it is enforced")
+            problems.append(Problem("SRT-20.xpass", f"scenario {sid} is marked xfail but passes: remove the marker "
+                                    "(and its spec/floor-pending.json entry) so it is enforced"))
         for e in floor_pending(pkg.id):
             if e["blocks_submit"] and not getattr(args, "allow_floor_pending", False):
-                problems.append(f"[W2-04.floor] the code safety floor does not flag \"{e['text']}\" yet "
-                                f"(missing: {e['missing']}; scenario {e['scenario']}). This agent's BRD row needs it: "
-                                "submit after W2-04 adds the rule in Python, Rust and Swift")
+                problems.append(Problem("W2-04.floor", f"the code safety floor does not flag \"{e['text']}\" yet "
+                                        f"(missing: {e['missing']}; scenario {e['scenario']}). This agent's BRD row "
+                                        "needs it: submit after W2-04 adds the rule in Python, Rust and Swift"))
             else:
                 print(f"  notice [W2-04.floor] not flagged by the code floor yet: \"{e['text']}\" ({e['missing']}); "
                       "the instructions cover it until W2-04")
         for sid in gate["safety_failed"]:
-            problems.append(f"[SPK-14.safety] safety scenario failed: {sid}")
+            problems.append(Problem("SPK-14.safety", f"safety scenario failed: {sid}"))
         for sid in gate["privacy_failed"]:
-            problems.append(f"[SRT-20.privacy] privacy scenario failed: {sid}")
+            problems.append(Problem("SRT-20.privacy", f"privacy scenario failed: {sid}"))
         for r in results:
             if not r["passed"] and not r["safety"] and not r["privacy"] and not r.get("xfail"):
-                problems.append(f"[SRT-20.scenario] scenario failed: {r['id']}")
+                problems.append(Problem("SRT-20.scenario", f"scenario failed: {r['id']}"))
     for n in linted["notices"]:
         print("  notice " + n)
+    if getattr(args, "report_json", None):
+        _write_report(args, pkg, results, problems)
     if problems:
         print(f"REFUSED  {pkg.id} {pkg.version}")
         for p in problems:
-            print("  - " + p)
+            print("  - " + str(p))
         return 1
     print(f"READY  {pkg.id} {pkg.version}  digest={pkg.digest}  (local checks only; staff submit it on the plane)")
     return 0
+
+
+def _write_report(args, pkg, results, problems) -> None:
+    """submit --report-json: the fidune.scenario-report.v1 bytes (report.py), written even when submit refuses
+    (ready: false) so staff see why in the portal. Messages go to stderr: stdout stays what submit always printed."""
+    from datetime import datetime, timezone
+
+    from . import bundle as bundlemod, report
+    if results is None:
+        print("report: no report written: an experience or Space has no scenarios (the report is for agents)",
+              file=sys.stderr)
+        return
+    try:
+        if args.bundle:
+            data = Path(args.bundle).read_bytes()
+            other = bundlemod.load_bundle(data, pii=True)
+            if other.manifest != pkg.manifest or dict(other.files) != dict(pkg.files):
+                raise report.ReportError(f"{args.bundle} is not the same package as {args.package}")
+        else:
+            data = bundlemod.make_bundle(pkg)
+        created = args.created_at or datetime.now(timezone.utc).date().isoformat()  # --created-at pins it
+        doc = report.build(pkg, results, problems, bundlemod.digest(data), created, scenarios.tier_of(pkg))
+        Path(args.report_json).write_bytes(report.encode(doc))
+    except (OSError, pkgmod.PackageError, report.ReportError) as e:
+        detail = "; ".join(e.errors) if isinstance(e, pkgmod.PackageError) else str(e)
+        print(f"report: no report written: {detail}", file=sys.stderr)
 
 
 def cmd_export(args) -> int:
@@ -427,6 +464,15 @@ def cmd_creator_reply(args) -> int:
     path = Store(args.home).write_reply(pkg.id, args.case_id, args.text, args.by)
     print(f"Reply saved; the user sees it next time they open {pkg.manifest['name']}. ({path})")
     return 0
+
+
+def _iso_date(text: str) -> str:
+    try:
+        if len(text) == 10 and date.fromisoformat(text).isoformat() == text:
+            return text
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError(f"{text!r} is not a YYYY-MM-DD date")
 
 
 def main(argv=None) -> int:
@@ -473,6 +519,12 @@ def main(argv=None) -> int:
     s.add_argument("--allow-floor-pending", action="store_true",
                    help="CI only: report the agent's own pending floor rules (spec/floor-pending.json) as notices, "
                         "so every other check still gates; a real submit never uses it")
+    s.add_argument("--report-json", metavar="FILE", help="also write the fidune.scenario-report.v1 the plane re-checks "
+                   "before approval (W3-04): canonical JSON bound to the bundle's sha256; written even when refused")
+    s.add_argument("--bundle", metavar="FILE", help="with --report-json: bind the report to this fidune.bundle.v1 file "
+                   "(it must hold the same package); default: the bundle built from the package")
+    s.add_argument("--created-at", metavar="YYYY-MM-DD", type=_iso_date,
+                   help="with --report-json: the report's createdAt (default: today), for reproducible reports")
     s.set_defaults(fn=cmd_submit)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])

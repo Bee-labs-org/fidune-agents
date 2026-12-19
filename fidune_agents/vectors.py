@@ -17,6 +17,8 @@ Writes:
   spec/vectors/surface-v1.json fidune.surface-vectors.v1: surface or A2UI messages -> checked surface (surface_vectors.py)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
                               expected.json (digests of the valid ones, rule IDs of the invalid ones)
+  spec/vectors/scenario-report-v1/ valid/*.report.json (submit --report-json of three reference agents), invalid/*.report.json
+                              (one per refusal rule) and expected.json (accept | refuse:<rule>; report_vectors.py)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -493,6 +495,8 @@ def build() -> dict[str, bytes]:
     from . import schema_vectors
     files["schema-rev2-v1.json"] = _dump({"format": schema_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-2",
                                           "cases": schema_vectors.cases()})
+    from . import report_vectors
+    files.update(report_vectors.build())
     files["SHA256SUMS"] = sha256sums(files)
     return files
 

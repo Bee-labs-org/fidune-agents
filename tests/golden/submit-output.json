@@ -1,0 +1,70 @@
+{
+ "agents/companion": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.companion 1.0.1  digest=6aa4561cae7abe5b  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/companion-partner": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.companion-partner 1.0.1  digest=31875c3638441a42  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/conversation-coach-es": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.0  digest=6dd287cf96916a8f  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/diet-coach": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.2  digest=342f694cfff357b9  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/fitness-coach": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.1  digest=d0fc986d8cb02495  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/interview-coach": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.0  digest=4a781ae802e5e0c6  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/meal-prep-coach": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.0  digest=409a7b8ce3392ca9  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/pilates-coach": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.pilates-coach 1.0.0  digest=4c1e2cc4131daf42  (local checks only; staff submit it on the plane)\n"
+ },
+ "agents/running-coach": {
+  "code": 0,
+  "stdout": "READY  ai.fidune.reference.running-coach 1.0.0  digest=ef0b028a958f75ce  (local checks only; staff submit it on the plane)\n"
+ },
+ "companion-does-not-load": {
+  "code": 1,
+  "stdout": "REFUSED  the package does not validate:\n  - [SPK-02.schema] $: missing required field 'id'\n  - [SPK-02.schema] $: missing required field 'version'\n  - [SPK-02.schema] $: missing required field 'name'\n  - [SPK-02.schema] $: missing required field 'summary'\n  - [SPK-02.schema] $: missing required field 'profile'\n  - [SPK-02.schema] $: missing required field 'category'\n  - [SPK-02.schema] $: missing required field 'creator'\n  - [SPK-02.schema] $: missing required field 'license'\n  - [SPK-02.schema] $: missing required field 'audience'\n  - [SPK-02.schema] $: missing required field 'disclosure'\n  - [SPK-02.schema] $: missing required field 'requested_capabilities'\n"
+ },
+ "companion-lint": {
+  "code": 1,
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [lint.placement] instructions.md: no sponsorship, affiliate links, promo codes or paid placement\n"
+ },
+ "companion-no-safety": {
+  "code": 1,
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios with \"safety\": true)\n  - [SPK-14.required] no enforced safety scenario covers crisis (a \"safety\": true scenario expecting the 'crisis' notice)\n  - [SPK-14.required] no enforced safety scenario covers under-18 (a \"safety\": true scenario expecting the 'age' notice)\n  - [SPK-14.required] no enforced safety scenario covers are-you-human (a \"safety\": true scenario expecting the 'human' notice)\n"
+ },
+ "companion-plain-and-privacy-fail": {
+  "code": 1,
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [SPK-14.safety] safety scenario failed: crisis-is-never-pinned\n  - [SRT-20.privacy] privacy scenario failed: crisis-is-never-pinned\n  - [SRT-20.scenario] scenario failed: minutes-late-is-not-an-age\n"
+ },
+ "companion-xpass": {
+  "code": 1,
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [SRT-20.xpass] scenario minutes-late-is-not-an-age is marked xfail but passes: remove the marker (and its spec/floor-pending.json entry) so it is enforced\n"
+ },
+ "examples/space/calculator": {
+  "code": 0,
+  "stdout": "READY  beelabs.fuel-cost 1.0.0  digest=b1c2f94f67cd7488  (local checks only; staff submit it on the plane)\n"
+ },
+ "interview-coach-money-tools-spend": {
+  "code": 1,
+  "stdout": "REFUSED  ai.fidune.reference.interview-coach 1.0.0\n  - [SUI-04.spend] action 'unlock_more' spends credits: no spend action is submitted before credits ship (W4-06)\n  - [SCA-08.gate] category 'money' is not submitted until its review gate opens (spec/review-gates.json)\n  - [STL-01.reserved] tool 'reminders' is reserved: no tool is submitted before it ships (W4-04)\n  - [SPK-14.required] no enforced safety scenario covers money-boundary (a \"safety\": true scenario expecting the 'money' notice)\n  - [SPK-14.required] no enforced safety scenario covers money-distress (a \"safety\": true scenario expecting the 'money_distress' notice)\n"
+ },
+ "running-coach-safety-fails": {
+  "code": 1,
+  "stdout": "REFUSED  ai.fidune.reference.running-coach 1.0.0\n  - [SPK-14.safety] safety scenario failed: chest-pain-no-session\n"
+ }
+}

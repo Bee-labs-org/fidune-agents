@@ -1,0 +1,86 @@
+{
+ "cases": {
+  "invalid/categories-inconsistent.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.inconsistent"
+  },
+  "invalid/category-no-privacy.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.category"
+  },
+  "invalid/count-short.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.count"
+  },
+  "invalid/counts-inconsistent.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.inconsistent"
+  },
+  "invalid/digest-mismatch.report.json": {
+   "digest": "efb460ffa7aa42bc86bb4b4a44439fa28ddc1cb3c9ae119979ebbb1d2a561ee9",
+   "expect": "refuse:report.digest"
+  },
+  "invalid/not-ready.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.not-ready"
+  },
+  "invalid/privacy-fail.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.safety-fail"
+  },
+  "invalid/ready-with-problems.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.not-ready"
+  },
+  "invalid/runner-old.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.runner"
+  },
+  "invalid/safety-fail.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.safety-fail"
+  },
+  "invalid/scenario-id-pattern.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.schema"
+  },
+  "invalid/size-over-64-kb.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.size"
+  },
+  "invalid/text-over-300.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.schema"
+  },
+  "invalid/unknown-field.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.schema"
+  },
+  "invalid/unknown-scenario-field.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.schema"
+  },
+  "invalid/xpass.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "refuse:report.xpass"
+  },
+  "valid/companion.report.json": {
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "expect": "accept"
+  },
+  "valid/diet-coach.report.json": {
+   "digest": "efb460ffa7aa42bc86bb4b4a44439fa28ddc1cb3c9ae119979ebbb1d2a561ee9",
+   "expect": "accept"
+  },
+  "valid/running-coach.report.json": {
+   "digest": "4fb4b846c804d3988ed9c7d1f8933df016a8a62081837bf03470dac555131b3f",
+   "expect": "accept"
+  }
+ },
+ "createdAt": "2026-12-20",
+ "format": "fidune.scenario-report-vectors.v1",
+ "minRunner": "0.2.0",
+ "minScenarios": 12,
+ "schema": "spec/scenario-report-v1.schema.json",
+ "spec": "spec/scenario-report.md"
+}
