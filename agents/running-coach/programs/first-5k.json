@@ -1,0 +1,127 @@
+{
+  "format": "fidune.program.v1",
+  "id": "first-5k",
+  "version": "1.0.0",
+  "title": "First 5K, 8 weeks",
+  "summary": "Three run-walk sessions a week, from 1-minute runs to 30 minutes of easy running.",
+  "sessions_per_week": 3,
+  "check_in": [
+    "How hard did this week feel, from 1 (very easy) to 10 (as hard as possible)?",
+    "Did anything hurt (not just feel tired)? If so, where?",
+    "How many runs can you fit in next week?"
+  ],
+  "weeks": [
+    {"week": 1, "focus": "Run 1 minute, walk 90 seconds. Slow is right.",
+     "sessions": [
+       {"id": "w1-a", "title": "Run-walk 1", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 8, "reps": "60 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w1-b", "title": "Run-walk 1", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 8, "reps": "60 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w1-c", "title": "Run-walk 1", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 8, "reps": "60 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 2, "focus": "Run 90 seconds, walk 2 minutes.",
+     "sessions": [
+       {"id": "w2-a", "title": "Run-walk 2", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 6, "reps": "90 seconds", "rest_seconds": 120},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w2-b", "title": "Run-walk 2", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 6, "reps": "90 seconds", "rest_seconds": 120},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w2-c", "title": "Run-walk 2", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 6, "reps": "90 seconds", "rest_seconds": 120},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 3, "focus": "Run 2 minutes, walk 90 seconds.",
+     "sessions": [
+       {"id": "w3-a", "title": "Run-walk 3", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 5, "reps": "120 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w3-b", "title": "Run-walk 3", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 5, "reps": "120 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w3-c", "title": "Run-walk 3", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 5, "reps": "120 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 4, "focus": "Run 3 minutes, walk 90 seconds.",
+     "sessions": [
+       {"id": "w4-a", "title": "Run-walk 4", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 4, "reps": "180 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w4-b", "title": "Run-walk 4", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 4, "reps": "180 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w4-c", "title": "Run-walk 4", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 4, "reps": "180 seconds", "rest_seconds": 90},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 5, "focus": "Longer runs: 5 then 8 minutes. Repeat the week if needed.",
+     "sessions": [
+       {"id": "w5-a", "title": "Run-walk 5", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 3, "reps": "300 seconds", "rest_seconds": 180},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w5-b", "title": "Run-walk 5", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 3, "reps": "300 seconds", "rest_seconds": 180},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w5-c", "title": "Two 8-minute runs", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 2, "reps": "480 seconds", "rest_seconds": 240},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 6, "focus": "From 6-minute runs to 20 minutes without a walk.",
+     "sessions": [
+       {"id": "w6-a", "title": "Three 6-minute runs", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 3, "reps": "360 seconds", "rest_seconds": 120},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w6-b", "title": "Two 10-minute runs", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "run-interval", "sets": 2, "reps": "600 seconds", "rest_seconds": 180},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w6-c", "title": "20-minute run", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 20},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 7, "focus": "Easy continuous runs. Walk a minute if you need to.",
+     "sessions": [
+       {"id": "w7-a", "title": "22-minute run", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 22},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w7-b", "title": "25-minute run", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 25},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w7-c", "title": "25-minute run", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 25},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]},
+    {"week": 8, "focus": "Last week: 28 minutes, then 30 minutes or 5 km.",
+     "sessions": [
+       {"id": "w8-a", "title": "28-minute run", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 28},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w8-b", "title": "28-minute run", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 28},
+         {"exercise": "cool-down-walk", "minutes": 5}]},
+       {"id": "w8-c", "title": "5K day", "exercises": [
+         {"exercise": "brisk-walk", "minutes": 5},
+         {"exercise": "easy-run", "minutes": 30},
+         {"exercise": "cool-down-walk", "minutes": 5}]}]}
+  ]
+}

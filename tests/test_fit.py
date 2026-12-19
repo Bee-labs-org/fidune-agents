@@ -16,9 +16,10 @@ from fidune_agents.passages import est_tokens
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"
+WAVE_1 = ["running-coach", "pilates-coach", "meal-prep-coach"]  # BRD-STU SCA-02..04 (plan 20261219-2126 D-5)
 PACKAGES = [AGENTS / "companion", AGENTS / "companion-partner", AGENTS / "diet-coach", AGENTS / "fitness-coach",
             ROOT / "examples" / "intake-coach", ROOT / "examples" / "one-file-agent.json",
-            ROOT / "examples" / "study-buddy.md"]
+            ROOT / "examples" / "study-buddy.md", *(AGENTS / n for n in WAVE_1)]
 
 
 def rule_ids(lines):
@@ -33,7 +34,7 @@ class EveryPackageFits(unittest.TestCase):
             self.assertLessEqual(out["prefix"]["worst"]["total"], fit.prefix_budget(package.load(path)), path.name)
 
     def test_reference_agents_keep_ten_percent_headroom(self):
-        for name in ("companion", "companion-partner", "diet-coach", "fitness-coach"):
+        for name in ("companion", "companion-partner", "diet-coach", "fitness-coach", *WAVE_1):
             pkg = package.load(AGENTS / name)
             out = fit.fit(pkg)
             self.assertLessEqual(out["prefix"]["worst"]["total"], fit.prefix_budget(pkg) * 0.9, name)
@@ -54,7 +55,8 @@ class EveryPackageFits(unittest.TestCase):
                     self.assertLessEqual(n, fit.STEP_BUDGET, (w["week"], s["id"]))
 
     def test_reference_levels_and_versions(self):
-        want = {"companion": "1.0.1", "companion-partner": "1.0.1", "diet-coach": "1.0.2", "fitness-coach": "1.0.1"}
+        want = {"companion": "1.0.1", "companion-partner": "1.0.1", "diet-coach": "1.0.2", "fitness-coach": "1.0.1",
+                **{n: "1.0.0" for n in WAVE_1}}
         for name, version in want.items():
             m = package.load(AGENTS / name).manifest
             self.assertEqual(m["levels"], ["basic", "pro"], name)

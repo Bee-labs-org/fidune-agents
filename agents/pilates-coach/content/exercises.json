@@ -1,0 +1,27 @@
+{
+  "format": "fidune.exercises.v1",
+  "note": "Example mat library for the reference agent. General exercise information only; have a qualified instructor review any library you publish.",
+  "exercises": [
+    {"id": "breathing", "name": "Breathing in neutral", "equipment": "mat", "cues": "On your back, knees bent. Breathe into the ribs; out-breath, belly gently in.", "alternatives": []},
+    {"id": "pelvic-tilt", "name": "Pelvic tilt", "equipment": "mat", "cues": "Breathe out, gently flatten your lower back; breathe in, return to neutral.", "alternatives": ["breathing"]},
+    {"id": "heel-slide", "name": "Heel slide", "equipment": "mat", "cues": "Slide one heel away and back, pelvis still. The easiest core option.", "alternatives": ["breathing"]},
+    {"id": "toe-tap", "name": "Toe tap", "equipment": "mat", "cues": "Knees over hips; tap one foot down, back still.", "alternatives": ["heel-slide"]},
+    {"id": "chest-lift", "name": "Chest lift", "equipment": "mat", "cues": "Breathe out, lift head and shoulders. Skip if pregnant or postpartum.", "alternatives": ["heel-slide"]},
+    {"id": "single-leg-stretch", "name": "Single leg stretch", "equipment": "mat", "cues": "Legs in tabletop, reach one leg long, switch. Head can stay down.", "alternatives": ["toe-tap"]},
+    {"id": "bridge", "name": "Bridge", "equipment": "mat", "cues": "Peel up to a line from knees to shoulders; roll down slowly.", "alternatives": ["pelvic-tilt"]},
+    {"id": "clam", "name": "Clam", "equipment": "mat", "cues": "On your side, knees bent; open the top knee, hips stacked.", "alternatives": ["side-leg-lift"]},
+    {"id": "side-leg-lift", "name": "Side-lying leg lift", "equipment": "mat", "cues": "On your side, lift the straight top leg a little, toes forward.", "alternatives": ["clam"]},
+    {"id": "side-plank-knees", "name": "Side plank on knees", "equipment": "mat", "cues": "Elbow under shoulder, knees bent, lift hips in a line.", "alternatives": ["side-leg-lift"]},
+    {"id": "bird-dog", "name": "Bird dog", "equipment": "mat", "cues": "On all fours, reach opposite arm and leg long, back level.", "alternatives": ["cat-cow"]},
+    {"id": "plank-knees", "name": "Plank on knees", "equipment": "mat", "cues": "Forearms down, knees down, body in a line from head to knees.", "alternatives": ["bird-dog"]},
+    {"id": "swan-prep", "name": "Swan prep", "equipment": "mat", "cues": "Face down, hands by shoulders, lift the chest a little, neck long.", "alternatives": ["sphinx"]},
+    {"id": "sphinx", "name": "Sphinx", "equipment": "mat", "cues": "Face down on your forearms, chest gently lifted, shoulders down.", "alternatives": ["childs-pose"]},
+    {"id": "cat-cow", "name": "Cat-cow", "equipment": "mat", "cues": "On all fours, round on the out-breath, lengthen on the in-breath.", "alternatives": ["pelvic-tilt"]},
+    {"id": "thread-needle", "name": "Thread the needle", "equipment": "mat", "cues": "On all fours, slide one arm under you, rest that shoulder.", "alternatives": ["cat-cow"]},
+    {"id": "spine-stretch", "name": "Spine stretch forward", "equipment": "mat", "cues": "Sit tall, legs apart, round forward from the head on the out-breath.", "alternatives": ["childs-pose"]},
+    {"id": "hip-flexor-stretch", "name": "Kneeling hip flexor stretch", "equipment": "mat", "cues": "Half kneeling, tuck the pelvis, shift forward gently.", "alternatives": ["figure-four"]},
+    {"id": "hamstring-stretch", "name": "Lying hamstring stretch", "equipment": "mat", "cues": "On your back, hold behind one thigh, straighten to a mild stretch.", "alternatives": ["figure-four"]},
+    {"id": "figure-four", "name": "Figure-four stretch", "equipment": "mat", "cues": "On your back, ankle over the other knee, draw both legs in gently.", "alternatives": ["hamstring-stretch"]},
+    {"id": "childs-pose", "name": "Child's pose", "equipment": "mat", "cues": "Knees wide, sit back toward your heels, arms long, breathe slowly.", "alternatives": ["breathing"]}
+  ]
+}

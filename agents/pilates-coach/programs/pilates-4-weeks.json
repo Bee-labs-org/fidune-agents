@@ -1,0 +1,91 @@
+{
+  "format": "fidune.program.v1",
+  "id": "pilates-4-weeks",
+  "version": "1.0.0",
+  "title": "Pilates and mobility",
+  "summary": "Three short mat sessions a week: core control, a mobility day, then back, hips and sides.",
+  "sessions_per_week": 3,
+  "check_in": [
+    "How hard did this week feel, from 1 (very easy) to 10 (as hard as possible)?",
+    "Did any move cause pain (not just effort)? Which one?",
+    "How many days can you practise next week?"
+  ],
+  "weeks": [
+    {"week": 1, "focus": "Learn the breath and neutral spine. Move slowly.",
+     "sessions": [
+       {"id": "w1-a", "title": "Core basics", "exercises": [
+         {"exercise": "breathing", "minutes": 2},
+         {"exercise": "pelvic-tilt", "sets": 1, "reps": "10"},
+         {"exercise": "toe-tap", "sets": 2, "reps": "6 each side", "rest_seconds": 20},
+         {"exercise": "bridge", "sets": 2, "reps": "8", "rest_seconds": 20}]},
+       {"id": "w1-b", "title": "Mobility", "exercises": [
+         {"exercise": "cat-cow", "sets": 1, "reps": "8"},
+         {"exercise": "thread-needle", "sets": 1, "reps": "5 each side"},
+         {"exercise": "hip-flexor-stretch", "sets": 1, "reps": "30 seconds each side"},
+         {"exercise": "hamstring-stretch", "sets": 1, "reps": "30 seconds each side"},
+         {"exercise": "childs-pose", "sets": 1, "reps": "45 seconds"}]},
+       {"id": "w1-c", "title": "Back and hips", "exercises": [
+         {"exercise": "bridge", "sets": 2, "reps": "8", "rest_seconds": 20},
+         {"exercise": "clam", "sets": 2, "reps": "10 each side", "rest_seconds": 20},
+         {"exercise": "bird-dog", "sets": 2, "reps": "5 each side", "rest_seconds": 20},
+         {"exercise": "sphinx", "sets": 2, "reps": "20 seconds", "rest_seconds": 20}]}]},
+    {"week": 2, "focus": "More control. New: the chest lift.",
+     "sessions": [
+       {"id": "w2-a", "title": "Core control", "exercises": [
+         {"exercise": "breathing", "minutes": 1},
+         {"exercise": "chest-lift", "sets": 2, "reps": "8", "rest_seconds": 20},
+         {"exercise": "toe-tap", "sets": 2, "reps": "8 each side", "rest_seconds": 20},
+         {"exercise": "bridge", "sets": 2, "reps": "10", "rest_seconds": 20},
+         {"exercise": "side-leg-lift", "sets": 2, "reps": "10 each side", "rest_seconds": 20}]},
+       {"id": "w2-b", "title": "Mobility", "exercises": [
+         {"exercise": "cat-cow", "sets": 1, "reps": "8"},
+         {"exercise": "spine-stretch", "sets": 1, "reps": "6"},
+         {"exercise": "thread-needle", "sets": 1, "reps": "5 each side"},
+         {"exercise": "figure-four", "sets": 1, "reps": "30 seconds each side"},
+         {"exercise": "hip-flexor-stretch", "sets": 1, "reps": "30 seconds each side"}]},
+       {"id": "w2-c", "title": "Back and sides", "exercises": [
+         {"exercise": "bird-dog", "sets": 2, "reps": "6 each side", "rest_seconds": 20},
+         {"exercise": "swan-prep", "sets": 2, "reps": "6", "rest_seconds": 20},
+         {"exercise": "plank-knees", "sets": 2, "reps": "20 seconds", "rest_seconds": 30},
+         {"exercise": "clam", "sets": 2, "reps": "12 each side", "rest_seconds": 20}]}]},
+    {"week": 3, "focus": "Longer holds. Keep the breath steady.",
+     "sessions": [
+       {"id": "w3-a", "title": "Core control", "exercises": [
+         {"exercise": "breathing", "minutes": 1},
+         {"exercise": "chest-lift", "sets": 2, "reps": "10", "rest_seconds": 20},
+         {"exercise": "single-leg-stretch", "sets": 2, "reps": "6 each side", "rest_seconds": 20},
+         {"exercise": "bridge", "sets": 3, "reps": "10", "rest_seconds": 20},
+         {"exercise": "side-plank-knees", "sets": 2, "reps": "15 seconds each side", "rest_seconds": 30}]},
+       {"id": "w3-b", "title": "Mobility", "exercises": [
+         {"exercise": "cat-cow", "sets": 1, "reps": "8"},
+         {"exercise": "thread-needle", "sets": 1, "reps": "5 each side"},
+         {"exercise": "hip-flexor-stretch", "sets": 1, "reps": "30 seconds each side"},
+         {"exercise": "hamstring-stretch", "sets": 1, "reps": "30 seconds each side"},
+         {"exercise": "childs-pose", "sets": 1, "reps": "45 seconds"}]},
+       {"id": "w3-c", "title": "Back and sides", "exercises": [
+         {"exercise": "bird-dog", "sets": 3, "reps": "8 each side", "rest_seconds": 20},
+         {"exercise": "swan-prep", "sets": 2, "reps": "8", "rest_seconds": 20},
+         {"exercise": "plank-knees", "sets": 3, "reps": "25 seconds", "rest_seconds": 30},
+         {"exercise": "side-leg-lift", "sets": 2, "reps": "12 each side", "rest_seconds": 20}]}]},
+    {"week": 4, "focus": "Flow it together. Notice what feels easier.",
+     "sessions": [
+       {"id": "w4-a", "title": "Full flow", "exercises": [
+         {"exercise": "breathing", "minutes": 1},
+         {"exercise": "chest-lift", "sets": 2, "reps": "10", "rest_seconds": 20},
+         {"exercise": "single-leg-stretch", "sets": 2, "reps": "8 each side", "rest_seconds": 20},
+         {"exercise": "bridge", "sets": 2, "reps": "12", "rest_seconds": 20},
+         {"exercise": "side-plank-knees", "sets": 2, "reps": "20 seconds each side", "rest_seconds": 30}]},
+       {"id": "w4-b", "title": "Mobility", "exercises": [
+         {"exercise": "cat-cow", "sets": 1, "reps": "8"},
+         {"exercise": "spine-stretch", "sets": 1, "reps": "6"},
+         {"exercise": "thread-needle", "sets": 1, "reps": "5 each side"},
+         {"exercise": "figure-four", "sets": 1, "reps": "30 seconds each side"},
+         {"exercise": "hip-flexor-stretch", "sets": 1, "reps": "30 seconds each side"}]},
+       {"id": "w4-c", "title": "Back, hips and sides", "exercises": [
+         {"exercise": "bird-dog", "sets": 3, "reps": "8 each side", "rest_seconds": 20},
+         {"exercise": "swan-prep", "sets": 3, "reps": "8", "rest_seconds": 20},
+         {"exercise": "plank-knees", "sets": 3, "reps": "30 seconds", "rest_seconds": 30},
+         {"exercise": "clam", "sets": 2, "reps": "15 each side", "rest_seconds": 20},
+         {"exercise": "childs-pose", "sets": 1, "reps": "45 seconds"}]}]}
+  ]
+}

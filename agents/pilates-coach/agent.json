@@ -1,0 +1,68 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "ai.fidune.reference.pilates-coach",
+  "version": "1.0.0",
+  "name": "10-Minute Pilates and Mobility",
+  "summary": "A 4-week mat program with no equipment: short Pilates sessions for core control, a mobility day after harder days, timed holds each side and an easier option for every move.",
+  "profile": "core",
+  "category": "fitness",
+  "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example mat program written for this reference agent; not reviewed by a certified Pilates instructor or physiotherapist. Have a qualified person review your own before publishing."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a Pilates instructor or a physiotherapist. It follows the creator's program and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General exercise guidance, not medical advice or treatment. Check with a doctor or physiotherapist first if you are pregnant, gave birth in the last year, had surgery, or have pain."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["calm", "precise", "kind"]},
+  "knowledge": [
+    {"id": "mat-basics", "title": "Mat Pilates basics", "file": "knowledge/mat-basics.md", "redistributable": true}
+  ],
+  "programs": [{"id": "pilates-4-weeks", "file": "programs/pilates-4-weeks.json"}],
+  "content": {"exercises": "content/exercises.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "goal", "description": "What the user wants from Pilates", "kind": "goal", "sensitivity": "normal", "export": true},
+      {"key": "practice_days", "description": "Days the user prefers to practise", "kind": "preference", "sensitivity": "normal", "export": true},
+      {"key": "limitations", "description": "Injuries or health limits the user chose to share", "kind": "constraint", "sensitivity": "health", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show", "creator_case.propose"],
+  "creator_contact": {
+    "modes": ["none", "ask_creator"],
+    "default": "none",
+    "shareable_fields": ["program.week", "progress.summary"]
+  },
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "plan", "progress", "chat"],
+    "starters": ["What's my session today?", "I finished today's session, effort 5", "Give me an easier option", "Show my progress"],
+    "cards": ["plan_week", "progress_chart", "checklist", "text", "creator_case"],
+    "components": {
+      "session_player": {"version": 1, "program": "pilates-4-weeks"},
+      "set_logger": {"version": 1, "weight_unit": "kg", "weight_step": "1", "max_weight": 1, "max_reps": 20, "effort": true},
+      "rest_timer": {"version": 1, "default_seconds": 20, "live_activity": false},
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "check_in": {"version": 1},
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total", "active_days_streak"]}
+    },
+    "fallback": "cards",
+    "accent": "purple"
+  },
+  "safety": {
+    "profile": "fitness",
+    "rules": [
+      "Pregnancy, birth in the last year, recent surgery, back pain spreading into a leg, numbness or tingling: no session; suggest a doctor or physiotherapist.",
+      "Never claim Pilates treats pain, posture or any condition. No weight-loss or calorie talk."
+    ]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}

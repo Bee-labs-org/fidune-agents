@@ -9,6 +9,9 @@ test and deploy them yourself.
 | [Rowan, a romantic companion (18+)](agents/companion-partner) | Lite | The "virtual girlfriend/boyfriend" case done safely: adults only, non-explicit, no guilt or pressure |
 | [Everyday Strength Coach](agents/fitness-coach) | Core | A creator's 4-week program, the user's own week, progress, monthly creator updates, Ask the Creator |
 | [Weeknight Kitchen Coach](agents/diet-coach) | Lite | Meal plans from the creator's recipes, allergies filtered in code, shopping lists, Ask the Creator |
+| [First 5K Coach](agents/running-coach) | Core | Wave 1: an 8-week run-walk plan, timed intervals with the walk as the rest timer, running red flags |
+| [10-Minute Pilates and Mobility](agents/pilates-coach) | Core | Wave 1: a 4-week mat program, timed holds each side, a mobility day, an easier option for every move |
+| [Sunday Meal Prep Coach](agents/meal-prep-coach) | Lite | Wave 1: one cooking session for the week, prep order and fridge days in each recipe, allergies filtered in code |
 | [Study Buddy](examples/study-buddy.md) | Lite | A whole agent written as one Markdown file |
 | [Plant Pal](examples/one-file-agent.json) | Lite | A whole agent in one JSON file |
 | [Intake Coach](examples/intake-coach) | Core | Catalogue revision 2: an intake form, buttons and choice chips, a chart and stat tiles from recorded sessions |
@@ -120,8 +123,9 @@ template bundles, invalid packages with their rule IDs, and play scripts) that t
 - The licences cover this repository only. They give no right to use the Fidune name or logo, and they don't cover
   any model or service you connect.
 
-The example fitness program and recipes were written for these examples and have **not** been reviewed by a
-certified trainer or a registered dietitian. Have a qualified person review your own before you publish.
+The example programs and recipes were written for these examples and have **not** been reviewed by a
+certified trainer, running coach, Pilates instructor, physiotherapist or registered dietitian (BRD-STU SCA-09:
+reviewer: none yet, not reviewed). Have a qualified person review your own before you publish.
 
 ## Status
 

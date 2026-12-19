@@ -1,0 +1,11 @@
+{
+  "format": "fidune.exercises.v1",
+  "note": "Example library for the reference agent. General exercise information only; have a qualified coach review any library you publish.",
+  "exercises": [
+    {"id": "brisk-walk", "name": "Brisk walk (warm-up)", "equipment": "none", "cues": "Walk briskly, swing your arms, breathe easily.", "alternatives": ["march-in-place"]},
+    {"id": "march-in-place", "name": "March in place", "equipment": "none", "cues": "Knees up to a comfortable height, arms swinging.", "alternatives": ["brisk-walk"]},
+    {"id": "run-interval", "name": "Run interval", "equipment": "running shoes", "cues": "Slow jog you can talk through. Short steps, land softly. Walk the rest time.", "alternatives": ["brisk-walk"]},
+    {"id": "easy-run", "name": "Easy run", "equipment": "running shoes", "cues": "Conversational pace. Walk a minute whenever you need, then carry on.", "alternatives": ["run-interval"]},
+    {"id": "cool-down-walk", "name": "Cool-down walk", "equipment": "none", "cues": "Walk slowly until your breathing settles.", "alternatives": []}
+  ]
+}

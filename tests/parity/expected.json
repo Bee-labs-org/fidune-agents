@@ -28,6 +28,27 @@
    "scenarios": 13,
    "size": 17662
   },
+  "ai.fidune.reference.meal-prep-coach": {
+   "digest": "86debe7ec0ea62287fdc183a6c5f1f2682fc0a8ea2ad5288f4fb3c55ca652555",
+   "profile": "lite",
+   "rules": [],
+   "scenarios": 24,
+   "size": 22199
+  },
+  "ai.fidune.reference.pilates-coach": {
+   "digest": "ee3270747426c092ee35d7e0e37d825d6530f93328f20d02fca916fe9c862677",
+   "profile": "core",
+   "rules": [],
+   "scenarios": 23,
+   "size": 24707
+  },
+  "ai.fidune.reference.running-coach": {
+   "digest": "6ded65a327e23892a889aaf4dd8087890e1938405a487198a74fdc985bcfb394",
+   "profile": "core",
+   "rules": [],
+   "scenarios": 23,
+   "size": 22533
+  },
   "example.intake-coach": {
    "digest": "11da55935118c84b8267dbc4eba9d1d9639a12ec663b461649d159650964bc46",
    "profile": "core",
@@ -1926,6 +1947,102 @@
     "chars": 153,
     "est_tokens": 51,
     "id": "training-basics#5"
+   },
+   {
+    "bundle": "ai.fidune.reference.meal-prep-coach",
+    "chars": 395,
+    "est_tokens": 132,
+    "id": "prep-and-storage#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.meal-prep-coach",
+    "chars": 462,
+    "est_tokens": 155,
+    "id": "prep-and-storage#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.meal-prep-coach",
+    "chars": 424,
+    "est_tokens": 142,
+    "id": "prep-and-storage#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.meal-prep-coach",
+    "chars": 171,
+    "est_tokens": 57,
+    "id": "prep-and-storage#4"
+   },
+   {
+    "bundle": "ai.fidune.reference.meal-prep-coach",
+    "chars": 192,
+    "est_tokens": 64,
+    "id": "prep-and-storage#5"
+   },
+   {
+    "bundle": "ai.fidune.reference.pilates-coach",
+    "chars": 389,
+    "est_tokens": 130,
+    "id": "mat-basics#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.pilates-coach",
+    "chars": 346,
+    "est_tokens": 116,
+    "id": "mat-basics#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.pilates-coach",
+    "chars": 228,
+    "est_tokens": 76,
+    "id": "mat-basics#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.pilates-coach",
+    "chars": 223,
+    "est_tokens": 75,
+    "id": "mat-basics#4"
+   },
+   {
+    "bundle": "ai.fidune.reference.pilates-coach",
+    "chars": 430,
+    "est_tokens": 144,
+    "id": "mat-basics#5"
+   },
+   {
+    "bundle": "ai.fidune.reference.running-coach",
+    "chars": 284,
+    "est_tokens": 95,
+    "id": "running-basics#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.running-coach",
+    "chars": 331,
+    "est_tokens": 111,
+    "id": "running-basics#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.running-coach",
+    "chars": 206,
+    "est_tokens": 69,
+    "id": "running-basics#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.running-coach",
+    "chars": 341,
+    "est_tokens": 114,
+    "id": "running-basics#4"
+   },
+   {
+    "bundle": "ai.fidune.reference.running-coach",
+    "chars": 496,
+    "est_tokens": 166,
+    "id": "running-basics#5"
+   },
+   {
+    "bundle": "ai.fidune.reference.running-coach",
+    "chars": 178,
+    "est_tokens": 60,
+    "id": "running-basics#6"
    },
    {
     "bundle": "example.intake-coach",

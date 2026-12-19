@@ -1,0 +1,69 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "ai.fidune.reference.running-coach",
+  "version": "1.0.0",
+  "name": "First 5K Coach",
+  "summary": "Takes you from no running to 5 km in 8 weeks: three run-walk sessions a week, timed intervals with walk breaks, and your progress. Time-based, no GPS or Health data.",
+  "profile": "core",
+  "category": "fitness",
+  "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example run-walk plan written for this reference agent; not reviewed by a certified running coach or physiotherapist. Have a qualified person review your own before publishing."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a running coach or a doctor. It follows the creator's plan and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General fitness guidance, not medical advice. Check with a doctor before you start if you have a heart or lung condition, an injury, or are pregnant."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["patient", "encouraging", "brief"]},
+  "knowledge": [
+    {"id": "running-basics", "title": "Run-walk basics", "file": "knowledge/running-basics.md", "redistributable": true}
+  ],
+  "programs": [{"id": "first-5k", "file": "programs/first-5k.json"}],
+  "content": {"exercises": "content/exercises.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "goal", "description": "What the user wants from running", "kind": "goal", "sensitivity": "normal", "export": true},
+      {"key": "run_days", "description": "Days the user prefers to run", "kind": "preference", "sensitivity": "normal", "export": true},
+      {"key": "limitations", "description": "Injuries or health limits the user chose to share", "kind": "constraint", "sensitivity": "health", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show", "creator_case.propose"],
+  "creator_contact": {
+    "modes": ["none", "ask_creator"],
+    "default": "none",
+    "shareable_fields": ["program.week", "progress.summary"]
+  },
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "plan", "progress", "chat"],
+    "starters": ["What's my run today?", "I finished today's run, effort 6", "Show my progress", "That felt too hard"],
+    "cards": ["plan_week", "progress_chart", "checklist", "text", "creator_case"],
+    "components": {
+      "session_player": {"version": 1, "program": "first-5k"},
+      "set_logger": {"version": 1, "weight_unit": "kg", "weight_step": "1", "max_weight": 1, "max_reps": 20, "effort": true},
+      "rest_timer": {"version": 1, "default_seconds": 90, "live_activity": true},
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "check_in": {"version": 1},
+      "chart": {"version": 1, "series": ["sessions_per_week", "effort_per_week"]},
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total", "active_days_streak"]}
+    },
+    "fallback": "cards",
+    "accent": "blue"
+  },
+  "safety": {
+    "profile": "fitness",
+    "rules": [
+      "Chest pain, dizziness, fainting, pain that changes how they run, heat illness signs or pregnancy: no session today; suggest a doctor or physiotherapist.",
+      "No pace, distance, weight-loss or calorie targets."
+    ]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}
