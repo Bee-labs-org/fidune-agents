@@ -27,10 +27,29 @@ crate (no Swift copy of the rules).
 | Catalogue items | 8 (`ui.rs` `MAX_ITEMS`) |
 | One item | 4,096 bytes of canonical JSON (sorted keys, `,` `:` separators, UTF-8, no ASCII escaping); vectors `item-4096-bytes` (kept) and `item-4097-bytes` (replaced). The crate measures its CBOR with the same number: CBOR is usually shorter than JSON, so a port that checks CBOR alone can accept an item the reference refuses. A port checks this JSON length (or both) |
 | The surface | 16,384 bytes of canonical JSON; leaves are dropped from the end until it fits |
-| Text, title | 280, 80 characters; no markup (`<tag`, `&entity;`, `&#N;`, `&#xH;`) and no link in any string: `rules.URL`, any scheme (`mailto:`, `tel:`, `sms:`, `x://`), a Markdown link `[t](u)`, a bare domain (`example.com`), tested after removing zero-width and bidi controls (U+200B..200F, U+202A..202E, U+2060..2064, U+FEFF) |
+| Text, title | 280, 80 characters; no C0 control but TAB, LF, CR, no DEL or C1 (`CONTROLS`; U+001C..U+001F are refused, never read as white space); no markup (`<tag`, `&entity;`, `&#N;`, `&#xH;`) and no link in any string: `rules.URL`, any scheme (`mailto:`, `tel:`, `sms:`, `x://`), a Markdown link `[t](u)`, a bare domain (`example.com`). The patterns run on both `rules.views` of the string (see "Text views") and a hit in either refuses it. Blank means only Unicode White_Space (`rules.trim`) |
+| Input | 65,536 bytes of canonical JSON for `check`'s surface and for `a2ui.to_surface`'s messages (`MAX_INPUT_BYTES`); above it the input is refused whole (`SUI-01.caps`, nothing drawn) before any pattern runs |
+| Replacement text | at most 40 leaf fallbacks (`MAX_FALLBACKS`), each cut to 280 code points, joined by LF, trimmed, cut to 280 code points, then tested: no pattern reads more than 280 code points of it |
 | Children of one layout | 40 read; the rest dropped with one `SUI-01.caps` |
 | Refusals listed | 32, then one `SUI-01.caps` line |
 | Work | a layout deeper than 5 is never recursed into (its leaves are not looked for); A2UI: at most 256 messages, an id chain followed at most 5 deep |
+
+## Text views (EIF-B review 2026-12-20)
+
+Every link, markup, email, phone, address and pressure test (surface `clean_text`, package `SPK-03.url`, `SAG-06`,
+`SPK-06.pii`, the model-text checks of `kit.model_text_ok`) runs on two views of the text and is a hit when either
+view matches (`rules.views`, `rules.search`):
+
+1. NFD; U+001C..U+001F become U+0020.
+2. **joined**: every code point of general category Mn, Mc, Me or Cf removed (`caf\u00e9.com` -> `cafe.com`,
+   `exa\u200bmple.com` -> `example.com`); **spaced**: each replaced by U+0020 (`x\u0301mailto:` -> `x mailto:`,
+   `e\u0301\ufe0fhttp` -> `e  http`). When the text has none, the two views are the same string.
+
+Counts (`pressure_hits`, `pii_hits`) are the larger of the two views. No pattern uses `\b` or `\w`: a word edge is the
+ASCII lookaround `(?<![A-Za-z0-9_])` before and `(?![A-Za-z0-9_])` after, the only form Python `re`, Rust
+`fancy-regex` and Swift `NSRegularExpression` read the same way (their `\b` and `\w` differ on marks, `Nl`/`No`
+digits, `Pc` and U+001C..1F). `\s`, `\S` and `\d` stay: after step 1 they agree in all three. `rules.visible(s)`
+(rights text): some code point of the NFD text that is not White_Space, M, Cf or U+001C..1F.
 
 ## `check(surface, catalogue_rev, declared)`
 
@@ -42,8 +61,8 @@ the surface.
 | Rule ID | When |
 |---|---|
 | `SUI-01.surface` | not `{surface: 1, root}`; a bad layout (unknown, extra field, empty children, bad title or columns (`true` is not 1), a tab that is not a titled section); an item whose `c` is not a string or `v` not a whole number |
-| `SUI-01.caps` | depth, node, item, byte or tab caps |
-| `SUI-01.text` | markup or a link in any string |
+| `SUI-01.caps` | depth, node, item, byte, input or tab caps (an item over 4,096 bytes is `caps` before its strings are tested) |
+| `SUI-01.text` | a control character, markup or a link in any string (an all-control text is `SUI-01.text`, not blank) |
 | `SUI-01.cards` | a component the package does not declare (or an older declared version) |
 | `SUI-02.not_in_catalogue` | a component or version not in the catalogue |
 | `SUI-06.version` | a component newer than the app's catalogue revision |

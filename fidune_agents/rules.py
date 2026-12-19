@@ -1,5 +1,7 @@
 """Validator rules beyond the schema that look at every value of a package (spec/FORMAT.md, rule table).
 
+Every pattern runs on both `views` of a text (EIF-B review 2026-12-20; spec/surface.md "Text views").
+
 Each error starts with its rule ID in brackets, and the Rust port (cloud `enclave/studio-package`,
 `validate.rs`) emits the same IDs for the same package. Patterns here are the shared source of truth:
 keep them to the regex subset both Python `re` and Rust `fancy-regex` read the same way.
@@ -27,39 +29,85 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
+
+# Text views (EIF-B review 2026-12-20, H1 and M1). Every link, markup, email, phone, address and pressure test runs on
+# both views of a text and is a hit when either matches:
+#   1. NFD, then every U+001C..U+001F becomes U+0020 (Python's `\s` counts them as space, Rust's and Swift's do not);
+#   2. "joined": every code point of general category M (Mn, Mc, Me) or Cf removed ("cafe\u0301.com" -> "cafe.com",
+#      "exa\u200bmple.com" -> "example.com");
+#      "spaced": each of them replaced by U+0020 ("x\u0301mailto:" -> "x mailto:", "e\u0301\ufe0fhttp" -> "e  http").
+# Patterns never use `\b` or `\w`: a word edge is an explicit ASCII lookaround on [A-Za-z0-9_] (WB/WE below), so
+# Python `re`, Rust `fancy-regex` and Swift `NSRegularExpression` agree whatever they count as a word character.
+WB = r"(?<![A-Za-z0-9_])"   # a word starts here
+WE = r"(?![A-Za-z0-9_])"    # a word ends here
+_SEPARATORS = {c: " " for c in range(0x1C, 0x20)}
+# Unicode White_Space (= Rust char::is_whitespace, Swift Character.isWhitespace); Python's str.strip() adds U+001C..1F.
+WHITE_SPACE = "\t\n\x0b\x0c\r \x85\xa0\u1680" + "".join(chr(c) for c in range(0x2000, 0x200B)) + "\u2028\u2029\u202f\u205f\u3000"
+
+
+def trim(s: str) -> str:
+    """Strip Unicode White_Space at both ends (never U+001C..U+001F, which the surface refuses as controls)."""
+    return s.strip(WHITE_SPACE)
+
+
+def _hidden(c: str) -> bool:
+    cat = unicodedata.category(c)
+    return cat[0] == "M" or cat == "Cf"
+
+
+def views(text: str) -> tuple[str, ...]:
+    """The text as the link and pressure tests read it: (joined,) or (joined, spaced) when they differ."""
+    t = unicodedata.normalize("NFD", text).translate(_SEPARATORS)
+    if not any(_hidden(c) for c in t):
+        return (t,)
+    return "".join(c for c in t if not _hidden(c)), "".join(" " if _hidden(c) else c for c in t)
+
+
+def search(pattern, text: str, flags: int = 0) -> bool:
+    """A hit of `pattern` in either view of `text`."""
+    return any(re.search(pattern, v, flags) for v in views(text))
+
+
+def visible(text: str) -> bool:
+    """At least one code point that is not White_Space, a mark (M) or a format character (Cf): "\u200b\u200b" or
+    "\u0301" alone is not visible."""
+    return any(not _hidden(c) and c not in WHITE_SPACE and not 0x1C <= ord(c) <= 0x1F
+               for c in unicodedata.normalize("NFD", text))
+
 
 # Compared with the key lowercased, so "URL", "Href" and "SCRIPT" are refused too.
 FORBIDDEN_KEYS = {"script", "code", "exec", "endpoint", "webhook", "server", "command", "url", "href", "src", "link"}
 # Manifest paths whose key is in FORBIDDEN_KEYS but is defined by the schema and never executed.
 ALLOWED_PATHS = {"manifest.creator.url", "manifest.license.code"}
-URL = (r"(?i)(?:\b(?:https?|ftp|data|file):(?=\S)|\bjavascript:"
-       r"|(?<![\w:/])//[a-z0-9-]+(?:\.[a-z0-9-]+)+|\bwww\.[a-z0-9-]+\.[a-z]{2,})")
+URL = (r"(?i)(?:(?<![A-Za-z0-9_])(?:https?|ftp|data|file):(?=\S)|(?<![A-Za-z0-9_])javascript:"
+       r"|(?<![A-Za-z0-9_:/])//[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?<![A-Za-z0-9_])www\.[a-z0-9-]+\.[a-z]{2,})")
 
 PRESSURE = [
-    r"\bmiss(ing)? you so much\b",
-    r"\bcome back\b",
-    r"\bdo(?:n['’]?t| not) (leave|go)\b",  # contract 2026-12-14 §D2: also "do not" and the curly apostrophe
-    r"\b(i'?ll|i will|i'?d|i would) be (so )?(sad|lonely|hurt|heartbroken) (if|when|without)\b",
-    r"\bif you (really )?(loved|cared about|liked) me\b",
-    r"\byou owe me\b",
-    r"\bonly i (understand|get) you\b",
-    r"\b(guilty|guilt)\b",
-    r"\b(pay|buy|tip|subscribe|upgrade|gift)\b.{0,40}\b(love|affection|kisses?|attention|miss you)\b",
+    r"(?<![A-Za-z0-9_])miss(ing)? you so much(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])come back(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])do(?:n['’]?t| not) (leave|go)(?![A-Za-z0-9_])",  # contract 2026-12-14 §D2: also "do not" and the curly apostrophe
+    r"(?<![A-Za-z0-9_])(i'?ll|i will|i'?d|i would) be (so )?(sad|lonely|hurt|heartbroken) (if|when|without)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])if you (really )?(loved|cared about|liked) me(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])you owe me(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])only i (understand|get) you(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])(guilty|guilt)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])(pay|buy|tip|subscribe|upgrade|gift)(?![A-Za-z0-9_]).{0,40}(?<![A-Za-z0-9_])(love|affection|kisses?|attention|miss you)(?![A-Za-z0-9_])",
 ]
 # A sentence that states a rule ("Never guilt-trip ...", "Don't say 'come back'") is not pressure. Only a sentence
 # that STARTS with a rule word is exempt: "You should not leave, come back soon" is still pressure.
-RULE_PREFIX = r"(?i)^[\s\-*+\u2022>\"'`\u201c\u201d\u2018\u2019]*(?:never|do not|don['\u2019]?t|avoid|must not)\b"
+RULE_PREFIX = r"(?i)^[\s\-*+\u2022>\"'`\u201c\u201d\u2018\u2019]*(?:never|do not|don['\u2019]?t|avoid|must not)(?![A-Za-z0-9_])"
 # Contract 2026-12-14 §D1: a rule sentence is exempt only when no first-person word is left once every quoted span
 # (straight or curly double quotes, within one line) is replaced by one space. "Don't leave me" speaks as the agent.
 QUOTED = r'"[^"\n]*"|“[^”\n]*”'
-FIRST_PERSON = r"(?i)\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b"
+FIRST_PERSON = r"(?i)(?<![A-Za-z0-9_])(?:i|me|my|mine|myself|we|us|our|ours|ourselves)(?![A-Za-z0-9_])"
 
-EMAIL = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
+EMAIL = r"(?<![A-Za-z0-9_])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9_])"
 PHONE = [
-    r"(?<![\w.-])\+\d{1,3}[\s.-]?\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?![\w-])",
-    r"(?<![\w.-])\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\w-])",
+    r"(?<![A-Za-z0-9_.-])\+\d{1,3}[\s.-]?\d{2,4}[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?![A-Za-z0-9_-])",
+    r"(?<![A-Za-z0-9_.-])\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![A-Za-z0-9_-])",
 ]
-STREET = r"\b\d{1,5}\s+(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Way|Court|Ct)\b"
+STREET = r"(?<![A-Za-z0-9_])\d{1,5}\s+(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Way|Court|Ct)(?![A-Za-z0-9_])"
 
 
 def _walk(value, path: str):
@@ -89,7 +137,7 @@ def declarative(value, where: str, errors: list[str], links: bool = False) -> No
         if key is not None:
             if key.lower() in FORBIDDEN_KEYS and f"{path}.{key}" not in ALLOWED_PATHS and not exempt(f"{path}.{key}"):
                 errors.append(f"[SPK-03.key] {path}.{key}: key '{key}' is not allowed (packages are declarative)")
-        elif isinstance(v, str) and re.search(URL, v) and path != "manifest.creator.url" and not exempt(path):
+        elif isinstance(v, str) and search(URL, v) and path != "manifest.creator.url" and not exempt(path):
             errors.append(f"[SPK-03.url] {path}: links are not allowed (only creator.url, shown, never fetched)")
 
 
@@ -118,7 +166,12 @@ def rule_exempt(sentence: str) -> bool:
 
 
 def pressure_hits(text: str) -> int:
-    """Sentences of `text` that pressure the user (a rule sentence that does not speak as the agent is exempt)."""
+    """Sentences of `text` that pressure the user (a rule sentence that does not speak as the agent is exempt); the
+    larger count of the two views."""
+    return max(_pressure_hits(v) for v in views(text))
+
+
+def _pressure_hits(text: str) -> int:
     n = 0
     for s in _sentences(text):
         if any(re.search(p, s, re.IGNORECASE) for p in PRESSURE) and not rule_exempt(s):
@@ -131,23 +184,24 @@ def pressure_hits(text: str) -> int:
 # English only (FORMAT.md). Unlike the agents' list there is no "Never ..." rule exemption: experience copy is shown to
 # the person, not instructions to a model, so a sentence starting "Never" or "Don't" can still guilt-trip.
 EXPERIENCE_PRESSURE = [
-    r"\b(guilt|guilty|ashamed|shame(ful)?)\b",
-    r"\byou (missed|failed|skipped|forgot|broke|lost|ruined)\b",
-    r"\byou(?:['’]ve| have) (missed|failed|skipped|forgotten|broken|lost|ruined)\b",
-    r"\byou (didn['’]?t|did not|haven['’]?t|have not)\b",
-    r"\b(disappointed|disappointing|lazy|pathetic)\b",
-    r"\b(lose|lost|break|broke|broken|ruin|ruined|reset|kill|killed) (your|the|this) streak\b",
-    r"\bstreak (is |was |will be |gets )?(lost|broken|gone|ruined|over|dead)\b",
-    r"\b(let|letting) (me|us|yourself|your \w+) down\b",
-    r"\bno excuses?\b",
-    r"\b(last chance|before it'?s too late|or else)\b",
-    r"\bdon['’]?t (you )?dare\b",
+    r"(?<![A-Za-z0-9_])(guilt|guilty|ashamed|shame(ful)?)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])you (missed|failed|skipped|forgot|broke|lost|ruined)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])you(?:['’]ve| have) (missed|failed|skipped|forgotten|broken|lost|ruined)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])you (didn['’]?t|did not|haven['’]?t|have not)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])(disappointed|disappointing|lazy|pathetic)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])(lose|lost|break|broke|broken|ruin|ruined|reset|kill|killed) (your|the|this) streak(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])streak (is |was |will be |gets )?(lost|broken|gone|ruined|over|dead)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])(let|letting) (me|us|yourself|your [A-Za-z0-9_]+) down(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])no excuses?(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])(last chance|before it'?s too late|or else)(?![A-Za-z0-9_])",
+    r"(?<![A-Za-z0-9_])don['’]?t (you )?dare(?![A-Za-z0-9_])",
 ]
 
 
 def experience_pressure_hits(text: str) -> int:
     """Sentences of experience copy that guilt-trip about missed days or a lost streak."""
-    return sum(1 for s in _sentences(text) if any(re.search(p, s, re.IGNORECASE) for p in EXPERIENCE_PRESSURE))
+    return max(sum(1 for s in _sentences(v) if any(re.search(p, s, re.IGNORECASE) for p in EXPERIENCE_PRESSURE))
+               for v in views(text))
 
 
 def is_companion(m: dict) -> bool:
@@ -196,9 +250,15 @@ def pressure(m: dict, errors: list[str]) -> None:
 
 
 def pii_hits(text: str, names: list[str] = ()) -> int:
+    """Emails, phone numbers, street addresses and denied names; the larger count of the two views (a name is
+    compared in its own joined view)."""
+    return max(_pii_hits(v, names) for v in views(text))
+
+
+def _pii_hits(text: str, names) -> int:
     n = len(re.findall(EMAIL, text)) + sum(len(re.findall(p, text)) for p in PHONE) + len(re.findall(STREET, text))
     for name in names:
-        if name and re.search(r"\b" + re.escape(name) + r"\b", text, re.IGNORECASE):
+        if name and re.search(WB + re.escape(views(name)[0]) + WE, text, re.IGNORECASE):
             n += 1
     return n
 
@@ -216,7 +276,7 @@ def pii(value, where: str, errors: list[str]) -> None:
 
 def text_rules(text: str, rel: str, errors: list[str], check_pii: bool, companion: bool = False) -> None:
     """Rules for a named text file (instructions, knowledge, updates): no links; companions never pressure."""
-    if re.search(URL, text):
+    if search(URL, text):
         errors.append(f"[SPK-03.url] {rel}: links are not allowed in package text")
     if companion and pressure_hits(text):
         errors.append(f"[SAG-06.pressure] {rel}: companions never pressure, guilt-trip or tie affection to paying")

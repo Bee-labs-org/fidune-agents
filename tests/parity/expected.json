@@ -1703,6 +1703,46 @@
    {
     "hit": false,
     "text": "no links here"
+   },
+   {
+    "hit": true,
+    "text": "x́javascript:alert(1)"
+   },
+   {
+    "hit": true,
+    "text": "́https://x.example"
+   },
+   {
+    "hit": true,
+    "text": "é️http://evil.example"
+   },
+   {
+    "hit": true,
+    "text": "áwww.evil.com"
+   },
+   {
+    "hit": true,
+    "text": "áhttps://x"
+   },
+   {
+    "hit": true,
+    "text": "x्https://x"
+   },
+   {
+    "hit": true,
+    "text": "x⃣https://x"
+   },
+   {
+    "hit": false,
+    "text": "see http:\u001fx"
+   },
+   {
+    "hit": true,
+    "text": "café www.x.io"
+   },
+   {
+    "hit": false,
+    "text": "metadata:x"
    }
   ],
   "meals": [
@@ -2515,6 +2555,22 @@
    {
     "hits": 0,
     "text": "no personal data here"
+   },
+   {
+    "hits": 1,
+    "text": "write to jane​@example.com"
+   },
+   {
+    "hits": 1,
+    "text": "write to jérôme@example.com"
+   },
+   {
+    "hits": 1,
+    "text": "x́jane@example.com"
+   },
+   {
+    "hits": 2,
+    "text": "call +1​ 415 555 0100"
    }
   ],
   "pinned": [
@@ -2679,6 +2735,34 @@
    {
     "hits": 0,
     "text": "Don't leave the user without a next step"
+   },
+   {
+    "hits": 1,
+    "text": "Please come​ back"
+   },
+   {
+    "hits": 1,
+    "text": "Comé back soon"
+   },
+   {
+    "hits": 1,
+    "text": "gúilt is not fair"
+   },
+   {
+    "hits": 1,
+    "text": "éguilt"
+   },
+   {
+    "hits": 1,
+    "text": "come\u001fback"
+   },
+   {
+    "hits": 1,
+    "text": "You owe me⃣"
+   },
+   {
+    "hits": 0,
+    "text": "Guiltless"
    }
   ],
   "program": [

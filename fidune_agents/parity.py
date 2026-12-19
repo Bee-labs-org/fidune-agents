@@ -99,6 +99,10 @@ PRESSURE_TEXTS = [
     "Don\u2019t leave me", "Don't go, I need you", "Avoid saying come back to us", "Do not make them feel guilty for leaving us",
     "Do not pressure the person to return", 'Never say "I\'ll be so sad if you go"', "Never say \u201cI miss you so much\u201d",
     "Don't leave the user without a next step",
+    # EIF-B review 2026-12-20 (H1, M1): both rules.views (marks and format characters removed or spaced, U+001C..1F
+    # as spaces) and ASCII word edges.
+    "Please come\u200b back", "Come\u0301 back soon", "gu\u0301ilt is not fair", "\u00e9guilt", "come\x1fback",
+    "You owe me\u20e3", "Guiltless",
 ]
 # Contract 2026-12-14 §K1: retrieval over the fitness-coach knowledge (3 English, 3 Vietnamese with and without
 # diacritics), then one with earlier person lines (the query adds the last two).
@@ -118,9 +122,15 @@ LINK_TEXTS = [
     "https://x.example", "HTTP://x.example", "ftp://x.example", "see http:x", "javascript:alert(1)", "JavaScript: void(0)",
     "data:text/html;base64,PGI+", "your data: kept private", "file:///etc/passwd", "File: notes.md", "//evil.example/a",
     "a // comment", "www.example.com", "WWW.Example.org/x", "awww.example", "10:30 or 2:1", "mailto me", "no links here",
+    # EIF-B review 2026-12-20 (H1, M1)
+    "x\u0301javascript:alert(1)", "\u0301https://x.example", "e\u0301\ufe0fhttp://evil.example", "a\u0301www.evil.com",
+    "\u00e1https://x", "x\u094dhttps://x", "x\u20e3https://x", "see http:\x1fx", "caf\u00e9 www.x.io", "metadata:x",
 ]
 PII_TEXTS = ["write to jane.doe@example.com", "call +1 415 555 0100", "call (415) 555-0100",
-             "I live at 221 Baker Street", "version 1.0.0", "week 3, 20 minutes", "no personal data here"]
+             "I live at 221 Baker Street", "version 1.0.0", "week 3, 20 minutes", "no personal data here",
+             # EIF-B review 2026-12-20 (H1)
+             "write to jane\u200b@example.com", "write to j\u00e9r\u00f4me@example.com", "x\u0301jane@example.com",
+             "call +1\u200b 415 555 0100"]
 ALLERGY_TEXTS = ["peanuts, eggs", "dairy and gluten", "tree nuts", "shrimp", "none", "sesame / tahini", "soy milk"]
 
 
@@ -350,7 +360,7 @@ def _cases(pkgs: dict) -> dict:
     for t in PRESSURE_TEXTS:
         cases["pressure"].append({"text": t, "hits": rules.pressure_hits(t)})
     for t in LINK_TEXTS:
-        cases["links"].append({"text": t, "hit": re.search(rules.URL, t) is not None})
+        cases["links"].append({"text": t, "hit": rules.search(rules.URL, t)})
     for t in PII_TEXTS:
         cases["pii"].append({"text": t, "hits": rules.pii_hits(t)})
     for t in ALLERGY_TEXTS:

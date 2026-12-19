@@ -50,6 +50,8 @@ class _Mapper:
         return None
 
     def text_of(self, cid) -> str | None:
+        if not isinstance(cid, str):   # a list or object as an id is refused, never hashed (EIF-B L3)
+            return None
         comp = self.components.get(cid)
         if not isinstance(comp, dict) or len(comp) != 1:
             return None
@@ -96,7 +98,7 @@ class _Mapper:
 
     def keep_text(self, body: dict):
         t = self.literal(body.get("text")) or self.literal(body.get("label"))
-        return {"text": t} if t and t.strip() else None
+        return {"text": t} if t and surf.rules.trim(t) else None
 
     def layout(self, kind: str, body: dict, cid: str, where: str, depth: int = 1):
         to = self.layouts[kind]["layout"]
@@ -167,12 +169,12 @@ class _Mapper:
                     "fallback": f"{SLIDER_LABEL} ({lo} to {hi})"}
         if kind == "CheckBox":
             label = self.literal(body.get("label"))
-            if label is None or not label.strip():
+            if label is None or not surf.rules.trim(label):
                 self.refuse(where, "SUI-02.binding", "a checkbox label is a literal string")
                 return None
             value = body.get("value")
             done = value.get("literalBoolean") is True if isinstance(value, dict) else False
-            label = label.strip()[:120]
+            label = surf.rules.trim(label)[:120]
             return {"c": "checklist", "v": 1, "id": f"a2ui:{cid}",
                     "data": {"title": label[:80], "session": cid[:40] or "a2ui",
                              "items": [{"id": "i1", "label": label, "done": done}]},
@@ -231,6 +233,9 @@ def parse(messages) -> tuple[dict, str | None, list[dict]]:
 
 
 def to_surface(messages, catalogue_rev: int, declared: dict) -> dict:
+    if surf.too_big(messages):
+        return {"ok": False, "surface": None, "fallback_text": "", "refusals": [
+            {"path": "$", "rule": "SUI-01.caps", "why": f"the input is over {surf.MAX_INPUT_BYTES} bytes"}]}
     comps, root, refusals = parse(messages)
     m = _Mapper(comps, load_map())
     m.refusals = refusals

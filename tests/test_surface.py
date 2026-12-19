@@ -19,7 +19,8 @@ class Vectors(unittest.TestCase):
         self.assertEqual(doc["format"], "fidune.surface-vectors.v1")
         self.assertGreaterEqual(len(doc["cases"]), 60)
         for c in doc["cases"]:
-            got = surface_vectors.run(c["kind"], c["input"], c["catalogue_rev"], c["declared"])
+            inp = surface_vectors.expanded(c["input"], c.get("expand", []))  # long strings as {text, times}
+            got = surface_vectors.run(c["kind"], inp, c["catalogue_rev"], c["declared"])
             want = c["expect"]
             self.assertEqual((got["ok"], [r["rule"] for r in got["refusals"]], got["fallback_text"], got["surface"]),
                              (want["ok"], want["rules"], want["fallback_text"], want["surface"]), c["name"])
@@ -43,9 +44,10 @@ class Properties(unittest.TestCase):
 
     def test_check_does_not_change_its_input(self):
         for c in surface_vectors.CASES:
-            inp = copy.deepcopy(c[2])
+            src = c[2].inp if isinstance(c[2], surface_vectors.Big) else c[2]
+            inp = copy.deepcopy(src)
             surface_vectors.run(c[1], inp, c[3], c[4])
-            self.assertEqual(inp, c[2], c[0])
+            self.assertEqual(inp, src, c[0])
 
     def test_output_is_a_fixed_point(self):
         """A checked surface checks clean."""

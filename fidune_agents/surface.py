@@ -29,16 +29,23 @@ MAX_UI_BYTES = 16384     # canonical JSON of the checked surface
 MAX_TABS = 5
 MAX_TITLE = 80
 MAX_TEXT = 280
+MAX_INPUT_BYTES = 65536  # canonical JSON of the input (a surface, or a2ui messages): above it, refused whole (EIF-B H2)
+MAX_FALLBACKS = 40       # leaf fallbacks joined into one replacement text, each cut to MAX_TEXT first (EIF-B H2)
 MAX_REFUSALS = 32        # refusals listed; one more line says the rest were dropped (review 2026-12-19, H4)
 BUILT_IN_ACTIONS = ("reply", "today", "form_submit")
 MARKUP = r"<\s*[a-zA-Z!/]|&[a-zA-Z]+;|&#\d+;|&#[xX][0-9a-fA-F]+;"
-# Review 2026-12-19 (M5): any scheme ("mailto:", "tel:", "sms:", "x://"), a Markdown link, a bare domain. Tested after
-# removing zero-width and bidi control characters, so "exa\u200bmple.com" is still a domain.
-LINKS = (r"(?i)\b(?:mailto|tel|sms|javascript|data|file|blob|intent|fidune):(?=\S)|\b[a-z][a-z0-9+.-]*://"
+# Review 2026-12-19 (M5): any scheme ("mailto:", "tel:", "sms:", "x://"), a Markdown link, a bare domain. Tested on
+# both rules.views of the text (EIF-B review 2026-12-20, H1): marks and format characters removed ("cafe\u0301.com",
+# "exa\u200bmple.com" are domains) and replaced by a space ("x\u0301mailto:" is a scheme). Word edges are ASCII
+# lookarounds, never \b.
+LINKS = (r"(?i)(?<![A-Za-z0-9_])(?:mailto|tel|sms|javascript|data|file|blob|intent|fidune):(?=\S)"
+         r"|(?<![A-Za-z0-9_])[a-z][a-z0-9+.-]*://"
          r"|\[[^\]\n]*\]\([^)\n]*\)"
-         r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|ai|co|app|dev|me|info|biz|xyz|ly|gg|tv|uk|us|vn|es|de|fr|"
-         r"link|site|online|shop|store|page|club|live|to|cc|ws)\b(?![.-]?\w)")
-INVISIBLE = "[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]"
+         r"|(?<![A-Za-z0-9_])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|ai|co|app|dev|me|info|biz|xyz|ly|gg|tv|uk|us|"
+         r"vn|es|de|fr|link|site|online|shop|store|page|club|live|to|cc|ws)(?![A-Za-z0-9_])(?![.-]?[A-Za-z0-9_])")
+# C0 controls other than TAB, LF, CR, DEL and C1 are refused in every surface string (EIF-B review 2026-12-20, M1:
+# U+001C..U+001F are white space to Python and not to Rust or Swift, so they are refused rather than read either way).
+CONTROLS = "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]"
 
 
 def canonical(value) -> bytes:
@@ -46,12 +53,11 @@ def canonical(value) -> bytes:
 
 
 def clean_text(s) -> bool:
-    """A string a surface may carry: no markup, no URL or other link (SUI-01.text). Zero-width and bidi controls are
-    removed before testing."""
-    if not isinstance(s, str):
+    """A string a surface may carry (SUI-01.text): no control character (CONTROLS), and no markup, URL or other link
+    in either rules.views of it."""
+    if not isinstance(s, str) or re.search(CONTROLS, s):
         return False
-    t = re.sub(INVISIBLE, "", s)
-    return not re.search(MARKUP, t) and not re.search(rules.URL, t) and not re.search(LINKS, t)
+    return not any(re.search(MARKUP, t) or re.search(rules.URL, t) or re.search(LINKS, t) for t in rules.views(s))
 
 
 def _strings(value):
@@ -96,9 +102,12 @@ class _Checker:
             self.refusals.append({"path": "$", "rule": "SUI-01.caps", "why": f"more than {MAX_REFUSALS} refusals"})
 
     def text_leaf(self, text) -> dict | None:
-        if isinstance(text, str) and text.strip() and clean_text(text):
-            return {"text": text.strip()[:MAX_TEXT]}
-        return None
+        """A replacement text leaf: trimmed (rules.trim), cut to MAX_TEXT code points, then tested (EIF-B H2: the
+        tests only ever read MAX_TEXT code points)."""
+        if not isinstance(text, str):
+            return None
+        t = rules.trim(text)[:MAX_TEXT]
+        return {"text": t} if t and clean_text(t) else None
 
     def item_rule(self, item: dict) -> tuple[str, str] | None:
         from .catalogue import validate_item
@@ -109,7 +118,8 @@ class _Checker:
             return "SUI-02.not_in_catalogue", f"'{c}' version {v} is not in the fidune.native.v1 catalogue"
         if self.since[(c, v)] > self.rev:
             return "SUI-06.version", f"'{c}' version {v} needs catalogue revision {self.since[(c, v)]}"
-        if self.declared["components"].get(c) is None or self.declared["components"][c] < v:
+        have = self.declared["components"].get(c)
+        if not isinstance(have, int) or isinstance(have, bool) or have < v:
             return "SUI-01.cards", f"'{c}' is not a component this package declares"
         errs = validate_item(item)
         if errs:
@@ -119,10 +129,10 @@ class _Checker:
         action = item["data"].get("action")
         if action is not None and action not in BUILT_IN_ACTIONS and action not in self.declared["actions"]:
             return "SUI-04.undeclared", f"action '{action}' is not declared"
-        if not all(clean_text(s) for s in _strings(item)):
-            return "SUI-01.text", "markup or a link in a string"
         if len(canonical(item)) > MAX_ITEM_BYTES:
             return "SUI-01.caps", f"the item is over {MAX_ITEM_BYTES} bytes"
+        if not all(clean_text(s) for s in _strings(item)):
+            return "SUI-01.text", "markup or a link in a string"
         return None
 
     def leaf_fallbacks(self, node, depth: int = 1) -> list[str]:
@@ -143,7 +153,8 @@ class _Checker:
 
     def replace(self, node, path: str, rule: str, why: str):
         self.refuse(path, rule, why)
-        leaf = self.text_leaf("\n".join(self.leaf_fallbacks(node)))
+        texts = self.leaf_fallbacks(node)[:MAX_FALLBACKS]
+        leaf = self.text_leaf("\n".join(t[:MAX_TEXT] for t in texts))
         if leaf is not None:
             self.nodes += 1
         return leaf
@@ -158,7 +169,13 @@ class _Checker:
         if "layout" in node:
             return self.layout(node, path, depth)
         if set(node) == {"text"}:
-            if not isinstance(node["text"], str) or not node["text"].strip() or len(node["text"]) > MAX_TEXT:
+            if not isinstance(node["text"], str) or len(node["text"]) > MAX_TEXT:
+                self.refuse(path, "SUI-01.surface", f"text is 1 to {MAX_TEXT} characters")
+                return None
+            if re.search(CONTROLS, node["text"]):
+                self.refuse(path, "SUI-01.text", "a control character in a string")
+                return None
+            if not rules.trim(node["text"]):
                 self.refuse(path, "SUI-01.surface", f"text is 1 to {MAX_TEXT} characters")
                 return None
             if not clean_text(node["text"]):
@@ -228,9 +245,20 @@ def fallback_text(node) -> str:
     return "\n".join(c.leaf_fallbacks(node))
 
 
+def too_big(value) -> bool:
+    """The input cap (EIF-B H2): canonical JSON over MAX_INPUT_BYTES, or not JSON at all."""
+    try:
+        return len(canonical(value)) > MAX_INPUT_BYTES
+    except (TypeError, ValueError, RecursionError):
+        return True
+
+
 def check(surface, catalogue_rev: int, declared: dict) -> dict:
     """-> {ok, surface, fallback_text, refusals: [{path, rule, why}]}. `surface` is None only when nothing is left."""
     c = _Checker(catalogue_rev, declared)
+    if too_big(surface):
+        c.refuse("$", "SUI-01.caps", f"the input is over {MAX_INPUT_BYTES} bytes")
+        return {"ok": False, "surface": None, "fallback_text": "", "refusals": c.refusals}
     if not isinstance(surface, dict) or surface.get("surface") != FORMAT or set(surface) != {"surface", "root"}:
         c.refuse("$", "SUI-01.surface", f"a surface is {{surface: {FORMAT}, root}}")
         return {"ok": False, "surface": None, "fallback_text": "", "refusals": c.refusals}

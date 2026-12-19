@@ -542,13 +542,14 @@ def quiz(title, questions, n: int) -> dict:
 def model_text_ok(text: str) -> bool:
     """Model-written strings (labels, prompts) pass the answer's output checks: no pressure, no PII, no URL."""
     from . import rules
-    return rules.pressure_hits(text) == 0 and rules.pii_hits(text) == 0 and not re.search(rules.URL, text)
+    return rules.pressure_hits(text) == 0 and rules.pii_hits(text) == 0 and not rules.search(rules.URL, text)
 
 
 def _model_text(v, what: str, cap: int) -> str:
-    if not isinstance(v, str) or not v.strip():
+    from . import rules
+    if not isinstance(v, str) or not rules.trim(v):
         raise UIError(f"{what} is a non-empty string")
-    v = v.strip()
+    v = rules.trim(v)
     if len(v) > cap:
         raise UIError(f"{what} is at most {cap} characters")
     if not model_text_ok(v):

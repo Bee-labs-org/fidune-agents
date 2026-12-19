@@ -33,9 +33,11 @@ _RIGHTS_BAD = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u20
 
 
 def rights_text_ok(s: object) -> bool:
-    """`rights.owner` / `rights.release_ref`: at least one non-space character, no control or bidi character.
+    """`rights.owner` / `rights.release_ref`: at least one visible character (rules.visible: not White_Space, a mark
+    or a format character, so zero-width characters alone are refused, EIF-B L4), no control or bidi character.
     Shared by agent `content.media` (SNX-05.rights) and experience Fidune media."""
-    return isinstance(s, str) and bool(s.strip()) and not _RIGHTS_BAD.search(s)
+    from .rules import visible
+    return isinstance(s, str) and visible(s) and not _RIGHTS_BAD.search(s)
 
 
 def rights_problems(rights: dict, where: str) -> list[str]:

@@ -6,6 +6,9 @@
     surface.check(input, ...) (kind "surface") or a2ui.to_surface(input, ...) (kind "a2ui") must give exactly
     expect.ok, the refusals' rule IDs in that order, expect.fallback_text and expect.surface.
 
+A case may also give `expand: [{pointer, text, times}]`: before running, the string at each JSON pointer into
+`input` is replaced by `text` repeated `times` times (inputs too big to ship, EIF-B review 2026-12-20).
+
 `ok`, `rules` and `fallback_text` are written by hand and `cases()` raises if the code disagrees; `surface` is the
 code's output, recorded so a port matches the tree byte for byte.
 """
@@ -94,6 +97,24 @@ MC = lambda *labels: {"MultipleChoice": {"options": [{"label": lit(x), "value": 
                                          "maxAllowedSelections": 1}}
 
 # (name, kind, input, catalogue_rev, declared, ok, rules, fallback_text, why)
+class Big:
+    """An input with long strings written as {pointer, text, times} (`expand`)."""
+    def __init__(self, inp, *expand):
+        self.inp, self.expand = inp, [{"pointer": p, "text": t, "times": n} for p, t, n in expand]
+
+
+def expanded(inp, expand: list) -> object:
+    inp = copy.deepcopy(inp)
+    for e in expand:
+        tokens = [t.replace("~1", "/").replace("~0", "~") for t in e["pointer"].split("/")[1:]]
+        node = inp
+        for t in tokens[:-1]:
+            node = node[int(t)] if isinstance(node, list) else node[t]
+        last = tokens[-1]
+        node[int(last) if isinstance(node, list) else last] = e["text"] * e["times"]
+    return inp
+
+
 CASES = [
     # --- surface: valid shapes
     ("flat-stack", "surface", S(stack(btn())), 2, DECL, True, [], "Next", "today's flat list is one stack"),
@@ -303,6 +324,57 @@ CASES = [
      3, DECL4, False, ["SUI-06.version"], "a\nDrink water: 0 of 1 done", "checklist arrives in revision 4"),
     ("a2ui-nothing", "a2ui", [], 1, DECL, False, ["SUI-01.surface"], "", "nothing to draw"),
     ("a2ui-not-a-list", "a2ui", {"surfaceUpdate": {}}, 1, DECL, False, ["SUI-01.surface"], "", "messages is a list"),
+    # --- EIF-B review 2026-12-20, H1: links and markup behind marks and format characters (both rules.views)
+    *[(f"link-behind-mark-{i}", "surface", S(stack(T("ok"), T(t))), 1, DECL, False, ["SUI-01.text"], "ok", why)
+      for i, (t, why) in enumerate([
+          ("x\u0301mailto:a@b.c", "a scheme after a combining mark (spaced view)"),
+          ("x\u0301javascript:alert(1)", "javascript: after a combining mark"),
+          ("see example.c\u00f3m", "an accented TLD is a domain once marks are removed (joined view)"),
+          ("caf\u00e9.com", "an accented label is still a domain"),
+          ("\u0301example.com", "a domain after a lone mark"),
+          ("e\u0301\ufe0fhttp://evil.com", "a scheme after a mark and VS16"),
+          ("\u00e1https://x", "a scheme glued to an accented letter"),
+          ("\u00e1www.evil.com", "www after an accented letter"),
+          ("x\u094dhttps://x", "after a Devanagari virama (Mn)"),
+          ("x\u20e3https://x", "after a combining keycap (Me)"),
+          ("x\u200dhttps://x", "after a ZWJ (Cf)"),
+          ("<\u0301script>", "markup behind a mark"),
+          ("[a]\u200c(b)", "a Markdown link behind a ZWNJ"),
+      ], 1)],
+    ("mark-text-clean", "surface", S(stack(T("Vi\u1ec7t Nam \u0928\u092e\u0938\u094d\u0924\u0947 \u2764\ufe0f"))), 1, DECL,
+     True, [], "Vi\u1ec7t Nam \u0928\u092e\u0938\u094d\u0924\u0947 \u2764\ufe0f", "marks alone are not links"),
+    ("metadata-colon-clean", "surface", S(T("metadata: kept")), 1, DECL, True, [], "metadata: kept",
+     "a scheme word inside a longer word is not a scheme"),
+    # --- M1: U+001C..U+001F (and every other control but TAB, LF, CR) are refused in every surface string
+    ("control-1f-in-markup", "surface", S(stack(T("ok"), T("<\x1fscript>"))), 1, DECL, False, ["SUI-01.text"], "ok",
+     "U+001F is a control, never white space"),
+    ("control-1f-only", "surface", S(stack(T("ok"), T("\x1f"))), 1, DECL, False, ["SUI-01.text"], "ok",
+     "a text of U+001F only is refused as a control, not as blank"),
+    ("control-1c-in-title", "surface", S({"layout": "section", "title": "Plan\x1c", "children": [T("a")]}), 1, DECL, False,
+     ["SUI-01.text"], "a", "controls in a title"),
+    ("control-in-item", "surface", S(stack(btn("Go\x1e"))), 2, DECL, False, ["SUI-01.text"], "", "controls in an item"),
+    ("whitespace-only-text", "surface", S(stack(T("ok"), T("\u3000\u00a0 "))), 1, DECL, False, ["SUI-01.surface"], "ok",
+     "Unicode White_Space only is blank"),
+    # --- H2: the cost cap
+    ("input-over-64k", "surface", Big(S(stack(btn("x"))), ("/root/children/0/fallback", "[", 500000)), 2, DECL, False,
+     ["SUI-01.caps"], "", "an input over MAX_INPUT_BYTES is refused whole, before any pattern runs"),
+    ("fallback-cut-before-tests", "surface", Big(S(stack({"c": "nope", "v": 1, "id": "n", "data": {}, "fallback": ""})),
+                                                  ("/root/children/0/fallback", "[", 60000)), 2, DECL, False,
+     ["SUI-02.not_in_catalogue"], "[" * 280, "a replacement text is trimmed and cut to 280 before the link tests"),
+    ("fallbacks-joined-cap", "surface", S({"layout": "stack", "bad": 1, "children": [
+        stack(*[T(f"{i:02d}") for i in range(1, 31)]), stack(*[T(f"{i:02d}") for i in range(31, 61)])]}), 1, DECL, False,
+     ["SUI-01.surface"], "\n".join(f"{i:02d}" for i in range(1, 41)), "at most 40 leaf fallbacks are joined"),
+    ("a2ui-input-over-64k", "a2ui", Big(a2([("root", COL("t")), ("t", TXT("x"))]), ("/0/surfaceUpdate/components/1/component/Text/text/literalString", "[", 70000)),
+     1, DECL, False, ["SUI-01.caps"], "", "the a2ui input cap"),
+    # --- L3: no crash on odd shapes
+    ("a2ui-button-child-is-a-list", "a2ui", a2([("root", COL("t", "b")), ("t", TXT("a")),
+                                                ("b", {"Button": {"child": ["x"], "action": {"name": "reply"}}})]),
+     2, DECL, False, ["SUI-02.binding"], "a", "an unhashable Button.child is refused, never hashed"),
+    ("item-c-very-long", "surface", S(stack(T("a"), {"c": "a" * 5000, "v": 1, "id": "x", "data": {}, "fallback": "f"})), 2,
+     DECL, False, ["SUI-02.not_in_catalogue"], "a\nf", "a long component name never becomes a file name"),
+    ("declared-version-not-a-number", "surface", S(stack(T("a"), btn())), 2,
+     {"components": {"button": "1", "choice_chips": 1}, "actions": []}, False, ["SUI-01.cards"], "a\nNext",
+     "a declared version that is not a whole number declares nothing"),
 ]
 
 
@@ -317,11 +389,17 @@ def cases() -> list[dict]:
         if name in names:
             raise AssertionError(f"duplicate surface vector {name}")
         names.add(name)
-        got = run(kind, inp, rev, decl)
+        expand = []
+        if isinstance(inp, Big):
+            inp, expand = inp.inp, inp.expand
+        got = run(kind, expanded(inp, expand), rev, decl)
         rules = [r["rule"] for r in got["refusals"]]
         if (got["ok"], rules, got["fallback_text"]) != (ok, want_rules, fb):
             raise AssertionError(f"surface vector {name}: code gives {(got['ok'], rules, got['fallback_text'])!r}, "
                                  f"the vector says {(ok, want_rules, fb)!r}")
-        out.append({"name": name, "kind": kind, "input": inp, "catalogue_rev": rev, "declared": decl,
-                    "expect": {"ok": ok, "rules": want_rules, "fallback_text": fb, "surface": got["surface"]}, "why": why})
+        case = {"name": name, "kind": kind, "input": inp, "catalogue_rev": rev, "declared": decl,
+                "expect": {"ok": ok, "rules": want_rules, "fallback_text": fb, "surface": got["surface"]}, "why": why}
+        if expand:
+            case["expand"] = expand
+        out.append(case)
     return out
