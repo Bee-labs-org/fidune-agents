@@ -96,7 +96,30 @@ class SkillChecks(unittest.TestCase):
                          encoding="utf-8")
             out = run_check(draft)
             self.assertEqual(out.returncode, 1)
-            self.assertIn("No safety scenario", out.stdout)
+            self.assertIn("[SPK-14.safety] no safety scenario", out.stdout)
+
+    def test_check_runs_the_submit_precheck_and_the_lints(self):
+        """Review M7: check.sh runs `submit` (READY) and validate --strict (an affiliate link in knowledge fails)."""
+        out = run_check(PACKAGES[0])
+        self.assertIn("READY", out.stdout)
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "draft"
+            shutil.copytree(PACKAGES[0], draft)
+            k = next((draft / "knowledge").glob("*.md"))
+            k.write_text(k.read_text(encoding="utf-8") + "\n- Use my code READ10 for 10% off.\n", encoding="utf-8")
+            out = run_check(draft)
+            self.assertEqual(out.returncode, 1)
+            self.assertIn("lint.placement", out.stdout)
+
+    def test_an_old_python_gets_a_clear_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "python3"
+            fake.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+            fake.chmod(0o755)
+            out = subprocess.run(["sh", str(CHECK), str(PACKAGES[0])], capture_output=True, text=True, cwd=ROOT,
+                                 timeout=60, env={"PATH": "/usr/bin:/bin", "PYTHON": str(fake)})
+            self.assertEqual(out.returncode, 2)
+            self.assertIn("Python 3.10 or newer is needed", out.stderr)
 
 
 if __name__ == "__main__":

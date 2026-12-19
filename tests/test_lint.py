@@ -58,6 +58,47 @@ class Links(unittest.TestCase):
         self.assertEqual(rules(lint_manifest(m)["errors"]), ["lint.affiliate"])
 
 
+class ReviewFixes(unittest.TestCase):
+    """Review M4/M5 (2026-12-19): shorteners by host suffix, markers outside the query, wording anywhere in the text,
+    share ids and charity sponsorship as notices."""
+
+    def m(self, url: str) -> dict:
+        return {"name": "x", "links": [{"title": "t", "url": url}]}
+
+    def test_shorteners_match_by_host_suffix(self):
+        for url in ("https://www.bit.ly/abc", "https://go.bit.ly/abc", "https://www.amzn.to/x", "https://tiki.vn/l/abc"):
+            self.assertIn("lint.affiliate", rules(lint_manifest(self.m(url))["errors"]), url)
+        self.assertEqual(lint_manifest(self.m("https://notbit.ly/abc"))["errors"], [])
+
+    def test_markers_in_path_and_fragment(self):
+        for url in ("https://www.amazon.com/dp/B000/ref=sr_1_1", "https://example.org/page#aff=7",
+                    "https://example.org/x;tag=creator-20", "https://example.org/p#utm_source=x"):
+            self.assertIn("lint.affiliate", rules(lint_manifest(self.m(url))["errors"]), url)
+        self.assertEqual(lint_manifest(self.m("https://example.org/reference/guide#section-2"))["errors"], [])
+
+    def test_share_ids_on_youtube_and_spotify_are_notices(self):
+        for url in ("https://youtu.be/abc?si=xyz", "https://open.spotify.com/track/1?si=abc",
+                    "https://www.youtube.com/watch?v=abc&si=xyz"):
+            out = lint_manifest(self.m(url))
+            self.assertEqual(out["errors"], [], url)
+            self.assertIn("lint.affiliate", rules(out["notices"]), url)
+        self.assertIn("lint.affiliate", rules(lint_manifest(self.m("https://example.org/?si=1"))["errors"]))
+
+    def test_wording_anywhere_in_the_package_text(self):
+        for text in ("Thanks to our sponsor for the mats", "Great shoes #ad", "This is an affiliate link",
+                     "Use my code RUN10 for 10% off", "Pay for the top spot", "Sponsored by a shoe brand"):
+            out = lint_manifest({"name": "x"}, {"knowledge/k.md": text})
+            self.assertEqual(rules(out["errors"]), ["lint.placement"], text)
+        out = lint_manifest({"name": "x"}, {"knowledge/k.md": "Train for a sponsored walk for charity"})
+        self.assertEqual((out["errors"], rules(out["notices"])), ([], ["lint.placement"]))
+        out = lint_manifest({"name": "x"}, {"instructions.md": "Read https://bit.ly/abc first"})
+        self.assertIn("lint.affiliate", rules(out["errors"]))
+
+    def test_scenarios_are_never_scanned(self):
+        out = lint_manifest({"name": "x"}, {"tests/scenarios.jsonl": '{"steps": [{"user": "is this #ad?"}]}'})
+        self.assertEqual(out, {"errors": [], "notices": []})
+
+
 class Listings(unittest.TestCase):
     def test_paid_placement_wording_is_an_error(self):
         for text in ("Sponsored coach of the week", "Boost your ranking for $5", "Pay to be featured"):

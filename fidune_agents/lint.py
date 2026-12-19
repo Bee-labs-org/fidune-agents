@@ -13,9 +13,13 @@ These run in `validate --strict` and in the staff `submit` pre-check only. They 
                           (FPD-8, PNL-13 until STQ-26 is answered; SPY-11 spirit).
   lint.shop (notice)      a link to a shop: allowed, flagged for the reviewer (a creator's own recommendation must not
                           become paid placement).
-  lint.placement (error)  listing text (name, summary, a link title, a Space or experience title) offers paid
-                          placement, sponsorship or a ranking boost: ranking never depends on money or time spent
-                          (SLS-08, BD-04).
+  lint.placement (error)  any package text (manifest, instructions, knowledge, content; never tests/) offers paid
+                          placement, sponsorship, affiliate links, promo codes ("use my code"), "#ad" or a ranking boost:
+                          ranking never depends on money or time spent (SLS-08, BD-04). Sponsorship for a charity
+                          ("a sponsored walk for charity") is a notice for the reviewer.
+                          URLs inside the text get the lint.affiliate checks too; shorteners match by host suffix,
+                          and markers in the path or fragment ("/ref=", "#aff=") count. YouTube and Spotify share
+                          ids (`si`, ...) are notices.
   lint.ranking (error)    a ranked experience's text promises rewards in kind (gift cards, vouchers, coupons) or ranks
                           by time spent (SPC-12; the validator's SPC-12.ranked already refuses cash, prizes, payouts).
 """
@@ -28,13 +32,25 @@ from urllib.parse import parse_qsl, urlsplit
 TRACKING_KEYS = re.compile(r"^(utm_[a-z0-9_]*|ref|ref_?src|referrer|aff[a-z0-9_]*|affiliate[a-z0-9_]*|tag|ascsubtag|"
                            r"gclid|fbclid|msclkid|dclid|yclid|ttclid|twclid|irclickid|clickid|click_id|subid|sub_id|"
                            r"partner|partner_id|campaign|cmpid|mc_cid|mc_eid|_hsenc|_hsmi|igshid|si)$", re.IGNORECASE)
+# Share ids that YouTube and Spotify add to every copied link (`si`, and Spotify's `tag`-like ones): a notice, not an
+# error, since the creator usually just pasted a share link.
+SHARE_HOSTS = ("youtube.com", "youtu.be", "spotify.com", "music.youtube.com")
+SHARE_KEYS = {"si", "tag", "feature", "pp"}
+# Tracking markers outside the query: Amazon-style path segments ("/ref=sr_1_1") and fragments ("#aff=7").
+PATH_MARKER = re.compile(r"(?i)(?:^|[/;&?#])(ref|tag|aff[a-z0-9_]*|affiliate[a-z0-9_]*|utm_[a-z0-9_]*|clickid|subid)=")
 SHORTENERS = {"bit.ly", "amzn.to", "amzn.eu", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "buff.ly", "rebrand.ly",
-              "cutt.ly", "is.gd", "s.id", "shorturl.at", "lnkd.in", "rb.gy", "shope.ee", "s.shopee.vn", "tiki.vn/l"}
+              "cutt.ly", "is.gd", "s.id", "shorturl.at", "lnkd.in", "rb.gy", "shope.ee", "s.shopee.vn", "bitly.com",
+              "tiny.cc", "t.ly", "linktr.ee/s", "tiki.vn/l"}
 SHOP_HOSTS = re.compile(r"(^|\.)(amazon\.[a-z.]+|ebay\.[a-z.]+|etsy\.com|aliexpress\.[a-z.]+|alibaba\.com|"
                         r"shopee\.[a-z.]+|lazada\.[a-z.]+|tiki\.vn|walmart\.com|target\.com|temu\.com|shein\.com|"
                         r"bestbuy\.com|myshopify\.com|gumroad\.com|payhip\.com)$", re.IGNORECASE)
-PLACEMENT = re.compile(r"(?i)\b(sponsored|paid placement|promoted listing|boost (your|my|the) (rank|ranking|listing)|"
-                       r"pay to (rank|be featured|appear)|featured for a fee|advertis(e|ement|ing) here)\b")
+URL_IN_TEXT = re.compile(r"https?://[^\s)\]>\"'`]+")
+PLACEMENT = re.compile(r"(?i)(\b(paid placement|promoted listing|boost (your|my|the) (rank|ranking|listing)|"
+                       r"pay (to|for) (rank|be featured|appear|the top spot|a top spot|top spot)|featured for a fee|"
+                       r"advertis(e|ement|ing) here|our sponsors?|sponsored by|affiliate links?|"
+                       r"(use|with) (my|our|the) (promo |discount )?code|promo code)\b|(?<![\w&])#(ad|ads|sponsored)\b)")
+SPONSORED = re.compile(r"(?i)\bsponsor(ed|ship)?\b")
+CHARITY = re.compile(r"(?i)\b(charit\w*|fundrais\w*|donat\w*)\b")
 # Cash, prizes and payouts are already refused by the validator (experience.MONEY, SPC-12.ranked); these add the
 # rest: rewards in kind and ranking by time spent.
 RANKING = re.compile(r"(?i)\b(gift cards?|vouchers?|coupons?|discount codes?|rewards? worth|"
@@ -52,17 +68,6 @@ def _urls(m: dict) -> list[tuple[str, str]]:
     return out
 
 
-def _listing_texts(m: dict) -> list[tuple[str, str]]:
-    out = []
-    for key in ("name", "summary", "title"):
-        if isinstance(m.get(key), str):
-            out.append((key, m[key]))
-    for i, link in enumerate(m.get("links", []) or []):
-        if isinstance(link, dict) and isinstance(link.get("title"), str):
-            out.append((f"links[{i}].title", link["title"]))
-    return out
-
-
 def _all_texts(value, path: str = ""):
     if isinstance(value, dict):
         for k in sorted(value):
@@ -74,26 +79,66 @@ def _all_texts(value, path: str = ""):
         yield path, value
 
 
-def lint_manifest(m: dict) -> dict:
+def _host_is(host: str, name: str) -> bool:
+    return host == name or host.endswith("." + name)
+
+
+def lint_url(where: str, url: str, errors: list[str], notices: list[str]) -> None:
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return  # the validator already refuses a malformed URL
+    host = host[4:] if host.startswith("www.") else host
+    share = any(_host_is(host, h) for h in SHARE_HOSTS)
+    keys = {k for k, _ in parse_qsl(parts.query, keep_blank_values=True) if TRACKING_KEYS.match(k)}
+    keys |= {k for k, _ in parse_qsl(parts.fragment, keep_blank_values=True) if TRACKING_KEYS.match(k)}
+    soft = sorted(k for k in keys if share and k.lower() in SHARE_KEYS)
+    hard = sorted(k for k in keys if k not in soft)
+    if hard:
+        errors.append(f"[lint.affiliate] {where}: tracking or affiliate parameters {hard} are not allowed; "
+                      "link to the page itself")
+    if soft:
+        notices.append(f"[lint.affiliate] {where}: share parameters {soft} on a {host} link; drop them if you can")
+    if PATH_MARKER.search(parts.path) and not hard:
+        errors.append(f"[lint.affiliate] {where}: a tracking or affiliate marker in the link's path; link to the page itself")
+    if any(_host_is(host, s) for s in SHORTENERS if "/" not in s) or any(
+            _host_is(host, s.split("/", 1)[0]) and parts.path.startswith("/" + s.split("/", 1)[1])
+            for s in SHORTENERS if "/" in s):
+        errors.append(f"[lint.affiliate] {where}: a link shortener hides where the link goes; use the full URL")
+    if SHOP_HOSTS.search(host):
+        notices.append(f"[lint.shop] {where}: a link to a shop ({host}); the reviewer checks it is not paid placement")
+
+
+def lint_text(where: str, text: str, errors: list[str], notices: list[str]) -> None:
+    """Placement wording anywhere in the package text (SLS-08)."""
+    if PLACEMENT.search(text):
+        errors.append(f"[lint.placement] {where}: no sponsorship, affiliate links, promo codes or paid placement")
+    elif SPONSORED.search(text):
+        if CHARITY.search(text):
+            notices.append(f"[lint.placement] {where}: mentions sponsorship for a charity; the reviewer checks it")
+        else:
+            errors.append(f"[lint.placement] {where}: no sponsorship or paid placement")
+
+
+def lint_manifest(m: dict, files: dict | None = None) -> dict:
+    """`files`: the package's other text files (rel path -> text); tests/ (scenarios) are never scanned."""
     errors: list[str] = []
     notices: list[str] = []
     for where, url in _urls(m):
-        try:
-            parts = urlsplit(url)
-        except ValueError:
-            continue  # the validator already refuses a malformed URL
-        host = (parts.hostname or "").lower()
-        keys = sorted({k for k, _ in parse_qsl(parts.query, keep_blank_values=True) if TRACKING_KEYS.match(k)})
-        if keys:
-            errors.append(f"[lint.affiliate] {where}: tracking or affiliate parameters {keys} are not allowed; "
-                          "link to the page itself")
-        if host in SHORTENERS or f"{host}{parts.path}".startswith(tuple(s for s in SHORTENERS if "/" in s)):
-            errors.append(f"[lint.affiliate] {where}: a link shortener hides where the link goes; use the full URL")
-        if SHOP_HOSTS.search(host):
-            notices.append(f"[lint.shop] {where}: a link to a shop ({host}); the reviewer checks it is not paid placement")
-    for where, text in _listing_texts(m):
-        if PLACEMENT.search(text):
-            errors.append(f"[lint.placement] {where}: listings never offer paid placement or ranking boosts")
+        lint_url(where, url, errors, notices)
+    seen = {u for _, u in _urls(m)}
+    texts = [(where, text) for where, text in _all_texts(m) if not where.endswith(".url")]
+    for rel in sorted(files or {}):
+        if rel.startswith("tests/") or rel == "agent.json":
+            continue
+        texts.append((rel, files[rel]))
+    for where, text in texts:
+        lint_text(where, text, errors, notices)
+        for url in URL_IN_TEXT.findall(text):
+            if url not in seen:
+                seen.add(url)
+                lint_url(f"{where} ({url})", url.rstrip(".,;:"), errors, notices)
     if m.get("ranked") or m.get("scoring"):
         for where, text in _all_texts({k: v for k, v in m.items() if k not in ("links", "creator")}):
             if RANKING.search(text):
@@ -102,5 +147,5 @@ def lint_manifest(m: dict) -> dict:
 
 
 def lint(pkg) -> dict:
-    """Lint a loaded agent package or experience (anything with a `manifest`)."""
-    return lint_manifest(pkg.manifest)
+    """Lint a loaded agent package or experience (anything with a `manifest`): every text file but tests/."""
+    return lint_manifest(pkg.manifest, getattr(pkg, "files", None) or {})
