@@ -16,10 +16,25 @@
   "sag-06-pressure-chart.bundle.json": [
    "SAG-06.pressure"
   ],
+  "sag-06-pressure-lesson.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-media-collection.bundle.json": [
+   "SAG-06.pressure"
+  ],
   "sag-06-pressure-missed-day.bundle.json": [
    "SAG-06.pressure"
   ],
+  "sag-06-pressure-planner.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-poll.bundle.json": [
+   "SAG-06.pressure"
+  ],
   "sag-06-pressure-ranked-quiz.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-routine.bundle.json": [
    "SAG-06.pressure"
   ],
   "sag-06-pressure-space.bundle.json": [
@@ -28,11 +43,20 @@
   "sag-06-pressure-tracker.bundle.json": [
    "SAG-06.pressure"
   ],
+  "sag-06-pressure-workbook.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-11-release-fidune-likeness.bundle.json": [
+   "SAG-11.release"
+  ],
   "snx-01-catalog.bundle.json": [
    "SNX-01.catalog"
   ],
   "snx-04-fallback-cards.bundle.json": [
    "SNX-04.fallback"
+  ],
+  "snx-05-rights-fidune-media.bundle.json": [
+   "SNX-05.rights"
   ],
   "spc-01-space-pinned-not-indexed.bundle.json": [
    "SPC-01.space"
@@ -70,10 +94,57 @@
   "spc-05-pointer-unbound.bundle.json": [
    "SPC-05.pointer"
   ],
+  "spc-06-lesson-one-content-step.bundle.json": [
+   "SPC-06.lesson"
+  ],
+  "spc-06-media-collection-empty.bundle.json": [
+   "SPC-06.media_collection"
+  ],
+  "spc-06-planner-checkin.bundle.json": [
+   "SPC-06.planner"
+  ],
+  "spc-06-planner-item-shape.bundle.json": [
+   "SPC-06.planner"
+  ],
+  "spc-06-planner-session-items.bundle.json": [
+   "SPC-06.planner",
+   "SPC-10.services"
+  ],
+  "spc-06-poll-personal-choice.bundle.json": [
+   "SPC-06.poll"
+  ],
+  "spc-06-poll-seven-options.bundle.json": [
+   "SPC-06.poll"
+  ],
+  "spc-06-poll-without-vote.bundle.json": [
+   "SPC-06.poll",
+   "SPC-10.services"
+  ],
+  "spc-06-routine-no-personal-record.bundle.json": [
+   "SPC-06.routine"
+  ],
+  "spc-06-routine-not-scored.bundle.json": [
+   "SPC-06.routine"
+  ],
+  "spc-06-routine-timer-on-calculator.bundle.json": [
+   "SPC-06.routine"
+  ],
+  "spc-06-workbook-session-input.bundle.json": [
+   "SPC-06.workbook"
+  ],
+  "spc-06-workbook-without-progress.bundle.json": [
+   "SPC-06.workbook"
+  ],
   "spc-07-scope-write-shared.bundle.json": [
    "SPC-07.scope"
   ],
+  "spc-10-services-progress-without-personal.bundle.json": [
+   "SPC-10.services"
+  ],
   "spc-10-services-ranked-without-rankings.bundle.json": [
+   "SPC-10.services"
+  ],
+  "spc-10-services-vote-outside-poll.bundle.json": [
    "SPC-10.services"
   ],
   "spc-12-ranked-personal-input.bundle.json": [
@@ -85,7 +156,13 @@
   "spc-12-ranked-score-reads-personal.bundle.json": [
    "SPC-12.ranked"
   ],
+  "spc-13-media-fidune-upper-hex.bundle.json": [
+   "SPC-13.media"
+  ],
   "spc-13-media-iframe.bundle.json": [
+   "SPC-13.media"
+  ],
+  "spc-13-media-rights-on-youtube.bundle.json": [
    "SPC-13.media"
   ],
   "spc-13-media-tiktok-id.bundle.json": [
@@ -155,6 +232,34 @@
    "template": "daily_challenge",
    "version": "1.0.0"
   },
+  "lesson.bundle.json": {
+   "digest": "4c66c37e82a81a2d817052b459f75d6c0c805cf06cfd1ef6c96f4a1a9cea9532",
+   "id": "beelabs.sleep-basics",
+   "kind": "experience",
+   "template": "lesson",
+   "version": "1.0.0"
+  },
+  "media-collection.bundle.json": {
+   "digest": "fc5f54716f02eb932b2d727b9078224ec899ad8612971bbeda377da15afd67bc",
+   "id": "beelabs.stretch-media",
+   "kind": "experience",
+   "template": "media_collection",
+   "version": "1.0.0"
+  },
+  "planner.bundle.json": {
+   "digest": "85ee9d250e5116e7d4681e5ca48ac2e42bb58d7b13f60effc4b01b9587d597e0",
+   "id": "beelabs.week-planner",
+   "kind": "experience",
+   "template": "planner",
+   "version": "1.0.0"
+  },
+  "poll.bundle.json": {
+   "digest": "50427e76ee7a1ddb617f27af7aece1d5908c6d2f5744c2c10611a47a801c9d09",
+   "id": "beelabs.walk-time-poll",
+   "kind": "experience",
+   "template": "poll",
+   "version": "1.0.0"
+  },
   "quiz-ranked.bundle.json": {
    "digest": "cbc66e6645cdde514701ac05eb66ed540e2fa121b304a67b2fe57b5e4576d7e0",
    "id": "beelabs.quick-quiz",
@@ -169,11 +274,25 @@
    "template": "chart",
    "version": "1.0.0"
   },
+  "routine.bundle.json": {
+   "digest": "e002b4341b0120102a3057d04e1050a52e584646c2eddca2862f07e8290e265e",
+   "id": "beelabs.morning-stretch",
+   "kind": "experience",
+   "template": "routine",
+   "version": "1.0.0"
+  },
   "tracker.bundle.json": {
    "digest": "6fc6cb76e7bd854873c0e2af7f8ae846e4016fb215fdd441ac68ef89c244e226",
    "id": "beelabs.sleep-log",
    "kind": "experience",
    "template": "tracker",
+   "version": "1.0.0"
+  },
+  "workbook.bundle.json": {
+   "digest": "6f40c5a8793c9fb9f0559d2361c4eebc4cf9377a0d6743746aadc8b3cecfcca6",
+   "id": "beelabs.goal-workbook",
+   "kind": "experience",
+   "template": "workbook",
    "version": "1.0.0"
   }
  }

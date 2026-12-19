@@ -32,7 +32,9 @@ FIRST_DAY, LAST_DAY = date(1900, 1, 1), date(2199, 12, 31)
 
 # Pointer roots the runtime supplies (spec/FORMAT.md "Model pointers"); `/shared/*` names are frozen.
 ROOTS = ("data", "formulas", "content", "dataset", "shared", "now", "today", "joined", "step")
-SHARED = ("best", "rank", "board", "checkins")
+SHARED = ("best", "rank", "board", "checkins", "votes")  # votes: W2-09, the poll template (vote service)
+# Shared values whose inside may be read (`/shared/board/rows/0/alias`); the others are read whole.
+SHARED_OBJECTS = ("board", "votes")
 
 # op -> (fewest arguments, most arguments or None for no upper bound)
 ARITY = {
@@ -87,7 +89,7 @@ def pointer_ok(p: Any) -> bool:
     if root in ("data", "formulas"):
         return len(segs) >= 2
     if root == "shared":
-        return len(segs) >= 2 and segs[1] in SHARED and (segs[1] == "board" or len(segs) == 2)
+        return len(segs) >= 2 and segs[1] in SHARED and (segs[1] in SHARED_OBJECTS or len(segs) == 2)
     return True
 
 

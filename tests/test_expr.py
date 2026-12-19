@@ -175,7 +175,12 @@ class ExperienceSchema(unittest.TestCase):
                                                     "id": "https://youtu.be/x", "title": "t"}]),
             "media-provider": lambda d: d.update(media=[{"provider": "vimeo", "kind": "video", "id": "abcdefghijk", "title": "t"}]),
             "link-http": lambda d: d.update(links=[{"title": "Site", "url": "http://example.com"}]),
-            "service-progress": lambda d: d.update(services=["progress"]),
+            # `progress` and `vote` are services since W2-09; a creator-run store is still no service
+            "service-storage": lambda d: d.update(services=["storage"]),
+            "template-game": lambda d: d.update(template="browser_game"),  # waits for SP-2 (W4-02)
+            "step-timer-zero": lambda d: d["steps"][0].update(timer=0),
+            "media-fidune-url": lambda d: d.update(media=[{"provider": "fidune", "kind": "image",
+                                                          "id": "https://cdn.example/x.png", "title": "t"}]),
             "scoring-label": lambda d: d.update(scoring={"score": "bmi", "label": "Win cash"}),
             "rule-write-shared": lambda d: d.update(rules=[{"on": "input", "do": [{"set": "/shared/best", "value": 1}]}]),
             "scope-shared": lambda d: d["data"][0].update(scope="shared"),

@@ -1,0 +1,51 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "beelabs.goal-workbook",
+  "version": "1.0.0",
+  "name": "Set one small goal",
+  "summary": "Three short pages to write down one small goal, why it matters to you and a first step. Your answers stay on your iPhone; save them to pick up later.",
+  "creator": {"name": "BeeLabs"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by BeeLabs."},
+  "audience": {"min_age": 18},
+  "accent": "yellow",
+  "template": "workbook",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"form": {"version": 1}, "stat_tile": {"version": 1}, "progress": {"version": 1}},
+         "fallback": "update"},
+  "services": ["progress"],
+  "data": [
+    {"id": "goal", "type": "string", "scope": "personal", "label": "My small goal", "input": true},
+    {"id": "why", "type": "string", "scope": "personal", "label": "Why it matters to me", "input": true},
+    {"id": "first_step", "type": "string", "scope": "personal", "label": "My first step", "input": true},
+    {"id": "start", "type": "date", "scope": "personal", "label": "When I start", "input": true}
+  ],
+  "formulas": [
+    {"id": "answered", "expr": {"+": [
+      {"if": [{"!=": [{"var": ["/data/goal"]}, null]}, 1, 0]},
+      {"if": [{"!=": [{"var": ["/data/why"]}, null]}, 1, 0]},
+      {"if": [{"!=": [{"var": ["/data/first_step"]}, null]}, 1, 0]},
+      {"if": [{"!=": [{"var": ["/data/start"]}, null]}, 1, 0]}]}},
+    {"id": "share", "expr": {"/": [{"var": ["/formulas/answered"]}, 4]}}
+  ],
+  "rules": [
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "goal"]}, {"!=": [{"var": ["/data/goal"]}, null]}]}, "do": [{"goto": "why"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "why"]}, {"!=": [{"var": ["/data/why"]}, null]}]}, "do": [{"goto": "plan"}]}
+  ],
+  "steps": [
+    {"id": "goal", "title": "1. One small goal", "show": [
+      {"c": "form", "fields": ["/data/goal"], "bind": [{"slot": "intro", "value": {"var": ["/content/goal_intro"]}}]},
+      {"c": "progress", "bind": [{"slot": "label", "value": "Pages filled in"}, {"slot": "value", "value": {"var": ["/formulas/share"]}}]}]},
+    {"id": "why", "title": "2. Why it matters", "show": [
+      {"c": "form", "fields": ["/data/why"], "bind": [{"slot": "intro", "value": {"var": ["/content/why_intro"]}}]},
+      {"c": "progress", "bind": [{"slot": "label", "value": "Pages filled in"}, {"slot": "value", "value": {"var": ["/formulas/share"]}}]}]},
+    {"id": "plan", "title": "3. A first step", "show": [
+      {"c": "form", "fields": ["/data/first_step", "/data/start"], "bind": [{"slot": "intro", "value": {"var": ["/content/plan_intro"]}}]},
+      {"c": "progress", "bind": [{"slot": "label", "value": "Pages filled in"}, {"slot": "value", "value": {"var": ["/formulas/share"]}}]}]}
+  ],
+  "content": {
+    "goal_intro": "Pick something small enough to start this week.",
+    "why_intro": "In a sentence or two: why does this matter to you?",
+    "plan_intro": "What is the very first step, and when will you take it?"
+  }
+}

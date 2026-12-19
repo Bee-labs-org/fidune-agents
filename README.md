@@ -28,7 +28,13 @@ All content is synthetic, written by BeeLabs (CC BY 4.0).
 | [Five quick questions](examples/space/quiz-ranked) | `quiz` | Five `choice_chips` questions, a score the server recomputes, ranked "For fun" with a `leaderboard` |
 | [Sleep log](examples/space/tracker) | `tracker` | A personal list on the device, a `chart` (version 2) of the entries, progress to a goal |
 | [Weekly active minutes](examples/space/research-chart) | `chart` | A dated dataset ("Data as of …") as a bar chart, formulas over it |
-| [BeeLabs Space](examples/space/beelabs-space) | Space | Indexes all five, pins three, one YouTube video and two links |
+| [Three-minute morning stretch](examples/space/routine) | `routine` | Three steps in order with timers, the last day kept on the device, optional saved progress (W2-09) |
+| [Week planner](examples/space/planner) | `planner` | One personal list of dated plans `{date, text}`, kept on the device; save it with the `progress` service |
+| [Sleep basics in three pages](examples/space/lesson) | `lesson` | Three content pages, then one question (quiz rules); not ranked |
+| [When do you like to walk?](examples/space/poll) | `poll` | One question, four options, the `vote` service; counts show only from 10 votes (`/shared/votes`) |
+| [Stretching to watch](examples/space/media-collection) | `media_collection` | An ordered list: a YouTube video and a Fidune image (sha256 digest with rights) |
+| [Set one small goal](examples/space/workbook) | `workbook` | Three pages of personal inputs, saved and loaded with the `progress` service |
+| [BeeLabs Space](examples/space/beelabs-space) | Space | Indexes the first five, pins three, one YouTube video and two links |
 
 These are **reference agents**: small, complete starting points. Copy one, put in your own character, program or
 recipes, test it, and publish your own. The content libraries are deliberately small.

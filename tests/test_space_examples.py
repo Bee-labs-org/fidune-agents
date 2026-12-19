@@ -23,12 +23,18 @@ VEC = ROOT / "spec" / "vectors"
 NOW, TODAY = "2026-12-16T09:30:00Z", "2026-12-16"
 TEMPLATES = {"daily-challenge": "daily_challenge", "calculator": "calculator", "quiz-ranked": "quiz",
              "tracker": "tracker", "research-chart": "chart"}
+# W2-09 (SPC-06): the six later templates; the BeeLabs Space still indexes the first five only.
+W2_TEMPLATES = {"routine": "routine", "planner": "planner", "lesson": "lesson", "poll": "poll",
+                "media-collection": "media_collection", "workbook": "workbook"}
 # Every rule ID of plan phase 03 (plus SAG-06, SPK-06.pii and the bundle cap) has at least one invalid fixture
 # (spec/FORMAT.md "at least one per rule above"; SPK-06.pii and bundle.size added by the 2026-12-19 audit).
 RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-05.pointer", "SPC-05.cycle",
          "SPC-05.number", "SPC-07.scope", "SPC-10.services", "SPC-12.ranked", "SPC-13.media", "SPC-14.links",
          "SPC-15.today", "SNX-01.catalog", "SNX-04.fallback", "SPK-03.key", "SPK-03.url", "SAG-04.min_age",
-         "SPC-01.space", "SAG-06.pressure", "bundle.files", "bundle.size", "SPK-06.pii"}
+         "SPC-01.space", "SAG-06.pressure", "bundle.files", "bundle.size", "SPK-06.pii",
+         # W2-09
+         "SPC-06.routine", "SPC-06.planner", "SPC-06.lesson", "SPC-06.poll", "SPC-06.media_collection",
+         "SPC-06.workbook", "SNX-05.rights", "SAG-11.release"}
 
 
 def load(name: str) -> Experience:
@@ -41,15 +47,15 @@ def moves(*pairs) -> list[dict]:
 
 class Examples(unittest.TestCase):
     def test_all_validate_and_bundle_under_64_kb(self):
-        for name in [*TEMPLATES, "beelabs-space"]:
+        for name in [*TEMPLATES, *W2_TEMPLATES, "beelabs-space"]:
             pkg = package.load(SPACE / name, pii=True)
             self.assertIsInstance(pkg, Experience)
             self.assertEqual(pkg.manifest["creator"], {"name": "BeeLabs"} if name != "beelabs-space"
                              else {"name": "BeeLabs", "url": "https://fidune.ai"})
             self.assertEqual(pkg.manifest["license"]["content"], "CC-BY-4.0")
             self.assertLessEqual(len(make_bundle(pkg)), MAX_BYTES)
-            if name in TEMPLATES:
-                self.assertEqual(pkg.template, TEMPLATES[name])
+            if name in TEMPLATES or name in W2_TEMPLATES:
+                self.assertEqual(pkg.template, {**TEMPLATES, **W2_TEMPLATES}[name])
 
     def test_space_indexes_all_five(self):
         space = load("beelabs-space")
@@ -123,7 +129,8 @@ class Vectors(unittest.TestCase):
 
     def test_valid_bundles_are_the_examples(self):
         expected = json.loads((VEC / "experience-v1" / "expected.json").read_text())
-        self.assertEqual(set(expected["valid"]), {f"{n}.bundle.json" for n in [*TEMPLATES, "beelabs-space"]})
+        self.assertEqual(set(expected["valid"]),
+                         {f"{n}.bundle.json" for n in [*TEMPLATES, *W2_TEMPLATES, "beelabs-space"]})
         for name, want in expected["valid"].items():
             data = (VEC / "experience-v1" / "valid" / name).read_bytes()
             self.assertEqual(data, make_bundle(load(name[:-len(".bundle.json")])))
@@ -141,7 +148,7 @@ class Vectors(unittest.TestCase):
         # SAG-06 has a vector for every template and the Space, not only daily challenge and tracker.
         sources = {json.loads((VEC / "experience-v1" / "invalid" / n).read_bytes())["manifest"].get("template")
                    or "space" for n, want in expected["invalid"].items() if want == ["SAG-06.pressure"]}
-        self.assertEqual(sources, {*TEMPLATES.values(), "space"})
+        self.assertEqual(sources, {*TEMPLATES.values(), *W2_TEMPLATES.values(), "space"})
         # SPK-06.pii needs the personal-data scan; without it the same bundle is accepted.
         load_bundle((VEC / "experience-v1" / "invalid" / "spk-06-pii-email.bundle.json").read_bytes(),
                     today=date(2026, 12, 16))
@@ -160,8 +167,9 @@ class Vectors(unittest.TestCase):
             else:
                 self.assertEqual(play(pkg, case["moves"], **case["env"]), case["expect"], case["name"])
         templates = {k: n for k, n in per_template.items() if k.startswith("experience-v1/valid/")}
-        self.assertEqual(len(templates), 5)
-        self.assertTrue(all(n >= 3 for n in templates.values()), per_template)
+        self.assertEqual(len(templates), 11)
+        first_five = {f"experience-v1/valid/{n}.bundle.json" for n in TEMPLATES}
+        self.assertTrue(all(n >= 3 for k, n in templates.items() if k in first_five), per_template)
         self.assertEqual(set(per_template) - set(templates), {"play-v1/budget.bundle.json", "play-v1/rules.bundle.json"})
         self.assertEqual({c["refused"] for c in doc["cases"] if "refused" in c}, {"moves", "env", "budget"})
         kinds = {e["type"] for c in doc["cases"] if "expect" in c for e in c["expect"]["events"]}

@@ -61,6 +61,7 @@ M = {
                "board": {"rows": [{"rank": 1, "alias": "sun", "score": 9}], "you": None, "joined": False}},
     "now": "2026-12-16T09:30:00Z", "today": "2026-12-16", "joined": True, "step": "q1",
 }
+VOTES = {"shared": {"votes": {"counts": [5, 3, 2, 2], "total": 12, "mine": None}}}
 HUGE = {"data": {"huge": 1e300}}
 BIG_INT = {"data": {"big": 10**400}}  # an integer no double can hold (JSON allows it; JS reads Infinity)
 
@@ -98,6 +99,11 @@ CASES: list[tuple] = [
     ("var-shared-board-alias", V("/shared/board/rows/0/alias"), "sun"),
     ("var-shared-board-you", V("/shared/board/you"), None),
     ("var-shared-checkins", V("/shared/checkins"), 3),
+    # W2-09: /shared/votes is the poll's `poll_get` answer, read whole or inside (like the board)
+    ("var-shared-votes-count", V("/shared/votes/counts/1"), 3, VOTES),
+    ("var-shared-votes-total", V("/shared/votes/total"), 12, VOTES),
+    ("var-shared-votes-below-ten", V("/shared/votes/counts/0", "fewer than 10"), "fewer than 10",
+     {"shared": {"votes": {"counts": None, "total": None, "mine": 1}}}),
     ("var-today", V("/today"), "2026-12-16"),
     ("var-now", V("/now"), "2026-12-16T09:30:00Z"),
     ("var-joined", V("/joined"), True),

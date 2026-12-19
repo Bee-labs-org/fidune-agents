@@ -26,7 +26,8 @@ MAX_MOVES = 200
 MAX_EVALS = 200_000
 MAX_SCORE = 1_000_000_000
 _NOW = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
-SHARED_KEYS = ("best", "rank", "checkins", "board")
+SHARED_KEYS = ("best", "rank", "checkins", "board", "votes")
+MIN_VOTES = 10  # D-12: a poll's counts exist only from 10 votes (cloud `poll_get`)
 
 
 class PlayError(ValueError):
@@ -109,6 +110,27 @@ def shared_problem(shared: Any) -> str | None:
             return "shared.board.you is {rank, score} or null"
         if not isinstance(b["joined"], bool):
             return "shared.board.joined is a bool"
+    if "votes" in shared:
+        return _votes_problem(shared["votes"])
+    return None
+
+
+def _votes_problem(v: Any) -> str | None:
+    """`/shared/votes` = the cloud's `poll_get` answer {counts, total, mine} (W2-09, D-12): counts and total are both
+    null below 10 votes, else 2..6 whole counts summing to total >= 10; mine is the person's option index or null."""
+    if not isinstance(v, dict) or set(v) != {"counts", "total", "mine"}:
+        return "shared.votes is exactly {counts, total, mine}"
+    counts, total, mine = v["counts"], v["total"], v["mine"]
+    if (counts is None) != (total is None):
+        return "shared.votes.counts and total are both null (fewer than 10 votes) or both set"
+    if counts is not None:
+        if not isinstance(counts, list) or not 2 <= len(counts) <= 6 or \
+                not all(_whole(c, 0, 10**15) for c in counts):
+            return "shared.votes.counts is 2 to 6 whole numbers >= 0"
+        if not _whole(total, MIN_VOTES, 10**15) or sum(int(c) for c in counts) != total:
+            return f"shared.votes.total is the sum of the counts and at least {MIN_VOTES}"
+    if mine is not None and (not _whole(mine, 0, 5) or (counts is not None and mine >= len(counts))):
+        return "shared.votes.mine is an option index 0..5 or null"
     return None
 
 

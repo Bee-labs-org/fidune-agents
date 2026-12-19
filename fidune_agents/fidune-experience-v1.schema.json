@@ -124,7 +124,7 @@
     "media": {
       "type": "array",
       "maxItems": 12,
-      "description": "SPC-13: featured media by reference; Fidune builds the official player, loaded only on a tap.",
+      "description": "SPC-13: featured media by reference; Fidune builds the official player, loaded only on a tap. provider fidune (W2-09): a file uploaded to Fidune, named by its sha256, with rights (SNX-05, SAG-11).",
       "items": {
         "type": "object",
         "required": [
@@ -139,7 +139,8 @@
             "type": "string",
             "enum": [
               "youtube",
-              "tiktok"
+              "tiktok",
+              "fidune"
             ]
           },
           "kind": {
@@ -147,18 +148,55 @@
             "enum": [
               "video",
               "playlist",
-              "post"
+              "post",
+              "image",
+              "audio"
             ]
           },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{8,64}$",
-            "description": "The provider's id only, never a URL or embed markup; exact per-kind patterns are rule SPC-13.media."
+            "description": "The provider's id only, never a URL or embed markup; exact per-kind patterns are rule SPC-13.media (fidune: 64 lowercase hex, the file's sha256)."
           },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 80
+          },
+          "likeness": {
+            "type": "boolean",
+            "description": "fidune media only: shows or sounds like a real, identifiable person (needs rights.release_ref, SAG-11)."
+          },
+          "rights": {
+            "type": "object",
+            "required": [
+              "owner",
+              "licence"
+            ],
+            "additionalProperties": false,
+            "description": "fidune media only, and required there (SNX-05.rights): the same shape as an agent's content.media rights.",
+            "properties": {
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "licence": {
+                "type": "string",
+                "enum": [
+                  "own",
+                  "cc-by",
+                  "cc-by-sa",
+                  "cc0",
+                  "licensed"
+                ]
+              },
+              "release_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            }
           }
         }
       }
@@ -195,8 +233,15 @@
         "calculator",
         "quiz",
         "tracker",
-        "chart"
-      ]
+        "chart",
+        "routine",
+        "planner",
+        "lesson",
+        "poll",
+        "media_collection",
+        "workbook"
+      ],
+      "description": "SPC-06: the first five (SP-1) and six more (W2-09: routine, planner, lesson, poll, media_collection, workbook); each template's needs are rule SPC-04.kind (first five) or SPC-06.<template>."
     },
     "ui": {
       "type": "object",
@@ -515,6 +560,12 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "timer": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 3600,
+            "description": "Routine only (SPC-06.routine): a countdown in seconds the step shows; on the device, never a move, never scored."
+          },
           "show": {
             "type": "array",
             "minItems": 1,
@@ -651,14 +702,17 @@
       "type": "array",
       "maxItems": 4,
       "uniqueItems": true,
-      "description": "SPC-10. checkin covers join and check-in; anonymous start/complete counts are implicit and never declared.",
+      "description": "SPC-10. checkin covers join and check-in; vote is the poll template's service (/shared/votes); progress saves the experience's personal fields as a blob only the device can read (D-11); booking shows a disabled Book button until booking ships (W4-04); anonymous start/complete counts are implicit and never declared.",
       "items": {
         "type": "string",
         "enum": [
           "attempts",
           "rankings",
           "checkin",
-          "share"
+          "share",
+          "vote",
+          "progress",
+          "booking"
         ]
       }
     },

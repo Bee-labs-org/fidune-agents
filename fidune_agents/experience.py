@@ -32,7 +32,7 @@ EXPERIENCE_FIELDS = ("template", "ui", "data", "formulas", "rules", "steps", "co
                      "ranked", "scoring", "today")
 SPACE_FIELDS = ("cover", "experiences", "pinned", "agents")
 # `/shared/<name>` -> the service that provides it (FORMAT.md "Model pointers", frozen).
-SHARED_SERVICE = {"best": "attempts", "rank": "rankings", "board": "rankings", "checkins": "checkin"}
+SHARED_SERVICE = {"best": "attempts", "rank": "rankings", "board": "rankings", "checkins": "checkin", "votes": "vote"}
 # Components that need a service (SPC-10).
 COMPONENT_SERVICE = {"check_in": "checkin", "leaderboard": "rankings"}
 # Catalogue revision 3: the bind slots of every component an experience can show (FORMAT.md "Slots").
@@ -47,6 +47,15 @@ CHART_STYLES = ("bar", "line")
 MAX_SCORE = 1_000_000_000
 MAX_POINTS = 60
 MAX_LABEL = 16
+# SPC-06 (W2-09): the six templates after the first five. The first five keep their needs under SPC-04.kind; these
+# six report SPC-06.<template>. The five marked "not scored" never rank, score or count attempts.
+W2_TEMPLATES = ("routine", "planner", "lesson", "poll", "media_collection", "workbook")
+NOT_SCORED = ("routine", "planner", "poll", "media_collection", "workbook")
+# Services a template refuses on top of the not-scored rule ("vote" outside a poll is SPC-10.services).
+TEMPLATE_REFUSES = {"poll": ("checkin", "progress", "booking"), "planner": ("checkin",),
+                    "media_collection": ("checkin",), "workbook": ("checkin",)}
+POLL_OPTIONS = (2, 6)       # the vote op's choice is the option's index, 0..5
+POLL_MIN_VOTES = 10         # D-12: counts are shown (and handed to /shared/votes) only from 10 votes
 # SPC-12: ranked packages are recreational; no money talk.
 MONEY = re.compile(r"(?i)\b(cash|prizes?|payouts?|win(ning)? money)\b")
 
@@ -188,6 +197,18 @@ def value_problem(field_def: dict, v: Any) -> str | None:
             return "range"
         return None
     return "type"
+
+
+def restore_progress(manifest: dict, saved: Any) -> dict:
+    """Saved progress (the `progress` service, D-11) back into `personal` values for play/the runtime: the decrypted
+    blob is a `personal` object saved from some version of this experience; keep a key only when it names a personal
+    field of *this* version and its value is null or fits the field now. Anything else is dropped, never an error, so
+    a restore after an update never refuses the attempt (`env`)."""
+    if not isinstance(saved, dict):
+        return {}
+    fields = {d["id"]: d for d in manifest.get("data", []) if d["scope"] == "personal"}
+    return {k: v for k, v in saved.items()
+            if k in fields and (v is None or value_problem(fields[k], v) is None)}
 
 
 def formula_order(manifest: dict) -> list[str]:
@@ -564,6 +585,104 @@ def _kind_checks(m: dict, errors: list[str]) -> None:
         err("a daily challenge needs the 'checkin' service")
 
 
+def _is_input_control(item: dict) -> bool:
+    return item["c"] in CONTROL_TYPES or item["c"] == "form"
+
+
+def _poll_options(m: dict, item: dict) -> Any:
+    """The options a poll's choice_chips shows, when they are fixed: a `var` of a `/content` list (no default; a
+    literal list is not an expression). Anything else (a formula, data, a missing slot) gives _MISSING."""
+    for b in item["bind"]:
+        if b["slot"] != "options":
+            continue
+        v = b["value"]
+        if isinstance(v, dict) and list(v) == ["var"] and isinstance(v["var"], list) and len(v["var"]) == 1 \
+                and isinstance(v["var"][0], str) and v["var"][0].startswith("/content/"):
+            return _resolve(m.get("content", {}), _segments(v["var"][0])[1:])
+    return _MISSING
+
+
+def _option_ok(o: Any) -> bool:
+    if isinstance(o, str):
+        return bool(o.strip())
+    return isinstance(o, dict) and set(o) == {"id", "label"} and all(isinstance(o[k], str) and o[k].strip() for k in o)
+
+
+def _template_checks(m: dict, errors: list[str]) -> None:
+    """SPC-06.<template>: the needs of the six W2-09 templates (spec/FORMAT.md "Templates"), and step timers."""
+    template = m.get("template")
+    steps = m.get("steps", [])
+    for i, s in enumerate(steps):
+        if "timer" in s and template != "routine":
+            errors.append(f"[SPC-06.routine] steps[{i}]: a step timer is only for the routine template")
+    if template not in W2_TEMPLATES:
+        return
+
+    def err(msg: str) -> None:
+        errors.append(f"[SPC-06.{template}] {msg}")
+    data = m.get("data", [])
+    services = m.get("services", [])
+    if template in NOT_SCORED:
+        if m.get("ranked") or "scoring" in m:
+            err(f"a {template} is not scored: no ranked or scoring")
+        for svc in ("attempts", "rankings"):
+            if svc in services:
+                err(f"a {template} is not scored: no '{svc}' service")
+    for svc in TEMPLATE_REFUSES.get(template, ()):
+        if svc in services:
+            err(f"a {template} does not take the '{svc}' service")
+    shows = [(f"steps[{i}].show[{j}]", item) for i, s in enumerate(steps) for j, item in enumerate(s["show"])]
+    bindings = input_bindings(m)
+    by_id = {d["id"]: d for d in data}
+    if template == "routine":
+        if len(steps) < 2:
+            err("a routine needs at least two steps, in order")
+        if not any(d["scope"] == "personal" and d["type"] in ("date", "list") for d in data):
+            err("a routine needs a personal date or list field (what was done, kept on the device)")
+    elif template == "planner":
+        items = [d for d in data if d["type"] == "list" and d["scope"] == "personal" and d.get("input")]
+        if len(items) != 1:
+            err("a planner needs exactly one personal list input field (its dated items)")
+        for d in data:
+            if d["scope"] != "personal":
+                err(f"data '{d['id']}': a planner keeps personal fields only")
+        for d in items:
+            for k, it in enumerate(d.get("default") or []):
+                if not (isinstance(it, dict) and set(it) == {"date", "text"} and _is_date(it["date"])
+                        and isinstance(it["text"], str) and it["text"].strip()):
+                    err(f"data '{d['id']}' default[{k}]: a planner item is {{date: YYYY-MM-DD, text}}")
+    elif template == "lesson":
+        content_steps = [s for s in steps if not any(item["c"] in ("choice_chips", "form") for item in s["show"])]
+        if len(content_steps) < 2:
+            err("a lesson needs at least two content steps (steps without choice_chips or a form)")
+    elif template == "poll":
+        if "vote" not in services:
+            err("a poll needs the 'vote' service")
+        controls = [(w, item) for w, item in shows if _is_input_control(item)]
+        if len(controls) != 1 or controls[0][1]["c"] != "choice_chips":
+            err("a poll asks one question: exactly one input control, a choice_chips")
+        else:
+            where, item = controls[0]
+            options = _poll_options(m, item)
+            lo, hi = POLL_OPTIONS
+            if not isinstance(options, list) or not lo <= len(options) <= hi or not all(map(_option_ok, options)):
+                err(f"{where}: a poll's options are fixed: a /content list of {lo} to {hi}")
+            fields = bindings.get(where, [])
+            if len(fields) != 1 or by_id[fields[0]]["scope"] != "session":
+                err(f"{where}: a poll's choice writes one session string input (a vote never carries a personal value)")
+    elif template == "media_collection":
+        if not m.get("media"):
+            err("a media collection needs at least one media item (shown in the order of media[])")
+    elif template == "workbook":
+        if "progress" not in services:
+            err("a workbook needs the 'progress' service (save and load)")
+        if not any(bindings.get(w) for w, item in shows if _is_input_control(item)):
+            err("a workbook needs a step with an input control that writes an input field")
+        for d in data:
+            if d.get("input") and d["scope"] != "personal":
+                err(f"data '{d['id']}': a workbook's input fields are personal")
+
+
 def _controls(m: dict) -> list[tuple[str, dict]]:
     """Input controls in document order (steps in order, then each step's show items in order, hidden ones too)."""
     return [(f"steps[{i}].show[{j}]", item) for i, s in enumerate(m.get("steps", []))
@@ -716,6 +835,10 @@ def _expression_checks(m: dict, errors: list[str]) -> None:
 
 def _service_checks(m: dict, errors: list[str]) -> None:
     services = set(m.get("services", []))
+    if "vote" in services and m.get("template") != "poll":
+        errors.append("[SPC-10.services] the 'vote' service is the poll template's")
+    if "progress" in services and not any(d["scope"] == "personal" for d in m.get("data", [])):
+        errors.append("[SPC-10.services] the 'progress' service saves personal fields; this experience has none")
     for c, need in COMPONENT_SERVICE.items():
         if c in m.get("ui", {}).get("components", {}) and need not in services:
             errors.append(f"[SPC-10.services] the '{c}' component needs the '{need}' service")
@@ -779,7 +902,15 @@ def _media_checks(m: dict, errors: list[str]) -> None:
     for i, x in enumerate(m.get("media", [])):
         if not media.valid_id(x["provider"], x["kind"], x["id"]):
             errors.append(f"[SPC-13.media] media[{i}]: '{x['provider']}' {x['kind']} id {x['id']!r} is not valid "
-                          "(YouTube video 11 characters, playlist 13-64, TikTok post 8-25 digits)")
+                          "(YouTube video 11 characters, playlist 13-64, TikTok post 8-25 digits, Fidune image, "
+                          "video or audio the file's sha256 in 64 lowercase hex)")
+        if x["provider"] != "fidune":
+            if "rights" in x or "likeness" in x:
+                errors.append(f"[SPC-13.media] media[{i}]: rights and likeness are for Fidune media only")
+        elif "rights" not in x:
+            errors.append(f"[SNX-05.rights] media[{i}]: Fidune media needs rights (owner and licence)")
+        elif x.get("likeness") and "release_ref" not in x["rights"]:
+            errors.append(f"[SAG-11.release] media[{i}]: a real person's likeness needs rights.release_ref")
 
 
 # SPC-14: a URL holds none of these anywhere: backslash, white space, C0/C1 controls, bidi marks and overrides.
@@ -889,6 +1020,7 @@ def build_experience(manifest: dict, root: Path | None = None, pii: bool = False
     if errors:  # later checks walk ids, targets and actions, so they need these to hold
         raise PackageError(errors)
     _dataset(manifest, today or date.today(), errors)
+    _template_checks(manifest, errors)
     _expression_checks(manifest, errors)
     rules.bounded_numbers(manifest, "manifest", errors)
     _service_checks(manifest, errors)

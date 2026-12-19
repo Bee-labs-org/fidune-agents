@@ -91,7 +91,8 @@ class Vectors(unittest.TestCase):
     def test_covers_every_form(self):
         doc = json.loads(VECTORS.read_text(encoding="utf-8"))
         accepted = [c["expect"] for c in doc["cases"] if c["expect"]]
-        self.assertEqual({(e["provider"], e["kind"]) for e in accepted}, set(media.PATTERNS))
+        # Fidune media (W2-09) is a file digest from an upload, never parsed from a pasted URL.
+        self.assertEqual({(e["provider"], e["kind"]) for e in accepted}, {k for k in media.PATTERNS if k[0] != "fidune"})
         self.assertEqual({c["url"].split("://")[-1].strip().split("/")[0].lower() for c in doc["cases"] if c["expect"]},
                          media.YOUTUBE_HOSTS | media.SHORT_HOSTS | media.TIKTOK_HOSTS)
         self.assertGreaterEqual(sum(1 for c in doc["cases"] if c["expect"] is None), 30)

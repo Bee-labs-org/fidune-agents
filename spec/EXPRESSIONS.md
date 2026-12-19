@@ -82,7 +82,7 @@ The pointer must start at one of the runtime's roots (else `SPC-05.pointer`):
 | `/content…`, `/dataset…` | Any path |
 | `/now`, `/today`, `/joined`, `/step` | Exactly that, no child |
 | `/shared/best`, `/shared/rank`, `/shared/checkins` | Exactly that |
-| `/shared/board…` | The board or a path inside it |
+| `/shared/board…`, `/shared/votes…` | The board (or a poll's votes, W2-09) or a path inside it |
 
 No empty segment, no other `~` escape, at most 280 characters. The pointer is a literal so the validator can list
 every pointer an expression reads (`walk`) and check each names a declared field (package rule, FORMAT.md).

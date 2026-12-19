@@ -391,7 +391,8 @@ to a package; version 1 of the runner does not load skills yet.
 
 ## Fidune Space experiences (`fidune.experience.v1`, proposed 2026-12-16)
 
-An experience (a daily challenge, calculator, quiz, tracker or dated chart) and a Space (a creator's home that lists
+An experience (a daily challenge, calculator, quiz, tracker or dated chart; since W2-09 also a routine, planner,
+lesson, poll, media collection or workbook) and a Space (a creator's home that lists
 experiences, agents, media and links) are packages too (BRD-STU SPC-04, STD-38). They sit beside `fidune.agent.v1`,
 travel in the same bundle (`fidune.bundle.v1`, manifest `format` tells them apart) and go through the same review,
 versions and rollback. An experience has no agent and no model field: it runs on the device with **zero model
@@ -434,7 +435,7 @@ scans the text for depth before `json.loads`.
 | `license` | `{code, content, notes?}` |
 | `audience` | `{min_age}` 18–21 (SAG-04) |
 | `accent` | SNX-06 token: `blue`, `green`, `indigo`, `mint`, `orange`, `pink`, `purple`, `red`, `teal`, `yellow` |
-| `media[]` | ≤ 12 `{provider: youtube \| tiktok, kind: video \| playlist \| post, id, title ≤ 80}` (SPC-13) |
+| `media[]` | ≤ 12 `{provider: youtube \| tiktok \| fidune, kind: video \| playlist \| post \| image \| audio, id, title ≤ 80, likeness?, rights?}` (SPC-13; `fidune` media, `likeness` and `rights` since W2-09, "Media and links") |
 | `links[]` | ≤ 16 `{title ≤ 60, url}`, `https://` only, URL rules below (SPC-14) |
 
 No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind; unknown fields are refused
@@ -444,15 +445,15 @@ No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind
 
 | Field | Values |
 |---|---|
-| `template` | `daily_challenge`, `calculator`, `quiz`, `tracker`, `chart` (the `chart` template is not the `chart` component) |
+| `template` | `daily_challenge`, `calculator`, `quiz`, `tracker`, `chart` (the `chart` template is not the `chart` component); since W2-09 `routine`, `planner`, `lesson`, `poll`, `media_collection`, `workbook` ("Templates", below) |
 | `ui` | `{catalog: fidune.native.v1, components: {<component>: {version}}, fallback: update}`. Components: `button`, `choice_chips`, `form`, `stat_tile`, `progress`, `check_in` at version 1, and (catalogue revision 3, below) `chart` at version 2 and `leaderboard` at version 1; `{version}` only (agent-only settings such as `series` or `stats` are refused) |
 | `data[]` | ≤ 64 `{id, type: number \| string \| bool \| date \| list, scope: session \| personal, label?, default?, min?, max?, input?}` (SPC-07). `input: true` = the person sets it. `min`/`max` bound a number, or a list's item count (0..500); they are refused on other types. A `string` is ≤ 280 characters; a `list` item is a scalar or a flat object of ≤ 8 scalars (a tracker entry `{x, value}`); a `default` must fit the field |
 | `formulas[]` | ≤ 64 `{id, expr}`, read at `/formulas/<id>` |
 | `rules[]` | ≤ 64 `{on: open \| input \| step \| finish, when?: expr, do: [action] (1..8)}`; an action is `{set: "/data/<id>", value: expr}`, `{goto: <step id>}`, `{reveal: <show id>}` or `{finish: true}` |
-| `steps[]` | 1..32 `{id, title?, show: [item] (1..4)}`; an item is `{c: <component>, id?, hidden?, field?, fields?, bind: [{slot, value: expr}] (≤ 8)}`; a pointer binding is `{"var": ["/data/x"]}`; `field`/`fields` say which input a control writes ("Input controls", below). The first step is where an attempt starts |
+| `steps[]` | 1..32 `{id, title?, timer?, show: [item] (1..4)}` (`timer`: whole seconds 5..3600, a countdown the step shows, routine only; never a move, never scored); an item is `{c: <component>, id?, hidden?, field?, fields?, bind: [{slot, value: expr}] (≤ 8)}`; a pointer binding is `{"var": ["/data/x"]}`; `field`/`fields` say which input a control writes ("Input controls", below). The first step is where an attempt starts |
 | `content` | Template text and data (questions, options, prompts, labels), read at `/content/…`; text, key and link rules apply to every value |
 | `dataset` | `{as_of: YYYY-MM-DD, source_title ≤ 120, series: [{x, value}] (1..60)}`: a dated snapshot, always shown as "Data as of …" (SPC-04); `x` is a date or a label ≤ 16, `value` a number. The points have the `chart` version 2 shape, so `{"var": ["/dataset/series"]}` binds straight to a chart's `points` |
-| `services[]` | ⊆ `attempts`, `rankings`, `checkin`, `share` (SPC-10). `checkin` covers join and check-in. Anonymous start/complete counts are implicit for every experience and never declared |
+| `services[]` | ≤ 4 of `attempts`, `rankings`, `checkin`, `share`, and since W2-09 `vote`, `progress`, `booking` (SPC-10; "Templates", below). `checkin` covers join and check-in. Anonymous start/complete counts are implicit for every experience and never declared |
 | `ranked`, `scoring` | `ranked: true` puts attempts on a board; `scoring {score: <formula id>, label: "For fun"}` (SPC-12, any template). The score formula must give an integer 0…1e9; the server recomputes it from the moves |
 | `today` | `{available, progress, next_step, deadline}`, each an expression (SPC-15, below) |
 
@@ -464,6 +465,45 @@ No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind
 | `experiences[]` (required) | 1..64 experience ids: the Space's index |
 | `pinned[]` | ≤ 6, a subset of `experiences` |
 | `agents[]` | ≤ 12 agent package ids |
+
+### Templates (SPC-06; six more since W2-09, 2026-12-20)
+
+A template is a job (STD-28) with fixed needs over the same blocks: steps, show items, data, formulas, rules,
+services. The app draws every template from the package's steps, as for the first five; a template's own view (a
+routine's timers, a planner's list by date, a poll's results) only adds to that. The first five keep their needs
+under `SPC-04.kind`; the six below report `SPC-06.<template>` (`SPC-06.media_collection` for the media collection).
+Browser games wait for SP-2 (W4-02).
+
+| Template | Needs (`SPC-06.<template>`) |
+|---|---|
+| `routine` | ≥ 2 steps, done in order; a personal `date` or `list` field (what was done, kept on the device, e.g. the last day); steps may carry `timer` (only a routine may) |
+| `planner` | exactly one personal `list` input field: the dated items `{date: YYYY-MM-DD, text}` (each `default` item is checked; the app's planner writes that shape); every data field personal; no `checkin` |
+| `lesson` | ≥ 2 content steps (steps showing no `choice_chips` and no `form`; a `button` to move on is fine); a question step is optional and follows the quiz rules; may have `scoring` and be ranked under `SPC-12` |
+| `poll` | the `vote` service; exactly one input control in the package, a `choice_chips` whose `options` is a `/content` list (`{"var": ["/content/…"]}`, no default) of 2 to 6 options (strings or `{id, label}`, none blank); the field it writes is a `session` string input; services ⊆ `vote`, `share` |
+| `media_collection` | ≥ 1 `media[]` item, shown in the order of `media[]`; no `checkin` (nothing is tied to watching) |
+| `workbook` | the `progress` service; a step with an input control that writes an input field; every input field personal; no `checkin` |
+
+`routine`, `planner`, `poll`, `media_collection` and `workbook` are **not scored**: no `ranked`, no `scoring`, no
+`attempts` or `rankings` service (`SPC-06.<template>`). `SAG-06.pressure` reads the copy of all eleven templates.
+
+**Services** (SPC-10; the operations and their wire shapes are the cloud's `space-wire.md` v1.2, which conforms to
+the names here). A package may declare a service; the app calls the operation:
+
+| Service | Rule | Operations (cloud wire) |
+|---|---|---|
+| `vote` | only the `poll` template (`SPC-10.services`); needed to read `/shared/votes` | `vote {exp, choice: 0..5}`: `choice` is the index of the option the person picked in the poll's `options` list; one vote per key per experience, the first one counts. `poll_get {exp}` → the `/shared/votes` object above (counts only from 10 votes, D-12) |
+| `progress` | needs at least one personal data field (`SPC-10.services`); any template except `poll` | `progress_save {exp, blob, ver}`, `progress_load {exp}` → `{blob, savedAt} \| null`, `progress_delete {exp}`. The blob (≤ 16 KB) is ciphertext only the device can open (D-11, OPR row 32); the server never sees a personal value |
+| `booking` | any template except `poll` | none yet: the app shows a disabled "Book" button until booking ships (STL-02, W4-04) |
+
+**What a saved progress holds.** The plaintext the device encrypts is the experience's `personal` object (the same
+object `play` takes: personal field id → value). On load, `experience.restore_progress(manifest, saved)` keeps a key
+only when it names a personal field of the version now installed and its value is null or fits the field (type,
+`min`/`max`); anything else is dropped, never an error, so a restore after an update never refuses the attempt
+(`env`). Session fields and moves are never saved.
+
+**Votes and moves.** The poll's choice is an ordinary move on its session input field; the vote is a separate
+operation the app sends after it, never part of an attempt's moves, never scored. No other operation body carries a
+personal field.
 
 ### Model pointers
 
@@ -482,6 +522,7 @@ Expressions read the model with `{"var": ["<JSON Pointer>"]}`; rules write it wi
 | `/shared/rank` | integer 1..1e9 \| null: the person's place on the board | `rankings` service (read-only) |
 | `/shared/board` | exactly `{rows: [{rank, alias, score}] (≤ 50), you: {rank, score} \| null, joined: bool}` (= `leaderboard` data); `rank` 1..1e9, `score` 0..1e9, `alias` a non-empty string ≤ 280, no other keys | `rankings` service (read-only) |
 | `/shared/checkins` | integer ≥ 0: days checked in | `checkin` service (read-only) |
+| `/shared/votes` | exactly `{counts: [integer ≥ 0] (2..6) \| null, total: integer \| null, mine: 0..5 \| null}` (W2-09, = the cloud's `poll_get` answer): `counts` and `total` are both null below 10 votes (D-12), else `total` = the sum of `counts` and ≥ 10; `mine` is the person's option index (null before voting; `< len(counts)` when counts are shown) | `vote` service (read-only) |
 
 The `/shared/*` names and shapes are frozen here; the cloud's `space-wire.md` conforms. An experience may read a
 `/shared/*` pointer only when it declares the service that provides it. The `shared` object handed to a runtime has
@@ -494,7 +535,7 @@ seconds 00..59, `Z`, no fraction, no offset) and `/today` a real date in the sam
 | Scope | Where it lives | Who sees it |
 |---|---|---|
 | `session` | Memory, for one attempt | The person, on this device |
-| `personal` | The device only; never synced or sent in SP-1 (no `progress` service) | The person, in Fidune's own screens |
+| `personal` | The device only; never sent in plain text. With the `progress` service (W2-09, D-11) the person may save it: the device encrypts it with a key only it holds and the server stores the ciphertext | The person, in Fidune's own screens |
 | shared | Fidune's service (attempts, rankings, check-ins), read through `/shared/*` | Aggregates, and a board alias the person chose |
 
 ### Rules and moves
@@ -579,8 +620,14 @@ bool, `progress` not a number within 0..1, `next_step` not a string or `deadline
 
 `media[]` holds a provider and an id, never a URL or embed markup: Fidune builds the official player, names the
 provider before anything loads and loads it only on a tap. Per-kind ids (rule `SPC-13.media`): YouTube video
-`^[A-Za-z0-9_-]{11}$`, playlist `^[A-Za-z0-9_-]{13,64}$`, TikTok post `^[0-9]{8,25}$` (ASCII digits only) (`fidune_agents/media.py` is the one
-source). A creator pastes a URL: `python3 -m fidune_agents media <url>` turns `youtube.com/watch?v=…`, `youtu.be/…`,
+`^[A-Za-z0-9_-]{11}$`, playlist `^[A-Za-z0-9_-]{13,64}$`, TikTok post `^[0-9]{8,25}$` (ASCII digits only), and
+since W2-09 Fidune `image`, `video` or `audio` `^[0-9a-f]{64}$` (`fidune_agents/media.py` is the one
+source). **Fidune media** (`provider: fidune`) is a file the creator uploaded to Fidune, named by the sha256 of its
+bytes (the agents' `content.media` shape, schema revision 2): it needs `rights {owner, licence: own | cc-by |
+cc-by-sa | cc0 | licensed, release_ref?}` (`SNX-05.rights`), and `likeness: true` needs `rights.release_ref`
+(`SAG-11.release`); `rights` and `likeness` on YouTube or TikTok media are refused (`SPC-13.media`). The validator
+checks the shape only; the cloud accepts only digests it has approved (at `space_sync`) and the app fetches the
+file by digest. A pasted URL never becomes Fidune media. A creator pastes a URL: `python3 -m fidune_agents media <url>` turns `youtube.com/watch?v=…`, `youtu.be/…`,
 `youtube.com/shorts/…`, `youtube.com/playlist?list=…` and `tiktok.com/@name/video/…` into `{provider, kind, id}`;
 anything else (embed markup, other sites, credentials, any port including an empty one such as `youtu.be:/…`, a `%`
 anywhere in the path or a `%` or `+` in the `v`/`list` value) is "add it under links" (pure parsing, nothing fetched,
@@ -663,7 +710,7 @@ only on `form`, and that no field is written by two controls. Without `field`/`f
 3. The first `form` without `fields` (document order) takes every input still unclaimed, in `data[]` order; any later
    form without `fields` takes none.
 
-The five templates name their fields explicitly.
+The eleven reference templates (`examples/space/`) name their fields explicitly.
 
 ### Rule IDs for experiences
 
@@ -677,18 +724,20 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | ID | Rule |
 |---|---|
 | `SPK-02.schema` | The JSON schema (unknown fields, types, enums, bounds); an action is exactly one of `{set, value}`, `{goto}`, `{reveal}`, `{finish: true}`; JSON text rules: no duplicate key, no lone surrogate, nesting ≤ 64 levels outside expressions |
+| `SPC-06.routine`, `SPC-06.planner`, `SPC-06.lesson`, `SPC-06.poll`, `SPC-06.media_collection`, `SPC-06.workbook` | The six later templates' needs and services ("Templates"); a step `timer` outside a routine is `SPC-06.routine` |
 | `SPC-04.kind` | Kind-specific fields (an experience has `template`, `ui`, `steps` and no Space field; a Space has `cover`, `experiences` and no experience field; `experience.json` holds kind `experience`, `space.json` kind `space`); template needs (calculator: an input and a formula; quiz: a step showing `choice_chips`; tracker: a personal list; chart: `dataset`; daily_challenge: `checkin`); unique data, formula, step and show ids; `goto` names a step, `reveal` a hidden show item; a shown component is declared; data `min`/`max`/`default` fit the type; slots per component and `field`/`fields` ("Input controls and slots") |
 | `SPC-04.dataset` | `as_of` a real date not after today (`validate --today`), `source_title` not blank, ≤ 60 points, a date-like `x` is a real date, a label ≤ 16 |
 | `SPC-05.expr`, `SPC-05.pointer`, `SPC-05.number` | An expression's shape, operation, arity, limits, pointers and number literals ([EXPRESSIONS.md](EXPRESSIONS.md)), ≤ 128 expressions per package; an expression nested too deep for the JSON depth check is `SPC-05.expr`; in a package every pointer names a declared field or formula, an existing `content`/`dataset` path, and a rule's `set` a declared field; every number in the manifest is finite and within ±1e15 (decimals allowed; agents keep `SPK-02.number`) |
 | `SPC-05.cycle` | Formulas depend on each other in a cycle |
 | `SPC-07.scope` | `scope` is `session` or `personal`; rules write only `/data/<id>` (never `/shared/*`, `/formulas/*` or runtime values) |
-| `SPC-10.services` | Reading `/shared/<name>` needs the service that provides it (`best` attempts; `rank`, `board` rankings; `checkins` checkin); `check_in` needs `checkin`, `leaderboard` needs `rankings`; `ranked` needs `attempts` and `rankings` |
+| `SPC-10.services` | Reading `/shared/<name>` needs the service that provides it (`best` attempts; `rank`, `board` rankings; `checkins` checkin; `votes` vote); `check_in` needs `checkin`, `leaderboard` needs `rankings`; `ranked` needs `attempts` and `rankings`; `vote` only on a poll; `progress` needs a personal field |
+| `SNX-05.rights`, `SAG-11.release` | Fidune media needs `rights`; a likeness needs `rights.release_ref` ("Media and links") |
 | `SPC-12.ranked` | `ranked` needs `scoring`; `scoring.score` names a formula that reads only session input fields, formulas, `content` and `dataset` (the server recomputes it from the moves) and gives a whole number (statically: integer literals, `round` with 0 places, `floor`, `ceil`, `count`, `weekday`, `days_between`, and `+ - * min max abs if` over those); every `input` field of a ranked package is `session` scope, because its moves go to the server; label "For fun"; in a ranked package no text says cash, prize, payout or win money |
-| `SPC-13.media` | Provider, kind and id patterns above (a URL or `<iframe>` in `media` is refused) |
+| `SPC-13.media` | Provider, kind and id patterns above (a URL or `<iframe>` in `media` is refused); `rights`/`likeness` only on Fidune media |
 | `SPC-14.links` | `links[].url` and `creator.url` follow the link URL rules ("Media and links"); ≤ 16 links; no expression reads `/links…` or `/media…`, and no step, rule or content text contains a link's URL |
 | `SPC-15.today` | Each `today` expression is valid and, where its type is known statically, gives `available` bool, `progress` a number (a literal within 0..1), `next_step` a string, `deadline` a date (each may be null) |
 | `SPC-01.space` | `pinned` ⊆ `experiences`; `experiences`, `pinned`, `agents` without duplicates; agent ids valid |
-| `SAG-06.pressure` | Copy of every experience (all five templates, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
+| `SAG-06.pressure` | Copy of every experience (all eleven templates, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
@@ -833,7 +882,7 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | File | Shape |
 |---|---|
 | `expr-v1.json` | Expression cases ([EXPRESSIONS.md](EXPRESSIONS.md#vectors)) |
-| `experience-v1/valid/<name>.bundle.json` | The `examples/space/<name>` packages as canonical bundles: the one copy of the five templates and the Space |
+| `experience-v1/valid/<name>.bundle.json` | The `examples/space/<name>` packages as canonical bundles: the one copy of the eleven templates and the Space (the six W2-09 ones are new files; the first six bundles are unchanged) |
 | `experience-v1/invalid/<name>.bundle.json` | One broken manifest per rule ID (at least one per rule above, `SPK-06.pii` and `bundle.size` included; `SAG-06.pressure` once per template and once for a Space), plus JSON-text cases (a duplicate key, a lone surrogate escape, a 3,000-deep expression) and a bundle over 64 KB |
 | `experience-v1/expected.json` | `{"format": "fidune.experience-vectors.v1", "today", "valid": {file: {id, version, kind, template, digest}}, "invalid": {file: [rule IDs, sorted]}}`; validate with `today` as the date (no case depends on it) and the personal-data scan on (`--pii`; only `spk-06-pii-*` needs it, and a port without that scan accepts those) |
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal}, moves, expect}` or `{…, refused: "moves" \| "env" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |

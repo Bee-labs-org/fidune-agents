@@ -32,7 +32,9 @@ from .play import PlayError, play
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples" / "space"
-SOURCES = ["daily-challenge", "calculator", "quiz-ranked", "tracker", "research-chart", "beelabs-space"]
+SOURCES = ["daily-challenge", "calculator", "quiz-ranked", "tracker", "research-chart", "beelabs-space",
+           # W2-09 (SPC-06): the six templates after the first five
+           "routine", "planner", "lesson", "poll", "media-collection", "workbook"]
 TODAY = "2026-12-16"
 NOW = "2026-12-16T09:30:00Z"
 PLAY_FORMAT = "fidune.play-vectors.v1"
@@ -104,6 +106,20 @@ def _personal_score(m: dict) -> None:
     m["data"][0]["scope"] = "personal"
 
 
+def _lesson_one_content_step(m: dict) -> None:
+    """The three pages ask with a form instead of a button: only the closing step is left without an input."""
+    m["ui"]["components"]["form"] = {"version": 1}
+    for i in (0, 1, 2):
+        m["steps"][i]["show"][1] = {"c": "form", "fields": [f"/data/read{i + 1}"], "bind": []}
+
+
+def _seven_options(m: dict) -> None:
+    m["content"]["options"] = [{"id": f"o{i}", "label": f"Option {i}"} for i in range(7)]
+
+
+FIDUNE_HEX = "d3e29912395644ff5eacebdfd70a9b155dfafd81ac618d5466d92c6776a08c1b"
+
+
 # (fixture name, source, change, rule IDs) - each change is applied to a copy of the source manifest.
 INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("spk-02-schema-prize-field", "calculator", _set(["prize"], "100 USD"), ["SPK-02.schema"]),
@@ -157,6 +173,45 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("sag-06-pressure-chart", "research-chart", _set(["summary"], "You haven't looked at your minutes this week."),
      ["SAG-06.pressure"]),
     ("sag-06-pressure-space", "beelabs-space", _set(["summary"], "Don't let yourself down: open BeeLabs every day."),
+     ["SAG-06.pressure"]),
+    # W2-09 (SPC-06): the six later templates' needs, their services and Fidune media.
+    ("spc-06-routine-no-personal-record", "routine", _set(["data", 3, "type"], "string"), ["SPC-06.routine"]),
+    ("spc-06-routine-timer-on-calculator", "calculator", _set(["steps", 0, "timer"], 30), ["SPC-06.routine"]),
+    ("spc-06-routine-not-scored", "routine", _set(["services"], ["attempts", "progress"]), ["SPC-06.routine"]),
+    ("spc-06-planner-session-items", "planner", _set(["data", 0, "scope"], "session"),
+     ["SPC-06.planner", "SPC-10.services"]),  # and `progress` has no personal field left to save
+    ("spc-06-planner-item-shape", "planner", _set(["data", 0, "default"], [{"date": "2026-02-30", "text": "Swim"}]),
+     ["SPC-06.planner"]),
+    ("spc-06-planner-checkin", "planner", _set(["services"], ["checkin", "progress"]), ["SPC-06.planner"]),
+    ("spc-06-lesson-one-content-step", "lesson", _lesson_one_content_step, ["SPC-06.lesson"]),
+    ("spc-06-poll-seven-options", "poll", _seven_options, ["SPC-06.poll"]),
+    ("spc-06-poll-personal-choice", "poll", _set(["data", 0, "scope"], "personal"), ["SPC-06.poll"]),
+    ("spc-06-poll-without-vote", "poll", _set(["services"], ["share"]), ["SPC-06.poll", "SPC-10.services"]),
+    ("spc-06-media-collection-empty", "media-collection", _set(["media"], []), ["SPC-06.media_collection"]),
+    ("spc-06-workbook-without-progress", "workbook", _set(["services"], ["share"]), ["SPC-06.workbook"]),
+    ("spc-06-workbook-session-input", "workbook", _set(["data", 0, "scope"], "session"), ["SPC-06.workbook"]),
+    ("spc-10-services-vote-outside-poll", "tracker", _set(["services"], ["vote"]), ["SPC-10.services"]),
+    ("spc-10-services-progress-without-personal", "calculator", _set(["services"], ["progress"]),
+     ["SPC-10.services"]),
+    ("spc-13-media-fidune-upper-hex", "media-collection", _set(["media", 1, "id"], FIDUNE_HEX.upper()),
+     ["SPC-13.media"]),
+    ("spc-13-media-rights-on-youtube", "media-collection",
+     _set(["media", 0, "rights"], {"owner": "BeeLabs", "licence": "own"}), ["SPC-13.media"]),
+    ("snx-05-rights-fidune-media", "media-collection",
+     _set(["media", 1], {"provider": "fidune", "kind": "image", "id": FIDUNE_HEX, "title": "Posture reminder"}),
+     ["SNX-05.rights"]),
+    ("sag-11-release-fidune-likeness", "media-collection", _set(["media", 1, "likeness"], True), ["SAG-11.release"]),
+    ("sag-06-pressure-routine", "routine", _set(["content", "done_line"], "You skipped yesterday, so do it twice today."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-planner", "planner", _set(["content", "intro"], "No excuses: plan every single day."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-lesson", "lesson", _set(["content", "other_line"], "You failed this one. Read it again."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-poll", "poll", _set(["summary"], "You haven't answered yet. Everyone else has."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-media-collection", "media-collection",
+     _set(["content", "intro"], "Don't let yourself down: watch them all today."), ["SAG-06.pressure"]),
+    ("sag-06-pressure-workbook", "workbook", _set(["content", "why_intro"], "Feeling guilty about last week? Write it here."),
      ["SAG-06.pressure"]),
     # SPK-06.pii: only with the personal-data scan on (`validate --pii`, staff, before submit).
     ("spk-06-pii-email", "calculator", _set(["content", "note"], "Questions? Write to jane.doe@example.org."),
@@ -315,11 +370,24 @@ def tracker(entries: list, goal, logged, share, reached, revealed: list, events:
                "log", revealed, False, None, None, events)
 
 
+def stretch(neck, shoulders, back, last_day, days, step: str, finished: bool, today: dict, events: list) -> dict:
+    return out({"neck": neck, "shoulders": shoulders, "back": back, "last_day": last_day, "days": days},
+               {"done_today": last_day == TODAY}, step, [], finished, None, today, events)
+
+
+def workbook(goal, why, first_step, start, answered, step: str, events: list) -> dict:
+    return out({"goal": goal, "why": why, "first_step": first_step, "start": start},
+               {"answered": answered, "share": answered / 4}, step, [], False, None, None, events)
+
+
 def chart(detail, revealed: list, events: list) -> dict:
     return out({"detail": detail}, {"change": 78.5, "change_pct": 65.4}, "chart", revealed, False, None, None, events)
 
 
 DONE_TODAY = {"available": True, "progress": 1, "next_step": None, "deadline": None}
+STRETCH_DUE = {"available": True, "progress": 0, "next_step": "Three-minute morning stretch", "deadline": None}
+PLANS = [{"date": "2026-12-21", "text": "Swim before work"}, {"date": "2026-12-23", "text": "Call a friend"}]
+VOTES = {"counts": [5, 3, 2, 2], "total": 12, "mine": None}
 QUIZ_ALL = {"a1": "b", "a2": "b", "a3": "a", "a4": "b", "a5": "c"}
 NIGHTS = [{"x": "D1", "value": 7}, {"x": "D2", "value": 7}, {"x": "D3", "value": 6.5}]
 # f00 = x + 123, f01 = f00 + 123, ... f63 = x + 64 * 123 (x = 1 after the moves)
@@ -411,6 +479,58 @@ PLAY: list[tuple[str, str, dict, list, dict]] = [
      chart(True, ["change"], [{"type": "reveal", "id": "change"}])),
     ("chart-invalid-moves", "research-chart", {}, M(("detail", 1), ("/data/nope", True), ("/dataset/as_of", "x")),
      chart(False, [], [ign(0, "type"), ign(1, "not_input"), ign(2, "not_input")])),
+    # W2-09 routine: three buttons in order, timers are not moves; the last one records the day on the device.
+    ("routine-all-three", "routine", {}, M(("neck", True), ("shoulders", True), ("back", True)),
+     stretch(True, True, True, TODAY, 1, "done", True, DONE_TODAY,
+             [{"type": "goto", "step": "shoulders"}, {"type": "goto", "step": "back"},
+              {"type": "goto", "step": "done"}, FINISH])),
+    ("routine-out-of-order", "routine", {"personal": {"days": 2, "last_day": "2026-12-14"}},
+     M(("back", True), ("neck", "yes"), ("neck", True)),
+     stretch(True, None, True, "2026-12-14", 2, "shoulders", False, STRETCH_DUE,
+             [ign(1, "type"), {"type": "goto", "step": "shoulders"}])),
+    ("routine-done-today-opens-on-done", "routine", {"personal": {"days": 3, "last_day": TODAY}}, [],
+     stretch(None, None, None, TODAY, 3, "done", False, DONE_TODAY, [{"type": "goto", "step": "done"}])),
+    # planner: the device writes the whole list of {date, text} items (personal); not scored.
+    ("planner-two-plans", "planner", {}, M(("items", [[1]]), ("items", PLANS)),
+     out({"items": PLANS}, {"planned": 2}, "week", [], False, None, None, [ign(0, "type")])),
+    # lesson: content pages moved on by buttons, then one question; no score without `scoring`. The answer sent
+    # ahead (on page 3) is taken when the question step is reached, in the same event (rules in declared order).
+    ("lesson-answer-ahead", "lesson", {},
+     M(("read1", True), ("read2", True), ("answer", "a"), ("read3", True), ("answer", "a")),
+     out({"read1": True, "read2": True, "read3": True, "answer": "a"}, {"right": True}, "end", [], True, None, None,
+         [{"type": "goto", "step": "light"}, {"type": "goto", "step": "wind-down"},
+          {"type": "goto", "step": "check"}, {"type": "goto", "step": "end"}, FINISH, ign(4, "finished")])),
+    ("lesson-read-then-answer", "lesson", {}, M(("read1", True), ("read2", True), ("read3", True), ("answer", "b")),
+     out({"read1": True, "read2": True, "read3": True, "answer": "b"}, {"right": False}, "end", [], True, None, None,
+         [{"type": "goto", "step": "light"}, {"type": "goto", "step": "wind-down"},
+          {"type": "goto", "step": "check"}, {"type": "goto", "step": "end"}, FINISH])),
+    # poll: the choice is a session move; the vote itself is the app's `vote` op, never a move or a score.
+    # /shared/votes is the cloud's poll_get answer: counts and total null below 10 votes (D-12).
+    ("poll-answer-results-shown", "poll", {"shared": {"votes": VOTES}}, M(("choice", "evening"), ("choice", "any")),
+     out({"choice": "evening"}, {}, "results", [], True, None, None,
+         [{"type": "goto", "step": "results"}, FINISH, ign(1, "finished")])),
+    ("poll-answer-below-ten", "poll", {"shared": {"votes": {"counts": None, "total": None, "mine": 2}}},
+     M(("choice", "evening")),
+     out({"choice": "evening"}, {}, "results", [], True, None, None, [{"type": "goto", "step": "results"}, FINISH])),
+    ("env-shared-votes-nine", "poll", {"shared": {"votes": {"counts": [5, 4], "total": 9, "mine": None}}}, [],
+     {"refused": "env"}),
+    ("env-shared-votes-total-without-counts", "poll", {"shared": {"votes": {"counts": None, "total": 12, "mine": None}}},
+     [], {"refused": "env"}),
+    ("env-shared-votes-sum", "poll", {"shared": {"votes": {"counts": [6, 5], "total": 12, "mine": 0}}}, [],
+     {"refused": "env"}),
+    ("env-shared-votes-mine-out-of-range", "poll", {"shared": {"votes": {**VOTES, "mine": 4}}}, [], {"refused": "env"}),
+    ("env-shared-votes-seven-counts", "poll",
+     {"shared": {"votes": {"counts": [2] * 7, "total": 14, "mine": None}}}, [], {"refused": "env"}),
+    # media collection: nothing to play; it opens on its one step.
+    ("media-collection-open", "media-collection", {}, [], out({}, {}, "intro", [], False, None, None, [])),
+    # workbook: personal inputs page by page (saved with the progress service, never sent in a move).
+    ("workbook-fill", "workbook", {},
+     M(("goal", "Walk after lunch"), ("why", "More energy in the afternoon"), ("first_step", "Shoes by the door"),
+       ("start", "2026-12-21"), ("start", "next week")),
+     workbook("Walk after lunch", "More energy in the afternoon", "Shoes by the door", "2026-12-21", 4, "plan",
+              [{"type": "goto", "step": "why"}, {"type": "goto", "step": "plan"}, ign(4, "type")])),
+    ("workbook-restored", "workbook", {"personal": {"goal": "Walk after lunch", "why": "More energy"}}, [],
+     workbook("Walk after lunch", "More energy", None, None, 2, "goal", [])),
     # rules.bundle.json: a rule `set` that breaks the field's type or bounds is skipped and logged with the rule's
     # index; a `when` that fails is false; a personal null keeps the default; Today values of the wrong type -> null
     # (a date-shaped next_step is still a string).

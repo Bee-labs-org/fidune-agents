@@ -17,6 +17,10 @@ PATTERNS = {
     ("youtube", "video"): r"^[A-Za-z0-9_-]{11}$",
     ("youtube", "playlist"): r"^[A-Za-z0-9_-]{13,64}$",
     ("tiktok", "post"): r"^[0-9]{8,25}$",
+    # W2-09: a file uploaded to Fidune, named by its sha256 (lowercase hex), with rights (never parsed from a URL).
+    ("fidune", "image"): r"^[0-9a-f]{64}$",
+    ("fidune", "video"): r"^[0-9a-f]{64}$",
+    ("fidune", "audio"): r"^[0-9a-f]{64}$",
 }
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 SHORT_HOSTS = {"youtu.be"}
