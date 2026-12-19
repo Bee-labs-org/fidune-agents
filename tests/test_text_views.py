@@ -44,6 +44,19 @@ class Views(unittest.TestCase):
         self.assertFalse(media.rights_text_ok("\u200b\ufeff"))
 
 
+class PackageControls(unittest.TestCase):
+    def test_spk_03_control(self):
+        errors = []
+        rules.declarative({"name": "a\x1fb", "ok": "a\tb\nc\r", "k\x01": 1}, "manifest", errors)
+        self.assertEqual([e.split("]")[0] + "]" for e in errors], ["[SPK-03.control]", "[SPK-03.control]"])
+        errors = []
+        rules.text_rules("Knowledge\x1c text", "knowledge/a.md", errors, False)
+        self.assertEqual(errors[0].split("]")[0], "[SPK-03.control")
+        errors = []
+        rules.text_rules("Fine\ttext\r\n", "knowledge/a.md", errors, False)
+        self.assertEqual(errors, [])
+
+
 class Caps(unittest.TestCase):
     def test_huge_input_refused_whole(self):
         big = {"surface": 1, "root": {"text": "[" * 500000}}

@@ -59,7 +59,8 @@
    "SNX-05.rights"
   ],
   "snx-05-rights-control-in-release.bundle.json": [
-   "SNX-05.rights"
+   "SNX-05.rights",
+   "SPK-03.control"
   ],
   "snx-05-rights-fidune-media.bundle.json": [
    "SNX-05.rights"
@@ -218,6 +219,12 @@
   ],
   "spk-02-schema-two-verbs.bundle.json": [
    "SPK-02.schema"
+  ],
+  "spk-03-control-1f-in-name.bundle.json": [
+   "SPK-03.control"
+  ],
+  "spk-03-control-c1-in-summary.bundle.json": [
+   "SPK-03.control"
   ],
   "spk-03-key-script.bundle.json": [
    "SPK-03.key"

@@ -30,7 +30,7 @@ W2_TEMPLATES = {"routine": "routine", "planner": "planner", "lesson": "lesson", 
 # (spec/FORMAT.md "at least one per rule above"; SPK-06.pii and bundle.size added by the 2026-12-19 audit).
 RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-05.pointer", "SPC-05.cycle",
          "SPC-05.number", "SPC-07.scope", "SPC-10.services", "SPC-12.ranked", "SPC-13.media", "SPC-14.links",
-         "SPC-15.today", "SNX-01.catalog", "SNX-04.fallback", "SPK-03.key", "SPK-03.url", "SAG-04.min_age",
+         "SPC-15.today", "SNX-01.catalog", "SNX-04.fallback", "SPK-03.key", "SPK-03.url", "SPK-03.control", "SAG-04.min_age",
          "SPC-01.space", "SAG-06.pressure", "bundle.files", "bundle.size", "SPK-06.pii",
          # W2-09
          "SPC-06.routine", "SPC-06.planner", "SPC-06.lesson", "SPC-06.poll", "SPC-06.media_collection",

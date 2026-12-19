@@ -87,6 +87,11 @@ CASES = [
     ("media-rights-blank-owner", m(content={"media": [{"id": HEX, "kind": "image", "title": "A",
                                                       "rights": {"owner": "   ", "licence": "own"}}]}),
      ["SNX-05.rights"], "an owner is a visible name"),
+    # EIF-B review 2026-12-20: SPK-03.control (C0 but TAB/LF/CR, DEL, C1) in any string or key
+    ("control-1f-in-name", m(name="Coach\u001f"), ["SPK-03.control"], "U+001F is a control, not white space"),
+    ("control-del-in-summary", m(summary="A coach\u007f"), ["SPK-03.control"], "DEL"),
+    ("control-c1-nel-in-summary", m(summary="A\u0085coach"), ["SPK-03.control"], "C1 NEL"),
+    ("control-tab-lf-allowed", m(instructions="Line one\n\tLine two\r\n"), [], "TAB, LF and CR are allowed"),
     ("media-rights-zero-width-owner", m(content={"media": [{"id": HEX, "kind": "image", "title": "A",
                                                            "rights": {"owner": "\u200b\u200c\u200d\ufeff", "licence": "own"}}]}),
      ["SNX-05.rights"], "zero-width characters alone are not a visible name (EIF-B review 2026-12-20, L4)"),

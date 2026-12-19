@@ -9,6 +9,8 @@ keep them to the regex subset both Python `re` and Rust `fancy-regex` read the s
   SPK-03.key      a key that names executable or network behaviour (anywhere in JSON, compared case-insensitively)
   SPK-03.url      a link in a JSON field or a text file: http(s):, ftp:, data:, file: (each followed by a non-space),
                   javascript:, a protocol-relative //host.tld, or www.host.tld (creator.url is the one exception)
+  SPK-03.control  a C0 control other than TAB, LF, CR, or DEL, or a C1 control, in any JSON string (keys too) or named
+                  text file (EIF-B review 2026-12-20: U+001C..1F are white space to Python and not to Rust or Swift)
   SPK-02.number   a non-integer number in JSON (packages are integers only)
   SAG-06.pressure companion text that pressures: guilt, "come back", "miss you so much", pay-for-affection.
                   A sentence is exempt only when it starts (after bullet/quote marks and spaces) with a rule word
@@ -76,6 +78,10 @@ def visible(text: str) -> bool:
                for c in unicodedata.normalize("NFD", text))
 
 
+# SPK-03.control: refused in every package and experience string and named text file (= surface.CONTROLS).
+CONTROL = "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]"
+
+
 # Compared with the key lowercased, so "URL", "Href" and "SCRIPT" are refused too.
 FORBIDDEN_KEYS = {"script", "code", "exec", "endpoint", "webhook", "server", "command", "url", "href", "src", "link"}
 # Manifest paths whose key is in FORBIDDEN_KEYS but is defined by the schema and never executed.
@@ -134,6 +140,9 @@ def declarative(value, where: str, errors: list[str], links: bool = False) -> No
     def exempt(p: str) -> bool:
         return links and bool(LINK_URL_PATH.fullmatch(p))
     for path, key, v in _walk(value, where):
+        if (key if key is not None else v).__class__ is str and re.search(CONTROL, key if key is not None else v):
+            errors.append(f"[SPK-03.control] {path}{'.' + repr(key) if key is not None else ''}: a control character "
+                          "(only TAB, LF and CR are allowed in package text)")
         if key is not None:
             if key.lower() in FORBIDDEN_KEYS and f"{path}.{key}" not in ALLOWED_PATHS and not exempt(f"{path}.{key}"):
                 errors.append(f"[SPK-03.key] {path}.{key}: key '{key}' is not allowed (packages are declarative)")
@@ -275,7 +284,10 @@ def pii(value, where: str, errors: list[str]) -> None:
 
 
 def text_rules(text: str, rel: str, errors: list[str], check_pii: bool, companion: bool = False) -> None:
-    """Rules for a named text file (instructions, knowledge, updates): no links; companions never pressure."""
+    """Rules for a named text file (instructions, knowledge, updates): no control character, no links; companions
+    never pressure."""
+    if re.search(CONTROL, text):
+        errors.append(f"[SPK-03.control] {rel}: a control character (only TAB, LF and CR are allowed in package text)")
     if search(URL, text):
         errors.append(f"[SPK-03.url] {rel}: links are not allowed in package text")
     if companion and pressure_hits(text):

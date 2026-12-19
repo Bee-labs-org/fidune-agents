@@ -315,7 +315,8 @@ class ReviewFixes(unittest.TestCase):
         for owner in ("", " ", "\t", "Bee‮Labs", "Bee\x00Labs", "Bee‏Labs"):
             m = manifest("media-collection")
             m["media"][1]["rights"]["owner"] = owner
-            self.assertEqual(rules_of(m), ["SNX-05.rights"], repr(owner))
+            want = ["SNX-05.rights", "SPK-03.control"] if "\x00" in owner else ["SNX-05.rights"]  # EIF-B 2026-12-20
+            self.assertEqual(rules_of(m), want, repr(owner))
         m = manifest("media-collection")
         m["media"][1]["rights"]["owner"] = "Bee Labs Ltd."
         self.assertEqual(rules_of(m), [])

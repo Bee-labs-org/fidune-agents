@@ -196,7 +196,10 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
      ["SPC-13.media"]),
     ("snx-05-rights-blank-owner", "media-collection", _set(["media", 1, "rights", "owner"], " "), ["SNX-05.rights"]),
     ("snx-05-rights-control-in-release", "media-collection",
-     _set(["media", 1, "rights", "release_ref"], "rel\u0007-1"), ["SNX-05.rights"]),
+     _set(["media", 1, "rights", "release_ref"], "rel\u0007-1"), ["SNX-05.rights", "SPK-03.control"]),
+    # EIF-B review 2026-12-20: SPK-03.control in every experience string and key
+    ("spk-03-control-1f-in-name", "media-collection", _set(["name"], "Clips\u001f"), ["SPK-03.control"]),
+    ("spk-03-control-c1-in-summary", "media-collection", _set(["summary"], "A\u0085B"), ["SPK-03.control"]),
     ("spc-06-poll-without-vote", "poll", _set(["services"], ["share"]), ["SPC-06.poll", "SPC-10.services"]),
     ("spc-06-media-collection-empty", "media-collection", _set(["media"], []), ["SPC-06.media_collection"]),
     ("spc-06-workbook-without-progress", "workbook", _set(["services"], ["share"]), ["SPC-06.workbook"]),

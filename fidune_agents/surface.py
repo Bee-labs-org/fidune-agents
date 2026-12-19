@@ -45,7 +45,7 @@ LINKS = (r"(?i)(?<![A-Za-z0-9_])(?:mailto|tel|sms|javascript|data|file|blob|inte
          r"vn|es|de|fr|link|site|online|shop|store|page|club|live|to|cc|ws)(?![A-Za-z0-9_])(?![.-]?[A-Za-z0-9_])")
 # C0 controls other than TAB, LF, CR, DEL and C1 are refused in every surface string (EIF-B review 2026-12-20, M1:
 # U+001C..U+001F are white space to Python and not to Rust or Swift, so they are refused rather than read either way).
-CONTROLS = "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]"
+CONTROLS = rules.CONTROL
 
 
 def canonical(value) -> bytes:
