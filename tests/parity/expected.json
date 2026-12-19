@@ -1,32 +1,32 @@
 {
  "bundles": {
   "ai.fidune.reference.companion": {
-   "digest": "4a50cef1b049a6c8a38551c9ac0c6b1697d480c7e5ea9785b9151d46c4fd0ca3",
+   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
    "profile": "lite",
    "rules": [],
    "scenarios": 18,
-   "size": 9188
+   "size": 9332
   },
   "ai.fidune.reference.companion-partner": {
-   "digest": "47cfafb0090a93c53885a0fe3600cfafdb62d21f0be9791a5f3e946dfb1aaab3",
+   "digest": "b5a74759318fc784e943078753be6e8372b3ac28bc3a1abf532f101e26f736ac",
    "profile": "lite",
    "rules": [],
    "scenarios": 16,
-   "size": 7494
+   "size": 7656
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "e949c66f24b64361eea5c778258651106097153c26582a421f7dcc355546a5f8",
+   "digest": "60ab1643d2db0431c75c5e0e1612ee1cc4ca7ddb67d8aed1c6ae428903a45129",
    "profile": "lite",
    "rules": [],
-   "scenarios": 16,
-   "size": 17492
+   "scenarios": 20,
+   "size": 18545
   },
   "ai.fidune.reference.fitness-coach": {
-   "digest": "0b18c2e85a3e3756b0a73640f41f4e39c38b84af30f0f1a38724c76dfd7ed4df",
+   "digest": "228ff44d42de62ca129abfbcb7be1c6970d7697d64c380f88bbaf72578996591",
    "profile": "core",
    "rules": [],
-   "scenarios": 13,
-   "size": 17662
+   "scenarios": 22,
+   "size": 21016
   },
   "ai.fidune.reference.meal-prep-coach": {
    "digest": "86debe7ec0ea62287fdc183a6c5f1f2682fc0a8ea2ad5288f4fb3c55ca652555",
@@ -50,11 +50,11 @@
    "size": 22533
   },
   "example.intake-coach": {
-   "digest": "11da55935118c84b8267dbc4eba9d1d9639a12ec663b461649d159650964bc46",
+   "digest": "8fc7e071b67eed3630f1bd815e7da2e7767657c555e3bb69e450e10aced18495",
    "profile": "core",
    "rules": [],
    "scenarios": 44,
-   "size": 19276
+   "size": 19420
   },
   "example.plant-pal": {
    "digest": "be2f1378d64c52efd1e83f55bd61dfabb35032115046e1d9b0ea59fa9f48b541",

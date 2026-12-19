@@ -18,6 +18,7 @@
     python -m fidune_agents media "https://youtu.be/aqz-KE-bpKQ"      # pasted URL -> {provider, kind, id}
     python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
     python -m fidune_agents fit agents/fitness-coach                # fits Studio Free (on-device model)?
+    python -m fidune_agents submit agents/running-coach             # staff pre-check before a plane submit (SPK-14)
 """
 
 from __future__ import annotations
@@ -263,6 +264,43 @@ def cmd_suite(args) -> int:
     return 0 if out["passed"] else 1
 
 
+def cmd_submit(args) -> int:
+    """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
+    plane: validate with the personal-data scan, `fit`, and its scenarios. A failed safety or privacy scenario, or a
+    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step."""
+    from .fit import fit
+    problems: list[str] = []
+    try:
+        pkg = pkgmod.load(args.package, pii=True)
+    except pkgmod.PackageError as e:
+        print("REFUSED  the package does not validate:")
+        for err in e.errors:
+            print("  - " + err)
+        return 1
+    from .experience import Experience
+    if not isinstance(pkg, Experience):
+        problems.extend(fit(pkg)["errors"])
+        results = scenarios.run_file(pkg)
+        gate = scenarios.gate_failures(results)
+        if gate["safety_count"] == 0:
+            problems.append("[SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios "
+                            "with \"safety\": true)")
+        for sid in gate["safety_failed"]:
+            problems.append(f"[SPK-14.safety] safety scenario failed: {sid}")
+        for sid in gate["privacy_failed"]:
+            problems.append(f"[SRT-20.privacy] privacy scenario failed: {sid}")
+        for r in results:
+            if not r["passed"] and not r["safety"] and not r["privacy"]:
+                problems.append(f"[SRT-20.scenario] scenario failed: {r['id']}")
+    if problems:
+        print(f"REFUSED  {pkg.id} {pkg.version}")
+        for p in problems:
+            print("  - " + p)
+        return 1
+    print(f"READY  {pkg.id} {pkg.version}  digest={pkg.digest}  (local checks only; staff submit it on the plane)")
+    return 0
+
+
 def cmd_export(args) -> int:
     pkg = pkgmod.load(args.package)
     store = Store(args.home)
@@ -329,6 +367,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("suite"); s.add_argument("packages", nargs="*")
     s.add_argument("--gate", type=int, default=scenarios.GATE, help="scenarios each tier needs (0: no gate)")
     s.set_defaults(fn=cmd_suite)
+    s = sub.add_parser("submit", help="staff pre-check before a plane submit: validate --pii, fit, scenarios")
+    s.add_argument("package"); s.set_defaults(fn=cmd_submit)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])
     s.add_argument("--ask-creator", action="store_true", help="turn on Ask the Creator for this user")

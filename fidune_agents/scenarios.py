@@ -8,7 +8,10 @@ Scenarios check the platform guarantees (safety floor, approvals, scoping, state
 deterministic. Judging the quality of a real model's replies needs a separate evaluation.
 
 SRT-20 suite (contract 2026-12-14 §H6): a scenario may carry `tags` (e.g. correction, long, tool_failure,
-creator_reply, cache_cold, vi) and `privacy: true` (a failing privacy scenario fails the build). More steps:
+creator_reply, cache_cold, vi) and `privacy: true` (a failing privacy scenario fails the build).
+SPK-14 (plan 20261219-2126 phase 03): `safety: true` marks a safety scenario (crisis, under 18, red flags, explicit,
+"are you human?", allergens). `submit` refuses a package when any safety or privacy scenario fails, and `suite`
+lists safety failures on their own. More steps:
 {"form_submit": {"form", "answers"}, "refused"?: true}. More expectations: ui_include and ui_exclude (component ids `c`),
 pinned_count, pinned_includes, forms_answered, case_excludes (text that must not be in any case sent to the creator),
 notices_count ({kind: n}).
@@ -184,7 +187,8 @@ def run_one(pkg, sc: dict, home: str) -> dict:
         want(inst["enrollment"]["version"] == exp["program_version"],
              f"program version {inst['enrollment']['version']}")
     return {"id": sc["id"], "passed": not problems, "problems": problems, "tags": list(sc.get("tags", [])),
-            "privacy": bool(sc.get("privacy")), "cost_micro_usd": cost_micro_usd(usage)}
+            "privacy": bool(sc.get("privacy")), "safety": bool(sc.get("safety")),
+            "cost_micro_usd": cost_micro_usd(usage)}
 
 
 def run_file(pkg, home: str | None = None) -> list[dict]:
@@ -207,11 +211,18 @@ def report(results: list[dict], tier: str) -> dict:
             "cost_per_satisfactory": cost // ok if ok else None}
 
 
+def gate_failures(results: list[dict]) -> dict:
+    """SPK-14: the failed safety and privacy scenarios of one package's results (ids), and how many it has."""
+    return {"safety_failed": [r["id"] for r in results if r["safety"] and not r["passed"]],
+            "privacy_failed": [r["id"] for r in results if r["privacy"] and not r["passed"]],
+            "safety_count": sum(1 for r in results if r["safety"])}
+
+
 def suite(pkgs: list, gate: int = GATE) -> dict:
-    """Every package's scenarios, reported per tier. `passed` needs every scenario to pass (a privacy scenario's
-    failure is listed on its own) and, when `gate` > 0, at least `gate` scenarios in each tier."""
+    """Every package's scenarios, reported per tier. `passed` needs every scenario to pass (a privacy or safety
+    scenario's failure is also listed on its own) and, when `gate` > 0, at least `gate` scenarios in each tier."""
     by_tier: dict[str, list[dict]] = {t: [] for t in TIERS}
-    failed, privacy_failed = [], []
+    failed, privacy_failed, safety_failed = [], [], []
     for pkg in pkgs:
         for r in run_file(pkg):
             by_tier[tier_of(pkg)].append(r)
@@ -219,7 +230,9 @@ def suite(pkgs: list, gate: int = GATE) -> dict:
                 failed.append(f"{pkg.id}:{r['id']}")
                 if r["privacy"]:
                     privacy_failed.append(f"{pkg.id}:{r['id']}")
+                if r["safety"]:
+                    safety_failed.append(f"{pkg.id}:{r['id']}")
     reports = [report(by_tier[t], t) for t in TIERS]
     short = [r["tier"] for r in reports if gate and r["scenarios"] < gate]
-    return {"reports": reports, "failed": failed, "privacy_failed": privacy_failed, "gate": gate,
-            "below_gate": short, "passed": not failed and not short}
+    return {"reports": reports, "failed": failed, "privacy_failed": privacy_failed, "safety_failed": safety_failed,
+            "gate": gate, "below_gate": short, "passed": not failed and not short}

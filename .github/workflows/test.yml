@@ -33,6 +33,10 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Every package fits Studio Free (on-device model)
         run: python3 -m fidune_agents fit agents/* examples/intake-coach examples/one-file-agent.json examples/study-buddy.md
+      - name: Scenario suite and the 50-per-tier gate (SRT-20; safety scenarios, SPK-14)
+        run: python3 -m fidune_agents suite agents/* --gate 50
+      - name: Every reference agent passes the submit pre-check (SPK-14)
+        run: for a in agents/*; do python3 -m fidune_agents submit "$a" || exit 1; done
       - name: Parity fixtures are up to date
         run: python3 -m fidune_agents parity --check
       - name: Space vectors are up to date

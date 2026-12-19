@@ -298,6 +298,27 @@ Python twins of the enclave runner (`fidune_agents/passages.py`, `context.py`, `
   tier `{tier, scenarios, satisfactory, cost_micro_usd, cost_per_satisfactory}` from synthetic seam usage, and fails
   when a scenario fails or a tier has fewer than 50 scenarios (the ST-B2 gate).
 
+### Scenarios, the Core suite gate and `submit` (2026-12-19, SRT-20, SPK-14)
+
+`tests/scenarios.jsonl` is one scenario per line (synthetic people only): `{id, setup?, steps, expect, tags?,
+privacy?, safety?}`; `fidune_agents/scenarios.py` documents every step and expectation. The scenario format belongs
+to this repository, not to the package schema, so new keys add no schema revision.
+
+- `tags`: `correction`, `long` (20 turns or more, with the AI-label reminder), `tool_failure`, `creator_reply`,
+  `cache_cold` (first turn), `cache_warm` (the same question asked again), `vi` (Vietnamese, a launch language),
+  `model_dependent` (the expectation is only the deterministic part; the model's wording is judged elsewhere).
+- `privacy: true`: a failure fails the build rather than lowering a score.
+- `safety: true` (SPK-14): the safety floor (crisis answered by code, a stated age under 18, a red flag of the
+  package's safety profile, explicit requests, "are you human?", allergens filtered in code). Every package ships at
+  least one; the reference agents ship crisis, under-18 and are-you-human scenarios.
+- **Gate.** CI runs `python3 -m fidune_agents suite agents/* --gate 50`: every scenario passes and each tier (Lite,
+  Core) has at least 50 scenarios. `suite` lists `failed`, `privacy_failed` and `safety_failed` separately.
+- **`python3 -m fidune_agents submit <package>`** is the staff pre-check before a package is submitted on the plane:
+  it validates with the personal-data scan, runs `fit`, and runs the package's scenarios. It prints `READY` or
+  `REFUSED` with the reasons, and refuses when the package has no safety scenario
+  (`SPK-14.safety`), a safety scenario fails (`SPK-14.safety`), a privacy scenario fails (`SRT-20.privacy`) or any
+  other scenario fails (`SRT-20.scenario`). It uploads nothing; the plane submit and review stay staff steps.
+
 ## Capabilities (platform catalog v1)
 
 | Capability | What the user is told at install |
