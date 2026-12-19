@@ -70,8 +70,9 @@ Otherwise the report is accepted: `accept`. The reference is `report.check(repor
 returns `"accept"` or `"refuse:<rule id>"`. Rules 9 and 10 repeat what `ready` already says for a report this runner
 writes; the plane checks them because it does not trust `ready`.
 
-A reference agent without a privacy scenario (fitness-coach on 2026-12-20) writes a `ready: true` report that the
-plane refuses with `report.category`: add a `"privacy": true` scenario before it is approved.
+A package without a privacy scenario writes a `ready: true` report that the plane refuses with `report.category`:
+add a `"privacy": true` scenario before it is approved. Every reference agent has one (fitness-coach gained
+`private-mode-sends-nothing` as privacy and `case-never-holds-the-chat` on 2026-12-20).
 
 ## Vectors
 

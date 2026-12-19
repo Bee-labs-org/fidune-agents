@@ -175,6 +175,8 @@ visible in a diff and survive any JSON parser.
    count code points; NFC through `String.prototype.normalize("NFC")`).
 3. Pointer get/set/remove over object members; file references through agent.json pointers.
 4. The kinds above, then `apply`, `extract` and canonical JSON (sort keys by code point; every key here is ASCII).
-5. `domain_parse` and `csv_import` from their docstrings (hand-written CSV parser, no library).
+5. `domain_parse` and `csv_import` from their docstrings (hand-written CSV parser, no library). CSV row numbers in
+   every flag, `csv.quote` included: the header is row 0, data rows count from 1 (blank rows included); a bare CR
+   outside quotes is fatal (`csv.cr`, `answers: {}`), never read as a line end.
 6. `lint-template` rules over the synced manifests.
 7. CI fails on any vector mismatch; any template change bumps the tag (`templates-vN`).

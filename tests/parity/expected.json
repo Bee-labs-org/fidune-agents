@@ -29,11 +29,11 @@
    "size": 19889
   },
   "ai.fidune.reference.fitness-coach": {
-   "digest": "228ff44d42de62ca129abfbcb7be1c6970d7697d64c380f88bbaf72578996591",
+   "digest": "95e3e441d1fff1440ccde5595cf89ae230260353b84aa993ea8bb9b5b0694399",
    "profile": "core",
    "rules": [],
-   "scenarios": 22,
-   "size": 21016
+   "scenarios": 23,
+   "size": 21439
   },
   "ai.fidune.reference.interview-coach": {
    "digest": "60715f95b58c5f968610a904b82e5879b71f8b47b42256102f4cdc97f524f892",

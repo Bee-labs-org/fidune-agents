@@ -167,7 +167,7 @@ class ReportFromSubmit(unittest.TestCase):
             self.assertTrue(doc["ready"])
             self.assertEqual(doc["counts"]["total"], len(pkg.scenarios))
             self.assertEqual([s["id"] for s in doc["scenarios"]], [s["id"] for s in pkg.scenarios])
-            want = "refuse:report.category" if p.name == "fitness-coach" else "accept"  # no privacy scenario yet
+            want = "accept"  # every reference agent has a privacy scenario (fitness-coach since 2026-12-20)
             self.assertEqual(report.check(data, doc["bundleSha256"]), want, p.name)
 
     def test_printed_output_is_the_same_with_the_flag(self):

@@ -17,7 +17,7 @@
  },
  "agents/fitness-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.1  digest=d0fc986d8cb02495  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.1  digest=7f1f80202c7c6223  (local checks only; staff submit it on the plane)\n"
  },
  "agents/interview-coach": {
   "code": 0,
