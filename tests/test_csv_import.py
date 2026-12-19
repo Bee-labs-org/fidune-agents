@@ -97,7 +97,7 @@ class Header(unittest.TestCase):
     def test_bom_dropped_once(self):
         self.assertEqual(import_csv("planner", "\ufeff" + M + "\nToast,bread,none\n")["answers"]["recipes"][0]["id"],
                          "toast")
-        self.assertEqual(codes(import_csv("planner", "\ufeff\ufeff" + M + "\n"))[0], (0, "\ufeffrecipe", "csv.column"))
+        self.assertEqual(codes(import_csv("planner", "\ufeff\ufeff" + M + "\n"))[0], (0, "\ufffdrecipe", "csv.column"))
 
 
 class Rows(unittest.TestCase):
@@ -119,14 +119,22 @@ class Rows(unittest.TestCase):
                 self.assertEqual(got["answers"], {"exercises": [], "weeks": []})
 
     def test_allowed_controls_and_emoji(self):
-        for cell in ('"a\tb"', '"a\nb"', '"a\r\nb"', '"a\rb"', "Run \U0001f600", "Caf\u00e9",
+        for cell in ('"a\tb"', '"a\nb"', '"a\r\nb"', '"a\rb"'):  # the text rule allows them; one line is needed
+            with self.subTest(cell=cell):
+                got = import_csv("program-coach", P + f"\n1,A,{cell}\n")
+                self.assertEqual(codes(got), [(1, "exercise", "csv.single_line")])
+        for cell in ("Run \U0001f600", "Caf\u00e9",
                      "Cook \U0001f469\u200d\U0001f373", "Love \u2764\ufe0f", "Arm \U0001f4aa\U0001f3fd"):
             with self.subTest(cell=cell):
                 got = import_csv("program-coach", P + f"\n1,A,{cell}\n")
                 self.assertNotIn("TPL-02.text", [f["code"] for f in got["flags"]])
                 self.assertEqual(len(got["answers"]["exercises"]), 1)
         got = import_csv("program-coach", 'week,session,exercise,focus\n1,A,Squat,"line 1\rline 2"\n')
-        self.assertEqual(got["answers"]["weeks"][0]["focus"], "line 1\nline 2")
+        self.assertEqual(codes(got), [(1, "focus", "csv.single_line")])
+        got = import_csv("program-coach", 'week,session,exercise,focus\n1,"\tA\t",Squat,"\neasy"\n')
+        self.assertEqual(codes(got), [(1, "focus", "csv.single_line")])  # only space and TAB are trimmed
+        got = import_csv("program-coach", 'week,session,exercise\n1,"\tA\t",Squat\n')
+        self.assertEqual(got["answers"]["weeks"][0]["sessions"][0]["title"], "A")
 
     def test_text_rule_is_the_template_rule(self):
         from fidune_agents.templates import text_refusal
@@ -160,8 +168,8 @@ class Rows(unittest.TestCase):
         self.assertEqual([f for f in codes(got) if f[2] == "csv.formula"],
                          [(1, "recipe", "csv.formula"), (1, "ingredient", "csv.formula"),
                           (2, "recipe", "csv.formula"), (2, "ingredient", "csv.formula")])
-        got = import_csv("program-coach", 'week,session,exercise,focus\n1,A,Squat,"\n=HYPERLINK()"\n')
-        self.assertIn((1, "focus", "csv.formula"), codes(got))
+        got = import_csv("program-coach", 'week,session,exercise,focus\n1,A,Squat,"\t=HYPERLINK()"\n')
+        self.assertIn((1, "focus", "csv.formula"), codes(got))  # the edge TAB is trimmed, then "=" is first
 
     def test_flags_sorted_by_row(self):
         got = import_csv("program-coach", P + "\n1,A,Squat\n3,A,Squat\n")

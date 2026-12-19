@@ -53,7 +53,8 @@ Flags
      inside quotes; old Mac "CR only" files are refused rather than guessed).
 4. Header = first record. No records -> fatal "csv.header" for each required column. Each name is trimmed
    of U+0020/U+0009 and ASCII-lowercased (A-Z only). An unknown name -> {row 0, column <name cut to its first
-   MAX_ECHO (40) code points>, "csv.column"} and that column is ignored (its cells are never checked). A known
+   MAX_ECHO (40) code points, then each code point the text rule refuses
+   on its own replaced by U+FFFD when the cut text breaks the rule (`echo`)>, "csv.column"} and that column is ignored (its cells are never checked). A known
    name twice -> fatal "csv.header" (column = the name). A required column missing -> fatal "csv.header"
    (column = the name, in the job's column order).
 5. Data rows: more than 2000 non-blank data records -> fatal {row 0, column "", "csv.rows"}.
@@ -71,6 +72,10 @@ Flags
       sequences), a variation selector U+FE00-FE0F only after a base (not first, not after white space or
       another selector). LF can only come from a quoted field;
    e. Unicode NFC; trim U+0020/U+0009 at both ends (ASCII only: NBSP and other spaces were refused in d);
+   e2. for the known columns in header order: a cell that still holds LF or TAB (inside it, after the trim) ->
+      {row, column, "csv.single_line"} (first such column only), row skipped: every CSV column is a single-line
+      field in its template (session and recipe titles, exercise and ingredient names, focus, unit, aisle) or a
+      parsed phrase, so a quoted line break is refused here rather than later at apply;
    f. for the known columns in header order: a cell longer than its MAX_LENGTH (code points, after e) ->
       {row, column, "csv.length"} (first such column only), row skipped. MAX_LENGTH, the template limits:
       program-coach exercise 80, session 80, focus 200; planner recipe 120, ingredient 80, unit 20, aisle 40.
@@ -558,6 +563,15 @@ class _Planner:
 
 # ---- entry point -----------------------------------------------------------------------------------------
 
+def echo(name: str) -> str:
+    """An unknown header as echoed in its csv.column flag: cut to MAX_ECHO code points; then, unless the cut text
+    passes the text rule (text_refusal, single-line), every code point refused on its own becomes U+FFFD."""
+    cut = name[:MAX_ECHO]
+    if text_refusal(cut) is None:
+        return cut
+    return "".join("\ufffd" if text_refusal(c) is not None else c for c in cut)
+
+
 def _header(job: str, recs: list[list[str]]) -> tuple[dict[str, int], list[dict]]:
     flags: list[dict] = []
     if not recs:
@@ -567,7 +581,7 @@ def _header(job: str, recs: list[list[str]]) -> tuple[dict[str, int], list[dict]
     for i, raw in enumerate(recs[0]):
         name = _ascii_lower(_trim(raw))
         if name not in COLUMNS[job]:
-            flags.append(_flag(0, name[:MAX_ECHO], "csv.column"))
+            flags.append(_flag(0, echo(name), "csv.column"))
         elif name in index:
             fatal.append(_flag(0, name, "csv.header"))
         else:
@@ -646,6 +660,10 @@ def _import(job: str, text: str) -> tuple[dict, list[dict]]:
             flags.append(_flag(r, bad, "TPL-02.text"))
             continue
         cells = {name: _trim(unicodedata.normalize("NFC", lf[name])) for name, _ in known}
+        multi = next((name for name, _ in known if "\n" in cells[name] or "\t" in cells[name]), None)
+        if multi is not None:
+            flags.append(_flag(r, multi, "csv.single_line"))
+            continue
         long = next((name for name, _ in known if len(cells[name]) > limits.get(name, len(cells[name]))), None)
         if long is not None:
             flags.append(_flag(r, long, "csv.length"))
@@ -745,10 +763,18 @@ def _case_list() -> list[tuple[str, str, str, dict | None, dict]]:
                   {"item": "soy sauce", "qty": 2, "unit": "tbsp", "aisle": "sauces"}],
               "steps": ["Keeps 3 days in the fridge."]}]}), {}),
         ("quoted-newline-escaped-quote", "program-coach",
-         'week,session,exercise,focus\n1,"Day ""A""",Squat,"Easy week,\r\nlearn the moves"\n',
+         'week,session,exercise,focus\n1,"Day ""A""",Squat,"Easy week,\r\nlearn the moves"\n1,"Day ""B""",Squat,Easy\n',
          _ok({"exercises": _lib(("squat", "Squat")),
-              "weeks": [{"week": 1, "focus": "Easy week,\nlearn the moves",
-                         "sessions": [_session("w1-day-a", 'Day "A"', {"exercise": "squat"})]}]},
+              "weeks": [{"week": 1, "focus": "Easy",
+                         "sessions": [_session("w1-day-b", 'Day "B"', {"exercise": "squat"})]}]},
+             _f(1, "focus", "csv.single_line"), _f(2, "exercise", new)), {}),
+        ("single-line-tab-inside-session", "program-coach", 'week,session,exercise\n1,"Day\tA",Squat\n',
+         _ok({"exercises": [], "weeks": []}, _f(1, "session", "csv.single_line")), {}),
+        ("single-line-lf-in-ingredient", "planner", 'recipe,ingredient,contains\nSoup,"rice\nand beans",none\n',
+         _ok({"recipes": []}, _f(1, "ingredient", "csv.single_line")), {}),
+        ("single-line-edge-tab-trimmed", "program-coach", 'week,session,exercise\n1,"\tA\t",Squat\n',
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "squat"})]}]},
              _f(1, "exercise", new)), {}),
         ("quote-stray", "program-coach", 'week,session,exercise\n1,Day "A",Squat\n',
          _fatal(_f(1, "", "csv.quote")), {}),
@@ -876,13 +902,12 @@ def _case_list() -> list[tuple[str, str, str, dict | None, dict]]:
          "1,A,Coder \U0001f469\u200d\U0001f4bb\n1,A,Heart \u2764\ufe0f\n1,A,Arm \U0001f4aa\U0001f3fd\n"
          "1,A,a\u200db\n1,A,\ufe0fSquat\n1,A,Row \ufe0f\n1,A,Dip\ufe0f\ufe0f\n" '1,"Day\tA",Lunge\n',
          _ok({"exercises": _lib(("coder", "Coder \U0001f469\u200d\U0001f4bb"), ("heart", "Heart \u2764\ufe0f"),
-                                ("arm", "Arm \U0001f4aa\U0001f3fd"), ("lunge", "Lunge")),
+                                ("arm", "Arm \U0001f4aa\U0001f3fd")),
               "weeks": [{"week": 1, "sessions": [
-                  _session("w1-a", "A", {"exercise": "coder"}, {"exercise": "heart"}, {"exercise": "arm"}),
-                  _session("w1-day-a", "Day\tA", {"exercise": "lunge"})]}]},
+                  _session("w1-a", "A", {"exercise": "coder"}, {"exercise": "heart"}, {"exercise": "arm"})]}]},
              _f(1, "exercise", new), _f(2, "exercise", new), _f(3, "exercise", new),
              _f(4, "exercise", "TPL-02.text"), _f(5, "exercise", "TPL-02.text"), _f(6, "exercise", "TPL-02.text"),
-             _f(7, "exercise", "TPL-02.text"), _f(8, "exercise", new)), {}),
+             _f(7, "exercise", "TPL-02.text"), _f(8, "session", "csv.single_line")), {}),
         # H3: text naming an allergen the recipe does not list -> contains dropped
         ("contains-mismatch", "planner",
          "recipe,ingredient,contains,keeps\n"
@@ -1011,6 +1036,16 @@ def _case_list() -> list[tuple[str, str, str, dict | None, dict]]:
          _ok({"exercises": _lib(("squat", "Squat")),
               "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "squat"})]}]},
              _f(0, "x" * 10 + "\U0001f4dd" * 30, "csv.column"), _f(1, "exercise", new)), {}),
+        ("unknown-column-echo-refused-characters", "program-coach",
+         "week,session,exercise,co\u200blo\u202eur\u00a0x\n1,A,Squat,\n",
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "squat"})]}]},
+             _f(0, "co\ufffdlo\ufffdur\ufffdx", "csv.column"), _f(1, "exercise", new)), {}),
+        ("unknown-column-echo-emoji-kept", "program-coach",
+         "week,session,exercise,\U0001f469\u200d\U0001f4bb\u2764\ufe0f\n1,A,Squat,\n",
+         _ok({"exercises": _lib(("squat", "Squat")),
+              "weeks": [{"week": 1, "sessions": [_session("w1-a", "A", {"exercise": "squat"})]}]},
+             _f(0, "\U0001f469\u200d\U0001f4bb\u2764\ufe0f", "csv.column"), _f(1, "exercise", new)), {}),
         # L3: bytes (shipped as csv_hex)
         ("bytes-utf8", "planner", "recipe,ingredient,contains\nPh\u1edf,b\u00e1nh,none\n".encode("utf-8"),
          _ok({"recipes": [{"id": "pho", "title": "Ph\u1edf", "tags": [], "contains": [],
@@ -1021,7 +1056,7 @@ def _case_list() -> list[tuple[str, str, str, dict | None, dict]]:
                            "ingredients": [{"item": "b\u00e1nh"}], "steps": []}]},
              _f(1, "steps", "steps_missing")), {}),
         ("bytes-utf8-double-bom", "program-coach", b"\xef\xbb\xbf\xef\xbb\xbfweek,session,exercise\n",
-         _fatal(_f(0, "\ufeffweek", "csv.column"), _f(0, "week", "csv.header")), {}),
+         _fatal(_f(0, "\ufffdweek", "csv.column"), _f(0, "week", "csv.header")), {}),
         ("bytes-utf16le-bom", "program-coach", "\ufeffweek,session,exercise\n1,A,Squat\n".encode("utf-16-le"),
          _fatal(_f(0, "", "csv.encoding")), {}),
         ("bytes-utf16be-bom", "program-coach", "\ufeffweek,session,exercise\n1,A,Squat\n".encode("utf-16-be"),

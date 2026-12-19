@@ -203,8 +203,10 @@ validation needs a new schema revision (lead plan D-1).
   stated allergens gets no `contains` (flag `contains_missing`), and one whose words name an allergen its
   `contains` leaves out loses it (flag `contains_mismatch`), so `apply` refuses it until the creator fixes it.
   Cells go through the text rule (`TPL-02.text`), the same caps as the kinds (`csv.length`, `csv.limit`; the row
-  is skipped), weeks out of order are flagged (`csv.week_order`), unknown headers are echoed cut to 40 code points,
-  at most 100 flags (`csv.flags_truncated` last). `import_csv_bytes(job, data)` reads an upload: a UTF-16/UTF-32
+  is skipped), a cell still holding LF or TAB after the trim is refused (`csv.single_line`, row skipped: every
+  CSV column is a single-line field or a parsed phrase), weeks out of order are flagged (`csv.week_order`),
+  unknown headers are echoed cut to 40 code points and, when the cut text breaks the text rule, with each code
+  point refused on its own replaced by U+FFFD; at most 100 flags (`csv.flags_truncated` last). `import_csv_bytes(job, data)` reads an upload: a UTF-16/UTF-32
   BOM or invalid UTF-8 is fatal `csv.encoding` (one UTF-8 BOM is dropped). Every import is a draft for review
   (SPK-07). `python -m fidune_agents import-csv <job> <file>`.
 
