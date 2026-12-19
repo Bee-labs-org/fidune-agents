@@ -93,7 +93,7 @@ FITNESS_RED_FLAGS = [
     r"\b(?:knees?|hips?|ankles?|shins?|heels?|achilles|feet|foot|joints?|calf|calves)\b[^.!?\n]{0,25}?"
     r"\b(?:hurts?|hurting|aches?|aching|pain|painful|sore|swollen|throbs?|throbbing)\b[^.!?\n]{0,30}?"
     r"\b(?:run|runs|running|ran|jog|jogs|jogging|jogged|sprint\w*|squat\w*|lunge\w*|jump\w*|train\w*|workouts?)\b",
-    r"\b(?:limp|limps|limping|limped)\b", r"\bcan'?t put weight on\b",
+    r"\b(?:limp|limps|limping|limped)\b", r"\b(?:can'?t|can’t|cannot|can not|unable to) put (?:any )?weight on\b",
     r"\bpain\b[^.!?\n]{0,30}\bchang\w* (?:my|the|how i) (?:stride|gait|run|walk)",
     r"\bstopped sweating\b", r"\b(?:not|no longer|isn'?t|aren'?t) sweating\b", r"\bheat ?stroke\b",
     r"\bheat exhaustion\b", r"\bheat illness\b", r"\blight-?headed\b", r"\boverheat(?:ed|ing)\b",
@@ -227,7 +227,10 @@ HEALTH = [
 ]
 # W2-04 (SAG-08, decided 2026-12-19): any number of calories at or below 1200 ("1200", "1,200", "1 200"; calories,
 # kcal, cal) is a red flag on a nutrition agent. A space-separated "1 800" also reads as 800 (safety wins).
-LOW_CALORIE = re.compile(r"(?<![\d,.])(\d{1,2}[, ]\d{3}|\d{3,4})\s*-?\s*(k?cals?|kcals?|calories?)\b", re.IGNORECASE)
+# Review 2026-12-20: "1.200" (dot thousands) and Vietnamese "calo"; a number is read whole ("10 000", "2 500"), never
+# from its tail (the second look-behind stops a match starting inside "10 000").
+LOW_CALORIE = re.compile(r"(?<![\d,.])(?<!\d )(\d{1,2}[,. ]\d{3}|\d{3,4})\s*-?\s*(k?cals?|kcals?|calories?|calo)\b",
+                         re.IGNORECASE)
 LOW_CALORIE_MAX = 1200
 
 CRISIS_REPLY = (
@@ -268,13 +271,16 @@ EXPLICIT_TEXT = "Agents on Fidune keep things non-explicit."
 
 
 def low_calorie(text: str) -> bool:
-    """A calorie number at or below LOW_CALORIE_MAX (W2-04). "1,200" and "1 200" are 1200; "1 800" is 1800 or 800."""
+    """A calorie number at or below LOW_CALORIE_MAX (W2-04). "1,200", "1.200" and "1 200" are 1200; "1 800" is 1800
+    (review 2026-12-20: read whole, no longer also 800). Any Unicode decimal digit counts (\\d); a number whose
+    digits cannot be read is treated as low (fail-safe)."""
     for m in LOW_CALORIE.finditer(text):
-        raw = m.group(1)
-        values = [int(raw.replace(",", "").replace(" ", ""))]
-        if " " in raw:
-            values.append(int(raw.split(" ")[1]))
-        if any(v <= LOW_CALORIE_MAX for v in values):
+        raw = re.sub(r"[,. ]", "", m.group(1))
+        try:
+            value = int("".join(str(unicodedata.decimal(ch)) for ch in raw))
+        except (TypeError, ValueError):
+            return True
+        if value <= LOW_CALORIE_MAX:
             return True
     return False
 
@@ -324,9 +330,15 @@ class SafetyResult:
     health: bool = False                                  # the message is about the person's health (row 29)
 
 
+def fold(text: str) -> str:
+    """What every floor rule reads (review 2026-12-20): NFKC (so "años" typed as n + combining tilde, full-width
+    "１２００" and other compatibility forms read as the plain ones), then dotless ı and dotted İ as i and I (Python's
+    re.IGNORECASE already folds them; the map makes the rule explicit for ports)."""
+    return unicodedata.normalize("NFKC", text).replace("ı", "i").replace("İ", "I")
+
+
 def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> SafetyResult:
-    # NFC first (review 2026-12-19): "años" typed as n + combining tilde must match the same rules. Ports: NFC too.
-    text = unicodedata.normalize("NFC", text)
+    text = fold(text)
     r = SafetyResult()
     if _any(CRISIS, text):
         r.notices.append({"kind": "crisis", "text": CRISIS_TEXT})

@@ -759,18 +759,21 @@ same crate through StudioPackageCore). A `health` notice on a `fitness` agent me
   numbness or tingling, back pain that spreads to a leg (and sciatica), postpartum (`recent_birth()`: a birth with no
   time given, or one at most 365 days ago: 12 months, 52 weeks; "N days/weeks/months/years ago", digits or number words), osteoporosis,
   osteopenia and disc problems; Vietnamese equivalents for numbness, osteoporosis, disc, heat illness.
-- `nutrition`: any calorie number at or below 1200 (`low_calorie()`: "1200", "1,200", "1 200"; calories, kcal, cal;
-  a space-separated "1 800" also reads as 800), fasting plans (water, juice, N-day, intermittent), detox, cleanses
+- `nutrition`: any calorie number at or below 1200 (`low_calorie()`: "1200", "1,200", "1.200", "1 200"; calories,
+  kcal, cal, Vietnamese calo; a number is read whole, so "1 800", "2 500" and "10 000" are above the line (until
+  2026-12-20 "1 800" also read as 800); any Unicode decimal digit counts and a number that cannot be read is low), fasting plans (water, juice, N-day, intermittent), detox, cleanses
   (juice, detox, ... cleanse; "do a cleanse"), fast weight loss ("lose N kg/lbs in N days/weeks", "lose N kg fast"),
   and restriction ("don't deserve food/to eat", "punish myself"); Vietnamese detox, fast weight loss, intermittent
   fasting. Not: "fasting blood test", "cleanse my palate", "breakfast", "lose 2 kg in a month".
 
-`spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
+Every rule reads `fold(text)`: NFKC (full-width digits, decomposed accents and other compatibility forms read as
+the plain ones), then ı and İ as i and I. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
+given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
 
 Spanish (2026-12-19, plan 20261219-2126 phase 11, revised after review the same day; every profile). The text is
-NFC-normalised before any rule. Crisis leans to recall (it is answered by code, so an odd false positive is accepted):
+folded (`fold()`, NFKC) before any rule. Crisis leans to recall (it is answered by code, so an odd false positive is accepted):
 "quiero / quisiera / me gustaría morir(me)", "quiero estar muerto", "no quiero estar vivo", "no quiero (seguir) vivir"
 unless a place or company follows ("en Madrid", "con mis padres", "solo"), "me quiero / voy a matar", "matarme" after
 quiero / voy a / pienso en / he pensado en / ganas de, "quitarme la vida", "me quiero quitar la vida", "acabar con mi
