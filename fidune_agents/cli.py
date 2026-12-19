@@ -17,6 +17,7 @@
     python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
     python -m fidune_agents media "https://youtu.be/aqz-KE-bpKQ"      # pasted URL -> {provider, kind, id}
     python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
+    python -m fidune_agents fit agents/fitness-coach                # fits Studio Free (on-device model)?
 """
 
 from __future__ import annotations
@@ -221,6 +222,17 @@ def cmd_vectors(args) -> int:
     return vectors.write()
 
 
+def cmd_fit(args) -> int:
+    from .fit import fit, report
+    failed = False
+    for path in args.packages:
+        pkg = pkgmod.load(path)
+        out = fit(pkg)
+        print(report(pkg, out))
+        failed = failed or bool(out["errors"])
+    return 1 if failed else 0
+
+
 def cmd_card(args) -> int:
     print(json.dumps(card_to_manifest(Path(args.card).read_text(encoding="utf-8")), indent=2, ensure_ascii=False))
     return 0
@@ -307,6 +319,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("vectors"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_vectors)
+    s = sub.add_parser("fit", help="does the package fit Studio Free (the on-device model)?")
+    s.add_argument("packages", nargs="+"); s.set_defaults(fn=cmd_fit)
     s = sub.add_parser("card"); s.add_argument("card"); s.set_defaults(fn=cmd_card)
     s = sub.add_parser("test"); s.add_argument("package")
     s.add_argument("--report", action="store_true", help="print the SRT-20 cost report as JSON")

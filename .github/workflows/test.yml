@@ -31,6 +31,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Every package fits Studio Free (on-device model)
+        run: python3 -m fidune_agents fit agents/* examples/intake-coach examples/one-file-agent.json examples/study-buddy.md
       - name: Parity fixtures are up to date
         run: python3 -m fidune_agents parity --check
       - name: Space vectors are up to date

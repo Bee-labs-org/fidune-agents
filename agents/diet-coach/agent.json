@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.diet-coach",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Weeknight Kitchen Coach",
   "summary": "Plans simple, balanced weeknight dinners from the creator's recipes, avoids your allergies, and builds the shopping list. Healthy-eating help, not medical nutrition advice.",
   "profile": "lite",
@@ -57,7 +57,7 @@
       "Never claim a recipe is allergy-safe beyond the planner's filter; remind the user to check labels."
     ]
   },
-  "levels": ["basic"],
+  "levels": ["basic", "pro"],
   "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
   "model": {"effort": "low", "tested_with": ["mock"]},
   "updates": [

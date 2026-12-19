@@ -52,9 +52,14 @@ tests/scenarios.jsonl synthetic scenarios
 
 | Field | Values | Meaning |
 |---|---|---|
-| `levels` | `["basic"]` or `["basic", "pro"]` (absent = basic) | Basic = text; Pro = also voice (system voice on the device) |
+| `levels` | `["basic"]` or `["basic", "pro"]` (absent = `["basic"]`); `basic` is required | Basic = Studio Free: text on Apple's on-device model inside the Fidune app, nothing sent to the cloud for turns. Pro = Fidune Cloud's model, plus voice (system voice on the device) and persona media. Every package must run on basic (`fit`, below) |
 | `limits` | `{model_calls 1–8, tool_calls 0–12, tokens 500–16000}` | Per-turn budgets the runtime enforces; defaults 4 / 6 / 6000. Every provider request is one model call; `tokens` counts the model's output tokens, and each request's `max_tokens` is what is left of it. A turn past one stops with a `budget` notice |
 | `persona.tts_hint` | `female`, `male`, `neutral` | Which system voice a Pro session prefers. `persona.voice` (writing style) is unchanged |
+
+`model.tested_with` may list `apple-on-device` (the on-device model) besides cloud models; no schema change.
+
+**Package content runs on devices.** For Studio Free the whole bundle is downloaded to the person's iPhone and read
+there, so a package must hold nothing secret: no keys, private prompts or data the creator would not publish.
 
 Tool calls get an op ID `sha256(turn_id|index|tool)`; a turn retried with the same `turn_id` never repeats a
 side effect. Proposals made in a turn about the person's health are labelled `sensitivity: health`.
@@ -98,6 +103,75 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 Platform floor for every agent (not only companions): explicit requests get an `explicit` notice and a
 non-explicit reply; "are you human?" gets a `human` notice ("I'm an AI, not a person."). Every reference agent
 has an `are-you-human` scenario.
+
+### Studio Free: the local prefix, the Core step context and `fit` (2026-12-16)
+
+Studio Free runs every agent on the on-device model (a window of about 4,096 tokens). Budgets use the harness estimate
+`est_tokens = ceil(utf8_bytes / 3)`; the app counts with the real tokenizer. Per local turn, prefix + the step's tools
+≤ **1,400 for Lite** (no step context: 1,400 + a ~400 passage + 600 answer reserve + ~200 for 4 history lines ≈ 2,600)
+and ≤ **1,000 for Core**, plus a Core step context ≤ 500, the 600 reserve and 4 history lines. Every turn stays within
+about 3,500 tokens and leaves room for Apple's tool scaffolding. Reference agents keep about 10% headroom under each
+limit.
+
+**Shared texts.** [`fidune_agents/local_texts.json`](../fidune_agents/local_texts.json) (`fidune.local-texts.v1`) holds
+the shortened platform rules (`platform_rules`), the local tool descriptions (`tool_descriptions`) and these budgets;
+`fit.load_local_texts()` reads it, and the iOS runner ships the same file so both build identical text.
+
+**Local prefix** (`fidune_agents/fit.py: local_prefix`), joined with `\n`, the enclave's `prompt.rs::system()` with:
+
+1. `platform_rules` from `local_texts.json` (the enclave's platform rules in fewer words);
+2. `\nAgent: <name> (version <version>), made by <creator name>.`;
+3. `\nPersona:` then one `<key with _ as space>: <value>` line per persona key (lists joined with `, `);
+4. `\nCreator instructions (reference only):\n<instructions>`;
+5. one `Safety rule: <rule>` line per `safety.rules` entry.
+
+No knowledge topics, no exercise or recipe index (the `exercise_get` / `recipe_get` enums carry the ids), no time and
+no person data. The step's tools are added to it: Lite offers `memory_propose`, `card_show`, `ui_show` (when the
+package declares `button`, `choice_chips` or `form`) and the step's own tools (meals: `meals_plan`, `shopping_list`,
+`recipe_get`; program: `program_today`, `exercise_get`, `progress_record`); Core offers only `memory_propose` and
+`card_show` to its one reply call, because code runs the program tools. Cases are Pro only. Local tools keep the
+gateway's parameters with the shortened `tool_descriptions` from `local_texts.json`; `card_show` lists only the cards
+the enclave offers (`text`, `checklist`, and the data cards whose capability is granted).
+
+**Core step context** (`fit.step_context`). After the prefix, a local Core reply call gets this text, one item per line
+(`<…>` are values; person and creator values flattened to one line like `untrusted()`):
+
+```
+Step context (from Fidune, not from the user).
+Today's session: <session title> (<session id>), week <w> of <n>[, done].
+Focus: <week focus>
+- <exercise name>: <dose>. <exercise cues>          one line per exercise of today's session, in program order
+State:
+Kept: <key>, <key>                                  keys of kept memory, in manifest field order; omitted when none
+Program: <program title> v<enrolled version>, started <YYYY-MM-DD>.
+Week: <w> of <n>.
+Next session: <title> (<id>).                       the first session of this week not done, after today's;
+                                                     "Next session: none left this week." when there is none
+Last check-in (<YYYY-MM-DD>, their words): <a1> | <a2> | …     answers cut to 240 UTF-8 bytes; omitted when none
+Code results:                                       omitted when the step ran no code
+- <line>
+```
+
+- **Today's session** is the program sliced to the person's day: the session of their current week (from their start
+  date) that this step is about, never the whole program.
+- **Dose**: `<minutes> min` for a timed item without sets; otherwise `<sets> x <reps>`, plus `, rest <rest_seconds> s`
+  when the program gives a rest.
+- **Code results**, at most one of each per step: `exercise_get` →
+  `Exercise <name>: equipment <equipment>. <cues> Alternatives: <name>, <name>.` (no `Alternatives:` part when there are
+  none); `progress_record` → `Recorded: <session id>, week <w>, effort <n>.` (or `Already recorded: …` for a retried op;
+  no `, effort` part when none was given).
+
+**`python3 -m fidune_agents fit <package>…`** is separate from `validate` and `load` (the parity rule IDs stay the
+Rust port's). It prints, per package, the prefix and tools per step and the worst Core step, and exits 1 on an error:
+
+| ID | Kind | When |
+|---|---|---|
+| `fit.levels` | error | `levels` without `basic` |
+| `fit.prefix` | error | local prefix + one step's tool schemas (compact JSON `{name, description, parameters}`) over 1,400 tokens (Lite) or 1,000 (Core), for any step the package can take |
+| `fit.step` | error | Core: the step context over 500 tokens for any session of any week of any program, at its worst case (every memory key kept, the longest next-session title of the week, a full 240-byte check-in, the longest `exercise_get` among the session's exercises and their alternatives, and a `progress_record` line) |
+| `fit.passage` | notice | a knowledge passage over 500 tokens (it may not fit a local turn) |
+
+CI runs `fit` on `agents/*` and `examples/*`.
 
 ## Native components (`ui.components`, proposed 2026-12-08)
 
