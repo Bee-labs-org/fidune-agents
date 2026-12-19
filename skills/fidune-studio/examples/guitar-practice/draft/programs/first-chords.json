@@ -1,0 +1,52 @@
+{
+  "format": "fidune.program.v1",
+  "id": "first-chords",
+  "version": "1.0.0",
+  "title": "First chords, 3 weeks",
+  "sessions_per_week": 3,
+  "check_in": [
+    "How hard did practice feel this week, from 1 to 10?",
+    "Which change still feels hardest?"
+  ],
+  "weeks": [
+    {"week": 1, "focus": "Tune up and learn E minor and G.",
+     "sessions": [
+       {"id": "w1-a", "title": "Em and G", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "em-chord", "sets": 5, "reps": "4", "rest_seconds": 30},
+         {"exercise": "g-chord", "sets": 5, "reps": "4", "rest_seconds": 30}]},
+       {"id": "w1-b", "title": "Em to G", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "chord-change", "sets": 5, "reps": "60 seconds", "rest_seconds": 30}]},
+       {"id": "w1-c", "title": "Strum Em and G", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "strum-pattern", "minutes": 5},
+         {"exercise": "chord-change", "sets": 4, "reps": "60 seconds", "rest_seconds": 30}]}]},
+    {"week": 2, "focus": "Add C and D; change slowly.",
+     "sessions": [
+       {"id": "w2-a", "title": "C chord", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "c-chord", "sets": 5, "reps": "4", "rest_seconds": 30},
+         {"exercise": "chord-change", "sets": 4, "reps": "60 seconds", "rest_seconds": 30}]},
+       {"id": "w2-b", "title": "D chord", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "d-chord", "sets": 5, "reps": "4", "rest_seconds": 30},
+         {"exercise": "chord-change", "sets": 4, "reps": "60 seconds", "rest_seconds": 30}]},
+       {"id": "w2-c", "title": "Four chords", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "chord-change", "sets": 6, "reps": "60 seconds", "rest_seconds": 30},
+         {"exercise": "strum-pattern", "minutes": 3}]}]},
+    {"week": 3, "focus": "Strum through changes; play the first song.",
+     "sessions": [
+       {"id": "w3-a", "title": "Strum and change", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "strum-pattern", "minutes": 5},
+         {"exercise": "chord-change", "sets": 4, "reps": "60 seconds", "rest_seconds": 30}]},
+       {"id": "w3-b", "title": "Song, slowly", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "first-song", "sets": 4, "reps": "90 seconds", "rest_seconds": 30}]},
+       {"id": "w3-c", "title": "First song", "exercises": [
+         {"exercise": "tune-up", "minutes": 2},
+         {"exercise": "first-song", "minutes": 10}]}]}
+  ]
+}

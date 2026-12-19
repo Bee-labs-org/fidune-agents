@@ -1,0 +1,18 @@
+{"format": "fidune.program.v1", "id": "walking-start", "version": "1.0.0", "title": "Two-week walking start",
+ "sessions_per_week": 3,
+ "check_in": ["How hard did this week feel, from 1 to 10?", "Did anything hurt? If so, where?"],
+ "weeks": [
+  {"week": 1, "focus": "Short, easy walks and a first strength session.",
+   "sessions": [
+    {"id": "w1-a", "title": "Easy walk", "exercises": [{"exercise": "brisk-walk", "minutes": 10}]},
+    {"id": "w1-b", "title": "First strength", "exercises": [
+      {"exercise": "chair-squat", "sets": 2, "reps": "8", "rest_seconds": 60},
+      {"exercise": "wall-push-up", "sets": 2, "reps": "8", "rest_seconds": 60}]},
+    {"id": "w1-c", "title": "Easy walk", "exercises": [{"exercise": "brisk-walk", "minutes": 12}]}]},
+  {"week": 2, "focus": "A little longer, a little stronger.",
+   "sessions": [
+    {"id": "w2-a", "title": "Longer walk", "exercises": [{"exercise": "brisk-walk", "minutes": 15}]},
+    {"id": "w2-b", "title": "Strength", "exercises": [
+      {"exercise": "chair-squat", "sets": 3, "reps": "8", "rest_seconds": 60},
+      {"exercise": "wall-push-up", "sets": 3, "reps": "8", "rest_seconds": 60}]},
+    {"id": "w2-c", "title": "Longer walk", "exercises": [{"exercise": "brisk-walk", "minutes": 18}]}]}]}

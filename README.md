@@ -77,6 +77,19 @@ What goes in a package and the rules it must follow are in [spec/FORMAT.md](spec
 capabilities are only a request: the platform offers a tool only when the capability is in its catalog and the
 user allowed it, and editing the manifest never grants anything.
 
+## Draft one with your own AI assistant (the Fidune Studio skill)
+
+[`skills/fidune-studio/`](skills/fidune-studio/) is an Agent Skills folder (`SKILL.md`, rules, starter packages and a
+check script) that lets an AI assistant turn a plain description into a **draft** agent package and check it
+locally with `scripts/check.sh <folder>` (validate with the personal-data scan, `fit`, scenarios). It never submits
+or publishes, and its scripts make no network calls; the creator reviews the draft and publishes it. Use it only
+from this repository at a pinned version: malicious copies of skills have been found on public skill hubs.
+[`examples/guitar-practice`](skills/fidune-studio/examples/guitar-practice) shows a description and the draft made
+from it.
+
+Staff run `python3 -m fidune_agents submit <folder>` before submitting a package on the plane: it refuses a package
+whose safety or privacy scenarios fail (BRD-STU SPK-14).
+
 ## Make your own experience (Fidune Space, proposed 2026-12-16)
 
 An experience (daily challenge, calculator, quiz, tracker, dated chart) is a `fidune.experience.v1` manifest:

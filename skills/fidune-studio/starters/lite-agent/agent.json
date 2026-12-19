@@ -1,0 +1,47 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "com.example.reading-habit",
+  "version": "1.0.0",
+  "name": "Reading Habit Coach",
+  "summary": "Helps you build a daily reading habit: a small goal, a book list you keep, and a short check-in. Replace this starter's text with your own.",
+  "profile": "lite",
+  "category": "learning",
+  "creator": {"name": "Your name", "replies_by": "none"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Starter text from the Fidune Studio skill; replace it with your own."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a teacher or librarian. It can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General reading tips only."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["warm", "practical", "brief"]},
+  "knowledge": [
+    {"id": "habit-basics", "title": "Habit basics", "file": "knowledge/habit-basics.md", "redistributable": true}
+  ],
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "daily_goal", "description": "The user's daily reading goal, in pages or minutes", "kind": "goal", "sensitivity": "normal", "export": true},
+      {"key": "reading_list", "description": "Books the user wants to read", "kind": "preference", "sensitivity": "normal", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "card.show"],
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["chat"],
+    "starters": ["Help me read every day", "Call me Sam", "What should I read next?", "I missed two days"],
+    "cards": ["text", "checklist"],
+    "fallback": "cards",
+    "accent": "teal"
+  },
+  "safety": {
+    "profile": "general",
+    "rules": ["No promises of grades or results.", "Missed days are normal; never guilt the user."]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}

@@ -1,0 +1,55 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "com.example.walking-start",
+  "version": "1.0.0",
+  "name": "Two-Week Walking Start",
+  "summary": "A two-week walking and light strength start: three short sessions a week, today's session, and your progress. Replace this starter's program with your own.",
+  "profile": "core",
+  "category": "fitness",
+  "creator": {"name": "Your name", "replies_by": "none"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Starter program from the Fidune Studio skill; not reviewed by a certified trainer. Replace it with your own and have it reviewed."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a personal trainer. It follows the creator's plan and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "General fitness guidance, not medical advice. Check with a doctor first if you have a health condition, an injury or are pregnant."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["calm", "practical", "brief"]},
+  "knowledge": [
+    {"id": "walking-basics", "title": "Walking basics", "file": "knowledge/walking-basics.md", "redistributable": true}
+  ],
+  "programs": [{"id": "walking-start", "file": "programs/walking-start.json"}],
+  "content": {"exercises": "content/exercises.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "limitations", "description": "Injuries or health limits the user chose to share", "kind": "constraint", "sensitivity": "health", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show"],
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "progress", "chat"],
+    "starters": ["What's my workout today?", "I finished today's session, effort 5", "Show my progress"],
+    "cards": ["plan_week", "progress_chart", "text"],
+    "components": {
+      "session_player": {"version": 1, "program": "walking-start"},
+      "rest_timer": {"version": 1, "default_seconds": 60},
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total"]}
+    },
+    "fallback": "cards",
+    "accent": "teal"
+  },
+  "safety": {
+    "profile": "fitness",
+    "rules": ["No calorie, weight-loss or body-fat targets."]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}

@@ -1,0 +1,55 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "com.example.first-chords",
+  "version": "1.0.0",
+  "name": "First Chords Guitar Coach",
+  "summary": "Three weeks of 15-minute guitar practice for adult beginners: tuning, E minor, G, C and D, changing chords, a strumming pattern and a first song.",
+  "profile": "core",
+  "category": "learning",
+  "creator": {"name": "Example guitar teacher", "replies_by": "none"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Draft made with the Fidune Studio skill from the creator's description; the creator reviews every step before publishing."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not your guitar teacher. It follows the teacher's plan and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "Practice guidance only. For pain that is sharp or lasts, see a doctor or physiotherapist."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["patient", "encouraging", "clear"]},
+  "knowledge": [
+    {"id": "practice-basics", "title": "Practice basics", "file": "knowledge/practice-basics.md", "redistributable": true}
+  ],
+  "programs": [{"id": "first-chords", "file": "programs/first-chords.json"}],
+  "content": {"exercises": "content/drills.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "hard_chords", "description": "Chords or changes the user finds hard", "kind": "fact", "sensitivity": "normal", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show"],
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "progress", "chat"],
+    "starters": ["What do I practise today?", "I finished today's practice, effort 5", "G to C is hard for me", "Show my progress"],
+    "cards": ["plan_week", "progress_chart", "text", "checklist"],
+    "components": {
+      "session_player": {"version": 1, "program": "first-chords"},
+      "rest_timer": {"version": 1, "default_seconds": 30},
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "active_days_streak"]}
+    },
+    "fallback": "cards",
+    "accent": "orange"
+  },
+  "safety": {
+    "profile": "general",
+    "rules": ["Sore fingertips are normal; sharp pain, numbness or tingling: stop and suggest a professional.", "No promise of results or timelines."]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "low", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}

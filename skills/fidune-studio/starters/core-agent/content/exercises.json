@@ -1,0 +1,7 @@
+{"format": "fidune.exercises.v1", "note": "Starter library; replace with your own.",
+ "exercises": [
+  {"id": "brisk-walk", "name": "Brisk walk", "equipment": "none", "cues": "A pace where you can still talk.", "alternatives": ["march-in-place"]},
+  {"id": "march-in-place", "name": "March in place", "equipment": "none", "cues": "Knees up a little, arms swinging.", "alternatives": []},
+  {"id": "chair-squat", "name": "Sit-to-stand from a chair", "equipment": "chair", "cues": "Sit lightly, stand tall, use your hands if needed.", "alternatives": ["march-in-place"]},
+  {"id": "wall-push-up", "name": "Wall push-up", "equipment": "wall", "cues": "Hands on the wall at shoulder height, bend your elbows, push away.", "alternatives": []}
+ ]}

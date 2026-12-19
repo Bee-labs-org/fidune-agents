@@ -1,0 +1,11 @@
+{
+  "format": "fidune.skill.v1",
+  "name": "fidune-studio",
+  "version": "1.0.0",
+  "date": "2026-12-19",
+  "covers": {"agent_format": "fidune.agent.v1", "catalogue": "fidune.native.v1", "catalogue_revision": 3,
+             "kinds": ["agent package"]},
+  "publishes": false,
+  "network": false,
+  "source": "fidune-agents, skills/fidune-studio (BRD-STU SBA-01, SBA-02, SPK-07)"
+}

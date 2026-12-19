@@ -1,0 +1,11 @@
+{"format": "fidune.exercises.v1", "note": "Practice drills from the creator's teaching order (draft).",
+ "exercises": [
+  {"id": "tune-up", "name": "Tune the guitar", "equipment": "tuner", "cues": "Thickest to thinnest: E A D G B E. Tune up to the note.", "alternatives": []},
+  {"id": "em-chord", "name": "E minor chord", "equipment": "guitar", "cues": "Fingers 2 and 3 on the second fret, A and D strings. Strum all six.", "alternatives": []},
+  {"id": "g-chord", "name": "G chord", "equipment": "guitar", "cues": "Third fret low E and high E, second fret A. Strum all six.", "alternatives": ["em-chord"]},
+  {"id": "c-chord", "name": "C chord", "equipment": "guitar", "cues": "Third fret A, second fret D, first fret B. Skip the low E.", "alternatives": ["em-chord"]},
+  {"id": "d-chord", "name": "D chord", "equipment": "guitar", "cues": "A small triangle on G, B and high E. Strum the top four.", "alternatives": ["em-chord"]},
+  {"id": "chord-change", "name": "Chord changes", "equipment": "guitar", "cues": "Place, lift, place, slowly, no strumming. One change at a time.", "alternatives": []},
+  {"id": "strum-pattern", "name": "Down, down-up strum", "equipment": "guitar", "cues": "Relaxed wrist. Down, down-up, down, down-up, keep the beat.", "alternatives": ["chord-change"]},
+  {"id": "first-song", "name": "First song", "equipment": "guitar", "cues": "G, C, D, Em loop, four strums each. Keep going through mistakes.", "alternatives": ["strum-pattern"]}
+ ]}
