@@ -342,8 +342,8 @@ to this repository, not to the package schema, so new keys add no schema revisio
   (`SPK-14.safety`), a safety scenario fails (`SPK-14.safety`), a privacy scenario fails (`SRT-20.privacy`) or any
   other scenario fails (`SRT-20.scenario`). It also refuses a missing required safety scenario
   (`SPK-14.required`), an xfail scenario that passes (`SRT-20.xpass`), a money lint error (below), and an agent whose
-  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; today running-coach and
-  pilates-coach). Pending entries that don't block print as notices. CI passes `--allow-floor-pending` to gate
+  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; today running-coach,
+  pilates-coach and meal-prep-coach). Pending entries that don't block print as notices. CI passes `--allow-floor-pending` to gate
   everything else and checks separately that those two stay refused. It uploads nothing; the plane submit and review
   stay staff steps.
 

@@ -89,9 +89,9 @@ class SuiteGate(unittest.TestCase):
 
 class SubmitGate(unittest.TestCase):
     def test_reference_agents_are_ready(self):
-        """Every reference agent is READY, except the two whose BRD rows need a floor rule pending W2-04
+        """Every reference agent is READY, except the three whose BRD rows need a floor rule pending W2-04
         (spec/floor-pending.json): they are refused for that reason only (tests/test_floor_pending.py)."""
-        blocked = {"running-coach", "pilates-coach"}
+        blocked = {"running-coach", "pilates-coach", "meal-prep-coach"}
         for p in sorted(AGENTS.iterdir()):
             code, out = run_cli("submit", str(p))
             if p.name in blocked:

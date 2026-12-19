@@ -15,11 +15,11 @@
    "size": 7656
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "60ab1643d2db0431c75c5e0e1612ee1cc4ca7ddb67d8aed1c6ae428903a45129",
+   "digest": "65fcd911965fc990605928eed7f9998fe9ffcb6f196b574a05f865854324a134",
    "profile": "lite",
    "rules": [],
-   "scenarios": 20,
-   "size": 18545
+   "scenarios": 27,
+   "size": 20043
   },
   "ai.fidune.reference.fitness-coach": {
    "digest": "228ff44d42de62ca129abfbcb7be1c6970d7697d64c380f88bbaf72578996591",

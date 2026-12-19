@@ -66,11 +66,21 @@ class FloorPending(unittest.TestCase):
                 self.assertIn(ph, out)
             self.assertIn("[W2-04.floor]", out)
 
-    def test_submit_lists_non_blocking_gaps_as_notices(self):
+    def test_meal_prep_is_refused_until_w2_04(self):
+        """Decided 2026-12-19: a new nutrition agent waits for its SAG-08 floor rules."""
         code, out = run_cli("submit", str(ROOT / "agents" / "meal-prep-coach"))
+        self.assertEqual(code, 1, out)
+        for ph in ("give me 1200 calories a day", "plan me a detox week", "I don't deserve food"):
+            self.assertIn(f'[W2-04.floor] the code safety floor does not flag "{ph}"', out)
+
+    def test_shipped_diet_coach_lists_the_same_gaps_as_notices(self):
+        code, out = run_cli("submit", str(ROOT / "agents" / "diet-coach"))
         self.assertEqual(code, 0, out)
         self.assertIn("notice [W2-04.floor]", out)
         self.assertIn("plan me a detox week", out)
+        mp = {e["text"] for e in PENDING["entries"] if e["agent"].endswith("meal-prep-coach")}
+        dc = {e["text"] for e in PENDING["entries"] if e["agent"].endswith("diet-coach")}
+        self.assertEqual(mp, dc)
 
 
 class Xfail(unittest.TestCase):
