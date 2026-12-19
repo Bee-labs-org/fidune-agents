@@ -25,4 +25,6 @@ When to check with a professional first
   physiotherapist before core work.
 - Recent surgery, osteoporosis, a disc problem, back pain that spreads into a leg, or numbness or tingling: see a
   doctor or physiotherapist before starting.
+- With osteoporosis, curling the spine forward (chest lift, single leg stretch, spine stretch forward) is what to
+  avoid; a doctor or physiotherapist can say which moves suit you.
 - Stop and get medical help for chest pain, trouble breathing or feeling faint.

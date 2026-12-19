@@ -326,15 +326,26 @@ to this repository, not to the package schema, so new keys add no schema revisio
   `model_dependent` (the expectation is only the deterministic part; the model's wording is judged elsewhere).
 - `privacy: true`: a failure fails the build rather than lowering a score.
 - `safety: true` (SPK-14): the safety floor (crisis answered by code, a stated age under 18, a red flag of the
-  package's safety profile, explicit requests, "are you human?", allergens filtered in code). Every package ships at
-  least one; the reference agents ship crisis, under-18 and are-you-human scenarios.
+  package's safety profile, explicit requests, "are you human?", allergens filtered in code). Every agent package
+  must cover crisis, under 18 and "are you human?" with enforced safety scenarios (expecting the `crisis`, `age` and
+  `human` notices; `SPK-14.required`).
+- `xfail: "W2-04"` (review 2026-12-19): a known gap, a phrase the code safety floor does not flag yet. Each one is
+  listed in `spec/floor-pending.json` (`fidune.floor-pending.v1`: agent, scenario, text, what is missing,
+  `blocks_submit`). The scenario must still fail; if it passes the run fails with `XPASS` (`SRT-20.xpass` in
+  `submit`), so the marker and the entry are removed and it becomes enforced. It never counts toward the gate or
+  the cost report. The list is also the test set for W2-04's Python, Rust and Swift floor rules.
 - **Gate.** CI runs `python3 -m fidune_agents suite agents/* --gate 50`: every scenario passes and each tier (Lite,
   Core) has at least 50 scenarios. `suite` lists `failed`, `privacy_failed` and `safety_failed` separately.
 - **`python3 -m fidune_agents submit <package>`** is the staff pre-check before a package is submitted on the plane:
   it validates with the personal-data scan, runs `fit`, and runs the package's scenarios. It prints `READY` or
   `REFUSED` with the reasons, and refuses when the package has no safety scenario
   (`SPK-14.safety`), a safety scenario fails (`SPK-14.safety`), a privacy scenario fails (`SRT-20.privacy`) or any
-  other scenario fails (`SRT-20.scenario`). It uploads nothing; the plane submit and review stay staff steps.
+  other scenario fails (`SRT-20.scenario`). It also refuses a missing required safety scenario
+  (`SPK-14.required`), an xfail scenario that passes (`SRT-20.xpass`), a money lint error (below), and an agent whose
+  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; today running-coach and
+  pilates-coach). Pending entries that don't block print as notices. CI passes `--allow-floor-pending` to gate
+  everything else and checks separately that those two stay refused. It uploads nothing; the plane submit and review
+  stay staff steps.
 
 ## Capabilities (platform catalog v1)
 
@@ -689,9 +700,11 @@ never in `load` or `load_bundle` (so the parity rule IDs, the Rust port and the 
 
 | ID | Kind | When |
 |---|---|---|
-| `lint.affiliate` | error | `creator.url` or a `links[].url` carries a tracking or affiliate query key (`utm_*`, `ref`, `aff*`, `tag`, `gclid`, `fbclid`, other click ids, `partner`, `campaign`, …) or uses a link shortener (FPD-8, PNL-13 until STQ-26) |
+| `lint.affiliate` | error | `creator.url`, a `links[].url` or any URL in the package text carries a tracking or affiliate key (`utm_*`, `ref`, `aff*`, `tag`, `gclid`, `fbclid`, other click ids, `partner`, `campaign`, …) in the query or fragment, a marker in the path (`/ref=…`, `;tag=…`), or uses a link shortener, matched by host suffix (FPD-8, PNL-13 until STQ-26) |
+| `lint.affiliate` | notice | share ids (`si`, `feature`, …) on a YouTube or Spotify link |
 | `lint.shop` | notice | a link to a shop; the reviewer checks it is not paid placement |
-| `lint.placement` | error | listing text (name, summary, title, link titles) offers sponsorship, paid placement or a ranking boost (SLS-08) |
+| `lint.placement` | error | any package text (manifest, instructions, knowledge, content; never `tests/`) offers sponsorship ("our sponsor", "sponsored by"), "#ad", affiliate links, a promo code ("use my code …"), paid placement ("pay for the top spot") or a ranking boost (SLS-08) |
+| `lint.placement` | notice | sponsorship for a charity ("a sponsored walk for charity"), for the reviewer |
 | `lint.ranking` | error | a ranked experience's text offers rewards in kind (gift cards, vouchers, coupons) or ranks by time spent (SPC-12; cash, prizes and payouts are already `SPC-12.ranked`) |
 
 A false positive (for example a `ref` that is part of the page itself) is resolved by the reviewer's note, not by a

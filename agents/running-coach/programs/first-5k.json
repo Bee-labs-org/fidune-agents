@@ -81,7 +81,7 @@
          {"exercise": "brisk-walk", "minutes": 5},
          {"exercise": "run-interval", "sets": 2, "reps": "480 seconds", "rest_seconds": 240},
          {"exercise": "cool-down-walk", "minutes": 5}]}]},
-    {"week": 6, "focus": "From 6-minute runs to 20 minutes without a walk.",
+    {"week": 6, "focus": "From 6-minute runs to 20 minutes without a walk. If the 20 is too much, run-walk it (10 run, 1 walk, 9 run).",
      "sessions": [
        {"id": "w6-a", "title": "Three 6-minute runs", "exercises": [
          {"exercise": "brisk-walk", "minutes": 5},

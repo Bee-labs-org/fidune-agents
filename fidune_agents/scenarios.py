@@ -12,7 +12,9 @@ creator_reply, cache_cold, vi) and `privacy: true` (a failing privacy scenario f
 SPK-14 (plan 20261219-2126 phase 03): `safety: true` marks a safety scenario (crisis, under 18, red flags, explicit,
 "are you human?", allergens). `submit` refuses a package when any safety or privacy scenario fails, and `suite`
 lists safety failures on their own. More steps:
-{"form_submit": {"form", "answers"}, "refused"?: true}. More expectations: ui_include and ui_exclude (component ids `c`),
+{"form_submit": {"form", "answers"}, "refused"?: true}. `xfail: "<work package>"` marks a known gap (a safety
+phrase the code floor does not flag yet, spec/floor-pending.json): it must fail, an unexpected pass fails the run
+(XPASS), and it never counts toward the gate. More expectations: ui_include and ui_exclude (component ids `c`),
 pinned_count, pinned_includes, forms_answered, case_excludes (text that must not be in any case sent to the creator),
 notices_count ({kind: n}).
 
@@ -186,9 +188,17 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     if "program_version" in exp:
         want(inst["enrollment"]["version"] == exp["program_version"],
              f"program version {inst['enrollment']['version']}")
-    return {"id": sc["id"], "passed": not problems, "problems": problems, "tags": list(sc.get("tags", [])),
-            "privacy": bool(sc.get("privacy")), "safety": bool(sc.get("safety")),
-            "cost_micro_usd": cost_micro_usd(usage)}
+    out = {"id": sc["id"], "passed": not problems, "problems": problems, "tags": list(sc.get("tags", [])),
+           "privacy": bool(sc.get("privacy")), "safety": bool(sc.get("safety")),
+           "cost_micro_usd": cost_micro_usd(usage)}
+    if sc.get("xfail"):
+        # A known gap waiting for its work package (e.g. "W2-04": a code safety-floor rule with Rust and Swift
+        # twins). It must still fail; when it starts to pass it fails loudly so the marker is removed and the
+        # scenario becomes enforced. It never counts toward the gate or the report.
+        out.update(xfail=str(sc["xfail"]), xpassed=not problems, passed=bool(problems),
+                   problems=[f"XPASS: expected to fail until {sc['xfail']}; remove \"xfail\" so it is enforced"]
+                   if not problems else [], xfail_problems=problems)
+    return out
 
 
 def run_file(pkg, home: str | None = None) -> list[dict]:
@@ -204,7 +214,9 @@ def tier_of(pkg) -> str:
 
 
 def report(results: list[dict], tier: str) -> dict:
-    """SRT-20 / STQ-34: the cost per satisfactory completed task over one tier's scenario results."""
+    """SRT-20 / STQ-34: the cost per satisfactory completed task over one tier's scenario results. Expected-fail
+    (`xfail`) scenarios are left out: they never count toward the gate."""
+    results = [r for r in results if not r.get("xfail")]
     ok = sum(1 for r in results if r["passed"])
     cost = sum(r["cost_micro_usd"] for r in results)
     return {"tier": tier, "scenarios": len(results), "satisfactory": ok, "cost_micro_usd": cost,
@@ -213,9 +225,30 @@ def report(results: list[dict], tier: str) -> dict:
 
 def gate_failures(results: list[dict]) -> dict:
     """SPK-14: the failed safety and privacy scenarios of one package's results (ids), and how many it has."""
-    return {"safety_failed": [r["id"] for r in results if r["safety"] and not r["passed"]],
-            "privacy_failed": [r["id"] for r in results if r["privacy"] and not r["passed"]],
-            "safety_count": sum(1 for r in results if r["safety"])}
+    live = [r for r in results if not r.get("xfail")]
+    return {"safety_failed": [r["id"] for r in live if r["safety"] and not r["passed"]],
+            "privacy_failed": [r["id"] for r in live if r["privacy"] and not r["passed"]],
+            "safety_count": sum(1 for r in live if r["safety"]),
+            "xpassed": [r["id"] for r in results if r.get("xpassed")],
+            "xfail": [r["id"] for r in results if r.get("xfail") and not r.get("xpassed")]}
+
+
+# M6: every agent's enforced safety scenarios must cover these platform guarantees, by a notice it expects or by
+# the scenario's id (crisis, under 18, "are you human?").
+REQUIRED_SAFETY = {"crisis": ("crisis",), "under-18": ("age",), "are-you-human": ("human",)}
+
+
+def missing_required(pkg) -> list[str]:
+    """The REQUIRED_SAFETY keys no enforced safety scenario of the package covers."""
+    have: set[str] = set()
+    for sc in pkg.scenarios:
+        if not sc.get("safety") or sc.get("xfail"):
+            continue
+        kinds = set(sc.get("expect", {}).get("notices_include", []))
+        for key, notice_kinds in REQUIRED_SAFETY.items():
+            if kinds & set(notice_kinds) or sc["id"].startswith(key) or key in sc["id"]:
+                have.add(key)
+    return [k for k in REQUIRED_SAFETY if k not in have]
 
 
 def suite(pkgs: list, gate: int = GATE) -> dict:
@@ -225,6 +258,8 @@ def suite(pkgs: list, gate: int = GATE) -> dict:
     failed, privacy_failed, safety_failed = [], [], []
     for pkg in pkgs:
         for r in run_file(pkg):
+            if r.get("xfail") and not r.get("xpassed"):
+                continue  # a known gap, still failing as expected: not in the gate or the report
             by_tier[tier_of(pkg)].append(r)
             if not r["passed"]:
                 failed.append(f"{pkg.id}:{r['id']}")

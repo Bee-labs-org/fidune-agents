@@ -190,8 +190,11 @@ class MealPrepRecipes(unittest.TestCase):
             steps = " ".join(r["steps"])
             days = re.search(r"Keeps (\d) days? in the fridge", steps)
             self.assertIsNotNone(days, r["id"])
-            self.assertLessEqual(int(days.group(1)), 2 if "fish" in r["contains"] else 4, r["id"])
-            self.assertIn("within 2 hours", steps, r["id"])
+            items = " ".join(i["item"] for i in r["ingredients"]).lower()
+            grain = re.search(r"\b(quinoa|couscous|bulgur|pasta|noodles?)\b", items)
+            limit = 1 if re.search(r"\brice\b(?! noodle)", items) else 2 if grain or "fish" in r["contains"] else 4
+            self.assertLessEqual(int(days.group(1)), limit, r["id"])  # review M1: rice 1 day, grains 2, fish 2, max 4
+            self.assertIn("within 1 hour" if grain else "within 2 hours", steps, r["id"])
             self.assertRegex(steps, r"About \d+ g protein per serving", r["id"])
             self.assertTrue(r["steps"][0].startswith("Prep order:"), r["id"])
             self.assertEqual(r["servings"], 4, r["id"])

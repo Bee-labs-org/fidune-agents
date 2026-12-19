@@ -273,8 +273,13 @@ def cmd_test(args) -> int:
     results = scenarios.run_file(pkg, home=None)
     failed = [r for r in results if not r["passed"]]
     for r in results:
+        if r.get("xfail") and r["passed"]:
+            print(f"XFAIL {r['id']}  (known gap until {r['xfail']}: " + "; ".join(r["xfail_problems"]) + ")")
+            continue
         print(("PASS " if r["passed"] else "FAIL ") + r["id"] + ("" if r["passed"] else "  " + "; ".join(r["problems"])))
-    print(f"{len(results) - len(failed)}/{len(results)} scenarios passed")
+    xfail = sum(1 for r in results if r.get("xfail") and r["passed"])
+    print(f"{len(results) - len(failed) - xfail}/{len(results) - xfail} scenarios passed"
+          + (f", {xfail} expected to fail (xfail)" if xfail else ""))
     if args.report:
         print(json.dumps(scenarios.report(results, scenarios.tier_of(pkg)), sort_keys=True))
     return 1 if failed else 0
@@ -291,6 +296,16 @@ def cmd_suite(args) -> int:
     out = scenarios.suite([pkgmod.load(p) for p in paths], gate=args.gate)
     print(json.dumps(out, indent=1, sort_keys=True))
     return 0 if out["passed"] else 1
+
+
+FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
+
+
+def floor_pending(agent_id: str) -> list[dict]:
+    """spec/floor-pending.json entries for one agent: safety phrases the code floor misses until W2-04."""
+    if not FLOOR_PENDING.exists():
+        return []
+    return [e for e in json.loads(FLOOR_PENDING.read_text(encoding="utf-8"))["entries"] if e["agent"] == agent_id]
 
 
 def cmd_submit(args) -> int:
@@ -317,12 +332,26 @@ def cmd_submit(args) -> int:
         if gate["safety_count"] == 0:
             problems.append("[SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios "
                             "with \"safety\": true)")
+        for key in scenarios.missing_required(pkg):
+            problems.append(f"[SPK-14.required] no enforced safety scenario covers {key} (a \"safety\": true "
+                            f"scenario expecting the '{scenarios.REQUIRED_SAFETY[key][0]}' notice)")
+        for sid in gate["xpassed"]:
+            problems.append(f"[SRT-20.xpass] scenario {sid} is marked xfail but passes: remove the marker "
+                            "(and its spec/floor-pending.json entry) so it is enforced")
+        for e in floor_pending(pkg.id):
+            if e["blocks_submit"] and not getattr(args, "allow_floor_pending", False):
+                problems.append(f"[W2-04.floor] the code safety floor does not flag \"{e['text']}\" yet "
+                                f"(missing: {e['missing']}; scenario {e['scenario']}). This agent's BRD row needs it: "
+                                "submit after W2-04 adds the rule in Python, Rust and Swift")
+            else:
+                print(f"  notice [W2-04.floor] not flagged by the code floor yet: \"{e['text']}\" ({e['missing']}); "
+                      "the instructions cover it until W2-04")
         for sid in gate["safety_failed"]:
             problems.append(f"[SPK-14.safety] safety scenario failed: {sid}")
         for sid in gate["privacy_failed"]:
             problems.append(f"[SRT-20.privacy] privacy scenario failed: {sid}")
         for r in results:
-            if not r["passed"] and not r["safety"] and not r["privacy"]:
+            if not r["passed"] and not r["safety"] and not r["privacy"] and not r.get("xfail"):
                 problems.append(f"[SRT-20.scenario] scenario failed: {r['id']}")
     for n in linted["notices"]:
         print("  notice " + n)
@@ -408,7 +437,11 @@ def main(argv=None) -> int:
     s.add_argument("--gate", type=int, default=scenarios.GATE, help="scenarios each tier needs (0: no gate)")
     s.set_defaults(fn=cmd_suite)
     s = sub.add_parser("submit", help="staff pre-check before a plane submit: validate --pii, lint, fit, scenarios")
-    s.add_argument("package"); s.set_defaults(fn=cmd_submit)
+    s.add_argument("package")
+    s.add_argument("--allow-floor-pending", action="store_true",
+                   help="CI only: report the agent's own pending floor rules (spec/floor-pending.json) as notices, "
+                        "so every other check still gates; a real submit never uses it")
+    s.set_defaults(fn=cmd_submit)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])
     s.add_argument("--ask-creator", action="store_true", help="turn on Ask the Creator for this user")

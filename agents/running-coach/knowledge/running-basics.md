@@ -10,6 +10,8 @@ Each session
 
 If a week felt too hard
 - Repeat it. Many people repeat one or two weeks; the plan still works.
+- The first 20-minute run (week 6, third session) is the big jump. Doing it as run-walk, such as 10 minutes
+  running, 1 walking and 9 running, still counts.
 - After a missed week, repeat the last week you finished. After two weeks or more off, go back a week further.
 
 Shoes, surface and weather

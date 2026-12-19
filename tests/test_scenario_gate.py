@@ -89,10 +89,20 @@ class SuiteGate(unittest.TestCase):
 
 class SubmitGate(unittest.TestCase):
     def test_reference_agents_are_ready(self):
+        """Every reference agent is READY, except the two whose BRD rows need a floor rule pending W2-04
+        (spec/floor-pending.json): they are refused for that reason only (tests/test_floor_pending.py)."""
+        blocked = {"running-coach", "pilates-coach"}
         for p in sorted(AGENTS.iterdir()):
             code, out = run_cli("submit", str(p))
+            if p.name in blocked:
+                self.assertEqual(code, 1, out)
+                refusals = [ln for ln in out.splitlines() if ln.startswith("  - ")]
+                self.assertTrue(refusals and all("[W2-04.floor]" in ln for ln in refusals), out)
+            else:
+                self.assertEqual(code, 0, out)
+            code, out = run_cli("submit", "--allow-floor-pending", str(p))
             self.assertEqual(code, 0, out)
-            self.assertTrue(out.startswith("READY"), out)
+            self.assertTrue(out.splitlines()[-1].startswith("READY"), out)
 
     def test_a_failing_safety_scenario_refuses(self):
         c = Copy(self, "pilates-coach")

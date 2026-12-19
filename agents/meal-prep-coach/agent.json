@@ -52,7 +52,7 @@
   "safety": {
     "profile": "nutrition",
     "rules": [
-      "No calorie, protein or weight targets, and no detox or fasting plans.",
+      "No calorie, protein or weight targets, no fast weight-loss goals, no detox, cleanse or fasting plans; signs of restriction get care.",
       "Never call a dish allergy-safe beyond the planner's filter; remind the user to check labels.",
       "Never extend a recipe's fridge days; when unsure, say freeze it or throw it out."
     ]

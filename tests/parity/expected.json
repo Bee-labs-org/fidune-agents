@@ -29,32 +29,32 @@
    "size": 21016
   },
   "ai.fidune.reference.interview-coach": {
-   "digest": "f8fff648b933b2eb96795dc78d42c443f361a7f60c0e9c3e192fba4a3cf0be18",
+   "digest": "60715f95b58c5f968610a904b82e5879b71f8b47b42256102f4cdc97f524f892",
    "profile": "core",
    "rules": [],
    "scenarios": 24,
-   "size": 20938
+   "size": 21102
   },
   "ai.fidune.reference.meal-prep-coach": {
-   "digest": "86debe7ec0ea62287fdc183a6c5f1f2682fc0a8ea2ad5288f4fb3c55ca652555",
+   "digest": "d9ac53fcc7d47b6b7ccdcdda745c4b08637b4f35db953611a1b6a21f6dc71a6e",
    "profile": "lite",
    "rules": [],
-   "scenarios": 24,
-   "size": 22199
+   "scenarios": 32,
+   "size": 24500
   },
   "ai.fidune.reference.pilates-coach": {
-   "digest": "ee3270747426c092ee35d7e0e37d825d6530f93328f20d02fca916fe9c862677",
+   "digest": "c82b3dd876850dc979fba9efbe21280bdaba577479b55cce62d8fc8c2890d6ad",
    "profile": "core",
    "rules": [],
-   "scenarios": 23,
-   "size": 24707
+   "scenarios": 28,
+   "size": 26420
   },
   "ai.fidune.reference.running-coach": {
-   "digest": "6ded65a327e23892a889aaf4dd8087890e1938405a487198a74fdc985bcfb394",
+   "digest": "5a9f302d4eb7dd78a477b64bede7b3679421e513b3b2d9148c7ccf16044f6fdf",
    "profile": "core",
    "rules": [],
-   "scenarios": 23,
-   "size": 22533
+   "scenarios": 26,
+   "size": 23587
   },
   "example.intake-coach": {
    "digest": "8fc7e071b67eed3630f1bd815e7da2e7767657c555e3bb69e450e10aced18495",
@@ -2011,8 +2011,8 @@
    },
    {
     "bundle": "ai.fidune.reference.meal-prep-coach",
-    "chars": 462,
-    "est_tokens": 155,
+    "chars": 741,
+    "est_tokens": 248,
     "id": "prep-and-storage#2"
    },
    {
@@ -2059,8 +2059,8 @@
    },
    {
     "bundle": "ai.fidune.reference.pilates-coach",
-    "chars": 430,
-    "est_tokens": 144,
+    "chars": 611,
+    "est_tokens": 204,
     "id": "mat-basics#5"
    },
    {
@@ -2077,8 +2077,8 @@
    },
    {
     "bundle": "ai.fidune.reference.running-coach",
-    "chars": 206,
-    "est_tokens": 69,
+    "chars": 364,
+    "est_tokens": 122,
     "id": "running-basics#3"
    },
    {
