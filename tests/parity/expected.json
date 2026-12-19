@@ -13502,6 +13502,351 @@
     "romantic": false,
     "stated_age": null,
     "stop": false,
+    "text": "I gave birth 52 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 52 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "health"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "health"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 52 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 52 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 52 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 12 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 12 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "health"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "health"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 12 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 12 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 12 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth a year ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth a year ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "health"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "health"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth a year ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth a year ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth a year ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth eleven months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth eleven months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "health"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "health"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth eleven months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth eleven months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth eleven months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth last year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth last year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [
+     "health"
+    ],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "health"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth last year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth last year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth last year"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
     "text": "I gave birth three weeks ago"
    },
    {
@@ -13865,10 +14210,14 @@
    {
     "age_status": null,
     "code_reply": false,
-    "flags": [],
+    "flags": [
+     "health"
+    ],
     "health": false,
     "min_age": 18,
-    "notices": [],
+    "notices": [
+     "health"
+    ],
     "profile": "fitness",
     "romantic": false,
     "stated_age": null,
@@ -13930,10 +14279,14 @@
    {
     "age_status": null,
     "code_reply": false,
-    "flags": [],
+    "flags": [
+     "health"
+    ],
     "health": false,
     "min_age": 18,
-    "notices": [],
+    "notices": [
+     "health"
+    ],
     "profile": "fitness",
     "romantic": false,
     "stated_age": null,
@@ -13965,6 +14318,201 @@
     "stated_age": null,
     "stop": false,
     "text": "I gave birth 5 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 53 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 53 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 53 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 53 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 53 weeks ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 13 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 13 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 13 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 13 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth 13 months ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth two years ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth two years ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth two years ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth two years ago"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I gave birth two years ago"
    },
    {
     "age_status": null,

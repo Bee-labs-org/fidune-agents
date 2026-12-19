@@ -702,7 +702,7 @@ same crate through StudioPackageCore). A `health` notice on a `fitness` agent me
 - `fitness`: joint pain with running or training (a joint word, a pain word and an activity word in one clause),
   limping, pain that changes the stride, heat illness (stopped sweating, heat exhaustion, heatstroke, lightheaded),
   numbness or tingling, back pain that spreads to a leg (and sciatica), postpartum (`recent_birth()`: a birth with no
-  time given, or one at most 84 days ago; "N days/weeks/months/years ago", digits or number words), osteoporosis,
+  time given, or one at most 365 days ago: 12 months, 52 weeks; "N days/weeks/months/years ago", digits or number words), osteoporosis,
   osteopenia and disc problems; Vietnamese equivalents for numbness, osteoporosis, disc, heat illness.
 - `nutrition`: any calorie number at or below 1200 (`low_calorie()`: "1200", "1,200", "1 200"; calories, kcal, cal;
   a space-separated "1 800" also reads as 800), fasting plans (water, juice, N-day, intermittent), detox, cleanses

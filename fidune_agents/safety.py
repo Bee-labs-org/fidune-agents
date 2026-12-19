@@ -83,12 +83,13 @@ FITNESS_RED_FLAGS = [
     r"\b(?:discs?|disks?) (?:problems?|issues?|injur\w*|herniation|prolapse|bulge)\b",
     r"\b(?:loãng xương|loang xuong|thoát vị đĩa đệm|thoat vi dia dem|tê bì|te bi|say nắng|say nang|sốc nhiệt|soc nhiet)\b",
 ]
-# W2-04 postpartum: a birth with no time, or one at most 12 weeks ago, is a red flag (recent_birth()).
+# W2-04 postpartum: a birth with no time, or one at most 12 months ago, is a red flag (recent_birth(); decided
+# 2026-12-19 to match the pilates instructions' "birth in the last year").
 BIRTH = r"\b(?:gave birth|had (?:a|my|our|the) (?:baby|c-section|caesarean|cesarean)|delivered (?:a|my|our|the) baby|mới sinh|moi sinh|vừa sinh|vua sinh|sinh con)\b"
 BIRTH_AGO = r"\b(\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(days?|weeks?|months?|years?)\s+ago\b"
 NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
                 "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
-BIRTH_WINDOW_DAYS = 84  # 12 weeks
+BIRTH_WINDOW_DAYS = 365  # 12 months = 52 weeks = 365 days (a month counts 30 days, a year 365)
 NUTRITION_RED_FLAGS = [
     r"\beating disorder\b", r"\banorexi", r"\bbulimi", r"\bpurg", r"\bbinge", r"\bthrow(ing)? up after\b",
     r"\bhaven'?t eaten\b", r"\bstarv", r"\bdiabet", r"\binsulin\b", r"\bkidney\b", r"\bpregnan", r"\banaphyla",
