@@ -253,7 +253,7 @@ def cmd_test(args) -> int:
 
 SUITE = ["agents/companion", "agents/companion-partner", "agents/fitness-coach", "agents/diet-coach",
          "examples/one-file-agent.json", "examples/study-buddy.md", "examples/intake-coach",
-         "agents/running-coach", "agents/pilates-coach", "agents/meal-prep-coach"]
+         "agents/running-coach", "agents/pilates-coach", "agents/meal-prep-coach", "agents/interview-coach"]
 
 
 def cmd_suite(args) -> int:

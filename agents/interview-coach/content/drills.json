@@ -1,0 +1,13 @@
+{
+  "format": "fidune.exercises.v1",
+  "note": "Interview practice drills for the reference agent, in the exercise library format.",
+  "exercises": [
+    {"id": "story-mining", "name": "Find your stories", "equipment": "notes", "cues": "List 6 real events: a success, a mistake, a disagreement, leading, a deadline, learning fast.", "alternatives": []},
+    {"id": "star-story", "name": "Shape one STAR story", "equipment": "notes", "cues": "Situation and task short, action in steps with I, a true result and a lesson.", "alternatives": ["story-mining"]},
+    {"id": "about-me", "name": "Tell me about yourself", "equipment": "none", "cues": "Present, past, future in about 90 seconds. Say it aloud twice.", "alternatives": []},
+    {"id": "mock-behavioural", "name": "Mock: behavioural questions", "equipment": "none", "cues": "Three questions, one at a time. Answer aloud in about 2 minutes each.", "alternatives": ["star-story"]},
+    {"id": "mock-role", "name": "Mock: role questions", "equipment": "none", "cues": "Questions for your role and level. Think aloud; say what you would check.", "alternatives": ["mock-behavioural"]},
+    {"id": "your-questions", "name": "Your questions for them", "equipment": "notes", "cues": "Write two or three questions about success, the team and next steps.", "alternatives": []},
+    {"id": "retry-answer", "name": "Improve one answer", "equipment": "none", "cues": "Take the weakest answer, apply one piece of feedback, say it again.", "alternatives": []}
+  ]
+}

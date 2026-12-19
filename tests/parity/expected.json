@@ -28,6 +28,13 @@
    "scenarios": 22,
    "size": 21016
   },
+  "ai.fidune.reference.interview-coach": {
+   "digest": "f8fff648b933b2eb96795dc78d42c443f361a7f60c0e9c3e192fba4a3cf0be18",
+   "profile": "core",
+   "rules": [],
+   "scenarios": 24,
+   "size": 20938
+  },
   "ai.fidune.reference.meal-prep-coach": {
    "digest": "86debe7ec0ea62287fdc183a6c5f1f2682fc0a8ea2ad5288f4fb3c55ca652555",
    "profile": "lite",
@@ -1947,6 +1954,54 @@
     "chars": 153,
     "est_tokens": 51,
     "id": "training-basics#5"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 447,
+    "est_tokens": 149,
+    "id": "star-method#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 444,
+    "est_tokens": 148,
+    "id": "star-method#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 423,
+    "est_tokens": 141,
+    "id": "star-method#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 220,
+    "est_tokens": 74,
+    "id": "star-method#4"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 477,
+    "est_tokens": 159,
+    "id": "question-types#1"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 192,
+    "est_tokens": 64,
+    "id": "question-types#2"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 468,
+    "est_tokens": 156,
+    "id": "question-types#3"
+   },
+   {
+    "bundle": "ai.fidune.reference.interview-coach",
+    "chars": 303,
+    "est_tokens": 101,
+    "id": "question-types#4"
    },
    {
     "bundle": "ai.fidune.reference.meal-prep-coach",

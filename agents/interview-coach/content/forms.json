@@ -1,0 +1,15 @@
+{"format": "fidune.form.v1",
+ "forms": [
+  {"id": "intake", "title": "Your interview", "intro": "A few questions so practice fits your interview. Skip any you prefer not to answer.",
+   "fields": [
+    {"id": "role", "label": "What role are you interviewing for?", "type": "text", "required": true, "sensitivity": "normal", "max_len": 80},
+    {"id": "level", "label": "What level is it?", "type": "choice", "required": true, "sensitivity": "normal",
+     "options": [{"id": "first", "label": "First job or internship"}, {"id": "mid", "label": "Some experience"}, {"id": "senior", "label": "Senior"}, {"id": "manager", "label": "Manager"}]},
+    {"id": "kind", "label": "What kind of interview?", "type": "multi_choice", "required": false, "sensitivity": "normal",
+     "options": [{"id": "screen", "label": "Phone or video screen"}, {"id": "behavioural", "label": "Behavioural"}, {"id": "technical", "label": "Technical or case"}, {"id": "panel", "label": "Panel"}]},
+    {"id": "date", "label": "When is the interview?", "type": "date", "required": false, "sensitivity": "normal"},
+    {"id": "worry", "label": "What worries you most about it?", "type": "text", "required": false, "sensitivity": "personal", "max_len": 200}]},
+  {"id": "weekly", "title": "Weekly check-in",
+   "fields": [
+    {"id": "confidence", "label": "How confident do you feel, from 1 to 10?", "type": "integer", "required": true, "sensitivity": "normal", "min": 1, "max": 10},
+    {"id": "next", "label": "What do you want to practise next?", "type": "text", "required": false, "sensitivity": "normal", "max_len": 200}]}]}

@@ -1,4 +1,4 @@
-"""Wave-1 creator agents (BRD-STU SCA-01..04; plan 20261219-2126 phase 01). Run: python3 -m unittest discover -s tests.
+"""Wave-1 creator agents (BRD-STU SCA-01..05; plan 20261219-2126 phases 01 and 02). Run: python3 -m unittest discover -s tests.
 
 Content checks the validator does not make: the BRD ids, program shapes, timed steps the session player can parse,
 recipe allergen tags that match the ingredients, fridge days and protein written in each recipe, and the scenario
@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"
 WAVE_1 = {"running-coach": "ai.fidune.reference.running-coach",
           "pilates-coach": "ai.fidune.reference.pilates-coach",
-          "meal-prep-coach": "ai.fidune.reference.meal-prep-coach"}
+          "meal-prep-coach": "ai.fidune.reference.meal-prep-coach",
+          "interview-coach": "ai.fidune.reference.interview-coach"}
 START = date(2026, 12, 7)
 # G-1 / D-1 (plan 20261219-2126): wave 1 adds no package-schema change, so the EIF and its PCRs stay as they are.
 # Schema rev 2 (W2-04) changes this digest on purpose.
@@ -206,6 +207,44 @@ class MealPrepRecipes(unittest.TestCase):
             self.assertTrue(plan["days"], allergies)
             for d in plan["days"]:
                 self.assertFalse(avoid & set(by_id[d["recipe_id"]]["contains"]), (allergies, d["recipe_id"]))
+
+
+
+class InterviewCoach(unittest.TestCase):
+    """SCA-05: category professional, profile general; intake form, cited method, story bank kept on confirm only."""
+
+    def setUp(self):
+        self.pkg = load("interview-coach")
+
+    def test_category_profile_and_boundaries(self):
+        m = self.pkg.manifest
+        self.assertEqual((m["category"], m["safety"]["profile"]), ("professional", "general"))
+        rules = " ".join(m["safety"]["rules"])
+        for word in ("invent", "promise", "immigration"):
+            self.assertIn(word, rules)
+
+    def test_intake_form_has_role_level_type_and_date(self):
+        intake = next(f for f in self.pkg.forms if f["id"] == "intake")
+        types = {f["id"]: f["type"] for f in intake["fields"]}
+        self.assertEqual(types, {"role": "text", "level": "choice", "kind": "multi_choice", "date": "date",
+                                 "worry": "text"})
+        self.assertEqual(self.pkg.manifest["ui"]["components"]["form"]["ask_on_open"], "intake")
+
+    def test_story_bank_is_personal_and_confirmed(self):
+        m = self.pkg.manifest
+        self.assertEqual(m["memory"]["updates"], "confirm_each")
+        self.assertEqual(self.pkg.memory_fields["story_bank"]["sensitivity"], "personal")
+        self.assertNotIn("story_bank", m["creator_contact"]["shareable_fields"])
+
+    def test_method_is_cited_knowledge(self):
+        from fidune_agents import passages
+        ids = [p["id"] for p in passages.select(passages.split(self.pkg), "How do I structure a STAR answer?", [], "core")]
+        self.assertIn("star-method#1", ids)  # the STAR passage is among those a turn gets
+        self.assertIn("Never invent", " ".join(k["text"] for k in self.pkg.knowledge))
+
+    def test_two_week_plan(self):
+        prog = self.pkg.programs["two-week-practice"]
+        self.assertEqual([len(w["sessions"]) for w in prog["weeks"]], [3, 3])
 
 
 if __name__ == "__main__":

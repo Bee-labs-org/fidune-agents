@@ -11,6 +11,7 @@ test and deploy them yourself.
 | [Weeknight Kitchen Coach](agents/diet-coach) | Lite | Meal plans from the creator's recipes, allergies filtered in code, shopping lists, Ask the Creator |
 | [First 5K Coach](agents/running-coach) | Core | Wave 1: an 8-week run-walk plan, timed intervals with the walk as the rest timer, running red flags |
 | [10-Minute Pilates and Mobility](agents/pilates-coach) | Core | Wave 1: a 4-week mat program, timed holds each side, a mobility day, an easier option for every move |
+| [Interview Practice Coach](agents/interview-coach) | Core | An intake form, STAR stories you keep only on confirm, mock interviews one question at a time, feedback against a rubric, no invented experience |
 | [Sunday Meal Prep Coach](agents/meal-prep-coach) | Lite | Wave 1: one cooking session for the week, prep order and fridge days in each recipe, allergies filtered in code |
 | [Study Buddy](examples/study-buddy.md) | Lite | A whole agent written as one Markdown file |
 | [Plant Pal](examples/one-file-agent.json) | Lite | A whole agent in one JSON file |

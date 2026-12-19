@@ -16,7 +16,7 @@ from fidune_agents.passages import est_tokens
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"
-WAVE_1 = ["running-coach", "pilates-coach", "meal-prep-coach"]  # BRD-STU SCA-02..04 (plan 20261219-2126 D-5)
+WAVE_1 = ["running-coach", "pilates-coach", "meal-prep-coach", "interview-coach"]  # BRD-STU SCA-02..05 (plan 20261219-2126 D-5)
 PACKAGES = [AGENTS / "companion", AGENTS / "companion-partner", AGENTS / "diet-coach", AGENTS / "fitness-coach",
             ROOT / "examples" / "intake-coach", ROOT / "examples" / "one-file-agent.json",
             ROOT / "examples" / "study-buddy.md", *(AGENTS / n for n in WAVE_1)]

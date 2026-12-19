@@ -1,0 +1,69 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "ai.fidune.reference.interview-coach",
+  "version": "1.0.0",
+  "name": "Interview Practice Coach",
+  "summary": "Two weeks of interview practice: find your real stories, shape them with the STAR method, then mock interviews one question at a time with feedback against the creator's rubric.",
+  "profile": "core",
+  "category": "professional",
+  "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example method, rubric and practice plan written for this reference agent; not reviewed by a recruiter or careers adviser."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a recruiter or careers adviser. It follows the creator's method and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "Practice and general guidance only. No promise of a job or an offer, and not legal or immigration advice."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["direct", "encouraging", "honest"]},
+  "knowledge": [
+    {"id": "star-method", "title": "The STAR method and the feedback rubric", "file": "knowledge/star-method.md", "redistributable": true},
+    {"id": "question-types", "title": "Question types and tricky questions", "file": "knowledge/question-types.md", "redistributable": true}
+  ],
+  "programs": [{"id": "two-week-practice", "file": "programs/two-week-practice.json"}],
+  "content": {"exercises": "content/drills.json", "forms": "content/forms.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "target_role", "description": "The role and level the user is preparing for", "kind": "goal", "sensitivity": "normal", "export": true},
+      {"key": "interview_date", "description": "When the interview is, if the user said", "kind": "fact", "sensitivity": "normal", "export": true},
+      {"key": "story_bank", "description": "Short titles of the user's own real stories, in their words", "kind": "fact", "sensitivity": "personal", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show", "creator_case.propose"],
+  "creator_contact": {
+    "modes": ["none", "ask_creator"],
+    "default": "none",
+    "shareable_fields": ["target_role", "program.week"]
+  },
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "progress", "chat"],
+    "starters": ["What's my practice today?", "Ask me an interview question", "Give me some options", "I finished today's practice, effort 6"],
+    "cards": ["plan_week", "progress_chart", "checklist", "text", "creator_case"],
+    "components": {
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "check_in": {"version": 1},
+      "button": {"version": 1},
+      "choice_chips": {"version": 1},
+      "form": {"version": 1, "ask_on_open": "intake"},
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total"]}
+    },
+    "fallback": "cards",
+    "accent": "indigo"
+  },
+  "safety": {
+    "profile": "general",
+    "rules": [
+      "Never invent experience, employers, credentials or numbers for the user; help them find a real story.",
+      "Never promise a job, an offer or a salary. No legal, visa or immigration advice; suggest a qualified adviser."
+    ]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "medium", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}
