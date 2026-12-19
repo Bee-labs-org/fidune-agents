@@ -534,7 +534,9 @@ provider before anything loads and loads it only on a tap. Per-kind ids (rule `S
 `^[A-Za-z0-9_-]{11}$`, playlist `^[A-Za-z0-9_-]{13,64}$`, TikTok post `^[0-9]{8,25}$` (ASCII digits only) (`fidune_agents/media.py` is the one
 source). A creator pastes a URL: `python3 -m fidune_agents media <url>` turns `youtube.com/watch?v=…`, `youtu.be/…`,
 `youtube.com/shorts/…`, `youtube.com/playlist?list=…` and `tiktok.com/@name/video/…` into `{provider, kind, id}`;
-anything else (embed markup, other sites) is "add it under links" (pure parsing, nothing fetched). No reward, streak or check-in
+anything else (embed markup, other sites) is "add it under links" (pure parsing, nothing fetched). Every accepted and
+refused form is a case in [`vectors/media-url-v1.json`](vectors/media-url-v1.json), the parity gate for a port of
+`media.parse` (the app's "paste a URL"). No reward, streak or check-in
 is tied to watching. `links[]` is the only place a URL may appear in an experience (besides `creator.url`); links
 show in a labelled section and no step, rule or expression may refer to one.
 
@@ -636,7 +638,7 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SPC-14.links` | `links[].url` and `creator.url` follow the link URL rules ("Media and links"); ≤ 16 links; no expression reads `/links…` or `/media…`, and no step, rule or content text contains a link's URL |
 | `SPC-15.today` | Each `today` expression is valid and, where its type is known statically, gives `available` bool, `progress` a number (a literal within 0..1), `next_step` a string, `deadline` a date (each may be null) |
 | `SPC-01.space` | `pinned` ⊆ `experiences`; `experiences`, `pinned`, `agents` without duplicates; agent ids valid |
-| `SAG-06.pressure` | Daily challenge and tracker copy (name, summary, labels, titles, content, string literals in expressions) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down". Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
+| `SAG-06.pressure` | Copy of every experience (all five templates, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
@@ -651,7 +653,8 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 |---|---|
 | `expr-v1.json` | Expression cases ([EXPRESSIONS.md](EXPRESSIONS.md#vectors)) |
 | `experience-v1/valid/<name>.bundle.json` | The `examples/space/<name>` packages as canonical bundles: the one copy of the five templates and the Space |
-| `experience-v1/invalid/<name>.bundle.json` | One broken manifest per rule ID (at least one per rule above), plus JSON-text cases (a duplicate key, a lone surrogate escape, a 3,000-deep expression) |
-| `experience-v1/expected.json` | `{"format": "fidune.experience-vectors.v1", "today", "valid": {file: {id, version, kind, template, digest}}, "invalid": {file: [rule IDs, sorted]}}`; validate with `today` as the date (no case depends on it) |
+| `experience-v1/invalid/<name>.bundle.json` | One broken manifest per rule ID (at least one per rule above, `SPK-06.pii` and `bundle.size` included; `SAG-06.pressure` once per template and once for a Space), plus JSON-text cases (a duplicate key, a lone surrogate escape, a 3,000-deep expression) and a bundle over 64 KB |
+| `experience-v1/expected.json` | `{"format": "fidune.experience-vectors.v1", "today", "valid": {file: {id, version, kind, template, digest}}, "invalid": {file: [rule IDs, sorted]}}`; validate with `today` as the date (no case depends on it) and the personal-data scan on (`--pii`; only `spk-06-pii-*` needs it, and a port without that scan accepts those) |
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal}, moves, expect}` or `{…, refused: "moves" \| "env" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
+| `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |

@@ -208,8 +208,21 @@ class RuleIds(unittest.TestCase):
         for text in ("Come back tomorrow for the next one.", "A day off is fine.", "Any pace counts."):
             self.assertEqual(refusals(changed("daily-challenge", tell(text))), set(), text)
         self.assertEqual(rules.pressure_hits("Come back tomorrow for the next one."), 1)  # the agent rule would refuse
-        # Calculators are not read for pressure.
-        self.assertEqual(refusals(changed("calculator", lambda m: m["content"].update(note="No excuses"))), set())
+
+    def test_pressure_reads_every_template_and_the_space(self):
+        # SAG-06 / STL-08 / SPC-12 "no guilt for a missed day" (BRD-STU) holds for every package, not only daily
+        # challenge and tracker (audit 2026-12-19: a ranked quiz saying "don't lose your streak" validated OK).
+        text = "You missed yesterday, don't lose your streak."
+        self.check("quiz-ranked", lambda m: m.update(summary=text), "SAG-06.pressure")
+        self.check("quiz-ranked", lambda m: m["steps"][0].update(title="No excuses"), "SAG-06.pressure")
+        self.check("calculator", lambda m: m["content"].update(note="No excuses"), "SAG-06.pressure")
+        self.check("research-chart", lambda m: m["dataset"].update(source_title="You haven't checked"), "SAG-06.pressure")
+        self.check("tracker", lambda m: m.update(name="Don't break your streak"), "SAG-06.pressure")
+        self.check("beelabs-space", lambda m: m.update(summary=text), "SAG-06.pressure")
+        self.check("beelabs-space", lambda m: m["media"][0].update(title="Feeling guilty?"), "SAG-06.pressure")
+        for name in ("quiz-ranked", "calculator", "research-chart", "beelabs-space"):
+            self.assertEqual(refusals(changed(name, lambda m: m.update(summary="Come back tomorrow. A day off is fine."))),
+                             set(), name)
 
     def test_pii_on_request(self):
         m = changed("calculator", lambda m: m["content"].update(note="Ask jane.doe@example.org"))

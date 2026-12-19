@@ -4,10 +4,28 @@
   "bundle-files-experience.bundle.json": [
    "bundle.files"
   ],
+  "bundle-size-over-64-kb.bundle.json": [
+   "bundle.size"
+  ],
   "sag-04-min-age-16.bundle.json": [
    "SAG-04.min_age"
   ],
+  "sag-06-pressure-calculator.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-chart.bundle.json": [
+   "SAG-06.pressure"
+  ],
   "sag-06-pressure-missed-day.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-ranked-quiz.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-space.bundle.json": [
+   "SAG-06.pressure"
+  ],
+  "sag-06-pressure-tracker.bundle.json": [
    "SAG-06.pressure"
   ],
   "snx-01-catalog.bundle.json": [
@@ -108,6 +126,9 @@
   ],
   "spk-03-url-in-content.bundle.json": [
    "SPK-03.url"
+  ],
+  "spk-06-pii-email.bundle.json": [
+   "SPK-06.pii"
   ]
  },
  "spec": "spec/FORMAT.md#rule-ids-for-experiences",

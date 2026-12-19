@@ -18,7 +18,7 @@ keep them to the regex subset both Python `re` and Rust `fancy-regex` read the s
 Experiences (fidune.experience.v1, experience.py) reuse SPK-03.* (with `links=True`: `manifest.links[*].url` is the one
 more exempt URL path) and add:
   SPC-05.number   numbers may be decimals, but finite and within -1e15..1e15 (`bounded_numbers`)
-  SAG-06.pressure daily challenge and tracker copy never guilt-trips about missed days or a lost streak
+  SAG-06.pressure experience and Space copy (every template) never guilt-trips about missed days or a lost streak
                   (EXPERIENCE_PRESSURE; the agent list's "come back" would refuse "Come back tomorrow"). Best effort,
                   English only, and no rule-sentence exemption: "Never forget you missed a day" is still a hit.
 """
@@ -126,7 +126,7 @@ def pressure_hits(text: str) -> int:
     return n
 
 
-# SAG-06 for experiences (daily_challenge, tracker copy): no guilt about missed days. A separate list from PRESSURE,
+# SAG-06 for experiences and Spaces (every template's copy): no guilt about missed days. A separate list from PRESSURE,
 # whose "come back" pattern would refuse neutral copy such as "Come back tomorrow for the next one". Best effort and
 # English only (FORMAT.md). Unlike the agents' list there is no "Never ..." rule exemption: experience copy is shown to
 # the person, not instructions to a model, so a sentence starting "Never" or "Don't" can still guilt-trip.

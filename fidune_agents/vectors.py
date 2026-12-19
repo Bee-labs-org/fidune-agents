@@ -7,6 +7,7 @@ Writes:
   spec/vectors/expr-v1.json   fidune.expr-vectors.v1: every case is {name, expr, model, expect} or {name, expr, refused}.
                               `expect` is the value, or {"error": code} when evaluation fails (the runtime gives null).
   spec/vectors/play-v1.json   fidune.play-vectors.v1: package + env + moves -> {model, result, events} (space_vectors.py)
+  spec/vectors/media-url-v1.json fidune.media-url.v1: pasted URL -> {provider, kind, id} | null (space_vectors.py)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
                               expected.json (digests of the valid ones, rule IDs of the invalid ones)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a

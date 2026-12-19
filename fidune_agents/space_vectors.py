@@ -8,8 +8,11 @@ experience-v1/expected.json                {"format", "today", "valid": {file: {
 play-v1.json                               {"format", "spec", "cases": [{name, package, env, moves, expect} |
                                            {name, package, env, moves, refused}]}; `expect` is the whole result
 play-v1/<name>.bundle.json                 conformance-only packages some play cases use (budget, rule writes)
+media-url-v1.json                          {"format", "spec", "cases": [{name, url, expect: {provider, kind, id} | null}]}:
+                                           every accepted and refused form of media.parse (SPC-13 "paste a URL")
 
-Every rule-ID list and every play expectation below is written by hand; build() raises when the validator or
+Invalid bundles are validated with the personal-data scan on (`validate --pii`), so SPK-06.pii has a vector too.
+Every rule-ID list, play expectation and media-URL expectation below is written by hand; build() raises when the validator or
 play() disagrees, so the files are never just this code's echo.
 """
 
@@ -22,6 +25,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from . import media
 from . import package as pkgmod
 from .bundle import FORMAT as BUNDLE_FORMAT, load_bundle, make_bundle
 from .play import PlayError, play
@@ -143,6 +147,20 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("spk-03-url-in-content", "calculator", _set(["content", "note"], "Prices at www.example.com"), ["SPK-03.url"]),
     ("sag-06-pressure-missed-day", "daily-challenge",
      _set(["content", "done_line"], "You missed yesterday, so walk twice as far today."), ["SAG-06.pressure"]),
+    # SAG-06 / STL-08 / SPC-12 "no guilt for a missed day" holds for every template and a Space (audit 2026-12-19).
+    ("sag-06-pressure-ranked-quiz", "quiz-ranked",
+     _set(["summary"], "You missed yesterday, don't lose your streak."), ["SAG-06.pressure"]),
+    ("sag-06-pressure-calculator", "calculator", _set(["content", "note"], "No excuses: check your fuel cost every day."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-tracker", "tracker", _set(["summary"], "Log every night. Skip one and your streak is broken."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-chart", "research-chart", _set(["summary"], "You haven't looked at your minutes this week."),
+     ["SAG-06.pressure"]),
+    ("sag-06-pressure-space", "beelabs-space", _set(["summary"], "Don't let yourself down: open BeeLabs every day."),
+     ["SAG-06.pressure"]),
+    # SPK-06.pii: only with the personal-data scan on (`validate --pii`, staff, before submit).
+    ("spk-06-pii-email", "calculator", _set(["content", "note"], "Questions? Write to jane.doe@example.org."),
+     ["SPK-06.pii"]),
 ]
 
 
@@ -153,6 +171,12 @@ def _invalid_bundles(manifests: dict[str, dict]) -> tuple[dict[str, bytes], dict
         change(m)
         data = _canonical({"files": {}, "format": BUNDLE_FORMAT, "manifest": m})
         files[f"experience-v1/invalid/{name}.bundle.json"], expected[f"{name}.bundle.json"] = data, sorted(want)
+    # Over the 64 KB bundle cap (refused on the byte count, before the JSON is read).
+    m = copy.deepcopy(manifests["calculator"])
+    m["content"].update({f"k{i:03d}": "x" * 280 for i in range(240)})
+    data = _canonical({"files": {}, "format": BUNDLE_FORMAT, "manifest": m})
+    files["experience-v1/invalid/bundle-size-over-64-kb.bundle.json"] = data
+    expected["bundle-size-over-64-kb.bundle.json"] = ["bundle.size"]
     # A bundle problem, not a manifest one: an experience names no files.
     data = _canonical({"files": {"notes.md": "x"}, "format": BUNDLE_FORMAT, "manifest": manifests["calculator"]})
     files["experience-v1/invalid/bundle-files-experience.bundle.json"] = data
@@ -178,7 +202,7 @@ def _invalid_bundles(manifests: dict[str, dict]) -> tuple[dict[str, bytes], dict
     for rel, data in files.items():
         name = rel.rsplit("/", 1)[1]
         try:
-            load_bundle(data, today=date.fromisoformat(TODAY))
+            load_bundle(data, pii=True, today=date.fromisoformat(TODAY))
             got: list[str] = []
         except pkgmod.PackageError as e:
             got = sorted({err[1:err.index("]")] for err in e.errors})
@@ -459,6 +483,99 @@ def _dump_cases(head: dict, cases: list[dict]) -> bytes:
     return (h[:-1] + ', "cases": [\n' + ",\n".join(lines) + "\n]}\n").encode()
 
 
+# ---------------------------------------------------------------- media URLs (media-url-v1.json)
+
+MEDIA_FORMAT = "fidune.media-url.v1"
+YT = "aqz-KE-bpKQ"
+VIDEO = {"provider": "youtube", "kind": "video", "id": YT}
+PLAYLIST = {"provider": "youtube", "kind": "playlist", "id": "PL0123456789abcdef"}
+
+
+def _tiktok(post_id: str) -> dict:
+    return {"provider": "tiktok", "kind": "post", "id": post_id}
+
+
+# (name, pasted text, expect: {provider, kind, id} or None = "use a link instead"). Written by hand from media.parse's
+# docstring and FORMAT.md "Media and links"; _media_cases() raises if parse() disagrees with one.
+MEDIA_URL: list[tuple[str, str, dict | None]] = [
+    # YouTube videos: watch?v=, youtu.be/, shorts/; http or https or no scheme; www, m or bare host
+    ("youtube-watch-www", f"https://www.youtube.com/watch?v={YT}", VIDEO),
+    ("youtube-watch-bare-host-extra-param", f"https://youtube.com/watch?v={YT}&t=42s", VIDEO),
+    ("youtube-watch-mobile-http", f"http://m.youtube.com/watch?v={YT}", VIDEO),
+    ("youtube-watch-no-scheme", f"youtube.com/watch?v={YT}", VIDEO),
+    ("youtube-watch-trailing-slash", f"https://www.youtube.com/watch/?v={YT}", VIDEO),
+    ("youtube-watch-with-list-is-video", f"https://www.youtube.com/watch?v={YT}&list=PL0123456789abcdef", VIDEO),
+    ("youtube-short-link", f"https://youtu.be/{YT}", VIDEO),
+    ("youtube-short-link-query", f"https://youtu.be/{YT}?si=abc", VIDEO),
+    ("youtube-short-link-fragment", f"https://youtu.be/{YT}#t=10", VIDEO),
+    ("youtube-short-link-no-scheme", f"youtu.be/{YT}", VIDEO),
+    ("youtube-short-link-upper-case-scheme-host", f"HTTPS://YOUTU.BE/{YT}", VIDEO),
+    ("youtube-shorts", f"https://www.youtube.com/shorts/{YT}", VIDEO),
+    ("youtube-surrounding-whitespace-trimmed", f"  https://youtu.be/{YT}/  ", VIDEO),
+    ("youtube-trailing-newline-trimmed", f" https://youtu.be/{YT}\n", VIDEO),
+    # YouTube playlists
+    ("youtube-playlist", "https://www.youtube.com/playlist?list=PL0123456789abcdef", PLAYLIST),
+    ("youtube-playlist-64", "https://www.youtube.com/playlist?list=" + "a" * 64,
+     {"provider": "youtube", "kind": "playlist", "id": "a" * 64}),
+    # TikTok posts: tiktok.com/@name/video/<8..25 ASCII digits>
+    ("tiktok-post", "https://www.tiktok.com/@bee.labs/video/7301234567890123456", _tiktok("7301234567890123456")),
+    ("tiktok-post-bare-no-scheme", "tiktok.com/@x/video/12345678", _tiktok("12345678")),
+    ("tiktok-post-mobile-slash-query", "https://m.tiktok.com/@a.b_c/video/12345678/?lang=en", _tiktok("12345678")),
+    ("tiktok-post-25-digits", "https://www.tiktok.com/@x/video/" + "1" * 25, _tiktok("1" * 25)),
+    # refused: markup, other paths, bad ids, ambiguity
+    ("refused-iframe-markup", f'<iframe src="https://www.youtube.com/embed/{YT}"></iframe>', None),
+    ("refused-youtube-embed-path", f"https://www.youtube.com/embed/{YT}", None),
+    ("refused-youtube-path-case", f"https://www.youtube.com/Watch?v={YT}", None),
+    ("refused-youtube-param-case", f"https://www.youtube.com/watch?V={YT}", None),
+    ("refused-youtube-id-short", "https://www.youtube.com/watch?v=short", None),
+    ("refused-youtube-id-12", f"https://www.youtube.com/watch?v={YT}x", None),
+    ("refused-youtube-id-empty", "https://youtube.com/watch?v=", None),
+    ("refused-youtube-no-v", "https://youtube.com/watch", None),
+    ("refused-youtube-v-twice", f"https://www.youtube.com/watch?v={YT}&v={YT}", None),
+    ("refused-youtube-short-link-empty", "https://youtu.be/", None),
+    ("refused-youtube-short-link-two-segments", f"https://youtu.be/{YT}/x", None),
+    ("refused-youtube-shorts-extra-segment", f"https://www.youtube.com/shorts/{YT}/extra", None),
+    ("refused-youtube-channel", "https://www.youtube.com/@beelabs", None),
+    ("refused-youtube-playlist-12", "https://www.youtube.com/playlist?list=PL0123456789", None),
+    ("refused-youtube-playlist-65", "https://www.youtube.com/playlist?list=" + "a" * 65, None),
+    ("refused-youtube-playlist-list-twice",
+     "https://www.youtube.com/playlist?list=PL0123456789abcdef&list=PL0123456789abcdeg", None),
+    ("refused-tiktok-7-digits", "https://www.tiktok.com/@x/video/1234567", None),
+    ("refused-tiktok-26-digits", "https://www.tiktok.com/@x/video/" + "1" * 26, None),
+    ("refused-tiktok-non-ascii-digits", "https://www.tiktok.com/@x/video/" + "\u0661" * 8, None),
+    ("refused-tiktok-photo", "https://www.tiktok.com/@x/photo/12345678", None),
+    ("refused-tiktok-no-name", "https://www.tiktok.com/video/12345678", None),
+    ("refused-tiktok-short-link", "https://vm.tiktok.com/ZM1234567/", None),
+    # refused: hosts, schemes, credentials, ports, whitespace inside
+    ("refused-lookalike-host", f"https://youtube.com.evil.example/watch?v={YT}", None),
+    ("refused-music-subdomain", f"https://music.youtube.com/watch?v={YT}", None),
+    ("refused-trailing-dot-host", f"https://youtu.be./{YT}", None),
+    ("refused-other-provider", "https://vimeo.com/12345678", None),
+    ("refused-credentials", f"https://user:pw@youtu.be/{YT}", None),
+    ("refused-port", f"https://youtu.be:8443/{YT}", None),
+    ("refused-default-port", f"https://youtu.be:443/{YT}", None),
+    ("refused-ftp", f"ftp://youtu.be/{YT}", None),
+    ("refused-javascript", "javascript:alert(1)", None),
+    ("refused-protocol-relative", f"//youtu.be/{YT}", None),
+    ("refused-inner-tab", f"https://youtu.be/{YT}\tx", None),
+    ("refused-inner-space", f"https://youtu.be/{YT} x", None),
+    ("refused-empty", "", None),
+    ("refused-blank", "   ", None),
+]
+
+
+def _media_cases() -> list[dict]:
+    cases = []
+    for name, url, want in MEDIA_URL:
+        got = media.parse(url)
+        if got != want:
+            raise AssertionError(f"media-url vector {name}: want {want}, media.parse gave {got}")
+        cases.append({"name": name, "url": url, "expect": want})
+    if len({c["name"] for c in cases}) != len(cases) or len({c["url"] for c in cases}) != len(cases):
+        raise AssertionError("duplicate media-url vector names or urls")
+    return cases
+
+
 def build() -> dict[str, bytes]:
     manifests = _manifests()
     files: dict[str, bytes] = {}
@@ -479,4 +596,6 @@ def build() -> dict[str, bytes]:
     files.update(_play_bundles())
     files["play-v1.json"] = _dump_cases({"format": PLAY_FORMAT, "spec": "spec/FORMAT.md#rules-and-moves"},
                                         _play_cases(files))
+    files["media-url-v1.json"] = _dump_cases({"format": MEDIA_FORMAT, "spec": "spec/FORMAT.md#media-and-links"},
+                                             _media_cases())
     return files

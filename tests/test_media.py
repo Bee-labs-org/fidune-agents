@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import io
+import json
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 
-from fidune_agents import cli, media
+from fidune_agents import cli, media, space_vectors
+
+VECTORS = Path(__file__).resolve().parent.parent / "spec" / "vectors" / "media-url-v1.json"
 
 
 class Parse(unittest.TestCase):
@@ -59,6 +63,33 @@ class Parse(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(cli.main(["media", "https://example.com/video"]), 1)
         self.assertIn("add it under links", out.getvalue())
+
+
+class Vectors(unittest.TestCase):
+    """spec/vectors/media-url-v1.json (SP-1b plan, required): the parity gate for the app's Swift port of parse."""
+
+    def test_committed_file_is_a_fresh_build(self):
+        self.assertEqual(VECTORS.read_bytes(), space_vectors.build()["media-url-v1.json"])
+
+    def test_every_case_matches_parse(self):
+        doc = json.loads(VECTORS.read_text(encoding="utf-8"))
+        self.assertEqual(doc["format"], "fidune.media-url.v1")
+        for case in doc["cases"]:
+            self.assertEqual(set(case), {"name", "url", "expect"}, case)
+            self.assertEqual(media.parse(case["url"]), case["expect"], case["name"])
+
+    def test_covers_every_form(self):
+        doc = json.loads(VECTORS.read_text(encoding="utf-8"))
+        accepted = [c["expect"] for c in doc["cases"] if c["expect"]]
+        self.assertEqual({(e["provider"], e["kind"]) for e in accepted}, set(media.PATTERNS))
+        self.assertEqual({c["url"].split("://")[-1].strip().split("/")[0].lower() for c in doc["cases"] if c["expect"]},
+                         media.YOUTUBE_HOSTS | media.SHORT_HOSTS | media.TIKTOK_HOSTS)
+        self.assertGreaterEqual(sum(1 for c in doc["cases"] if c["expect"] is None), 30)
+        # The cases of this file's hand tests are all in the vectors.
+        urls = {c["url"] for c in doc["cases"]}
+        for url in ("https://youtu.be/aqz-KE-bpKQ?si=abc", "https://user:pw@youtu.be/aqz-KE-bpKQ",
+                    "https://www.tiktok.com/@x/photo/12345678", "javascript:alert(1)"):
+            self.assertIn(url, urls)
 
 
 if __name__ == "__main__":

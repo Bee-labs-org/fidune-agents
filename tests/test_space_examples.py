@@ -23,11 +23,12 @@ VEC = ROOT / "spec" / "vectors"
 NOW, TODAY = "2026-12-16T09:30:00Z", "2026-12-16"
 TEMPLATES = {"daily-challenge": "daily_challenge", "calculator": "calculator", "quiz-ranked": "quiz",
              "tracker": "tracker", "research-chart": "chart"}
-# Every rule ID of plan phase 03 (plus SAG-06 and the bundle cap) has at least one invalid fixture.
+# Every rule ID of plan phase 03 (plus SAG-06, SPK-06.pii and the bundle cap) has at least one invalid fixture
+# (spec/FORMAT.md "at least one per rule above"; SPK-06.pii and bundle.size added by the 2026-12-19 audit).
 RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-05.pointer", "SPC-05.cycle",
          "SPC-05.number", "SPC-07.scope", "SPC-10.services", "SPC-12.ranked", "SPC-13.media", "SPC-14.links",
          "SPC-15.today", "SNX-01.catalog", "SNX-04.fallback", "SPK-03.key", "SPK-03.url", "SAG-04.min_age",
-         "SPC-01.space", "SAG-06.pressure", "bundle.files"}
+         "SPC-01.space", "SAG-06.pressure", "bundle.files", "bundle.size", "SPK-06.pii"}
 
 
 def load(name: str) -> Experience:
@@ -133,10 +134,17 @@ class Vectors(unittest.TestCase):
         covered = set()
         for name, want in expected["invalid"].items():
             with self.assertRaises(package.PackageError, msg=name) as e:
-                load_bundle((VEC / "experience-v1" / "invalid" / name).read_bytes(), today=date(2026, 12, 16))
+                load_bundle((VEC / "experience-v1" / "invalid" / name).read_bytes(), pii=True, today=date(2026, 12, 16))
             self.assertEqual(sorted({x[1:x.index("]")] for x in e.exception.errors}), want, name)
             covered |= set(want)
         self.assertEqual(covered, RULES)
+        # SAG-06 has a vector for every template and the Space, not only daily challenge and tracker.
+        sources = {json.loads((VEC / "experience-v1" / "invalid" / n).read_bytes())["manifest"].get("template")
+                   or "space" for n, want in expected["invalid"].items() if want == ["SAG-06.pressure"]}
+        self.assertEqual(sources, {*TEMPLATES.values(), "space"})
+        # SPK-06.pii needs the personal-data scan; without it the same bundle is accepted.
+        load_bundle((VEC / "experience-v1" / "invalid" / "spk-06-pii-email.bundle.json").read_bytes(),
+                    today=date(2026, 12, 16))
 
     def test_play_vectors(self):
         doc = json.loads((VEC / "play-v1.json").read_text())

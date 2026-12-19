@@ -49,7 +49,6 @@ MAX_POINTS = 60
 MAX_LABEL = 16
 # SPC-12: ranked packages are recreational; no money talk.
 MONEY = re.compile(r"(?i)\b(cash|prizes?|payouts?|win(ning)? money)\b")
-PRESSURE_TEMPLATES = ("daily_challenge", "tracker")
 
 # Schema errors that belong to a more specific rule (checked on the schema error's path).
 SCHEMA_RULES = [
@@ -854,10 +853,11 @@ def _space_checks(m: dict, errors: list[str]) -> None:
 
 
 def _text_checks(m: dict, errors: list[str], pii: bool) -> None:
-    if m.get("template") in PRESSURE_TEMPLATES:
-        for path, text in creator_texts(m):
-            if rules.experience_pressure_hits(text):
-                errors.append(f"[SAG-06.pressure] {path}: no guilt about missed days (a pause is fine)")
+    # SAG-06 (and STL-08, SPC-12, SNX-14 "no guilt for a missed day") holds for every package: all five templates
+    # and a Space's own copy, not only the daily challenge and tracker (audit 2026-12-19).
+    for path, text in creator_texts(m):
+        if rules.experience_pressure_hits(text):
+            errors.append(f"[SAG-06.pressure] {path}: no guilt about missed days (a pause is fine)")
     if pii:
         for path, key, v in rules._walk(m, "manifest"):
             if key is None and isinstance(v, str) and path != "manifest.creator.url" \
