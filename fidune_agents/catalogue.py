@@ -38,6 +38,12 @@ ENTRIES = [
     ("stat_tile", 1, 2, ["agents", "experiences"]),
     ("chart", 2, 3, ["experiences"]), ("leaderboard", 1, 3, ["experiences"]),
 ]
+# Revision 4 names and versions, frozen by package schema revision 2 (W2-04, plan 20261219-2126 phase 08) so
+# `ui.components` can name them; their data schemas and the revision 4 entry follow (phase 10).
+REV4 = [("program_calendar", 1), ("checklist", 1), ("habit_streak", 1), ("goal_ring", 1), ("badge", 1),
+        ("flashcards", 1), ("quiz", 1), ("poll", 1), ("slider", 1), ("picker", 1), ("stopwatch", 1),
+        ("photo_check_in", 1), ("voice_note", 1), ("challenge", 1), ("leaderboard", 2), ("drop", 1), ("event", 1),
+        ("reminder_settings", 1), ("media_card", 1), ("muscle_diagram", 1)]
 REVISIONS = [
     {"revision": 1, "date": "2026-12-08", "note": "Native components for program and meal agents (SNX-01..04)."},
     {"revision": 2, "date": "2026-12-14", "note": "Buttons, choice chips, intake forms, charts and stat tiles (contract 2026-12-14 §F, §G)."},

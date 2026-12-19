@@ -114,6 +114,7 @@ def _semantic_checks(m: dict, errors: list[str]) -> None:
         errors.append("[SAG-02.companion] a companion must use safety.profile 'companion'")
     if m["category"] in ("fitness", "nutrition") and m.get("safety", {}).get("profile") not in ("fitness", "nutrition"):
         errors.append("[SPK-02.safety] a fitness or nutrition agent must use safety.profile 'fitness' or 'nutrition'")
+    _rev2_checks(m, caps, errors)
     if "program.read" in caps and not m.get("programs"):
         errors.append("[SPK-04.caps] 'program.read' needs at least one program")
     if "progress.record" in caps and "program.read" not in caps:
@@ -157,9 +158,88 @@ def _semantic_checks(m: dict, errors: list[str]) -> None:
     _component_checks(m, caps, errors)
 
 
-# SNX-02: each data component needs the capability that feeds it (session_player is checked above).
+# SNX-02: each data component needs the capability that feeds it (session_player is checked above). Revision 4's
+# code-built components read the program (calendar, checklist, goal ring) or recorded progress (streak, badge).
 COMPONENT_CAPS = {"today": "program.read", "check_in": "program.read", "progress": "progress.record",
-                  "recipe": "meals.plan", "shopping_list": "meals.plan"}
+                  "recipe": "meals.plan", "shopping_list": "meals.plan",
+                  "program_calendar": "program.read", "checklist": "program.read", "goal_ring": "progress.record",
+                  "habit_streak": "progress.record", "badge": "progress.record"}
+
+# Schema revision 2 (W2-04, plan 20261219-2126 phase 08).
+BUILT_IN_ACTIONS = ("reply", "today", "form_submit")
+# SCA-08.typed_only: a money agent works from what the person types: no Mind context, health, photos, audio or files.
+MONEY_CAPS = {"memory.propose", "card.show", "program.read", "progress.record", "reminder.propose", "creator_case.propose"}
+MONEY_NO_COMPONENTS = ("photo_check_in", "voice_note", "media_card")
+
+
+def component_since(name: str, version: int) -> int | None:
+    """The catalogue revision a component version arrived in (spec/catalogue.json, catalogue.ENTRIES)."""
+    from .catalogue import ENTRIES, REV4
+    for n, v, since, _ in ENTRIES:
+        if n == name and v == version:
+            return since
+    return 4 if (name, version) in REV4 else None
+
+
+def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
+    comps = m.get("ui", {}).get("components", {}) or {}
+    # SNX-05, SAG-11: media are digests with rights; a real person's likeness needs a release.
+    seen = set()
+    for i, item in enumerate(m.get("content", {}).get("media", []) or []):
+        where = f"content.media[{i}]"
+        if item["id"] in seen:
+            errors.append(f"[SNX-05.media] {where}: id is used twice")
+        seen.add(item["id"])
+        if "rights" not in item:
+            errors.append(f"[SNX-05.rights] {where}: every media item needs rights (owner and licence)")
+        elif item.get("likeness") and "release_ref" not in item["rights"]:
+            errors.append(f"[SAG-11.release] {where}: a real person's likeness needs rights.release_ref")
+    if "media_card" in comps and not m.get("content", {}).get("media"):
+        errors.append("[SNX-05.media] 'media_card' needs content.media")
+    if "muscle_diagram" in comps and "exercises" not in m.get("content", {}):
+        errors.append("[SNX-02.muscles] 'muscle_diagram' needs content.exercises")
+    # SUI-04: named actions, started only from a declared component, each with a tap and an approval.
+    names = set()
+    fields = {f["key"] for f in m.get("memory", {}).get("fields", [])}
+    for i, act in enumerate(m.get("actions", []) or []):
+        where = f"actions[{i}] '{act['name']}'"
+        if act["name"] in names or act["name"] in BUILT_IN_ACTIONS:
+            errors.append(f"[SUI-04.name] {where}: names are unique and not {list(BUILT_IN_ACTIONS)}")
+        names.add(act["name"])
+        for c in act["callers"]:
+            if c not in comps:
+                errors.append(f"[SUI-04.callers] {where}: caller '{c}' is not a declared component")
+        if act["kind"] == "spend" and "price_ref" not in act:
+            errors.append(f"[SUI-04.spend] {where}: a spend action needs price_ref (a credits rate card key)")
+        if act["kind"] != "spend" and "price_ref" in act:
+            errors.append(f"[SUI-04.spend] {where}: only a spend action has price_ref")
+        for f in act.get("fields", []):
+            if f not in fields:
+                errors.append(f"[SUI-04.fields] {where}: field '{f}' is not a memory field of this package")
+    # SUI-06: a declared component newer than min_catalogue; revision 4 components need min_catalogue 4.
+    floor = m.get("min_catalogue")
+    for name, conf in comps.items():
+        since = component_since(name, conf["version"])
+        if since is None:
+            continue
+        if floor is not None and since > floor:
+            errors.append(f"[SUI-06.min] '{name}' version {conf['version']} needs catalogue revision {since}; "
+                          f"min_catalogue is {floor}")
+        elif floor is None and since >= 4:
+            errors.append(f"[SUI-06.min] '{name}' is a revision {since} component: set min_catalogue to {since} or more")
+    # SCA-08: money is typed input only, with the money safety profile.
+    money_cat, money_prof = m["category"] == "money", m.get("safety", {}).get("profile") == "money"
+    if money_cat != money_prof:
+        errors.append("[SCA-08.profile] category 'money' and safety.profile 'money' go together")
+    if money_cat:
+        extra = sorted(caps - MONEY_CAPS)
+        if extra:
+            errors.append(f"[SCA-08.typed_only] a money agent works from typed input only; it cannot request {extra}")
+        if any(f["sensitivity"] == "health" for f in m.get("memory", {}).get("fields", [])):
+            errors.append("[SCA-08.typed_only] a money agent keeps no health fields")
+        bad = [c for c in MONEY_NO_COMPONENTS if c in comps]
+        if bad or "files" in (m.get("tools") or {}) or m.get("content", {}).get("media"):
+            errors.append(f"[SCA-08.typed_only] a money agent takes no photos, audio, media or files ({bad or 'tools.files/content.media'})")
 
 
 def _component_checks(m: dict, caps: set, errors: list[str]) -> None:
@@ -330,6 +410,8 @@ def _schema_error(e: str) -> str:
     (below 18, above 21 or not an integer) is SAG-04.min_age; every other schema error is SPK-02.schema."""
     if e.startswith("$.audience.min_age:"):
         return f"[SAG-04.min_age] {e} (every Studio agent is for people aged 18 and over)"
+    if e.startswith("$.tools:") and "unknown field" in e:
+        return f"[STL-01.tool] {e} (tools are booking, drops, challenges, events, files, reminders)"
     return f"[SPK-02.schema] {e}"
 
 

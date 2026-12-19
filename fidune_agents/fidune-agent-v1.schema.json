@@ -15,7 +15,16 @@
     "summary": {"type": "string", "minLength": 1, "maxLength": 300},
     "profile": {"type": "string", "enum": ["lite", "core", "power", "enterprise", "custom"],
       "description": "Execution profile. Version 1 of the reference runner runs lite and core only."},
-    "category": {"type": "string", "enum": ["companion", "fitness", "nutrition", "learning", "wellbeing", "professional", "entertainment", "other"]},
+    "category": {"type": "string", "enum": ["companion", "fitness", "nutrition", "learning", "wellbeing", "professional", "entertainment", "money", "other"],
+      "description": "Revision 2 adds 'money' (SCA-08): typed input only, safety.profile 'money', and no money package is submitted before its review gate opens."},
+    "based_on": {
+      "type": "object", "required": ["id", "version"], "additionalProperties": false,
+      "description": "Revision 2 (SPK-10). The package this one was made from, shown on the listing.",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$", "maxLength": 120},
+        "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+      }
+    },
     "creator": {
       "type": "object", "required": ["name"], "additionalProperties": false,
       "properties": {
@@ -93,7 +102,27 @@
       "properties": {
         "exercises": {"type": "string"},
         "recipes": {"type": "string"},
-        "forms": {"type": "string", "description": "A fidune.form.v1 file (fidune_agents/fidune-form-v1.schema.json): the intake forms the form component shows (revision 2, STL-07)."}
+        "forms": {"type": "string", "description": "A fidune.form.v1 file (fidune_agents/fidune-form-v1.schema.json): the intake forms the form component shows (revision 2, STL-07)."},
+        "media": {"type": "array", "maxItems": 50,
+          "description": "Revision 2 (SNX-05, SAG-11). Media the creator owns or may use, named by the sha256 of the file (never a URL); the file is uploaded separately. Each item needs rights; a real person's likeness needs a release.",
+          "items": {
+            "type": "object", "required": ["id", "kind", "title"], "additionalProperties": false,
+            "properties": {
+              "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "kind": {"type": "string", "enum": ["image", "video", "audio"]},
+              "title": {"type": "string", "minLength": 1, "maxLength": 80},
+              "likeness": {"type": "boolean", "description": "Shows or sounds like a real, identifiable person."},
+              "rights": {
+                "type": "object", "required": ["owner", "licence"], "additionalProperties": false,
+                "properties": {
+                  "owner": {"type": "string", "minLength": 1, "maxLength": 80},
+                  "licence": {"type": "string", "enum": ["own", "cc-by", "cc-by-sa", "cc0", "licensed"]},
+                  "release_ref": {"type": "string", "minLength": 1, "maxLength": 80,
+                    "description": "The creator's reference for the signed release of a person shown (kept by the creator; reviewers may ask for it)."}
+                }
+              }
+            }
+          }}
       }
     },
     "memory": {
@@ -231,6 +260,106 @@
                 "stats": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
                   "items": {"type": "string", "enum": ["sessions_this_week", "sessions_total", "active_days_streak", "effort_last_week"]}}
               }
+            },
+            "program_calendar": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. The program's weeks as a calendar with done marks, built by code from the enrollment and progress (SNX-14).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "checklist": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. Today's session as ticks, built by code; ticks stay on the iPhone (SNX-14).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "habit_streak": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. Active days in a row, built by code; zero reads 'Start today', never 'lost' (SNX-14, SAG-06).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "goal_ring": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. Sessions done this week against the week's plan, built by code (SNX-14).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "badge": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A milestone the code reached (a week finished, the program finished); no guilt copy (SNX-14, SAG-06).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "flashcards": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. Up to 20 practice cards (front, back, hint); scheduling stays on the iPhone (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "quiz": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. Up to 10 multiple-choice questions checked on the iPhone; answers are local unless an action says so (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "poll": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. One question with 2 to 6 options; results show only from 10 votes (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "slider": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A number on a labelled scale; the value becomes the next message (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "picker": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A date, time or option picker; the value becomes the next message (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "stopwatch": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A stopwatch with laps on the iPhone (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "photo_check_in": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A photo the person takes, checked on the iPhone only; no image ever leaves it (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "voice_note": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A voice note transcribed on the iPhone; no audio ever leaves it (SNX-15).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "challenge": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. An opt-in challenge with a start, an end and a daily goal; no money, no ranking by time spent (SNX-17).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "drop": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. A creator's timed drop (new content) with a date; no purchase (SNX-17).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "event": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. An event card with a date; Add to Calendar is write-only (SNX-17).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "reminder_settings": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. The person's reminder times for this agent; notification text is generic (SNX-18, PRV-05).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "media_card": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. One item of content.media by its id, with its title and rights line (SNX-02, SNX-05).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "muscle_diagram": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. The muscles a move works, from a closed list of muscle ids drawn by the app (SNX-02).",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "leaderboard": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 4. An agent leaderboard among people who opted in; never money, never time spent (SNX-17). Version 2 (version 1 is for experiences).",
+              "properties": {"version": {"type": "integer", "minimum": 2, "maximum": 2}}
             }
           }
         },
@@ -243,7 +372,7 @@
     "safety": {
       "type": "object", "required": ["profile"], "additionalProperties": false,
       "properties": {
-        "profile": {"type": "string", "enum": ["general", "companion", "fitness", "nutrition"]},
+        "profile": {"type": "string", "enum": ["general", "companion", "fitness", "nutrition", "money"]},
         "rules": {"type": "array", "items": {"type": "string"}, "maxItems": 30}
       }
     },
@@ -282,6 +411,33 @@
         "tokens": {"type": "integer", "minimum": 500, "maximum": 16000}
       }
     },
-    "tests": {"type": "string"}
+    "tests": {"type": "string"},
+    "min_catalogue": {"type": "integer", "minimum": 1, "maximum": 4,
+      "description": "Revision 2 (SUI-06). The oldest fidune.native.v1 catalogue revision the package works with (spec/catalogue.json); a declared component newer than it is refused."},
+    "actions": {"type": "array", "maxItems": 8,
+      "description": "Revision 2 (SUI-04). Named actions a component may start; each needs the person's tap and an approval. A component action not listed here is refused.",
+      "items": {
+        "type": "object", "required": ["name", "kind", "callers", "approval"], "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z_]{3,32}$"},
+          "kind": {"type": "string", "enum": ["data_out", "spend"]},
+          "fields": {"type": "array", "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$"}},
+          "callers": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z_]*$"}},
+          "approval": {"type": "string", "enum": ["always"]},
+          "price_ref": {"type": "string", "pattern": "^[a-z][a-z0-9_.]{2,63}$", "description": "A spend action's key in the credits rate card."}
+        }
+      }},
+    "tools": {
+      "type": "object", "additionalProperties": false,
+      "description": "Revision 2 (STL-01). Fidune modules the agent uses, each with typed settings. Reserved: accepted by the validator, refused at submit until each module ships (W4-04).",
+      "properties": {
+        "booking": {"type": "object", "additionalProperties": false, "properties": {"slot_minutes": {"type": "integer", "minimum": 15, "maximum": 240}}},
+        "drops": {"type": "object", "additionalProperties": false, "properties": {"max_per_month": {"type": "integer", "minimum": 1, "maximum": 8}}},
+        "challenges": {"type": "object", "additionalProperties": false, "properties": {"max_days": {"type": "integer", "minimum": 1, "maximum": 90}}},
+        "events": {"type": "object", "additionalProperties": false, "properties": {"max_per_month": {"type": "integer", "minimum": 1, "maximum": 8}}},
+        "files": {"type": "object", "additionalProperties": false, "properties": {"max_files": {"type": "integer", "minimum": 1, "maximum": 20}}},
+        "reminders": {"type": "object", "additionalProperties": false, "properties": {"max_per_week": {"type": "integer", "minimum": 1, "maximum": 14}}}
+      }
+    }
   }
 }

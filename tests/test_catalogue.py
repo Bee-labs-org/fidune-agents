@@ -64,6 +64,8 @@ class Schemas(unittest.TestCase):
         declared = set(agent_schema["properties"]["ui"]["properties"]["components"]["properties"])
         cat = json.loads(catalogue.OUT.read_text(encoding="utf-8"))
         agents = {c["name"] for c in cat["components"] if "agents" in c["used_by"]}
+        # Schema revision 2 froze the revision 4 names before their data schemas (phase 08 -> phase 10).
+        agents |= {n for n, _ in catalogue.REV4}
         self.assertEqual(agents, declared)
         self.assertLessEqual(set(kit.REVISION_2), agents)
 

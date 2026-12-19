@@ -14,6 +14,11 @@ never ships a view. The data schemas are `spec/components/` and the list is `spe
 | `button`, `choice_chips` | `{version: 1}` | nothing (the model asks for them; code fills them) |
 | `form` | `{version: 1, ask_on_open?: "<form id>"}` | `content.forms` |
 | `chart` | `{version: 1, series: ["sessions_per_week", "effort_per_week"]}` | `progress.record` |
+| `program_calendar`, `checklist` (revision 4) | `{version: 1}` | `program.read` |
+| `goal_ring`, `habit_streak`, `badge` (revision 4) | `{version: 1}` | `progress.record` |
+| `flashcards`, `quiz`, `poll`, `slider`, `picker`, `stopwatch`, `photo_check_in`, `voice_note`, `challenge`, `drop`, `event`, `reminder_settings` (revision 4) | `{version: 1}` | `min_catalogue: 4` |
+| `leaderboard` (revision 4, the agent board) | `{version: 2}` | `min_catalogue: 4`; opt-in only |
+| `media_card` / `muscle_diagram` (revision 4) | `{version: 1}` | `content.media` (with rights) / `content.exercises` |
 | `stat_tile` | `{version: 1, stats: [up to 4 of "sessions_this_week", "sessions_total", "active_days_streak", "effort_last_week"]}` | `progress.record` |
 
 - Always set `ui.fallback: "cards"` so an older app shows cards instead.

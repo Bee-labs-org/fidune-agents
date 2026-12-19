@@ -23,8 +23,9 @@ WAVE_1 = {"running-coach": "ai.fidune.reference.running-coach",
           "interview-coach": "ai.fidune.reference.interview-coach"}
 START = date(2026, 12, 7)
 # G-1 / D-1 (plan 20261219-2126): wave 1 adds no package-schema change, so the EIF and its PCRs stay as they are.
-# Schema rev 2 (W2-04) changes this digest on purpose.
-SCHEMA_SHA256 = "09e91747cd96b249371cd8d1b3ff42c3c45568fd4f7e2c96b61a5a032b96f2b5"
+# Schema rev 2 (W2-04, tag schema-rev2) changed it on purpose, once for the wave (wave 1 was 09e91747...f2b5);
+# any later change waits for wave 3 (G-5).
+SCHEMA_SHA256 = "fdeedee95e9e57f6f83d2088e71411064c523f50f7d125399beabdc72991f911"
 # The app's RepTarget.parse: a leading number or range, then "sec..." for a timed set, then an optional "each ...".
 REPS = re.compile(r"^[1-9][0-9]*(-[1-9][0-9]*)?( seconds)?( each (side|leg|arm))?$")
 

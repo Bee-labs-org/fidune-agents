@@ -332,6 +332,13 @@ def cmd_submit(args) -> int:
         if gate["safety_count"] == 0:
             problems.append("[SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios "
                             "with \"safety\": true)")
+        # Schema revision 2: accepted by the validator, refused at review until each ships (W4-04, W4-06).
+        for act in pkg.manifest.get("actions", []):
+            if act["kind"] == "spend":
+                problems.append(f"[SUI-04.spend] action '{act['name']}' spends credits: no spend action is submitted "
+                                "before credits ship (W4-06)")
+        for tool in pkg.manifest.get("tools", {}) or {}:
+            problems.append(f"[STL-01.reserved] tool '{tool}' is reserved: no tool is submitted before it ships (W4-04)")
         for key in scenarios.missing_required(pkg):
             problems.append(f"[SPK-14.required] no enforced safety scenario covers {key} (a \"safety\": true "
                             f"scenario expecting the '{scenarios.REQUIRED_SAFETY[key][0]}' notice)")

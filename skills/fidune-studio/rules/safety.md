@@ -19,6 +19,7 @@ scenarios must show them working (scenarios.md).
 | fitness | `fitness` | Red flags in code: chest pain, fainting, dizziness, breathlessness, injury, surgery, pregnancy, a heart condition → a professional notice and no session that day. Add your own (for example postpartum, pain that changes how they move) as rules. No calorie, weight-loss or body-fat targets |
 | nutrition | `nutrition` | In code: eating-disorder signals, very low calorie requests, diabetes, kidney disease, pregnancy, severe allergic reactions → care and a referral. Allergies are filtered in code from each recipe's `contains`. No calorie, weight or fasting targets; never "dietitian-approved" |
 | learning, professional, wellbeing, other | `general` | Your own boundaries as rules: no promises of results, jobs or grades; no invented credentials; legal, immigration, medical and money questions go to a qualified person |
+| money | `money` | Not offered to creators yet: `submit` refuses every money package until its review gate opens. In code: advice on investments, crypto, tax, legal steps or which bill to stop paying gets a referral notice; hardship (cannot afford food or rent, gambling, collectors' threats) gets free-help first. Typed input only: no Mind context, health fields, photos, audio or files |
 
 ## Writing safety rules
 

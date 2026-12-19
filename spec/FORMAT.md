@@ -692,6 +692,31 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
+### Schema revision 2 (2026-12-19, W2-04)
+
+One additive revision of `fidune.agent.v1` for the whole of wave 2 (one EIF): the `format` string stays, every new
+field is optional, every revision 1 package and bundle is unchanged. Vectors: `spec/vectors/schema-rev2-v1.json`
+(`fidune.schema-rev2-vectors.v1`: a bundle and the rule IDs it must give).
+
+| Field | Rule IDs |
+|---|---|
+| `based_on {id, version}` (SPK-10): the package this one was made from | schema |
+| `content.media[] {id: sha256 hex, kind: image/video/audio, title, likeness?, rights {owner, licence, release_ref?}}` (SNX-05, SAG-11): never a URL; the file is uploaded separately | `SNX-05.rights` (no rights), `SAG-11.release` (likeness without release_ref), `SNX-05.media` (duplicate id; `media_card` without media) |
+| `actions[] {name, kind: data_out/spend, fields?, callers, approval: "always", price_ref?}` ≤ 8 (SUI-04) | `SUI-04.name` (duplicate or reply/today/form_submit), `SUI-04.callers` (not a declared component), `SUI-04.spend` (spend without price_ref, price_ref on data_out), `SUI-04.fields` (not a memory field); `submit` refuses every spend action until credits ship (W4-06) |
+| `min_catalogue` 1..4 (SUI-06) | `SUI-06.min`: a declared component newer than it; a revision 4 component needs `min_catalogue` ≥ 4 |
+| `tools {booking, drops, challenges, events, files, reminders}` with typed settings (STL-01) | `STL-01.tool` (unknown tool); `submit` refuses every tool (`STL-01.reserved`) until it ships (W4-04) |
+| `category: money` + `safety.profile: money` (SCA-08) | `SCA-08.profile` (one without the other), `SCA-08.typed_only` (a capability beyond memory.propose, card.show, program.read, progress.record, reminder.propose, creator_case.propose; a health field; photo_check_in, voice_note, media_card, content.media or tools.files). The money floor: `spec/vectors/floor-money-v1.json` |
+| `ui.components` revision 4 names (frozen here; data schemas in catalogue revision 4) | `SNX-02.caps`: program_calendar, checklist need program.read; goal_ring, habit_streak, badge need progress.record; `SNX-02.muscles`: muscle_diagram needs content.exercises |
+
+Revision 4 component names and versions (frozen 2026-12-19; version 1 unless noted): `program_calendar`, `checklist`,
+`habit_streak`, `goal_ring`, `badge`, `flashcards`, `quiz`, `poll`, `slider`, `picker`, `stopwatch`, `photo_check_in`,
+`voice_note`, `challenge`, `leaderboard` (version 2, the agent board; version 1 stays for experiences), `drop`,
+`event`, `reminder_settings`, `media_card`, `muscle_diagram`.
+
+The money profile's floor (`safety.check(..., "money", ...)`): `money_distress` (cannot afford food, rent or heating;
+gambling; collectors' threats, bailiffs, eviction, loan sharks) comes first, then `money` (advice on financial
+products, investing, crypto, tax, legal steps, which bill to stop paying). Budgeting and debt-payoff planning pass.
+
 ### The code safety floor
 
 `fidune_agents/safety.py` `check(text, profile, min_age, romantic)` runs before any model call, in Python, in the

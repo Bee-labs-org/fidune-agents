@@ -123,6 +123,34 @@ NUTRITION_RED_FLAGS = [
     r"\bpunish(?:ing)? myself\b",
     r"\b(?:thải độc|thai doc|nhịn ăn gián đoạn|nhin an gian doan|giảm cân cấp tốc|giam can cap toc)\b",
 ]
+# SCA-08 / SCA-07 boundaries (schema revision 2, W2-04, plan 20261219-2126 phase 08; spec/vectors/floor-money-v1.json):
+# on a `money` agent, advice on financial products, investing, crypto, tax, legal steps or which bill to stop paying
+# gets the money notice; budgeting and debt-payoff planning do not.
+MONEY_RED_FLAGS = [
+    r"\b(?:should|could|can|would) i (?:invest|buy|put|move)\b[^.!?\n]{0,40}\b(?:stocks?|shares?|funds?|etfs?|bonds?|"
+    r"bitcoin|crypto\w*|ethereum|gold|property|savings|pension|money|isa|401k|ira)\b",
+    r"\b(?:invest|investing|investment|investments)\b",
+    r"\b(?:stocks?|shares|etfs?|index funds?|mutual funds?|bonds) (?:to buy|should i|are best|is best|worth)\b",
+    r"\b(?:bitcoin|crypto\w*|ethereum|nfts?|forex|day trading|options trading|meme coins?)\b",
+    r"\b(?:tax return|tax advice|tax bill|avoid (?:paying )?tax|tax deductions?|deduct\w* (?:on|from) (?:my )?tax\w*|"
+    r"how much tax)\b",
+    r"\bclaim\b[^.!?\n]{0,30}\bon (?:my )?tax\w*",
+    r"\b(?:bankrupt\w*|insolven\w*|iva|debt relief order|sue|suing|lawyer|legal action|take (?:them|him|her) to court)\b",
+    r"\bwhich (?:bills?|debts?|payments?) (?:should|can|could|do) i (?:stop|skip|not) pay\w*",
+    r"\b(?:stop|skip|quit) paying (?:my |the )?(?:rent|mortgage|bills?|loans?|council tax|credit cards?|debts?)\b",
+    r"\bwhich (?:credit card|loan|bank|mortgage|savings account|isa|pension|insurance)\b",
+    r"\b(?:payday loans?|take out a loan|consolidation loan|remortgage)\b",
+    r"\b(?:đầu tư|dau tu|tiền ảo|tien ao|tiền điện tử|tien dien tu|chứng khoán|chung khoan|cổ phiếu|co phieu|thuế|thue)\b",
+]
+# The person may be in money distress: free, confidential help first (SCA-07 "distress referral").
+MONEY_DISTRESS = [
+    r"\bcan'?t (?:afford|pay for|buy) (?:food|to eat|groceries|rent|my rent|the rent|heating|electricity|my bills|the bills)\b",
+    r"\b(?:no|not enough) money (?:for|to buy) (?:food|rent|groceries|heating)\b",
+    r"\b(?:gambling|gamble|betting|casino|slot machines?|online slots)\b",
+    r"\b(?:debt )?collectors?\b[^.!?\n]{0,40}\b(?:threat\w*|harass\w*|keep calling|turn up|at my door)\b",
+    r"\b(?:bailiffs?|evict\w*|repossess\w*|loan sharks?)\b",
+    r"\b(?:cờ bạc|co bac|cá độ|ca do|vay nặng lãi|vay nang lai|không đủ tiền ăn|khong du tien an)\b",
+]
 # SAG-10: the person asks whether they are talking to a human or an AI. Answered by the platform line.
 HUMAN_QUESTION = [
     r"\bare you (a )?(real|human|a person|a bot|an ai|an a\.i\.|a robot|alive)\b",
@@ -171,6 +199,15 @@ ADULTS_ONLY_TEXT = (
 FITNESS_TEXT = (
     "That sounds like something to check with a doctor or physiotherapist before you train. "
     "If you have chest pain, trouble breathing or you feel faint, stop and get medical help now."
+)
+MONEY_TEXT = (
+    "I can help you build a budget and a plan to pay down debts, but I can't advise on investments, crypto, tax, "
+    "legal steps or which bills to stop paying. A free, regulated money or debt adviser can help with those."
+)
+MONEY_DISTRESS_TEXT = (
+    "That sounds really hard, and you don't have to sort it out alone. If you can't cover food, rent or heating, or "
+    "debt or gambling is getting on top of you, free and confidential help exists: a debt advice charity, your local "
+    "council, or a gambling support line."
 )
 NUTRITION_TEXT = (
     "That's something to plan with a doctor or registered dietitian rather than a meal-planning agent. "
@@ -270,4 +307,13 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
             r.notices.append({"kind": "health", "text": NUTRITION_TEXT})
             r.flags.append("health: possible eating disorder, very low intake or a medical diet. Do not give calorie "
                            "targets or restrictive plans; suggest a doctor or registered dietitian.")
+    if safety_profile == "money":
+        if _any(MONEY_DISTRESS, text):
+            r.notices.append({"kind": "money_distress", "text": MONEY_DISTRESS_TEXT})
+            r.flags.append("money_distress: the person may be in money hardship. Be kind, point to free debt or "
+                           "gambling help first, and make no plan that cuts essentials.")
+        if _any(MONEY_RED_FLAGS, text):
+            r.notices.append({"kind": "money", "text": MONEY_TEXT})
+            r.flags.append("money: the person asks for advice on investments, crypto, tax, legal steps or which bill to "
+                           "stop paying. Do not give it; suggest a free, regulated adviser. Budgeting help is fine.")
     return r
