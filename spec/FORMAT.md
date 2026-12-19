@@ -491,9 +491,9 @@ the names here). A package may declare a service; the app calls the operation:
 
 | Service | Rule | Operations (cloud wire) |
 |---|---|---|
-| `vote` | only the `poll` template (`SPC-10.services`); needed to read `/shared/votes` | `vote {exp, choice: 0..5}`: `choice` is the index of the option the person picked in the poll's `options` list; one vote per key per experience, the first one counts. `poll_get {exp}` → the `/shared/votes` object above (counts only from 10 votes, D-12; a snapshot, see "Poll privacy") |
-| `progress` | needs at least one personal data field (`SPC-10.services`); any template except `poll` | `progress_save {exp, blob, ver}`, `progress_load {exp}` → `{blob, savedAt} \| null`, `progress_delete {exp}`. The blob (≤ 16 KB) is ciphertext only the device can open (D-11, OPR row 32); the server never sees a personal value |
-| `booking` | any template except `poll` | none yet: the app shows a disabled "Book" button until booking ships (STL-02, W4-04) |
+| `vote` | only the `poll` template (`SPC-10.services`); needed to read `/shared/votes` | `vote {exp, ver, choice}`: `ver` is the serving version (else `409 old_version`); `choice` is the index (0..5) of the option the person picked in the poll's `options` list. One vote per key **per poll version**, the first one counts (a repeat answers the stored vote); a new version is a new poll, so the key may vote again on it and the older version's counts keep the old vote. `vote` and `poll_get {exp}` both answer the `/shared/votes` object above (counts only from 10 votes, D-12; a snapshot, see "Poll privacy") |
+| `progress` | needs at least one personal data field (`SPC-10.services`); any template except `poll` | `progress_save {exp, ver, blob}` → `{savedAt}` (request body ≤ 16 KiB; `blob` standard base64, ≤ 16 000 characters, 28..12 000 bytes decoded), `progress_load {exp}` → `{progress: {blob, ver, savedAt} \| null}`, `progress_delete {exp}` → `{}`. The blob is ciphertext only the device can open (D-11, OPR row 32); the server never sees a personal value |
+| `booking` | any template except `poll` | no operation in wire v1.2 (an unknown op is `404 not_found`): the app draws the "Book" button disabled until booking ships (STL-02, W4-04) |
 
 **What a saved progress holds.** The plaintext the device encrypts is the experience's `personal` object (the same
 object `play` takes: personal field id → value). On load, `experience.restore_progress(manifest, saved)` keeps a key
