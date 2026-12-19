@@ -534,7 +534,9 @@ provider before anything loads and loads it only on a tap. Per-kind ids (rule `S
 `^[A-Za-z0-9_-]{11}$`, playlist `^[A-Za-z0-9_-]{13,64}$`, TikTok post `^[0-9]{8,25}$` (ASCII digits only) (`fidune_agents/media.py` is the one
 source). A creator pastes a URL: `python3 -m fidune_agents media <url>` turns `youtube.com/watch?v=…`, `youtu.be/…`,
 `youtube.com/shorts/…`, `youtube.com/playlist?list=…` and `tiktok.com/@name/video/…` into `{provider, kind, id}`;
-anything else (embed markup, other sites) is "add it under links" (pure parsing, nothing fetched). Every accepted and
+anything else (embed markup, other sites, credentials, any port including an empty one such as `youtu.be:/…`, a `%`
+anywhere in the path or a `%` or `+` in the `v`/`list` value) is "add it under links" (pure parsing, nothing fetched,
+nothing percent-decoded: an id is taken exactly as written). Every accepted and
 refused form is a case in [`vectors/media-url-v1.json`](vectors/media-url-v1.json), the parity gate for a port of
 `media.parse` (the app's "paste a URL"). No reward, streak or check-in
 is tied to watching. `links[]` is the only place a URL may appear in an experience (besides `creator.url`); links

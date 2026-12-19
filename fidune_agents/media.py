@@ -38,7 +38,8 @@ def _found(provider: str, kind: str, media_id: str | None) -> dict | None:
 def parse(url: str) -> dict | None:
     """youtube.com/watch?v=ID, youtu.be/ID, youtube.com/shorts/ID (videos), youtube.com/playlist?list=ID, and
     tiktok.com/@name/video/ID (posts). http or https, or no scheme; anything else (embed markup, other hosts,
-    other paths, credentials, a port) gives None."""
+    other paths, credentials, a port, an empty port `host:`, percent-encoding in the path or in the `v`/`list`
+    value) gives None. Nothing is percent-decoded: an id is taken as written."""
     if not isinstance(url, str):
         return None
     url = url.strip()
@@ -53,11 +54,16 @@ def parse(url: str) -> dict | None:
         return None
     if parts.scheme not in ("http", "https") or parts.username or parts.password or port is not None:
         return None
+    if ":" in parts.netloc or "%" in parts.path:  # an empty port ("youtu.be:/…"); a percent-encoded path
+        return None
     host = (parts.hostname or "").lower()
     path, query = parts.path, parse_qs(parts.query)
 
     def one(key: str) -> str | None:
         values = query.get(key, [])
+        raw = [p.partition("=")[2] for p in parts.query.split("&") if p.partition("=")[0] == key]
+        if any("%" in v or "+" in v for v in raw):  # never decode the id: "%51" is not "Q"
+            return None
         return values[0] if len(values) == 1 else None
 
     if host in SHORT_HOSTS:

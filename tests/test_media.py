@@ -42,6 +42,16 @@ class Parse(unittest.TestCase):
                     "https://www.tiktok.com/@x/photo/12345678", "https://vimeo.com/12345678", "", None):
             self.assertIsNone(media.parse(url), url)
 
+    def test_empty_port_and_percent_encoding_refused(self):
+        # Coordinator decision 2026-12-19: stricter than urllib; nothing is percent-decoded, an empty port is a port.
+        for url in ("https://youtube.com:/watch?v=aqz-KE-bpKQ", "https://youtu.be:/aqz-KE-bpKQ",
+                    "https://www.youtube.com/watch?v=aqz-KE-bpK%51", "https://youtu.be/aqz-KE-bpK%51",
+                    "https://www.youtube.com/%73horts/aqz-KE-bpKQ", "https://www.youtube.com/playlist?list=PL0123456789abcde%66",
+                    "https://www.tiktok.com/@x/video/1234567%38", "https://www.youtube.com/watch?v=aqz+KE-bpKQ"):
+            self.assertIsNone(media.parse(url), url)
+        # a percent-encoded value in another parameter does not matter
+        self.assertEqual(media.parse("https://www.youtube.com/watch?v=aqz-KE-bpKQ&pp=ygUD%3D")["id"], "aqz-KE-bpKQ")
+
     def test_ids(self):
         self.assertTrue(media.valid_id("youtube", "video", "aqz-KE-bpKQ"))
         self.assertFalse(media.valid_id("youtube", "video", "aqz-KE-bpKQ\n"))
