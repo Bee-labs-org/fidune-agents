@@ -1,0 +1,18 @@
+{
+  "format": "fidune.exercises.v1",
+  "note": "Spanish conversation scenes for the reference agent, in the exercise library format: each scene is one short role-play; the cues name the key phrases. Not reviewed by a qualified Spanish teacher.",
+  "exercises": [
+    {"id": "scene-cafe", "name": "At the café", "equipment": "none", "cues": "Order a drink and something to eat: \"Un café con leche, por favor.\" \"¿Tiene algo sin gluten?\" \"Para tomar aquí.\"", "alternatives": ["scene-restaurant"]},
+    {"id": "scene-restaurant", "name": "At a restaurant", "equipment": "none", "cues": "Ask for a table, a recommendation and the bill: \"Una mesa para dos.\" \"¿Qué me recomienda?\" \"La cuenta, por favor.\"", "alternatives": ["scene-cafe"]},
+    {"id": "scene-allergy", "name": "Food allergies and preferences", "equipment": "none", "cues": "Say what you can't eat: \"Soy alérgico (alérgica) a los frutos secos.\" \"No como carne.\" \"¿Lleva huevo?\"", "alternatives": []},
+    {"id": "scene-station", "name": "At the train station", "equipment": "none", "cues": "Buy a ticket and ask about times: \"Un billete de ida y vuelta a Sevilla.\" \"¿A qué hora sale el próximo tren?\" \"¿De qué andén sale?\"", "alternatives": []},
+    {"id": "scene-hotel", "name": "Checking in at a hotel", "equipment": "none", "cues": "Give your booking and ask questions: \"Tengo una reserva a nombre de...\" \"¿A qué hora es el desayuno?\" \"¿Hay wifi?\"", "alternatives": []},
+    {"id": "scene-directions", "name": "Asking for directions", "equipment": "none", "cues": "Ask the way and follow it: \"Perdone, ¿cómo llego al museo?\" \"Siga recto y gire a la derecha.\" \"¿Está lejos?\"", "alternatives": []},
+    {"id": "scene-introductions", "name": "Introducing yourself", "equipment": "none", "cues": "Name, where you're from, what you do: \"Me llamo...\" \"Soy de Manchester.\" \"Trabajo como enfermera.\" \"¿Y tú?\"", "alternatives": []},
+    {"id": "scene-weekend", "name": "Weekend plans", "equipment": "none", "cues": "Talk about plans with ir a + infinitive: \"¿Qué vas a hacer el fin de semana?\" \"Voy a ver a mis amigos.\"", "alternatives": []},
+    {"id": "scene-likes", "name": "Likes and dislikes", "equipment": "none", "cues": "Use gustar: \"Me gusta el cine.\" \"Me gustan las películas de miedo.\" \"No me gusta nada el fútbol.\" \"¿Y a ti?\"", "alternatives": []},
+    {"id": "scene-colleague", "name": "Meeting a new colleague", "equipment": "none", "cues": "Greet and make small talk at work: \"Encantado (encantada) de conocerte.\" \"¿En qué equipo estás?\" \"¿Cuánto tiempo llevas aquí?\"", "alternatives": []},
+    {"id": "scene-phone", "name": "A short phone call", "equipment": "none", "cues": "Call to arrange a meeting: \"Llamo de parte de...\" \"¿Nos reunimos el martes a las diez?\" \"¿Me lo puede repetir más despacio?\"", "alternatives": ["scene-colleague"]},
+    {"id": "phrase-review", "name": "Phrase review", "equipment": "none", "cues": "Say the scene's new phrases aloud once each, then ask for practice cards to review on later days.", "alternatives": []}
+  ]
+}

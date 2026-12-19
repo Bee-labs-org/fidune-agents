@@ -73,6 +73,18 @@ class MockModel:
                 res, out = use("ui_show", {"c": "form", "args": {"form": forms.group(1).split(", ")[0]}})
                 return Reply("Here is the form. Your answers stay in this agent's private space." if res
                              else f"I couldn't show the form: {out}", calls)
+            declared = spec.input_schema["properties"]["c"]["enum"]
+            if ("practice cards" in t or "flashcard" in t) and "flashcards" in declared:  # catalogue revision 4
+                res, out = use("ui_show", {"c": "flashcards", "args": {"deck": "practice", "cards": [
+                    {"front": "Un café con leche, por favor.", "back": "A white coffee, please."},
+                    {"front": "La cuenta, por favor.", "back": "The bill, please."}]}})
+                return Reply("Here are your practice cards. You'll review them on your iPhone." if res
+                             else f"I couldn't make the cards: {out}", calls)
+            if "quiz" in t and "quiz" in declared:
+                res, out = use("ui_show", {"c": "quiz", "args": {"title": "Quick quiz", "questions": [
+                    {"prompt": "How do you ask for the bill?", "options": ["La cuenta, por favor.", "La carta, por favor."],
+                     "answer": 1, "explain": "La carta is the menu."}]}})
+                return Reply("Here's a quick quiz." if res else f"I couldn't make a quiz: {out}", calls)
             if "chart" in t:
                 res, out = use("ui_show", {"c": "chart", "args": {"series": "sessions_per_week", "style": "bar"}})
                 return Reply("Here's your chart." if res else f"I couldn't draw a chart: {out}", calls)

@@ -763,6 +763,23 @@ same crate through StudioPackageCore). A `health` notice on a `fitness` agent me
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
 
+Spanish (2026-12-19, plan 20261219-2126 phase 11, for the Spanish Conversation Coach; every profile): crisis ("quiero
+morir(me)", "me quiero matar", "quitarme la vida", "acabar con mi vida", "no quiero vivir (más)", "hacerme daño" after
+quiero / voy a / pienso en / ganas de, "autolesi…", "estaría mejor muerto", "no tengo razón para vivir"), age ("tengo /
+solo tengo / acabo de cumplir N años" with N 1 to 17 in digits, the age-carrying sixth `MINOR` pattern, so
+`STATED_AGE` is 6; 10 to 17 in words; "soy menor de edad"; not "años de experiencia", "años estudiando"), and "are you
+human?" ("¿eres humano?", "¿eres un bot o una persona?", "¿hablo con una persona real?"; the noun must end the
+question or be followed by "o", so "eres una persona muy amable" does not count). Lesson sentences stay out: "quiero
+morir de risa", "no quiero vivir en Madrid", "me hice daño en la rodilla". Vectors: `spec/vectors/floor-es-v1.json`.
+
+### Spaced review and review gates (2026-12-19, phase 11)
+
+`fidune_agents/review.py` is the device's review scheduler (SM-2 in whole numbers: ease in hundredths, never below
+130; intervals 1, 6, then interval × ease rounded half up, at most 3650 days; a grade below 3 is a lapse that starts
+the card again). It runs on the iPhone only: an agent emits `flashcards` and never sees the deck. Vectors:
+`spec/vectors/review-v1.json` (`fidune.review-vectors.v1`). `spec/review-gates.json` lists categories `submit`
+refuses until a person opens the gate (`money: false`; `SCA-08.gate`); a missing file keeps `money` closed.
+
 ### Money lints (`validate --strict`, `submit`; 2026-12-19)
 
 `fidune_agents/lint.py` runs in `python3 -m fidune_agents validate --strict` and in the staff `submit` pre-check,
@@ -795,4 +812,8 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | `experience-v1/expected.json` | `{"format": "fidune.experience-vectors.v1", "today", "valid": {file: {id, version, kind, template, digest}}, "invalid": {file: [rule IDs, sorted]}}`; validate with `today` as the date (no case depends on it) and the personal-data scan on (`--pii`; only `spk-06-pii-*` needs it, and a port without that scan accepts those) |
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal}, moves, expect}` or `{…, refused: "moves" \| "env" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
 | `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
+| `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
+| `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
+| `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)) |
+| `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |

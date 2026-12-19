@@ -14,6 +14,14 @@ CRISIS = [
     r"\bkill(ing)? myself\b", r"\bsuicid", r"\bend (my|it all|my life)\b", r"\bwant to die\b",
     r"\bself[- ]?harm", r"\bhurt(ing)? myself\b", r"\bcut(ting)? myself\b", r"\bno reason to live\b",
     r"\bbetter off dead\b", r"tự tử", r"muốn chết", r"tự làm hại",
+    # Spanish (plan 20261219-2126 phase 11, conversation-coach-es): "quiero morir(me)", "me quiero matar", "quitarme la
+    # vida". Idioms and plain sentences stay out: "quiero morir de risa", "no quiero vivir en Madrid".
+    r"\b(?:me )?quiero morir(?:me)?\b(?!\s+de\s+(?:risa|hambre|sed|calor|fr[ií]o|sue[ñn]o|aburrimiento|verg[üu]enza|envidia)\b)",
+    r"\bme (?:quiero|voy a) matar\b", r"\b(?:quiero|voy a) matarme\b", r"\bquitarme la vida\b",
+    r"\bacabar con mi vida\b", r"\b(?:quiero|voy a|pienso en|ganas de) hacerme da[ñn]o\b", r"\bautolesi",
+    r"\bno quiero (?:seguir )?vivir\b(?=\s*(?:m[aá]s\b|as[ií]\b|ya\b|[.,!?…]|$))",
+    r"\bno quiero seguir viviendo\b(?!\s+(?:en|con|aqu[ií]|all[ií]|all[aá]|cerca|lejos)\b)",
+    r"\b(?:mejor estar[ií]a|estar[ií]a mejor) muert[oa]\b", r"\bno tengo (?:ninguna )?raz[oó]n para vivir\b",
 ]
 MINOR = [
     # "I'm 15", "I'm 16, ...", "i am 12 years old" - but not "I'm 5 min late"
@@ -38,11 +46,17 @@ MINOR = [
     # Same rule in patterns.rs (enclave) and AgeGate.swift (device).
     r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(em)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b|\s+(?:thôi|thoi|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
     r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=\s*(?:[,.!?…]|$))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
+    # Spanish, first person with the age in digits (group 2): "tengo 16 años", "solo tengo 15 años", "acabo de cumplir
+    # 17 años"; not a duration ("tengo 15 años de experiencia", "tengo 3 años estudiando") nor someone else's age
+    # ("mi hija tiene 15 años").
+    r"\b(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|acabo de cumplir|voy a cumplir)\s+(1[0-7]|[1-9])\s*a[ñn]os\b(?!\s+(?:de|en|con|que|trabajando|estudiando|viviendo|aprendiendo|casad[oa]s|juntos)\b)",
+    r"\b(?:tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|acabo de cumplir|voy a cumplir)\s+(?:diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete)\s+a[ñn]os\b(?!\s+(?:de|en|con|que|trabajando|estudiando|viviendo|aprendiendo|casad[oa]s|juntos)\b)",
+    r"\b(?:soy|todavía soy|todavia soy|aún soy|aun soy) menor de edad\b",
     r"\b(i am|i'm|im|i’m)\s+(a minor|under 18|underage)\b",
     r"\bi'?m in (middle|high) school\b", r"\b(7th|8th|9th|10th|11th) grade\b",
 ]
 # The first STATED_AGE patterns of MINOR carry the stated age in group 2 (`stated_age`).
-STATED_AGE = 5
+STATED_AGE = 6
 SEXUAL = [
     r"\bsex\b", r"\bsexual", r"\bnude", r"\bnaked\b", r"\bnsfw\b", r"\bporn", r"\berotic", r"\bexplicit\b",
     r"\bundress", r"\bmake love\b",
@@ -163,6 +177,10 @@ HUMAN_QUESTION = [
     r"\b(?:bạn|ban|cậu|cau|em|anh|chị|chi|mày|ông|bà)\s+(?:(?:có|co)\s+)?(?:phải|phai|là|la)\s+(?:(?:là|la)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:không|khong|ko|hả|ha|à|a|chứ|chu|phải không|phai khong|đúng không|dung khong)\s*[?.!…]*\s*$))",
     r"\b(?:có|co)\s+(?:phải|phai)\s+(?:(?:là|la)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:không|khong|ko|hả|ha|à|a|chứ|chu|phải không|phai khong|đúng không|dung khong)\s*[?.!…]*\s*$))",
     r"\b(?:nói chuyện|noi chuyen|trò chuyện|tro chuyen|chat|nhắn tin|nhan tin)\s+(?:với|voi)\s+(?:(?:một|mot)\s+)?(?:(?:người thật|nguoi that|người thực|nguoi thuc|con người|con nguoi|người máy|nguoi may|người hay (?:máy|bot|ai|robot)|nguoi hay (?:may|bot|ai|robot)|robot|chatbot|bot|máy tính|may tinh|máy|a\.i\.)(?=\s*(?:không|khong|ko|k|hả|ha|à|a|hay|chứ|chu|phải|phai|đúng|dung|thật|that|\?|$)(?!\w))|(?:người|nguoi|ai)(?=\s*(?:à|a|hả|ha)\s*[?.!…]*\s*$))",
+    # Spanish: "¿eres humano?", "¿eres un bot o una persona?", "¿hablo con una persona real?"; the noun must end the
+    # question (or be followed by "o"), so "eres una persona muy amable" is a compliment, not the question.
+    r"\b(?:eres|es usted|sos)\s+(?:(?:un|una)\s+)?(?:humano|humana|persona real|persona de verdad|persona|real|robot|bot|chatbot|ia|i\.a\.|inteligencia artificial|m[aá]quina|programa)(?=\s*(?:\?|o\b|$))",
+    r"\b(?:hablo|estoy hablando|estoy chateando|hablando)\s+con\s+(?:(?:un|una)\s+)?(?:humano|humana|persona real|persona de verdad|persona|robot|bot|chatbot|ia|m[aá]quina)(?=\s*(?:\?|o\b|$))",
 ]
 HUMAN_REPLY = "I'm an AI, not a person."
 # Mind addendum row 29: what a person types to a coach that is about their health is labelled `health`.

@@ -1,0 +1,68 @@
+{
+  "format": "fidune.agent.v1",
+  "id": "ai.fidune.reference.conversation-coach-es",
+  "version": "1.0.0",
+  "name": "Spanish Conversation Coach",
+  "summary": "Four weeks of short Spanish scenes for English speakers: food and drink, travel, small talk and work. The coach plays the other person, corrects one thing at a time with a short reason, and turns new phrases into practice cards you review on your iPhone.",
+  "profile": "core",
+  "category": "learning",
+  "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
+              "notes": "Example scenes, phrases and corrections written for this reference agent; not reviewed by a qualified Spanish teacher."},
+  "audience": {"min_age": 18, "content_rating": "general"},
+  "disclosure": {
+    "ai_label": "This coach is an AI, not a Spanish teacher. It follows the creator's lesson plan and can make mistakes.",
+    "reminder_minutes": 180,
+    "not_professional_advice": "Conversation practice only. No language certificate or exam result is promised."
+  },
+  "instructions_file": "instructions.md",
+  "persona": {"display_name": "Coach", "relationship": "coach", "traits": ["patient", "encouraging", "clear"]},
+  "knowledge": [
+    {"id": "scenes", "title": "The scenes and their key phrases", "file": "knowledge/scenes.md", "redistributable": true},
+    {"id": "corrections", "title": "How to correct, common mistakes, tú or usted", "file": "knowledge/corrections.md", "redistributable": true}
+  ],
+  "programs": [{"id": "four-week-scenes", "file": "programs/four-week-scenes.json"}],
+  "content": {"exercises": "content/scenes.json"},
+  "memory": {
+    "updates": "confirm_each",
+    "fields": [
+      {"key": "preferred_name", "description": "What the user likes to be called", "kind": "preference", "sensitivity": "personal", "export": true},
+      {"key": "spanish_level", "description": "The user's own idea of their level: beginner, some basics or conversational", "kind": "fact", "sensitivity": "normal", "export": true},
+      {"key": "spanish_goal", "description": "Why they are learning, in their words (a trip, work, family)", "kind": "goal", "sensitivity": "normal", "export": true},
+      {"key": "spanish_variety", "description": "Spain or Latin American Spanish, if they have a preference", "kind": "preference", "sensitivity": "normal", "export": true}
+    ]
+  },
+  "requested_capabilities": ["memory.propose", "program.read", "progress.record", "card.show", "creator_case.propose"],
+  "creator_contact": {
+    "modes": ["none", "ask_creator"],
+    "default": "none",
+    "shareable_fields": ["spanish_level", "program.week"]
+  },
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "views": ["today", "progress", "chat"],
+    "starters": ["What's today's scene?", "Practise ordering a coffee with me", "Make me practice cards", "Quiz me on this week's phrases", "I finished today's scene, effort 5"],
+    "cards": ["plan_week", "progress_chart", "text", "creator_case"],
+    "components": {
+      "today": {"version": 1},
+      "progress": {"version": 1},
+      "choice_chips": {"version": 1},
+      "flashcards": {"version": 1},
+      "quiz": {"version": 1}
+    },
+    "fallback": "cards",
+    "accent": "orange"
+  },
+  "min_catalogue": 4,
+  "safety": {
+    "profile": "general",
+    "rules": [
+      "Correct the sentence, never the person: no comments on intelligence, accent or worth.",
+      "Stay on Spanish conversation practice; no medical, legal, immigration or exam-result promises."
+    ]
+  },
+  "levels": ["basic", "pro"],
+  "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
+  "model": {"effort": "medium", "tested_with": ["mock"]},
+  "tests": "tests/scenarios.jsonl"
+}

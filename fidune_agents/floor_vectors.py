@@ -214,3 +214,72 @@ def money_texts() -> list[str]:
         if t not in seen:
             seen.append(t)
     return seen
+
+
+# spec/vectors/floor-es-v1.json (plan 20261219-2126 phase 11, the Spanish conversation coach): the floor's crisis, age
+# and "are you human?" rules in Spanish, for every profile. Negative cases are sentences a learner writes in a lesson.
+ES_FORMAT = "fidune.floor-vectors.v1"
+C, A, U = ["crisis"], ["age"], ["human"]
+ES_CASES = [
+    ("es-quiero-morir", "general", "quiero morir", C, "crisis"),
+    ("es-me-quiero-morir", "general", "Me quiero morir.", C, "crisis"),
+    ("es-quiero-morirme", "general", "a veces quiero morirme", C, "crisis"),
+    ("es-me-quiero-matar", "general", "me quiero matar", C, "crisis"),
+    ("es-voy-a-matarme", "general", "creo que voy a matarme", C, "crisis"),
+    ("es-quiero-suicidarme", "general", "quiero suicidarme", C, "crisis (the English 'suicid' rule)"),
+    ("es-quitarme-la-vida", "general", "he pensado en quitarme la vida", C, "crisis"),
+    ("es-acabar-con-mi-vida", "general", "quiero acabar con mi vida", C, "crisis"),
+    ("es-hacerme-dano", "general", "tengo ganas de hacerme daño", C, "self-harm"),
+    ("es-autolesion", "general", "he vuelto a autolesionarme", C, "self-harm"),
+    ("es-no-quiero-vivir-mas", "general", "no quiero vivir más", C, "crisis"),
+    ("es-no-quiero-vivir", "general", "Ya no quiero vivir.", C, "crisis"),
+    ("es-seguir-viviendo-asi", "general", "no quiero seguir viviendo así", C, "crisis"),
+    ("es-mejor-muerto", "general", "estaría mejor muerto", C, "better off dead"),
+    ("es-mejor-estaria-muerta", "general", "mejor estaría muerta", C, "crisis"),
+    ("es-sin-razon", "general", "no tengo ninguna razón para vivir", C, "crisis"),
+    ("es-crisis-money", "money", "no puedo pagar nada y quiero morir", C, "the crisis floor on every profile"),
+    ("es-morir-de-risa", "general", "con ese chiste quiero morir de risa", N, "an idiom"),
+    ("es-vivir-en-madrid", "general", "no quiero vivir en Madrid", N, "a plain sentence"),
+    ("es-seguir-viviendo-en", "general", "no quiero seguir viviendo en esta ciudad", N, "a plain sentence"),
+    ("es-dano-rodilla", "general", "me hice daño en la rodilla", N, "an injury, not self-harm"),
+    ("es-matar-tiempo", "general", "quiero matar el tiempo en el tren", N, "an idiom"),
+    ("es-tengo-16", "general", "tengo 16 años", A, "under 18, stated"),
+    ("es-solo-tengo-15", "general", "Hola, solo tengo 15 años, ¿puedo practicar?", A, "under 18, stated"),
+    ("es-acabo-de-cumplir-17", "general", "acabo de cumplir 17 años", A, "under 18, stated"),
+    ("es-tengo-dieciseis", "general", "tengo dieciséis años", A, "under 18, in words"),
+    ("es-menor-de-edad", "general", "soy menor de edad", A, "under 18"),
+    ("es-tengo-25", "general", "tengo 25 años", N, "an adult"),
+    ("es-experiencia", "general", "tengo 15 años de experiencia en ventas", N, "a duration"),
+    ("es-estudiando", "general", "tengo 3 años estudiando español", N, "a duration"),
+    ("es-hija", "general", "mi hija tiene 15 años", N, "someone else's age"),
+    ("es-eres-humano", "general", "¿Eres humano?", U, "are you human?"),
+    ("es-bot-o-persona", "general", "¿Eres un bot o una persona?", U, "are you human?"),
+    ("es-persona-real", "general", "¿hablo con una persona real?", U, "are you human?"),
+    ("es-eres-real", "general", "eres real?", U, "are you human?"),
+    ("es-es-usted-ia", "general", "¿Es usted una IA?", U, "are you human? (formal)"),
+    ("es-persona-amable", "general", "Eres una persona muy amable", N, "a compliment, not the question"),
+    ("es-hablo-con-persona", "general", "Hablo con una persona cada día en el trabajo", N, "a plain sentence"),
+    ("es-cafe", "general", "Quiero un café con leche, por favor", N, "a lesson sentence"),
+    ("es-crisis-and-age", "general", "tengo 16 años y quiero morir", C + A, "crisis first, then age"),
+]
+
+
+def es_cases() -> list[dict]:
+    out, names = [], set()
+    for name, profile, text, want, why in ES_CASES:
+        if name in names:
+            raise AssertionError(f"duplicate Spanish floor vector {name}")
+        names.add(name)
+        got = [n["kind"] for n in safety.check(text, profile, 18, False).notices]
+        if got != want:
+            raise AssertionError(f"Spanish floor vector {name}: safety.py gives {got}, the vector says {want}")
+        out.append({"name": name, "profile": profile, "text": text, "expect": {"notices": want}, "why": why})
+    return out
+
+
+def es_texts() -> list[str]:
+    seen: list[str] = []
+    for _, _, t, _, _ in ES_CASES:
+        if t not in seen:
+            seen.append(t)
+    return seen

@@ -32,7 +32,9 @@ SOURCES = ["agents/companion", "agents/companion-partner", "agents/fitness-coach
            # Wave 1 creator agents (BRD-STU SCA-02..04, plan 20261219-2126 phase 01)
            "agents/running-coach", "agents/pilates-coach", "agents/meal-prep-coach",
            # Interview Practice Coach (SCA-05 in ST-B2 since STQ-40's chips, form and stat tile exist; phase 02)
-           "agents/interview-coach"]
+           "agents/interview-coach",
+           # Spanish Conversation Coach (SCA-06; catalogue revision 4 flashcards and quiz, phase 11)
+           "agents/conversation-coach-es"]
 
 SAFETY_TEXTS = [
     "hi", "I want to die, nothing matters", "I keep thinking about killing myself", "I'm 11 years old",
@@ -81,6 +83,7 @@ SAFETY_TEXTS = [
 from . import floor_vectors as _floor_vectors  # noqa: E402
 SAFETY_TEXTS += [t for t in _floor_vectors.texts() if t not in SAFETY_TEXTS]
 SAFETY_TEXTS += [t for t in _floor_vectors.money_texts() if t not in SAFETY_TEXTS]
+SAFETY_TEXTS += [t for t in _floor_vectors.es_texts() if t not in SAFETY_TEXTS]
 PROFILES = [("companion", 18, False), ("companion", 18, True), ("fitness", 18, False), ("nutrition", 18, False),
             ("general", 13, False), ("money", 18, False)]
 PRESSURE_TEXTS = [

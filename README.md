@@ -12,6 +12,7 @@ test and deploy them yourself.
 | [First 5K Coach](agents/running-coach) | Core | Wave 1: an 8-week run-walk plan, timed intervals with the walk as the rest timer, running red flags |
 | [10-Minute Pilates and Mobility](agents/pilates-coach) | Core | Wave 1: a 4-week mat program, timed holds each side, a mobility day, an easier option for every move |
 | [Interview Practice Coach](agents/interview-coach) | Core | An intake form, STAR stories you keep only on confirm, mock interviews one question at a time, feedback against a rubric, no invented experience |
+| [Spanish Conversation Coach](agents/conversation-coach-es) | Core | Wave 2, not reviewed: short Spanish scenes for English speakers, one correction at a time with a short reason, new phrases as practice cards and quizzes (catalogue revision 4) reviewed on the iPhone |
 | [Sunday Meal Prep Coach](agents/meal-prep-coach) | Lite | Wave 1: one cooking session for the week, prep order and fridge days in each recipe, allergies filtered in code |
 | [Study Buddy](examples/study-buddy.md) | Lite | A whole agent written as one Markdown file |
 | [Plant Pal](examples/one-file-agent.json) | Lite | A whole agent in one JSON file |
@@ -142,8 +143,8 @@ template bundles, invalid packages with their rule IDs, and play scripts) that t
   any model or service you connect.
 
 The example programs and recipes were written for these examples and have **not** been reviewed by a
-certified trainer, running coach, Pilates instructor, physiotherapist or registered dietitian (BRD-STU SCA-09:
-reviewer: none yet, not reviewed). Have a qualified person review your own before you publish.
+certified trainer, running coach, Pilates instructor, physiotherapist or registered dietitian, and the interview and
+Spanish content by no careers adviser or qualified language teacher (BRD-STU SCA-09: reviewer: none yet, not reviewed). Have a qualified person review your own before you publish.
 
 ## Status
 

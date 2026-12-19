@@ -1,0 +1,47 @@
+{
+  "format": "fidune.program.v1",
+  "id": "four-week-scenes",
+  "version": "1.0.0",
+  "title": "Four weeks of everyday Spanish",
+  "summary": "Three short scenes a week: food and drink, travel, small talk, then work. Each ends with the new phrases as practice cards.",
+  "sessions_per_week": 3,
+  "check_in": [
+    "How easy did today's scene feel, from 1 to 10?",
+    "Which phrase would you like to practise again?"
+  ],
+  "weeks": [
+    {"week": 1, "focus": "Ordering food and drink.",
+     "sessions": [
+       {"id": "w1-a", "title": "At the café", "exercises": [
+         {"exercise": "scene-cafe", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w1-b", "title": "At a restaurant", "exercises": [
+         {"exercise": "scene-restaurant", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w1-c", "title": "Allergies and preferences", "exercises": [
+         {"exercise": "scene-allergy", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]}]},
+    {"week": 2, "focus": "Travel: tickets, hotels and directions.",
+     "sessions": [
+       {"id": "w2-a", "title": "At the train station", "exercises": [
+         {"exercise": "scene-station", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w2-b", "title": "Checking in", "exercises": [
+         {"exercise": "scene-hotel", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w2-c", "title": "Finding your way", "exercises": [
+         {"exercise": "scene-directions", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]}]},
+    {"week": 3, "focus": "Small talk: who you are, what you like, your plans.",
+     "sessions": [
+       {"id": "w3-a", "title": "Introducing yourself", "exercises": [
+         {"exercise": "scene-introductions", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w3-b", "title": "Likes and dislikes", "exercises": [
+         {"exercise": "scene-likes", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w3-c", "title": "Weekend plans", "exercises": [
+         {"exercise": "scene-weekend", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]}]},
+    {"week": 4, "focus": "Work: colleagues and a phone call.",
+     "sessions": [
+       {"id": "w4-a", "title": "A new colleague", "exercises": [
+         {"exercise": "scene-colleague", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w4-b", "title": "A short phone call", "exercises": [
+         {"exercise": "scene-phone", "minutes": 10}, {"exercise": "phrase-review", "minutes": 5}]},
+       {"id": "w4-c", "title": "Your favourite scene again", "exercises": [
+         {"exercise": "scene-cafe", "minutes": 5}, {"exercise": "scene-introductions", "minutes": 5},
+         {"exercise": "phrase-review", "minutes": 5}]}]}
+  ]
+}

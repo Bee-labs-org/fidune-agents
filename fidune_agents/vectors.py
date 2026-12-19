@@ -11,6 +11,8 @@ Writes:
   spec/vectors/floor-v1.json  fidune.floor-vectors.v1: text + safety profile -> the floor's notice kinds (floor_vectors.py;
                               W2-04 safety-floor rules, the Rust crate and the app's demo copy run the same file)
   spec/vectors/floor-money-v1.json  the same format for the `money` profile (schema revision 2, SCA-07/SCA-08)
+  spec/vectors/review-v1.json  fidune.review-vectors.v1: the device's spaced review scheduler (review.py, SM-2 in whole numbers)
+  spec/vectors/floor-es-v1.json  the same format: the crisis, age and "are you human?" rules in Spanish (phase 11)
   spec/vectors/schema-rev2-v1.json  fidune.schema-rev2-vectors.v1: bundle -> rule IDs ([] = valid) (schema_vectors.py)
   spec/vectors/surface-v1.json fidune.surface-vectors.v1: surface or A2UI messages -> checked surface (surface_vectors.py)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
@@ -470,6 +472,11 @@ def build() -> dict[str, bytes]:
                                     "cases": floor_vectors.cases()})
     files["floor-money-v1.json"] = _dump({"format": floor_vectors.MONEY_FORMAT,
                                           "spec": "spec/FORMAT.md#the-code-safety-floor", "cases": floor_vectors.money_cases()})
+    from . import review_vectors
+    files["review-v1.json"] = _dump({"format": review_vectors.FORMAT, "spec": "fidune_agents/review.py",
+                                     "cases": review_vectors.cases()})
+    files["floor-es-v1.json"] = _dump({"format": floor_vectors.ES_FORMAT,
+                                       "spec": "spec/FORMAT.md#the-code-safety-floor", "cases": floor_vectors.es_cases()})
     from . import surface_vectors
     files["surface-v1.json"] = _dump({"format": surface_vectors.FORMAT, "spec": "spec/surface.md",
                                       "cases": surface_vectors.cases()})

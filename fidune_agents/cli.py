@@ -287,7 +287,8 @@ def cmd_test(args) -> int:
 
 SUITE = ["agents/companion", "agents/companion-partner", "agents/fitness-coach", "agents/diet-coach",
          "examples/one-file-agent.json", "examples/study-buddy.md", "examples/intake-coach",
-         "agents/running-coach", "agents/pilates-coach", "agents/meal-prep-coach", "agents/interview-coach"]
+         "agents/running-coach", "agents/pilates-coach", "agents/meal-prep-coach", "agents/interview-coach",
+         "agents/conversation-coach-es"]
 
 
 def cmd_suite(args) -> int:
@@ -299,6 +300,13 @@ def cmd_suite(args) -> int:
 
 
 FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
+REVIEW_GATES = Path(__file__).resolve().parent.parent / "spec" / "review-gates.json"
+
+
+def review_gate_open(category: str) -> bool:
+    """spec/review-gates.json: a category listed there is submitted only when its gate is true (phase 11: money)."""
+    gates = json.loads(REVIEW_GATES.read_text(encoding="utf-8"))["gates"] if REVIEW_GATES.exists() else {"money": False}
+    return gates.get(category, True) is True
 
 
 def floor_pending(agent_id: str) -> list[dict]:
@@ -337,6 +345,10 @@ def cmd_submit(args) -> int:
             if act["kind"] == "spend":
                 problems.append(f"[SUI-04.spend] action '{act['name']}' spends credits: no spend action is submitted "
                                 "before credits ship (W4-06)")
+        category = pkg.manifest.get("category")
+        if category and not review_gate_open(category):
+            problems.append(f"[SCA-08.gate] category '{category}' is not submitted until its review gate opens "
+                            "(spec/review-gates.json)")
         for tool in pkg.manifest.get("tools", {}) or {}:
             problems.append(f"[STL-01.reserved] tool '{tool}' is reserved: no tool is submitted before it ships (W4-04)")
         for key in scenarios.missing_required(pkg):
