@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/picker.v1.schema.json",
+ "title": "fidune.native.v1 `picker` version 1 (catalogue revision 4)",
+ "description": "A date, time or option picker; the value becomes the next message. Fallback: the label. Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "label",
+  "mode"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "mode": {
+   "type": "string",
+   "enum": [
+    "date",
+    "time",
+    "option"
+   ]
+  },
+  "options": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "label"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^o[0-9]{1,2}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     }
+    }
+   },
+   "minItems": 2,
+   "maxItems": 12
+  }
+ }
+}

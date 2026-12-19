@@ -24854,7 +24854,2017 @@
      }
     ]
    }
-  ]
+  ],
+  "ui_rev4": {
+   "code": [
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 0,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: 4 weeks, not started yet",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 0,
+        "label": "Start today"
+       },
+       "fallback": "Start today",
+       "id": "habit_streak",
+       "v": 1
+      }
+     ],
+     "name": "before-start",
+     "none": [
+      "checklist",
+      "goal_ring",
+      "badge"
+     ],
+     "program": "everyday-strength",
+     "progress": [],
+     "start": "2026-12-07",
+     "today": "2026-12-05"
+    },
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 1,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: week 1 of 4, 0 of 3 sessions done this week",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "checklist",
+       "data": {
+        "items": [
+         {
+          "done": false,
+          "id": "i1",
+          "label": "March in place: 3 min"
+         },
+         {
+          "done": false,
+          "id": "i2",
+          "label": "Bodyweight squat: 2 x 8-10, rest 60 s"
+         },
+         {
+          "done": false,
+          "id": "i3",
+          "label": "Incline push-up: 2 x 6-10, rest 60 s"
+         },
+         {
+          "done": false,
+          "id": "i4",
+          "label": "Glute bridge: 2 x 10-12, rest 45 s"
+         }
+        ],
+        "session": "w1-a",
+        "title": "Full body A"
+       },
+       "fallback": "Full body A: 0 of 4 done",
+       "id": "checklist",
+       "v": 1
+      },
+      {
+       "c": "goal_ring",
+       "data": {
+        "done": 0,
+        "goal": 3,
+        "label": "Sessions this week"
+       },
+       "fallback": "Sessions this week: 0 of 3",
+       "id": "goal_ring",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 0,
+        "label": "Start today"
+       },
+       "fallback": "Start today",
+       "id": "habit_streak",
+       "v": 1
+      }
+     ],
+     "name": "day-one-empty",
+     "none": [
+      "badge"
+     ],
+     "program": "everyday-strength",
+     "progress": [],
+     "start": "2026-12-07",
+     "today": "2026-12-07"
+    },
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 1,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: week 1 of 4, 3 of 3 sessions done this week",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "checklist",
+       "data": {
+        "items": [
+         {
+          "done": true,
+          "id": "i1",
+          "label": "March in place: 3 min"
+         },
+         {
+          "done": true,
+          "id": "i2",
+          "label": "Bodyweight squat: 2 x 8-10, rest 60 s"
+         },
+         {
+          "done": true,
+          "id": "i3",
+          "label": "Incline push-up: 2 x 6-10, rest 60 s"
+         },
+         {
+          "done": true,
+          "id": "i4",
+          "label": "Glute bridge: 2 x 10-12, rest 45 s"
+         }
+        ],
+        "session": "w1-a",
+        "title": "Full body A"
+       },
+       "fallback": "Full body A: 4 of 4 done",
+       "id": "checklist",
+       "v": 1
+      },
+      {
+       "c": "goal_ring",
+       "data": {
+        "done": 3,
+        "goal": 3,
+        "label": "Sessions this week"
+       },
+       "fallback": "Sessions this week: 3 of 3",
+       "id": "goal_ring",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 1,
+        "label": "Active days in a row"
+       },
+       "fallback": "Active days in a row: 1",
+       "id": "habit_streak",
+       "v": 1
+      },
+      {
+       "c": "badge",
+       "data": {
+        "badge": "week_done",
+        "label": "Week finished"
+       },
+       "fallback": "Week finished",
+       "id": "badge",
+       "v": 1
+      }
+     ],
+     "name": "week-1-done",
+     "none": [],
+     "program": "everyday-strength",
+     "progress": [
+      {
+       "date": "2026-12-07",
+       "effort": 6,
+       "session_id": "w1-a",
+       "week": 1
+      },
+      {
+       "date": "2026-12-09",
+       "effort": 7,
+       "session_id": "w1-b",
+       "week": 1
+      },
+      {
+       "date": "2026-12-11",
+       "effort": 7,
+       "session_id": "w1-c",
+       "week": 1
+      }
+     ],
+     "start": "2026-12-07",
+     "today": "2026-12-11"
+    },
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 2,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: week 2 of 4, 1 of 3 sessions done this week",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "checklist",
+       "data": {
+        "items": [
+         {
+          "done": false,
+          "id": "i1",
+          "label": "March in place: 3 min"
+         },
+         {
+          "done": false,
+          "id": "i2",
+          "label": "Step-ups: 3 x 6-8 each leg, rest 60 s"
+         },
+         {
+          "done": false,
+          "id": "i3",
+          "label": "Band row: 3 x 10-12, rest 60 s"
+         },
+         {
+          "done": false,
+          "id": "i4",
+          "label": "Plank (knees or toes): 2 x 20-30 seconds, rest 45 s"
+         }
+        ],
+        "session": "w2-b",
+        "title": "Full body B"
+       },
+       "fallback": "Full body B: 0 of 4 done",
+       "id": "checklist",
+       "v": 1
+      },
+      {
+       "c": "goal_ring",
+       "data": {
+        "done": 1,
+        "goal": 3,
+        "label": "Sessions this week"
+       },
+       "fallback": "Sessions this week: 1 of 3",
+       "id": "goal_ring",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 1,
+        "label": "Active days in a row"
+       },
+       "fallback": "Active days in a row: 1",
+       "id": "habit_streak",
+       "v": 1
+      },
+      {
+       "c": "badge",
+       "data": {
+        "badge": "first_session",
+        "label": "First session done"
+       },
+       "fallback": "First session done",
+       "id": "badge",
+       "v": 1
+      }
+     ],
+     "name": "week-2-started",
+     "none": [],
+     "program": "everyday-strength",
+     "progress": [
+      {
+       "date": "2026-12-07",
+       "effort": 6,
+       "session_id": "w1-a",
+       "week": 1
+      },
+      {
+       "date": "2026-12-09",
+       "effort": 7,
+       "session_id": "w1-b",
+       "week": 1
+      },
+      {
+       "date": "2026-12-11",
+       "effort": 7,
+       "session_id": "w1-c",
+       "week": 1
+      },
+      {
+       "date": "2026-12-15",
+       "effort": null,
+       "session_id": "w2-a",
+       "week": 2
+      }
+     ],
+     "start": "2026-12-07",
+     "today": "2026-12-15"
+    },
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 2,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": false,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": false,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": false,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": false,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: week 2 of 4, 1 of 3 sessions done this week",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "checklist",
+       "data": {
+        "items": [
+         {
+          "done": false,
+          "id": "i1",
+          "label": "March in place: 3 min"
+         },
+         {
+          "done": false,
+          "id": "i2",
+          "label": "Step-ups: 3 x 6-8 each leg, rest 60 s"
+         },
+         {
+          "done": false,
+          "id": "i3",
+          "label": "Band row: 3 x 10-12, rest 60 s"
+         },
+         {
+          "done": false,
+          "id": "i4",
+          "label": "Plank (knees or toes): 2 x 20-30 seconds, rest 45 s"
+         }
+        ],
+        "session": "w2-b",
+        "title": "Full body B"
+       },
+       "fallback": "Full body B: 0 of 4 done",
+       "id": "checklist",
+       "v": 1
+      },
+      {
+       "c": "goal_ring",
+       "data": {
+        "done": 1,
+        "goal": 3,
+        "label": "Sessions this week"
+       },
+       "fallback": "Sessions this week: 1 of 3",
+       "id": "goal_ring",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 0,
+        "label": "Start today"
+       },
+       "fallback": "Start today",
+       "id": "habit_streak",
+       "v": 1
+      },
+      {
+       "c": "badge",
+       "data": {
+        "badge": "first_session",
+        "label": "First session done"
+       },
+       "fallback": "First session done",
+       "id": "badge",
+       "v": 1
+      }
+     ],
+     "name": "week-2-gap",
+     "none": [],
+     "program": "everyday-strength",
+     "progress": [
+      {
+       "date": "2026-12-07",
+       "effort": 6,
+       "session_id": "w1-a",
+       "week": 1
+      },
+      {
+       "date": "2026-12-09",
+       "effort": 7,
+       "session_id": "w1-b",
+       "week": 1
+      },
+      {
+       "date": "2026-12-11",
+       "effort": 7,
+       "session_id": "w1-c",
+       "week": 1
+      },
+      {
+       "date": "2026-12-15",
+       "effort": null,
+       "session_id": "w2-a",
+       "week": 2
+      }
+     ],
+     "start": "2026-12-07",
+     "today": "2026-12-18"
+    },
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 4,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": true,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": true,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: week 4 of 4, 3 of 3 sessions done this week",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "checklist",
+       "data": {
+        "items": [
+         {
+          "done": true,
+          "id": "i1",
+          "label": "March in place: 3 min"
+         },
+         {
+          "done": true,
+          "id": "i2",
+          "label": "Goblet squat: 2 x 8, rest 75 s"
+         },
+         {
+          "done": true,
+          "id": "i3",
+          "label": "Incline push-up: 2 x 8-10, rest 60 s"
+         }
+        ],
+        "session": "w4-a",
+        "title": "Full body A (light)"
+       },
+       "fallback": "Full body A (light): 3 of 3 done",
+       "id": "checklist",
+       "v": 1
+      },
+      {
+       "c": "goal_ring",
+       "data": {
+        "done": 3,
+        "goal": 3,
+        "label": "Sessions this week"
+       },
+       "fallback": "Sessions this week: 3 of 3",
+       "id": "goal_ring",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 3,
+        "label": "Active days in a row"
+       },
+       "fallback": "Active days in a row: 3",
+       "id": "habit_streak",
+       "v": 1
+      },
+      {
+       "c": "badge",
+       "data": {
+        "badge": "program_done",
+        "label": "Program finished"
+       },
+       "fallback": "Program finished",
+       "id": "badge",
+       "v": 1
+      }
+     ],
+     "name": "all-done",
+     "none": [],
+     "program": "everyday-strength",
+     "progress": [
+      {
+       "date": "2026-12-07",
+       "effort": 5,
+       "session_id": "w1-a",
+       "week": 1
+      },
+      {
+       "date": "2026-12-07",
+       "effort": 5,
+       "session_id": "w1-b",
+       "week": 1
+      },
+      {
+       "date": "2026-12-07",
+       "effort": 5,
+       "session_id": "w1-c",
+       "week": 1
+      },
+      {
+       "date": "2026-12-14",
+       "effort": 5,
+       "session_id": "w2-a",
+       "week": 2
+      },
+      {
+       "date": "2026-12-14",
+       "effort": 5,
+       "session_id": "w2-b",
+       "week": 2
+      },
+      {
+       "date": "2026-12-14",
+       "effort": 5,
+       "session_id": "w2-c",
+       "week": 2
+      },
+      {
+       "date": "2026-12-21",
+       "effort": 5,
+       "session_id": "w3-a",
+       "week": 3
+      },
+      {
+       "date": "2026-12-21",
+       "effort": 5,
+       "session_id": "w3-b",
+       "week": 3
+      },
+      {
+       "date": "2026-12-21",
+       "effort": 5,
+       "session_id": "w3-c",
+       "week": 3
+      },
+      {
+       "date": "2026-12-28",
+       "effort": 5,
+       "session_id": "w4-a",
+       "week": 4
+      },
+      {
+       "date": "2026-12-29",
+       "effort": 5,
+       "session_id": "w4-b",
+       "week": 4
+      },
+      {
+       "date": "2026-12-30",
+       "effort": 5,
+       "session_id": "w4-c",
+       "week": 4
+      }
+     ],
+     "start": "2026-12-07",
+     "today": "2026-12-30"
+    },
+    {
+     "bundle": "ai.fidune.reference.fitness-coach",
+     "items": [
+      {
+       "c": "program_calendar",
+       "data": {
+        "current": 4,
+        "of_weeks": 4,
+        "program": "everyday-strength",
+        "title": "Everyday Strength, 4 weeks",
+        "weeks": [
+         {
+          "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w1-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w1-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w1-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 1
+         },
+         {
+          "focus": "Same moves, one more set where it felt easy.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w2-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w2-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w2-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 2
+         },
+         {
+          "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w3-a",
+            "title": "Full body A"
+           },
+           {
+            "done": true,
+            "id": "w3-b",
+            "title": "Full body B"
+           },
+           {
+            "done": true,
+            "id": "w3-c",
+            "title": "Walk and mobility"
+           }
+          ],
+          "week": 3
+         },
+         {
+          "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+          "sessions": [
+           {
+            "done": true,
+            "id": "w4-a",
+            "title": "Full body A (light)"
+           },
+           {
+            "done": true,
+            "id": "w4-b",
+            "title": "Full body B (light)"
+           },
+           {
+            "done": true,
+            "id": "w4-c",
+            "title": "Walk and review"
+           }
+          ],
+          "week": 4
+         }
+        ]
+       },
+       "fallback": "Everyday Strength, 4 weeks: week 4 of 4, 3 of 3 sessions done this week",
+       "id": "program_calendar",
+       "v": 1
+      },
+      {
+       "c": "checklist",
+       "data": {
+        "items": [
+         {
+          "done": true,
+          "id": "i1",
+          "label": "March in place: 3 min"
+         },
+         {
+          "done": true,
+          "id": "i2",
+          "label": "Goblet squat: 2 x 8, rest 75 s"
+         },
+         {
+          "done": true,
+          "id": "i3",
+          "label": "Incline push-up: 2 x 8-10, rest 60 s"
+         }
+        ],
+        "session": "w4-a",
+        "title": "Full body A (light)"
+       },
+       "fallback": "Full body A (light): 3 of 3 done",
+       "id": "checklist",
+       "v": 1
+      },
+      {
+       "c": "goal_ring",
+       "data": {
+        "done": 3,
+        "goal": 3,
+        "label": "Sessions this week"
+       },
+       "fallback": "Sessions this week: 3 of 3",
+       "id": "goal_ring",
+       "v": 1
+      },
+      {
+       "c": "habit_streak",
+       "data": {
+        "days": 0,
+        "label": "Start today"
+       },
+       "fallback": "Start today",
+       "id": "habit_streak",
+       "v": 1
+      },
+      {
+       "c": "badge",
+       "data": {
+        "badge": "program_done",
+        "label": "Program finished"
+       },
+       "fallback": "Program finished",
+       "id": "badge",
+       "v": 1
+      }
+     ],
+     "name": "after-end",
+     "none": [],
+     "program": "everyday-strength",
+     "progress": [
+      {
+       "date": "2026-12-07",
+       "effort": 5,
+       "session_id": "w1-a",
+       "week": 1
+      },
+      {
+       "date": "2026-12-07",
+       "effort": 5,
+       "session_id": "w1-b",
+       "week": 1
+      },
+      {
+       "date": "2026-12-07",
+       "effort": 5,
+       "session_id": "w1-c",
+       "week": 1
+      },
+      {
+       "date": "2026-12-14",
+       "effort": 5,
+       "session_id": "w2-a",
+       "week": 2
+      },
+      {
+       "date": "2026-12-14",
+       "effort": 5,
+       "session_id": "w2-b",
+       "week": 2
+      },
+      {
+       "date": "2026-12-14",
+       "effort": 5,
+       "session_id": "w2-c",
+       "week": 2
+      },
+      {
+       "date": "2026-12-21",
+       "effort": 5,
+       "session_id": "w3-a",
+       "week": 3
+      },
+      {
+       "date": "2026-12-21",
+       "effort": 5,
+       "session_id": "w3-b",
+       "week": 3
+      },
+      {
+       "date": "2026-12-21",
+       "effort": 5,
+       "session_id": "w3-c",
+       "week": 3
+      },
+      {
+       "date": "2026-12-28",
+       "effort": 5,
+       "session_id": "w4-a",
+       "week": 4
+      },
+      {
+       "date": "2026-12-29",
+       "effort": 5,
+       "session_id": "w4-b",
+       "week": 4
+      },
+      {
+       "date": "2026-12-30",
+       "effort": 5,
+       "session_id": "w4-c",
+       "week": 4
+      }
+     ],
+     "start": "2026-12-07",
+     "today": "2027-03-01"
+    }
+   ],
+   "model": [
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "hello",
+        "front": "hola"
+       },
+       {
+        "back": "good morning",
+        "front": "buenos días",
+        "hint": "before noon"
+       }
+      ],
+      "deck": "greetings"
+     },
+     "c": "flashcards",
+     "item": {
+      "c": "flashcards",
+      "data": {
+       "cards": [
+        {
+         "back": "hello",
+         "front": "hola",
+         "id": "c1"
+        },
+        {
+         "back": "good morning",
+         "front": "buenos días",
+         "hint": "before noon",
+         "id": "c2"
+        }
+       ],
+       "deck": "greetings"
+      },
+      "fallback": "2 practice cards: hola = hello; buenos días = good morning",
+      "id": "flashcards:1",
+      "v": 1
+     },
+     "name": "flashcards-two-cards",
+     "refused": false
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "the apple",
+        "front": "  la manzana "
+       }
+      ],
+      "deck": "food-1"
+     },
+     "c": "flashcards",
+     "item": {
+      "c": "flashcards",
+      "data": {
+       "cards": [
+        {
+         "back": "the apple",
+         "front": "la manzana",
+         "id": "c1"
+        }
+       ],
+       "deck": "food-1"
+      },
+      "fallback": "1 practice card: la manzana = the apple",
+      "id": "flashcards:1",
+      "v": 1
+     },
+     "name": "flashcards-trimmed",
+     "refused": false
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "bread",
+        "front": "pan"
+       }
+      ],
+      "deck": "Food Words"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-bad-deck",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-no-cards",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "b",
+        "front": "w0"
+       },
+       {
+        "back": "b",
+        "front": "w1"
+       },
+       {
+        "back": "b",
+        "front": "w2"
+       },
+       {
+        "back": "b",
+        "front": "w3"
+       },
+       {
+        "back": "b",
+        "front": "w4"
+       },
+       {
+        "back": "b",
+        "front": "w5"
+       },
+       {
+        "back": "b",
+        "front": "w6"
+       },
+       {
+        "back": "b",
+        "front": "w7"
+       },
+       {
+        "back": "b",
+        "front": "w8"
+       },
+       {
+        "back": "b",
+        "front": "w9"
+       },
+       {
+        "back": "b",
+        "front": "w10"
+       },
+       {
+        "back": "b",
+        "front": "w11"
+       },
+       {
+        "back": "b",
+        "front": "w12"
+       },
+       {
+        "back": "b",
+        "front": "w13"
+       },
+       {
+        "back": "b",
+        "front": "w14"
+       },
+       {
+        "back": "b",
+        "front": "w15"
+       },
+       {
+        "back": "b",
+        "front": "w16"
+       },
+       {
+        "back": "b",
+        "front": "w17"
+       },
+       {
+        "back": "b",
+        "front": "w18"
+       },
+       {
+        "back": "b",
+        "front": "w19"
+       },
+       {
+        "back": "b",
+        "front": "w20"
+       }
+      ],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-21-cards",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "bread",
+        "front": "pan"
+       },
+       {
+        "back": "loaf",
+        "front": "pan"
+       }
+      ],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-same-front",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "b",
+        "front": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       }
+      ],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-side-121",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "see https://example.com",
+        "front": "pan"
+       }
+      ],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-url-back",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "audio": "x",
+        "back": "bread",
+        "front": "pan"
+       }
+      ],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-extra-field",
+     "refused": true
+    },
+    {
+     "args": {
+      "cards": [
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "03aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "05aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "06aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "07aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "08aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "09aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "10aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "12aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "13aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "14aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "15aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "16aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "17aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "18aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       },
+       {
+        "back": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "front": "19aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       }
+      ],
+      "deck": "x"
+     },
+     "c": "flashcards",
+     "item": null,
+     "name": "flashcards-over-4096",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 1,
+        "explain": "Noche is night.",
+        "options": [
+         "buenas noches",
+         "buenos días",
+         "buenas tardes"
+        ],
+        "prompt": "How do you say 'good night'?"
+       }
+      ],
+      "title": "Greetings"
+     },
+     "c": "quiz",
+     "item": {
+      "c": "quiz",
+      "data": {
+       "questions": [
+        {
+         "answer": "o1",
+         "explain": "Noche is night.",
+         "id": "q1",
+         "options": [
+          {
+           "id": "o1",
+           "label": "buenas noches"
+          },
+          {
+           "id": "o2",
+           "label": "buenos días"
+          },
+          {
+           "id": "o3",
+           "label": "buenas tardes"
+          }
+         ],
+         "prompt": "How do you say 'good night'?"
+        }
+       ],
+       "title": "Greetings"
+      },
+      "fallback": "Greetings: 1 question",
+      "id": "quiz:1",
+      "v": 1
+     },
+     "name": "quiz-one-question",
+     "refused": false
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 0,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-answer-zero",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 3,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-answer-past-end",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": "a",
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-answer-text",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 1,
+        "options": [
+         "a"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-one-option",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 1,
+        "options": [
+         "a",
+         "b",
+         "c",
+         "d",
+         "e"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-five-options",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 1,
+        "options": [
+         "a",
+         "a"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-same-options",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P0"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P1"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P2"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P3"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P4"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P5"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P6"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P7"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P8"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P9"
+       },
+       {
+        "answer": 2,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P10"
+       }
+      ],
+      "title": "T"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-11-questions",
+     "refused": true
+    },
+    {
+     "args": {
+      "questions": [
+       {
+        "answer": 1,
+        "options": [
+         "a",
+         "b"
+        ],
+        "prompt": "P"
+       }
+      ],
+      "title": "Don't leave me now"
+     },
+     "c": "quiz",
+     "item": null,
+     "name": "quiz-pressure-title",
+     "refused": true
+    }
+   ]
+  }
  },
  "format": "fidune.bundle.v1",
  "invalid": {

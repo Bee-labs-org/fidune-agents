@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/badge.v1.schema.json",
+ "title": "fidune.native.v1 `badge` version 1 (catalogue revision 4)",
+ "description": "The highest milestone reached, built by code: program_done when every session of every week is recorded, else week_done when every session of this week is, else first_session when anything is recorded (no item before that); positive copy only, never a loss (SAG-06). Fallback: the label. Source: fidune_agents/kit.py (the reference; Rust parity), badge.",
+ "type": "object",
+ "required": [
+  "badge",
+  "label"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "badge": {
+   "type": "string",
+   "enum": [
+    "first_session",
+    "week_done",
+    "program_done"
+   ]
+  },
+  "label": {
+   "type": "string",
+   "enum": [
+    "First session done",
+    "Week finished",
+    "Program finished"
+   ]
+  }
+ }
+}

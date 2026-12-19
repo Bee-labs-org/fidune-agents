@@ -379,7 +379,77 @@ def _cases(pkgs: dict) -> dict:
     from . import context
     cases["pinned"] = [{"text": t, "pinned": context.should_pin(t)} for t in PINNED_LINES]
     cases["ui"] = _ui_cases(pkgs)
+    cases["ui_rev4"] = _ui_rev4_cases(pkgs)
     return cases
+
+
+FLASHCARD_CALLS = [
+    ("two-cards", {"deck": "greetings", "cards": [{"front": "hola", "back": "hello"},
+                                                  {"front": "buenos días", "back": "good morning", "hint": "before noon"}]}),
+    ("trimmed", {"deck": "food-1", "cards": [{"front": "  la manzana ", "back": "the apple"}]}),
+    ("bad-deck", {"deck": "Food Words", "cards": [{"front": "pan", "back": "bread"}]}),
+    ("no-cards", {"deck": "x", "cards": []}),
+    ("21-cards", {"deck": "x", "cards": [{"front": f"w{i}", "back": "b"} for i in range(21)]}),
+    ("same-front", {"deck": "x", "cards": [{"front": "pan", "back": "bread"}, {"front": "pan", "back": "loaf"}]}),
+    ("side-121", {"deck": "x", "cards": [{"front": "a" * 121, "back": "b"}]}),
+    ("url-back", {"deck": "x", "cards": [{"front": "pan", "back": "see https://example.com"}]}),
+    ("extra-field", {"deck": "x", "cards": [{"front": "pan", "back": "bread", "audio": "x"}]}),
+    ("over-4096", {"deck": "x", "cards": [{"front": f"{i:02d}" + "a" * 118, "back": "b" * 120, "hint": "c" * 120}
+                                          for i in range(20)]}),
+]
+QUIZ_CALLS = [
+    ("one-question", {"title": "Greetings", "questions": [
+        {"prompt": "How do you say 'good night'?", "options": ["buenas noches", "buenos días", "buenas tardes"],
+         "answer": 1, "explain": "Noche is night."}]}),
+    ("answer-zero", {"title": "T", "questions": [{"prompt": "P", "options": ["a", "b"], "answer": 0}]}),
+    ("answer-past-end", {"title": "T", "questions": [{"prompt": "P", "options": ["a", "b"], "answer": 3}]}),
+    ("answer-text", {"title": "T", "questions": [{"prompt": "P", "options": ["a", "b"], "answer": "a"}]}),
+    ("one-option", {"title": "T", "questions": [{"prompt": "P", "options": ["a"], "answer": 1}]}),
+    ("five-options", {"title": "T", "questions": [{"prompt": "P", "options": ["a", "b", "c", "d", "e"], "answer": 1}]}),
+    ("same-options", {"title": "T", "questions": [{"prompt": "P", "options": ["a", "a"], "answer": 1}]}),
+    ("11-questions", {"title": "T", "questions": [{"prompt": f"P{i}", "options": ["a", "b"], "answer": 2}
+                                                   for i in range(11)]}),
+    ("pressure-title", {"title": "Don't leave me now", "questions": [{"prompt": "P", "options": ["a", "b"], "answer": 1}]}),
+]
+
+
+def _ui_rev4_cases(pkgs: dict) -> dict:
+    """Catalogue revision 4 (plan 20261219-2126 phase 10): the code-built items for the fitness-coach program and
+    synthetic progress, and model-requested flashcards and quiz calls with the item or the refusal."""
+    from . import kit
+    fit = pkgs["ai.fidune.reference.fitness-coach"]
+    prog = fit.programs["everyday-strength"]
+    enr = program.enroll(prog, date(2026, 12, 7))
+    some = [
+        {"session_id": "w1-a", "week": 1, "date": "2026-12-07", "effort": 6},
+        {"session_id": "w1-b", "week": 1, "date": "2026-12-09", "effort": 7},
+        {"session_id": "w1-c", "week": 1, "date": "2026-12-11", "effort": 7},
+        {"session_id": "w2-a", "week": 2, "date": "2026-12-15", "effort": None},
+    ]
+    every = [{"session_id": f"w{w}-{x}", "week": w, "date": (date(2026, 12, 7 + 7 * (w - 1))).isoformat()
+              if w < 4 else f"2026-12-{28 + 'abc'.index(x)}", "effort": 5}
+             for w in range(1, 5) for x in "abc"]
+    code = []
+    for name, progress, today in [("before-start", [], "2026-12-05"), ("day-one-empty", [], "2026-12-07"),
+                                  ("week-1-done", some[:3], "2026-12-11"), ("week-2-started", some, "2026-12-15"),
+                                  ("week-2-gap", some, "2026-12-18"), ("all-done", every, "2026-12-30"),
+                                  ("after-end", every, "2027-03-01")]:
+        d = date.fromisoformat(today)
+        items = [kit.program_calendar(enr, prog, progress, d), kit.checklist(fit, enr, prog, progress, d),
+                 kit.goal_ring(enr, prog, progress, d), kit.habit_streak(progress, d), kit.badge(enr, prog, progress, d)]
+        code.append({"name": name, "bundle": fit.id, "program": prog["id"], "start": enr["start"], "today": today,
+                     "progress": progress, "items": [x for x in items if x is not None],
+                     "none": [c for c, x in zip(kit.REV4_CODE, items) if x is None]})
+    model = []
+    for c, calls in (("flashcards", FLASHCARD_CALLS), ("quiz", QUIZ_CALLS)):
+        for name, args in calls:
+            try:
+                built = kit.flashcards(args.get("deck"), args.get("cards"), 1) if c == "flashcards" \
+                    else kit.quiz(args.get("title"), args.get("questions"), 1)
+                model.append({"name": f"{c}-{name}", "c": c, "args": args, "item": built, "refused": False})
+            except kit.UIError:
+                model.append({"name": f"{c}-{name}", "c": c, "args": args, "item": None, "refused": True})
+    return {"code": code, "model": model}
 
 
 def _kit_cases(fit) -> list[dict]:

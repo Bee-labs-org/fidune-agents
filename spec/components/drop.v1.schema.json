@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/drop.v1.schema.json",
+ "title": "fidune.native.v1 `drop` version 1 (catalogue revision 4)",
+ "description": "A creator's timed drop of new content, with a date; never a purchase. Fallback: \"<title> on <date>\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "title",
+  "date",
+  "summary"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 160
+  }
+ }
+}

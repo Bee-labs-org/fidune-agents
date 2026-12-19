@@ -1,0 +1,38 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/challenge.v1.schema.json",
+ "title": "fidune.native.v1 `challenge` version 1 (catalogue revision 4)",
+ "description": "An opt-in challenge with a start, an end and a daily goal; no money and no ranking by time spent (SNX-17, SPC-12). Fallback: \"<title>, <start> to <end>: <goal>\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "title",
+  "start",
+  "end",
+  "goal",
+  "joined"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "start": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "end": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "goal": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "joined": {
+   "type": "boolean"
+  }
+ }
+}

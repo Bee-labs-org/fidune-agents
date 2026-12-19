@@ -18,6 +18,9 @@ from . import surface as surf
 
 MAP_FILE = Path(__file__).resolve().parent.parent / "spec" / "a2ui-map.json"
 PROMPT = "Choose one"
+SLIDER_LABEL = "Choose a value"
+PICKER_LABELS = {"date": "Choose a date", "time": "Choose a time"}
+SLIDER_RANGE = 100000
 BUTTON_ACTIONS = ("reply", "today")
 
 
@@ -141,6 +144,25 @@ class _Mapper:
             return {"c": "choice_chips", "v": 1, "id": f"a2ui:{cid}",
                     "data": {"prompt": PROMPT, "options": [{"id": f"o{i + 1}", "label": x} for i, x in enumerate(labels)]},
                     "fallback": f"{PROMPT} " + " / ".join(labels)}
+        if kind == "Slider":
+            lo, hi = body.get("minValue"), body.get("maxValue")
+            whole = all(isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer()
+                        and abs(v) <= SLIDER_RANGE for v in (lo, hi))
+            if not whole or lo >= hi:
+                self.refuse(where, "SUI-01.surface", "minValue and maxValue are whole numbers, min below max")
+                return None
+            lo, hi = int(lo), int(hi)
+            return {"c": "slider", "v": 1, "id": f"a2ui:{cid}",
+                    "data": {"label": SLIDER_LABEL, "min": lo, "max": hi, "step": 1},
+                    "fallback": f"{SLIDER_LABEL} ({lo} to {hi})"}
+        if kind == "DateTimeInput":
+            d, t = body.get("enableDate"), body.get("enableTime")
+            if (d, t) not in ((True, False), (False, True)):
+                self.refuse(where, "SUI-02.not_in_catalogue", "a picker is a date or a time, not both")
+                return None
+            mode = "date" if d else "time"
+            return {"c": "picker", "v": 1, "id": f"a2ui:{cid}", "data": {"label": PICKER_LABELS[mode], "mode": mode},
+                    "fallback": PICKER_LABELS[mode]}
         return self.extra_leaf(kind, body, cid, where)
 
     def extra_leaf(self, kind: str, body: dict, cid: str, where: str):

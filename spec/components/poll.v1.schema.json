@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/poll.v1.schema.json",
+ "title": "fidune.native.v1 `poll` version 1 (catalogue revision 4)",
+ "description": "One question with 2 to 6 options; results show only from `min_votes` (10) votes; a vote stays local unless `action` names a declared action. Fallback: \"<question> \" + labels joined by \" / \". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "question",
+  "options",
+  "min_votes"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "question": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "options": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "label"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^o[1-6]$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     }
+    }
+   },
+   "minItems": 2,
+   "maxItems": 6
+  },
+  "min_votes": {
+   "type": "integer",
+   "enum": [
+    10
+   ]
+  },
+  "action": {
+   "type": "string",
+   "pattern": "^[a-z_]{3,32}$"
+  }
+ }
+}

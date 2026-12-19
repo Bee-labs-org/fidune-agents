@@ -127,7 +127,7 @@ def step_tools(pkg, step: str) -> list[dict]:
         if t.name == "ui_show":
             if not any(c in kit.components(pkg) for c in kit.MODEL_REQUESTED):
                 continue
-            desc += " Declared: " + ", ".join(params["properties"]["c"]["enum"]) + "."
+            desc += kit.ui_show_extra(kit.components(pkg)) + " Declared: " + ", ".join(params["properties"]["c"]["enum"]) + "."
             if "form" in kit.components(pkg) and pkg.forms:
                 desc += " Forms: " + ", ".join(f["id"] for f in pkg.forms) + "."
         out.append({"name": t.name, "description": desc, "parameters": params})
@@ -137,12 +137,7 @@ def step_tools(pkg, step: str) -> list[dict]:
 # ---- Core step context -----------------------------------------------------------------------------------------
 
 def _dose(item: dict) -> str:
-    if "minutes" in item and "sets" not in item:
-        return f"{item['minutes']} min"
-    out = f"{item.get('sets', 1)} x {item.get('reps', '')}".strip()
-    if "rest_seconds" in item:
-        out += f", rest {item['rest_seconds']} s"
-    return out
+    return kit.dose(item)
 
 
 def cut_bytes(text: str, limit: int) -> str:

@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/checklist.v1.schema.json",
+ "title": "fidune.native.v1 `checklist` version 1 (catalogue revision 4)",
+ "description": "This week's first session not yet recorded (else the first) as ticks, built by code: one line per exercise, \"<name>: <dose>\"; every line is done when the session is recorded; ticks made on the iPhone stay there. Fallback: \"<title>: <done> of <n> done\". Source: fidune_agents/kit.py (the reference; Rust parity), checklist.",
+ "type": "object",
+ "required": [
+  "title",
+  "session",
+  "items"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "session": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 40
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "done"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^i[0-9]{1,2}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "done": {
+      "type": "boolean"
+     }
+    }
+   },
+   "minItems": 1,
+   "maxItems": 20
+  }
+ }
+}

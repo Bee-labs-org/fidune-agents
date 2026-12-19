@@ -1,0 +1,31 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/goal_ring.v1.schema.json",
+ "title": "fidune.native.v1 `goal_ring` version 1 (catalogue revision 4)",
+ "description": "Sessions done this program week against the week's plan, built by code. Fallback: \"Sessions this week: <done> of <goal>\". Source: fidune_agents/kit.py (the reference; Rust parity), goal_ring.",
+ "type": "object",
+ "required": [
+  "label",
+  "done",
+  "goal"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "label": {
+   "type": "string",
+   "enum": [
+    "Sessions this week"
+   ]
+  },
+  "done": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 50
+  },
+  "goal": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 50
+  }
+ }
+}

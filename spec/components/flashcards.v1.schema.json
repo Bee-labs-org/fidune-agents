@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/flashcards.v1.schema.json",
+ "title": "fidune.native.v1 `flashcards` version 1 (catalogue revision 4)",
+ "description": "Up to 20 practice cards (front, back, optional hint) the model asks for (ui_show) and code checks; ids c1.. in order; scheduling stays on the iPhone and is never in the item; refused over 4096 bytes of canonical JSON. Fallback: \"<n> practice cards: <front> = <back>; ...\" (cut at 280). Source: fidune_agents/kit.py (the reference; Rust parity), flashcards.",
+ "type": "object",
+ "required": [
+  "deck",
+  "cards"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "deck": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+  },
+  "cards": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "front",
+     "back"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^c[0-9]{1,2}$"
+     },
+     "front": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "back": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "hint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     }
+    }
+   },
+   "minItems": 1,
+   "maxItems": 20
+  }
+ }
+}

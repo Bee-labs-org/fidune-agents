@@ -1,0 +1,25 @@
+{
+ "format": "fidune.muscles.v1",
+ "note": "The muscle ids muscle_diagram may name (catalogue revision 4, SNX-02). The app draws them from its own front and back body asset; a package never ships a picture. Plain English names, front then back.",
+ "muscles": [
+  {"id": "neck", "name": "Neck", "side": "both"},
+  {"id": "shoulders", "name": "Shoulders", "side": "both"},
+  {"id": "chest", "name": "Chest", "side": "front"},
+  {"id": "biceps", "name": "Biceps", "side": "front"},
+  {"id": "forearms", "name": "Forearms", "side": "both"},
+  {"id": "abs", "name": "Abdominals", "side": "front"},
+  {"id": "obliques", "name": "Obliques", "side": "front"},
+  {"id": "hip_flexors", "name": "Hip flexors", "side": "front"},
+  {"id": "adductors", "name": "Inner thighs", "side": "front"},
+  {"id": "quads", "name": "Quadriceps", "side": "front"},
+  {"id": "shins", "name": "Shins", "side": "front"},
+  {"id": "upper_back", "name": "Upper back", "side": "back"},
+  {"id": "lats", "name": "Lats", "side": "back"},
+  {"id": "triceps", "name": "Triceps", "side": "back"},
+  {"id": "lower_back", "name": "Lower back", "side": "back"},
+  {"id": "glutes", "name": "Glutes", "side": "back"},
+  {"id": "abductors", "name": "Outer hips", "side": "back"},
+  {"id": "hamstrings", "name": "Hamstrings", "side": "back"},
+  {"id": "calves", "name": "Calves", "side": "back"}
+ ]
+}

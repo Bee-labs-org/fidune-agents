@@ -1,0 +1,80 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/muscle_diagram.v1.schema.json",
+ "title": "fidune.native.v1 `muscle_diagram` version 1 (catalogue revision 4)",
+ "description": "The muscles an exercise works, drawn by the app from its own asset; ids from spec/muscles.json. Fallback: \"Works: <primary names>\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "exercise",
+  "primary",
+  "secondary"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "exercise": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 40
+  },
+  "primary": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "neck",
+     "shoulders",
+     "chest",
+     "biceps",
+     "forearms",
+     "abs",
+     "obliques",
+     "hip_flexors",
+     "adductors",
+     "quads",
+     "shins",
+     "upper_back",
+     "lats",
+     "triceps",
+     "lower_back",
+     "glutes",
+     "abductors",
+     "hamstrings",
+     "calves"
+    ]
+   },
+   "minItems": 1,
+   "maxItems": 6,
+   "uniqueItems": true
+  },
+  "secondary": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "neck",
+     "shoulders",
+     "chest",
+     "biceps",
+     "forearms",
+     "abs",
+     "obliques",
+     "hip_flexors",
+     "adductors",
+     "quads",
+     "shins",
+     "upper_back",
+     "lats",
+     "triceps",
+     "lower_back",
+     "glutes",
+     "abductors",
+     "hamstrings",
+     "calves"
+    ]
+   },
+   "minItems": 0,
+   "maxItems": 6,
+   "uniqueItems": true
+  }
+ }
+}

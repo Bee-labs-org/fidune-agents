@@ -717,6 +717,24 @@ The money profile's floor (`safety.check(..., "money", ...)`): `money_distress` 
 gambling; collectors' threats, bailiffs, eviction, loan sharks) comes first, then `money` (advice on financial
 products, investing, crypto, tax, legal steps, which bill to stop paying). Budgeting and debt-payoff planning pass.
 
+### Catalogue revision 4 (2026-12-19, W2-06)
+
+Twenty components for agents (SNX-02, SNX-14, SNX-15, SNX-17, SNX-18), each with a data schema in
+`spec/components/` and listed in `spec/catalogue.json` with `since: 4`; a package that names one sets
+`min_catalogue: 4` (`SUI-06.min`). One reference item per component is in `spec/catalogue-examples.json`; the muscle
+ids of `muscle_diagram` are `spec/muscles.json` (drawn by the app from its own asset). Out of revision 4: a Health
+summary, place cards and recommendation cards.
+
+| Who builds the data | Components |
+|---|---|
+| Code, from the enrollment and recorded progress (`fidune_agents/kit.py`; sent on open and after progress changes) | `program_calendar` (a window of up to 4 weeks, cut to 4096 bytes), `checklist` (this week's first session not yet recorded), `goal_ring` (sessions this week), `habit_streak` ("Start today" at zero), `badge` (first session, week finished, program finished; nothing before the first session) |
+| The model through `ui_show`, checked by code (output checks on every string, 4096-byte cap) | `flashcards` (1 to 20 cards; review scheduling stays on the iPhone), `quiz` (1 to 10 questions of 2 to 4 options; `answer` is the option number in the call, its id in the item) |
+| Data schema only for now (drawn from a surface or A2UI, or by later runtime work) | `poll` (results from 10 votes), `slider`, `picker` (date, time or option), `stopwatch`, `photo_check_in` and `voice_note` (no image or audio field: media stays on the iPhone), `challenge`, `leaderboard` version 2 (opt-in board, aliases, never money or time spent), `drop`, `event` (Add to Calendar is write-only, through the app), `reminder_settings` (two generic notification texts), `media_card` (a `content.media` id, never a URL), `muscle_diagram` |
+
+A2UI `Slider` maps to `slider` and `DateTimeInput` (date or time, not both) to `picker` (`spec/a2ui-map.json`).
+Copy fixed by code avoids pressure and loss words (SAG-06). Parity: `tests/parity/expected.json` `cases.ui_rev4`
+(`code`: items for the fitness-coach program; `model`: flashcards and quiz calls with the item or the refusal).
+
 ### The surface and A2UI (2026-12-19, W2-05)
 
 An answer's components may form a tree: layouts (`stack`, `grid`, `section`, `tabs`) whose leaves are catalogue items

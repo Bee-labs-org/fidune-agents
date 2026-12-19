@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/habit_streak.v1.schema.json",
+ "title": "fidune.native.v1 `habit_streak` version 1 (catalogue revision 4)",
+ "description": "Active days in a row from recorded progress; zero reads 'Start today', never 'lost' or 'broken' (SAG-06). Fallback: \"<label>: <days>\", or \"Start today\" at zero. Source: fidune_agents/kit.py (the reference; Rust parity), habit_streak.",
+ "type": "object",
+ "required": [
+  "days",
+  "label"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "days": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 10000
+  },
+  "label": {
+   "type": "string",
+   "enum": [
+    "Active days in a row",
+    "Start today"
+   ]
+  }
+ }
+}

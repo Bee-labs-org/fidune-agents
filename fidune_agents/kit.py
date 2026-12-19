@@ -219,7 +219,20 @@ def apply_log(state: dict, pkg, enrollment: dict, progress: list[dict], events: 
 UI_VERSION = 1
 FALLBACK_CHARS = 280
 REVISION_2 = ("button", "choice_chips", "form", "chart", "stat_tile")
-MODEL_REQUESTED = ("button", "choice_chips", "form")   # ui_show is offered only when one of these is declared
+# Catalogue revision 4 (plan 20261219-2126 phase 10): code-built from the enrollment and progress, and model-requested.
+REV4_CODE = ("program_calendar", "checklist", "goal_ring", "habit_streak", "badge")
+REV4_MODEL = ("flashcards", "quiz")
+UI_SHOW = REVISION_2 + REV4_MODEL                       # what ui_show may draw, when declared
+UI_SHOW_SHAPES = {   # appended to the ui_show description only when declared, so older agents' tool text is unchanged
+    "flashcards": "flashcards {deck: short id, cards: [{front, back, hint?}] 1 to 20}",
+    "quiz": "quiz {title, questions: [{prompt, options: [label] 2 to 4, answer: the right option's number, explain?}] 1 to 10}",
+}
+
+
+def ui_show_extra(comps: dict) -> str:
+    shapes = [UI_SHOW_SHAPES[c] for c in REV4_MODEL if c in comps]
+    return (" Also: " + "; ".join(shapes) + ".") if shapes else ""
+MODEL_REQUESTED = ("button", "choice_chips", "form") + REV4_MODEL   # ui_show is offered only when one of these is declared
 BUTTON_ACTIONS = ("reply", "today")
 CHART_STYLES = ("bar", "line")
 CHART_WEEKS = 12
@@ -229,6 +242,12 @@ STAT_LABELS = {"sessions_this_week": "Sessions this week", "sessions_total": "Se
                "active_days_streak": "Active days in a row", "effort_last_week": "Effort last week"}
 STREAK_ZERO = "Start today"   # never "lost" or "broken" (SAG-06 spirit)
 LIMITS = {"label": 40, "prompt": 120, "options": (2, 6)}
+CARD_LIMITS = {"deck": 40, "side": 120, "cards": 20}
+QUIZ_LIMITS = {"title": 80, "prompt": 160, "option": 60, "explain": 160, "questions": 10, "options": (2, 4)}
+CALENDAR_WEEKS = 4
+MAX_ITEM_BYTES = 4096    # canonical JSON of one item (surface.MAX_ITEM_BYTES, ui.rs)
+BADGES = {"first_session": "First session done", "week_done": "Week finished", "program_done": "Program finished"}
+GOAL_LABEL = "Sessions this week"
 UI_SHOW_MAX = 3          # items drawn per turn
 UI_SHOW_FAILURES = 2     # an invalid call may be repaired once; after the second invalid call ui_show is refused
 MAX_FORM_BYTES = 4096    # every stored answer, canonical JSON, in total
@@ -245,6 +264,11 @@ class UIError(ValueError):
 
 def ui_item(c: str, item_id: str, data: dict, fallback: str) -> dict:
     return {"c": c, "v": UI_VERSION, "id": item_id, "data": data, "fallback": fallback[:FALLBACK_CHARS]}
+
+
+def item_bytes(item: dict) -> int:
+    import json
+    return len(json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
 
 
 def _x10(v: int) -> str:
@@ -328,6 +352,165 @@ def stat_tile(enrollment: dict, prog: dict, progress: list[dict], today: date, s
     return ui_item("stat_tile", f"stat_tile:{stat}", {"stat": stat, "label": label, "value": value, "of": of}, fallback)
 
 
+def dose(item: dict) -> str:
+    """A program exercise's dose as a short line: "3 x 8, rest 90 s" or "20 min"."""
+    if "minutes" in item and "sets" not in item:
+        return f"{item['minutes']} min"
+    out = f"{item.get('sets', 1)} x {item.get('reps', '')}".strip()
+    if "rest_seconds" in item:
+        out += f", rest {item['rest_seconds']} s"
+    return out
+
+
+def _done(progress: list[dict]) -> set:
+    return {(p.get("session_id"), p.get("week")) for p in progress}
+
+
+def program_calendar(enrollment: dict, prog: dict, progress: list[dict], today: date) -> dict:
+    """Revision 4: a window of up to 4 program weeks with each session's done mark (schema description has the rule)."""
+    total = len(prog["weeks"])
+    now = _week_now(enrollment, prog, today)
+    done = _done(progress)
+    first = max(1, min(now - 1, total - CALENDAR_WEEKS + 1))
+    weeks = []
+    for w in range(first, min(total, first + CALENDAR_WEEKS - 1) + 1):
+        wk = prog["weeks"][w - 1]
+        weeks.append({"week": w, "focus": wk.get("focus", "")[:160],
+                      "sessions": [{"id": x["id"], "title": x["title"][:80], "done": (x["id"], w) in done}
+                                   for x in wk.get("sessions", [])[:7]]})
+    title = prog["title"][:80]
+    if now:
+        this = prog["weeks"][now - 1].get("sessions", [])
+        n_done = sum(1 for x in this if (x["id"], now) in done)
+        fallback = f"{title}: week {now} of {total}, {n_done} of {len(this)} sessions done this week"
+    else:
+        fallback = f"{title}: {total} weeks, not started yet"
+    item = ui_item("program_calendar", "program_calendar", {"program": prog["id"], "title": title, "current": now,
+                                                           "of_weeks": total, "weeks": weeks}, fallback)
+    while len(item["data"]["weeks"]) > 1 and item_bytes(item) > MAX_ITEM_BYTES:
+        item["data"]["weeks"].pop()
+    return item
+
+
+def checklist(pkg, enrollment: dict, prog: dict, progress: list[dict], today: date) -> dict | None:
+    """Revision 4: this week's first session not yet recorded (else the first), one line per exercise. None before
+    the start date or in a week with no sessions."""
+    plan = programs.today_plan(enrollment, prog, progress, today)
+    if not plan["sessions"]:
+        return None
+    pick = next((x for x in plan["sessions"] if not x["done"]), plan["sessions"][0])
+    items = []
+    for i, ex in enumerate(pick["exercises"][:20]):
+        name = pkg.exercises.get(ex["exercise"], {}).get("name", ex["exercise"])
+        items.append({"id": f"i{i + 1}", "label": f"{name}: {dose(ex)}"[:120], "done": pick["done"]})
+    if not items:
+        return None
+    n_done = sum(1 for x in items if x["done"])
+    title = pick["title"][:80]
+    return ui_item("checklist", "checklist", {"title": title, "session": pick["id"], "items": items},
+                   f"{title}: {n_done} of {len(items)} done")
+
+
+def goal_ring(enrollment: dict, prog: dict, progress: list[dict], today: date) -> dict | None:
+    """Revision 4: sessions recorded this program week against the week's plan. None before the start date or in a
+    week with no sessions."""
+    now = _week_now(enrollment, prog, today)
+    goal = len(prog["weeks"][now - 1].get("sessions", [])) if now else 0
+    if not goal:
+        return None
+    n_done = min(50, sum(1 for p in progress if p.get("week") == now))
+    goal = min(50, goal)
+    return ui_item("goal_ring", "goal_ring", {"label": GOAL_LABEL, "done": n_done, "goal": goal},
+                   f"{GOAL_LABEL}: {n_done} of {goal}")
+
+
+def habit_streak(progress: list[dict], today: date) -> dict:
+    """Revision 4: active days in a row (the stat tile's rule); zero reads "Start today"."""
+    days = min(10000, _streak(progress, today))
+    label = STAT_LABELS["active_days_streak"] if days else STREAK_ZERO
+    return ui_item("habit_streak", "habit_streak", {"days": days, "label": label},
+                   f"{label}: {days}" if days else STREAK_ZERO)
+
+
+def badge(enrollment: dict, prog: dict, progress: list[dict], today: date) -> dict | None:
+    """Revision 4: the highest milestone reached, or None before the first recorded session."""
+    if not progress:
+        return None
+    done = _done(progress)
+    now = _week_now(enrollment, prog, today)
+
+    def week_complete(w: int) -> bool:
+        ss = prog["weeks"][w - 1].get("sessions", [])
+        return bool(ss) and all((x["id"], w) in done for x in ss)
+
+    planned = [w for w in range(1, len(prog["weeks"]) + 1) if prog["weeks"][w - 1].get("sessions")]
+    if planned and all(week_complete(w) for w in planned):
+        code = "program_done"
+    elif now and week_complete(now):
+        code = "week_done"
+    else:
+        code = "first_session"
+    return ui_item("badge", "badge", {"badge": code, "label": BADGES[code]}, BADGES[code])
+
+
+def flashcards(deck, cards, n: int) -> dict:
+    """Revision 4, model-requested: up to 20 cards, every side through the output checks; ids c1.. in order."""
+    if not isinstance(deck, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", deck):
+        raise UIError("deck is a short id: lower-case letters, digits, '-' or '_'")
+    if not isinstance(cards, list) or not 1 <= len(cards) <= CARD_LIMITS["cards"]:
+        raise UIError(f"cards is a list of 1 to {CARD_LIMITS['cards']} cards")
+    out = []
+    for i, card in enumerate(cards):
+        if not isinstance(card, dict) or set(card) - {"front", "back", "hint"}:
+            raise UIError("a card is {front, back, hint?}")
+        c = {"id": f"c{i + 1}", "front": _model_text(card.get("front"), "front", CARD_LIMITS["side"]),
+             "back": _model_text(card.get("back"), "back", CARD_LIMITS["side"])}
+        if card.get("hint") is not None:
+            c["hint"] = _model_text(card["hint"], "hint", CARD_LIMITS["side"])
+        out.append(c)
+    if len({c["front"] for c in out}) != len(out):
+        raise UIError("card fronts must differ")
+    fallback = f"{len(out)} practice card{'s' if len(out) != 1 else ''}: " + "; ".join(
+        f"{c['front']} = {c['back']}" for c in out)
+    item = ui_item("flashcards", f"flashcards:{n}", {"deck": deck, "cards": out}, fallback)
+    if item_bytes(item) > MAX_ITEM_BYTES:
+        raise UIError(f"the cards are over {MAX_ITEM_BYTES} bytes; send fewer or shorter cards")
+    return item
+
+
+def quiz(title, questions, n: int) -> dict:
+    """Revision 4, model-requested: up to 10 questions of 2 to 4 options; `answer` is the right option's number
+    (1-based) in the call and its id (o1..o4) in the item."""
+    title = _model_text(title, "title", QUIZ_LIMITS["title"])
+    if not isinstance(questions, list) or not 1 <= len(questions) <= QUIZ_LIMITS["questions"]:
+        raise UIError(f"questions is a list of 1 to {QUIZ_LIMITS['questions']} questions")
+    lo, hi = QUIZ_LIMITS["options"]
+    out = []
+    for i, q in enumerate(questions):
+        if not isinstance(q, dict) or set(q) - {"prompt", "options", "answer", "explain"}:
+            raise UIError("a question is {prompt, options: [label], answer: option number, explain?}")
+        prompt = _model_text(q.get("prompt"), "prompt", QUIZ_LIMITS["prompt"])
+        labels = q.get("options")
+        if not isinstance(labels, list) or not lo <= len(labels) <= hi:
+            raise UIError(f"options is a list of {lo} to {hi} labels")
+        clean = [_model_text(x, "option", QUIZ_LIMITS["option"]) for x in labels]
+        if len(set(clean)) != len(clean):
+            raise UIError("options must differ")
+        answer = q.get("answer")
+        if not _int(answer) or not 1 <= answer <= len(clean):
+            raise UIError(f"answer is the right option's number, 1 to {len(clean)}")
+        row = {"id": f"q{i + 1}", "prompt": prompt,
+               "options": [{"id": f"o{j + 1}", "label": x} for j, x in enumerate(clean)], "answer": f"o{answer}"}
+        if q.get("explain") is not None:
+            row["explain"] = _model_text(q["explain"], "explain", QUIZ_LIMITS["explain"])
+        out.append(row)
+    item = ui_item("quiz", f"quiz:{n}", {"title": title, "questions": out},
+                   f"{title}: {len(out)} question{'s' if len(out) != 1 else ''}")
+    if item_bytes(item) > MAX_ITEM_BYTES:
+        raise UIError(f"the quiz is over {MAX_ITEM_BYTES} bytes; send fewer or shorter questions")
+    return item
+
+
 def model_text_ok(text: str) -> bool:
     """Model-written strings (labels, prompts) pass the answer's output checks: no pressure, no PII, no URL."""
     from . import rules
@@ -389,10 +572,14 @@ def answered(inst: dict, form_id: str) -> bool:
 def ui_show(pkg, inst: dict, today: date, c, args, n: int, granted: set) -> dict:
     """One ui_show call (contract §G6): the item, or UIError (the call draws nothing)."""
     comps = components(pkg)
-    if c not in REVISION_2 or c not in comps:
+    if c not in UI_SHOW or c not in comps:
         raise UIError(f"'{c}' is not a component this agent declares", "SUI-01.cards")
     if not isinstance(args, dict):
         raise UIError("args is an object")
+    if c == "flashcards":
+        return flashcards(args.get("deck"), args.get("cards"), n)
+    if c == "quiz":
+        return quiz(args.get("title"), args.get("questions"), n)
     if c == "button":
         return button(args.get("label"), args.get("action"), n)
     if c == "choice_chips":
@@ -413,16 +600,32 @@ def ui_show(pkg, inst: dict, today: date, c, args, n: int, granted: set) -> dict
 
 
 def code_items(pkg, inst: dict, today: date, granted: set) -> list[dict]:
-    """The code-built items sent on open and after progress changes: each declared chart series, then each declared
-    stat, when progress.record is granted and the person is enrolled."""
+    """The code-built items sent on open and after progress changes, when the person is enrolled: with progress.record
+    granted, each declared chart series, then each declared stat, then (revision 4) goal_ring, habit_streak and badge
+    when declared; with program.read granted, program_calendar and checklist when declared. A builder that has
+    nothing to show (before the start date, no session recorded) adds no item."""
     comps = components(pkg)
-    if "progress.record" not in granted or not inst.get("enrollment"):
+    if not inst.get("enrollment"):
         return []
     enr = inst["enrollment"]
     prog = pkg.programs[enr["program_id"]]
-    out = [chart(enr, prog, inst["progress"], today, s) for s in comps.get("chart", {}).get("series", [])]
-    out += [stat_tile(enr, prog, inst["progress"], today, s) for s in comps.get("stat_tile", {}).get("stats", [])]
-    return out
+    progress = inst.get("progress", [])
+    out = []
+    if "progress.record" in granted:
+        out += [chart(enr, prog, progress, today, s) for s in comps.get("chart", {}).get("series", [])]
+        out += [stat_tile(enr, prog, progress, today, s) for s in comps.get("stat_tile", {}).get("stats", [])]
+        if "goal_ring" in comps:
+            out.append(goal_ring(enr, prog, progress, today))
+        if "habit_streak" in comps:
+            out.append(habit_streak(progress, today))
+        if "badge" in comps:
+            out.append(badge(enr, prog, progress, today))
+    if "program.read" in granted:
+        if "program_calendar" in comps:
+            out.append(program_calendar(enr, prog, progress, today))
+        if "checklist" in comps:
+            out.append(checklist(pkg, enr, prog, progress, today))
+    return [x for x in out if x is not None]
 
 
 def open_items(pkg, inst: dict, today: date, granted: set) -> list[dict]:

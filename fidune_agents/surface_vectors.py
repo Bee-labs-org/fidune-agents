@@ -49,6 +49,7 @@ def T(text: str) -> dict:
 
 DECL = {"components": {"button": 1, "choice_chips": 1}, "actions": []}
 DECL_ACT = {"components": {"button": 1, "choice_chips": 1}, "actions": ["send_vote"]}
+DECL4 = {"components": {"button": 1, "choice_chips": 1, "slider": 1, "picker": 1}, "actions": []}
 
 
 def deep(n: int) -> dict:
@@ -225,6 +226,26 @@ CASES = [
      False, ["SUI-01.text"], "b", "no links"),
     ("a2ui-unknown-message", "a2ui", [{"deleteSurface": {"surfaceId": "s1"}}] + a2([("root", TXT("a"))]), 1, DECL, False,
      ["SUI-02.not_in_catalogue"], "a", "an unknown message is refused, the rest read"),
+    ("a2ui-slider", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("How hard was it?")),
+                                ("s", {"Slider": {"value": {"path": "/effort"}, "minValue": 1, "maxValue": 10}})]),
+     4, DECL4, True, [], "How hard was it?\nChoose a value (1 to 10)", "Slider is slider (revision 4)"),
+    ("a2ui-date", "a2ui", a2([("root", COL("p")), ("p", {"DateTimeInput": {"value": {"path": "/d"}, "enableDate": True,
+                                                                          "enableTime": False}})]),
+     4, DECL4, True, [], "Choose a date", "DateTimeInput with a date is a date picker"),
+    ("a2ui-time", "a2ui", a2([("root", COL("p")), ("p", {"DateTimeInput": {"enableDate": False, "enableTime": True}})]),
+     4, DECL4, True, [], "Choose a time", "DateTimeInput with a time is a time picker"),
+    ("a2ui-date-and-time", "a2ui", a2([("root", COL("t", "p")), ("t", TXT("When?")),
+                                       ("p", {"DateTimeInput": {"enableDate": True, "enableTime": True}})]),
+     4, DECL4, False, ["SUI-02.not_in_catalogue"], "When?", "a picker is a date or a time, not both"),
+    ("a2ui-slider-fraction", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("a")),
+                                         ("s", {"Slider": {"minValue": 0, "maxValue": 1.5}})]),
+     4, DECL4, False, ["SUI-01.surface"], "a", "slider bounds are whole numbers"),
+    ("a2ui-slider-rev-3", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("a")),
+                                      ("s", {"Slider": {"minValue": 0, "maxValue": 10}})]),
+     3, DECL4, False, ["SUI-06.version"], "a\nChoose a value (0 to 10)", "slider arrives in revision 4"),
+    ("a2ui-slider-not-declared", "a2ui", a2([("root", COL("t", "s")), ("t", TXT("a")),
+                                             ("s", {"Slider": {"minValue": 0, "maxValue": 10}})]),
+     4, DECL, False, ["SUI-01.cards"], "a\nChoose a value (0 to 10)", "a slider the agent did not declare"),
     ("a2ui-nothing", "a2ui", [], 1, DECL, False, ["SUI-01.surface"], "", "nothing to draw"),
     ("a2ui-not-a-list", "a2ui", {"surfaceUpdate": {}}, 1, DECL, False, ["SUI-01.surface"], "", "messages is a list"),
 ]

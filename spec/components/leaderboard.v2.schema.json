@@ -1,0 +1,78 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/leaderboard.v2.schema.json",
+ "title": "fidune.native.v1 `leaderboard` version 2 (catalogue revision 4)",
+ "description": "Agents (version 2): a board among people who opted in to this agent's challenge; aliases, recreational scores, never money and never time spent (SNX-17, SPC-12). Fallback: the rows as text. Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "title",
+  "rows",
+  "you",
+  "joined"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "rank",
+     "alias",
+     "score"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "rank": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+     },
+     "alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000
+     }
+    }
+   },
+   "minItems": 0,
+   "maxItems": 20
+  },
+  "you": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "rank",
+    "score"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "rank": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000000
+    },
+    "score": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    }
+   }
+  },
+  "joined": {
+   "type": "boolean"
+  }
+ }
+}

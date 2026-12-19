@@ -1,0 +1,78 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/quiz.v1.schema.json",
+ "title": "fidune.native.v1 `quiz` version 1 (catalogue revision 4)",
+ "description": "Up to 10 multiple-choice questions the model asks for (ui_show) and code checks; ids q1.. and o1..o4 in order; answers are checked on the iPhone and stay there unless a declared action sends them; refused over 4096 bytes of canonical JSON. Fallback: \"<title>: <n> questions\". Source: fidune_agents/kit.py (the reference; Rust parity), quiz.",
+ "type": "object",
+ "required": [
+  "title",
+  "questions"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "questions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "prompt",
+     "options",
+     "answer"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^q[0-9]{1,2}$"
+     },
+     "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "label"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^o[1-4]$"
+        },
+        "label": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        }
+       }
+      },
+      "minItems": 2,
+      "maxItems": 4
+     },
+     "answer": {
+      "type": "string",
+      "pattern": "^o[1-4]$"
+     },
+     "explain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+     }
+    }
+   },
+   "minItems": 1,
+   "maxItems": 10
+  }
+ }
+}

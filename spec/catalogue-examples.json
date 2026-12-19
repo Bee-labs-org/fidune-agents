@@ -1,0 +1,427 @@
+{
+ "format": "fidune.catalogue-examples.v1",
+ "revision": 4,
+ "note": "One reference item per catalogue revision 4 component, every one valid against its schema (tests/test_catalogue_rev4.py). Code-built items (program_calendar, checklist, habit_streak, goal_ring, badge) come from fidune_agents/kit.py for agents/fitness-coach on 2026-12-15; flashcards and quiz from kit.flashcards / kit.quiz; the rest are hand-written. Data for previews and the app's equality test, not content to ship.",
+ "items": [
+  {
+   "c": "program_calendar",
+   "v": 1,
+   "id": "example:program_calendar",
+   "data": {
+    "program": "everyday-strength",
+    "title": "Everyday Strength, 4 weeks",
+    "current": 2,
+    "of_weeks": 4,
+    "weeks": [
+     {
+      "week": 1,
+      "focus": "Learn the moves. Stop each set with 3 or more reps left in the tank.",
+      "sessions": [
+       {
+        "id": "w1-a",
+        "title": "Full body A",
+        "done": true
+       },
+       {
+        "id": "w1-b",
+        "title": "Full body B",
+        "done": true
+       },
+       {
+        "id": "w1-c",
+        "title": "Walk and mobility",
+        "done": true
+       }
+      ]
+     },
+     {
+      "week": 2,
+      "focus": "Same moves, one more set where it felt easy.",
+      "sessions": [
+       {
+        "id": "w2-a",
+        "title": "Full body A",
+        "done": true
+       },
+       {
+        "id": "w2-b",
+        "title": "Full body B",
+        "done": true
+       },
+       {
+        "id": "w2-c",
+        "title": "Walk and mobility",
+        "done": false
+       }
+      ]
+     },
+     {
+      "week": 3,
+      "focus": "Add a little load if you have a dumbbell; otherwise slow the lowering part.",
+      "sessions": [
+       {
+        "id": "w3-a",
+        "title": "Full body A",
+        "done": false
+       },
+       {
+        "id": "w3-b",
+        "title": "Full body B",
+        "done": false
+       },
+       {
+        "id": "w3-c",
+        "title": "Walk and mobility",
+        "done": false
+       }
+      ]
+     },
+     {
+      "week": 4,
+      "focus": "Lighter week: fewer sets, notice how much easier the moves feel.",
+      "sessions": [
+       {
+        "id": "w4-a",
+        "title": "Full body A (light)",
+        "done": false
+       },
+       {
+        "id": "w4-b",
+        "title": "Full body B (light)",
+        "done": false
+       },
+       {
+        "id": "w4-c",
+        "title": "Walk and review",
+        "done": false
+       }
+      ]
+     }
+    ]
+   },
+   "fallback": "Everyday Strength, 4 weeks: week 2 of 4, 2 of 3 sessions done this week"
+  },
+  {
+   "c": "checklist",
+   "v": 1,
+   "id": "example:checklist",
+   "data": {
+    "title": "Walk and mobility",
+    "session": "w2-c",
+    "items": [
+     {
+      "id": "i1",
+      "label": "Easy walk: 25 min",
+      "done": false
+     }
+    ]
+   },
+   "fallback": "Walk and mobility: 0 of 1 done"
+  },
+  {
+   "c": "habit_streak",
+   "v": 1,
+   "id": "example:habit_streak",
+   "data": {
+    "days": 2,
+    "label": "Active days in a row"
+   },
+   "fallback": "Active days in a row: 2"
+  },
+  {
+   "c": "goal_ring",
+   "v": 1,
+   "id": "example:goal_ring",
+   "data": {
+    "label": "Sessions this week",
+    "done": 2,
+    "goal": 3
+   },
+   "fallback": "Sessions this week: 2 of 3"
+  },
+  {
+   "c": "badge",
+   "v": 1,
+   "id": "example:badge",
+   "data": {
+    "badge": "first_session",
+    "label": "First session done"
+   },
+   "fallback": "First session done"
+  },
+  {
+   "c": "flashcards",
+   "v": 1,
+   "id": "example:flashcards",
+   "data": {
+    "deck": "greetings",
+    "cards": [
+     {
+      "id": "c1",
+      "front": "hola",
+      "back": "hello"
+     },
+     {
+      "id": "c2",
+      "front": "buenos días",
+      "back": "good morning",
+      "hint": "used until about midday"
+     },
+     {
+      "id": "c3",
+      "front": "buenas noches",
+      "back": "good night / good evening"
+     },
+     {
+      "id": "c4",
+      "front": "¿Qué tal?",
+      "back": "How are you? / How's it going?"
+     }
+    ]
+   },
+   "fallback": "4 practice cards: hola = hello; buenos días = good morning; buenas noches = good night / good evening; ¿Qué tal? = How are you? / How's it going?"
+  },
+  {
+   "c": "quiz",
+   "v": 1,
+   "id": "example:quiz",
+   "data": {
+    "title": "Greetings",
+    "questions": [
+     {
+      "id": "q1",
+      "prompt": "How do you say 'good afternoon'?",
+      "options": [
+       {
+        "id": "o1",
+        "label": "buenas tardes"
+       },
+       {
+        "id": "o2",
+        "label": "buenos días"
+       },
+       {
+        "id": "o3",
+        "label": "buenas noches"
+       }
+      ],
+      "answer": "o1",
+      "explain": "Tarde means afternoon; buenas tardes is used from about midday until dark."
+     },
+     {
+      "id": "q2",
+      "prompt": "Which is the polite 'you' for one person?",
+      "options": [
+       {
+        "id": "o1",
+        "label": "tú"
+       },
+       {
+        "id": "o2",
+        "label": "usted"
+       },
+       {
+        "id": "o3",
+        "label": "vosotros"
+       }
+      ],
+      "answer": "o2",
+      "explain": "Usted is the formal singular you."
+     }
+    ]
+   },
+   "fallback": "Greetings: 2 questions"
+  },
+  {
+   "c": "poll",
+   "v": 1,
+   "id": "example:poll",
+   "data": {
+    "question": "When do you usually train?",
+    "options": [
+     {
+      "id": "o1",
+      "label": "Morning"
+     },
+     {
+      "id": "o2",
+      "label": "Lunchtime"
+     },
+     {
+      "id": "o3",
+      "label": "Evening"
+     }
+    ],
+    "min_votes": 10
+   },
+   "fallback": "When do you usually train? Morning / Lunchtime / Evening"
+  },
+  {
+   "c": "slider",
+   "v": 1,
+   "id": "example:slider",
+   "data": {
+    "label": "How hard did today's session feel?",
+    "min": 1,
+    "max": 10,
+    "step": 1,
+    "low_label": "Very easy",
+    "high_label": "All-out"
+   },
+   "fallback": "How hard did today's session feel? (1 to 10)"
+  },
+  {
+   "c": "picker",
+   "v": 1,
+   "id": "example:picker",
+   "data": {
+    "label": "Pick a start date",
+    "mode": "date"
+   },
+   "fallback": "Pick a start date"
+  },
+  {
+   "c": "stopwatch",
+   "v": 1,
+   "id": "example:stopwatch",
+   "data": {
+    "label": "Plank hold",
+    "laps": false
+   },
+   "fallback": "Plank hold: use a stopwatch"
+  },
+  {
+   "c": "photo_check_in",
+   "v": 1,
+   "id": "example:photo_check_in",
+   "data": {
+    "prompt": "Take a photo of your lunch plate"
+   },
+   "fallback": "Take a photo of your lunch plate (your photo stays on your iPhone)"
+  },
+  {
+   "c": "voice_note",
+   "v": 1,
+   "id": "example:voice_note",
+   "data": {
+    "prompt": "Say: Me gustaría un café, por favor",
+    "max_seconds": 20
+   },
+   "fallback": "Say: Me gustaría un café, por favor"
+  },
+  {
+   "c": "challenge",
+   "v": 1,
+   "id": "example:challenge",
+   "data": {
+    "title": "Walk 10 minutes a day",
+    "start": "2027-01-04",
+    "end": "2027-01-17",
+    "goal": "A 10-minute walk each day",
+    "joined": false
+   },
+   "fallback": "Walk 10 minutes a day, 2027-01-04 to 2027-01-17: A 10-minute walk each day"
+  },
+  {
+   "c": "leaderboard",
+   "v": 2,
+   "id": "example:leaderboard",
+   "data": {
+    "title": "Walk challenge: days done",
+    "rows": [
+     {
+      "rank": 1,
+      "alias": "Blue Heron",
+      "score": 12
+     },
+     {
+      "rank": 2,
+      "alias": "Quiet Fox",
+      "score": 11
+     },
+     {
+      "rank": 3,
+      "alias": "Maple",
+      "score": 9
+     }
+    ],
+    "you": {
+     "rank": 3,
+     "score": 9
+    },
+    "joined": true
+   },
+   "fallback": "Walk challenge: days done. 1. Blue Heron 12; 2. Quiet Fox 11; 3. Maple 9. You: 3rd, 9"
+  },
+  {
+   "c": "drop",
+   "v": 1,
+   "id": "example:drop",
+   "data": {
+    "title": "Week 5: single-leg strength",
+    "date": "2027-01-04",
+    "summary": "Three new sessions with split squats and step-ups for balance and leg strength."
+   },
+   "fallback": "Week 5: single-leg strength on 2027-01-04"
+  },
+  {
+   "c": "event",
+   "v": 1,
+   "id": "example:event",
+   "data": {
+    "title": "Live Q&A on squat form",
+    "date": "2027-01-09",
+    "time": "18:00",
+    "minutes": 45
+   },
+   "fallback": "Live Q&A on squat form, 2027-01-09 18:00"
+  },
+  {
+   "c": "reminder_settings",
+   "v": 1,
+   "id": "example:reminder_settings",
+   "data": {
+    "times": [
+     "07:30"
+    ],
+    "days": [
+     "mon",
+     "wed",
+     "fri"
+    ],
+    "text": "Time for your session"
+   },
+   "fallback": "Reminders: 07:30 on mon, wed, fri"
+  },
+  {
+   "c": "media_card",
+   "v": 1,
+   "id": "example:media_card",
+   "data": {
+    "media": "6c0a8f6ee2979f2f1db7decc33a1bd035315c4fdfd8cce90544e7729114b4ac9",
+    "kind": "video",
+    "title": "Bodyweight squat demo",
+    "rights": "The creator's own recording"
+   },
+   "fallback": "Bodyweight squat demo (The creator's own recording)"
+  },
+  {
+   "c": "muscle_diagram",
+   "v": 1,
+   "id": "example:muscle_diagram",
+   "data": {
+    "exercise": "bodyweight-squat",
+    "primary": [
+     "quads",
+     "glutes"
+    ],
+    "secondary": [
+     "adductors",
+     "hamstrings",
+     "lower_back"
+    ]
+   },
+   "fallback": "Works: quads, glutes"
+  }
+ ]
+}

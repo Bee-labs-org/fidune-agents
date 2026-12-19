@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/slider.v1.schema.json",
+ "title": "fidune.native.v1 `slider` version 1 (catalogue revision 4)",
+ "description": "A whole number on a labelled scale; the value becomes the next message. Fallback: \"<label> (<min> to <max>)\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "label",
+  "min",
+  "max",
+  "step"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "min": {
+   "type": "integer",
+   "minimum": -100000,
+   "maximum": 100000
+  },
+  "max": {
+   "type": "integer",
+   "minimum": -100000,
+   "maximum": 100000
+  },
+  "step": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 1000
+  },
+  "unit": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 12
+  },
+  "low_label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 20
+  },
+  "high_label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 20
+  }
+ }
+}

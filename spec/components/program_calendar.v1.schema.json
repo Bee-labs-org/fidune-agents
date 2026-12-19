@@ -1,0 +1,90 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/program_calendar.v1.schema.json",
+ "title": "fidune.native.v1 `program_calendar` version 1 (catalogue revision 4)",
+ "description": "The program's weeks with each session's done mark, built by code from the enrollment and recorded progress. `current` is this program week (0 before the start date); `weeks` is a window of at most 4 weeks from max(1, min(current - 1, of_weeks - 3)), then the last week is dropped while the item is over 4096 bytes of canonical JSON (one week always stays). Fallback: \"<title>: week <current> of <of_weeks>, <done> of <total> sessions done this week\" or \"<title>: <of_weeks> weeks, not started yet\". Source: fidune_agents/kit.py (the reference; Rust parity), program_calendar.",
+ "type": "object",
+ "required": [
+  "program",
+  "title",
+  "current",
+  "of_weeks",
+  "weeks"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "program": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "current": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 52
+  },
+  "of_weeks": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 52
+  },
+  "weeks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "week",
+     "focus",
+     "sessions"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "week": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52
+     },
+     "focus": {
+      "type": "string",
+      "maxLength": 160
+     },
+     "sessions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "title",
+        "done"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 40
+        },
+        "title": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80
+        },
+        "done": {
+         "type": "boolean"
+        }
+       }
+      },
+      "minItems": 0,
+      "maxItems": 7
+     }
+    }
+   },
+   "minItems": 1,
+   "maxItems": 4
+  }
+ }
+}

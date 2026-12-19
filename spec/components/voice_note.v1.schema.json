@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/voice_note.v1.schema.json",
+ "title": "fidune.native.v1 `voice_note` version 1 (catalogue revision 4)",
+ "description": "A voice note transcribed on the iPhone; the person sends the text if they choose; there is no audio field (SNX-15). Fallback: the prompt. Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "prompt",
+  "max_seconds"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "prompt": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "max_seconds": {
+   "type": "integer",
+   "minimum": 5,
+   "maximum": 120
+  }
+ }
+}

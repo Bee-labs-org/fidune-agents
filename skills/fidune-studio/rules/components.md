@@ -21,6 +21,9 @@ never ships a view. The data schemas are `spec/components/` and the list is `spe
 | `media_card` / `muscle_diagram` (revision 4) | `{version: 1}` | `content.media` (with rights) / `content.exercises` |
 | `stat_tile` | `{version: 1, stats: [up to 4 of "sessions_this_week", "sessions_total", "active_days_streak", "effort_last_week"]}` | `progress.record` |
 
+- Revision 4: `program_calendar`, `checklist`, `goal_ring`, `habit_streak` and `badge` are built by code from the
+  enrollment and recorded progress; `flashcards` and `quiz` are asked for by the model through `ui_show` and checked by
+  code (scheduling and answers stay on the iPhone). Any revision 4 name needs `min_catalogue: 4`.
 - Always set `ui.fallback: "cards"` so an older app shows cards instead.
 - `ui.cards` lists the cards the agent may show: `text`, `checklist`, `plan_week`, `progress_chart`, `meal_plan`,
   `shopping_list`, `creator_case`.

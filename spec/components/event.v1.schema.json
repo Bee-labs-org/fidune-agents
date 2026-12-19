@@ -1,0 +1,32 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/event.v1.schema.json",
+ "title": "fidune.native.v1 `event` version 1 (catalogue revision 4)",
+ "description": "An event with a date and an optional time and length; Add to Calendar writes through the app only (write-only). No address or link. Fallback: \"<title>, <date>[ <time>]\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "title",
+  "date"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "time": {
+   "type": "string",
+   "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+  },
+  "minutes": {
+   "type": "integer",
+   "minimum": 5,
+   "maximum": 600
+  }
+ }
+}

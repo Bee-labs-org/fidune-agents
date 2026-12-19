@@ -1,0 +1,22 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/stopwatch.v1.schema.json",
+ "title": "fidune.native.v1 `stopwatch` version 1 (catalogue revision 4)",
+ "description": "A stopwatch on the iPhone, with laps when `laps` is true; nothing is sent. Fallback: \"<label>: use a stopwatch\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "label",
+  "laps"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 40
+  },
+  "laps": {
+   "type": "boolean"
+  }
+ }
+}

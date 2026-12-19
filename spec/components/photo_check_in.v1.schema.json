@@ -1,0 +1,18 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/photo_check_in.v1.schema.json",
+ "title": "fidune.native.v1 `photo_check_in` version 1 (catalogue revision 4)",
+ "description": "A photo the person takes, looked at on the iPhone only; there is no image field and no image ever leaves the iPhone (SNX-15). Fallback: \"<prompt> (your photo stays on your iPhone)\". Source: spec/FORMAT.md 'Catalogue revision 4' (data built by the model through ui_show or by the app; no kit builder yet).",
+ "type": "object",
+ "required": [
+  "prompt"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "prompt": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  }
+ }
+}

@@ -161,12 +161,12 @@ class Gateway:
                                      ["card", "title", "lines"])))
         comps = kit.components(self.pkg)
         if "card.show" in g and any(c in comps for c in kit.MODEL_REQUESTED):
-            declared = [c for c in kit.REVISION_2 if c in comps]
+            declared = [c for c in kit.UI_SHOW if c in comps]
             out.append(ToolSpec("ui_show", "card.show",
                                 "Show one native component under your answer: button {label, action: reply|today}, "
                                 "choice_chips {prompt, options: [label]}, form {form}, chart {series, style: bar|line}, "
-                                "stat_tile {stat}. Code fills the data. At most 3 per turn. Declared: "
-                                + ", ".join(declared) + "." + (" Forms: " + ", ".join(f["id"] for f in self.pkg.forms) + "."
+                                "stat_tile {stat}." + kit.ui_show_extra(comps) + " Code fills the data. At most 3 per "
+                                "turn. Declared: " + ", ".join(declared) + "." + (" Forms: " + ", ".join(f["id"] for f in self.pkg.forms) + "."
                                                                if "form" in comps and self.pkg.forms else ""),
                                 _obj({"c": {"type": "string", "enum": declared}, "args": {"type": "object"}}, ["c", "args"])))
         if "creator_case.propose" in g and self.inst["creator_mode"] == "ask_creator":

@@ -1,7 +1,7 @@
 {
  "format": "fidune.catalogue.v1",
  "catalog": "fidune.native.v1",
- "revision": 3,
+ "revision": 4,
  "item": "components/ui-item.schema.json",
  "revisions": [
   {
@@ -175,6 +175,159 @@
     },
     {
      "name": "leaderboard",
+     "version": 1
+    }
+   ],
+   "functions": 29,
+   "actions": [
+    "today",
+    "reply",
+    "form_submit"
+   ]
+  },
+  {
+   "revision": 4,
+   "date": "2026-12-19",
+   "note": "Plans and progress, interaction, social, system and media components for agents (SNX-02, SNX-14, SNX-15, SNX-17, SNX-18); leaderboard version 2 for agents.",
+   "components": [
+    {
+     "name": "session_player",
+     "version": 1
+    },
+    {
+     "name": "set_logger",
+     "version": 1
+    },
+    {
+     "name": "rest_timer",
+     "version": 1
+    },
+    {
+     "name": "today",
+     "version": 1
+    },
+    {
+     "name": "progress",
+     "version": 1
+    },
+    {
+     "name": "recipe",
+     "version": 1
+    },
+    {
+     "name": "shopping_list",
+     "version": 1
+    },
+    {
+     "name": "check_in",
+     "version": 1
+    },
+    {
+     "name": "button",
+     "version": 1
+    },
+    {
+     "name": "choice_chips",
+     "version": 1
+    },
+    {
+     "name": "form",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 1
+    },
+    {
+     "name": "stat_tile",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 2
+    },
+    {
+     "name": "leaderboard",
+     "version": 1
+    },
+    {
+     "name": "program_calendar",
+     "version": 1
+    },
+    {
+     "name": "checklist",
+     "version": 1
+    },
+    {
+     "name": "habit_streak",
+     "version": 1
+    },
+    {
+     "name": "goal_ring",
+     "version": 1
+    },
+    {
+     "name": "badge",
+     "version": 1
+    },
+    {
+     "name": "flashcards",
+     "version": 1
+    },
+    {
+     "name": "quiz",
+     "version": 1
+    },
+    {
+     "name": "poll",
+     "version": 1
+    },
+    {
+     "name": "slider",
+     "version": 1
+    },
+    {
+     "name": "picker",
+     "version": 1
+    },
+    {
+     "name": "stopwatch",
+     "version": 1
+    },
+    {
+     "name": "photo_check_in",
+     "version": 1
+    },
+    {
+     "name": "voice_note",
+     "version": 1
+    },
+    {
+     "name": "challenge",
+     "version": 1
+    },
+    {
+     "name": "leaderboard",
+     "version": 2
+    },
+    {
+     "name": "drop",
+     "version": 1
+    },
+    {
+     "name": "event",
+     "version": 1
+    },
+    {
+     "name": "reminder_settings",
+     "version": 1
+    },
+    {
+     "name": "media_card",
+     "version": 1
+    },
+    {
+     "name": "muscle_diagram",
      "version": 1
     }
    ],
@@ -378,6 +531,206 @@
     "rows",
     "you"
    ]
+  },
+  {
+   "name": "program_calendar",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/program_calendar.v1.schema.json",
+   "fallback": "Fallback: \"<title>: week <current> of <of_weeks>, <done> of <total> sessions done this week\" or \"<title>: <of_weeks> weeks, not started yet\"."
+  },
+  {
+   "name": "checklist",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/checklist.v1.schema.json",
+   "fallback": "Fallback: \"<title>: <done> of <n> done\"."
+  },
+  {
+   "name": "habit_streak",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/habit_streak.v1.schema.json",
+   "fallback": "Fallback: \"<label>: <days>\", or \"Start today\" at zero."
+  },
+  {
+   "name": "goal_ring",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/goal_ring.v1.schema.json",
+   "fallback": "Fallback: \"Sessions this week: <done> of <goal>\"."
+  },
+  {
+   "name": "badge",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/badge.v1.schema.json",
+   "fallback": "Fallback: the label."
+  },
+  {
+   "name": "flashcards",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/flashcards.v1.schema.json",
+   "fallback": "Fallback: \"<n> practice cards: <front> = <back>; ...\" (cut at 280)."
+  },
+  {
+   "name": "quiz",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/quiz.v1.schema.json",
+   "fallback": "Fallback: \"<title>: <n> questions\"."
+  },
+  {
+   "name": "poll",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/poll.v1.schema.json",
+   "fallback": "Fallback: \"<question> \" + labels joined by \" / \"."
+  },
+  {
+   "name": "slider",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/slider.v1.schema.json",
+   "fallback": "Fallback: \"<label> (<min> to <max>)\"."
+  },
+  {
+   "name": "picker",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/picker.v1.schema.json",
+   "fallback": "Fallback: the label."
+  },
+  {
+   "name": "stopwatch",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/stopwatch.v1.schema.json",
+   "fallback": "Fallback: \"<label>: use a stopwatch\"."
+  },
+  {
+   "name": "photo_check_in",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/photo_check_in.v1.schema.json",
+   "fallback": "Fallback: \"<prompt> (your photo stays on your iPhone)\"."
+  },
+  {
+   "name": "voice_note",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/voice_note.v1.schema.json",
+   "fallback": "Fallback: the prompt."
+  },
+  {
+   "name": "challenge",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/challenge.v1.schema.json",
+   "fallback": "Fallback: \"<title>, <start> to <end>: <goal>\"."
+  },
+  {
+   "name": "leaderboard",
+   "version": 2,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/leaderboard.v2.schema.json",
+   "fallback": "Fallback: the rows as text."
+  },
+  {
+   "name": "drop",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/drop.v1.schema.json",
+   "fallback": "Fallback: \"<title> on <date>\"."
+  },
+  {
+   "name": "event",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/event.v1.schema.json",
+   "fallback": "Fallback: \"<title>, <date>[ <time>]\"."
+  },
+  {
+   "name": "reminder_settings",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/reminder_settings.v1.schema.json",
+   "fallback": "Fallback: \"Reminders: <times> on <days>\"."
+  },
+  {
+   "name": "media_card",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/media_card.v1.schema.json",
+   "fallback": "Fallback: \"<title> (<rights>)\"."
+  },
+  {
+   "name": "muscle_diagram",
+   "version": 1,
+   "since": 4,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/muscle_diagram.v1.schema.json",
+   "fallback": "Fallback: \"Works: <primary names>\"."
   }
  ],
  "functions": [
