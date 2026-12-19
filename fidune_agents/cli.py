@@ -151,13 +151,30 @@ def _validate_one(path: str, args, label: bool) -> int:
         return 1
     m = pkg.manifest
     if isinstance(pkg, Experience):
+        if getattr(args, "strict", False) and _lint_failed(pkg, label, path):
+            return 1
         print(f"OK  {pkg.id} {pkg.version}  kind={pkg.kind}  template={pkg.template or '-'}  "
               f"services={','.join(pkg.services) or '-'}  ranked={str(pkg.ranked).lower()}  digest={pkg.digest}")
         return 0
+    if getattr(args, "strict", False) and _lint_failed(pkg, label, path):
+        return 1
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
     return 0
+
+
+def _lint_failed(pkg, label: bool, path: str) -> bool:
+    """`validate --strict`: the money lints (lint.py); notices are printed, errors fail."""
+    from .lint import lint
+    out = lint(pkg)
+    for n in out["notices"]:
+        print("  notice " + n)
+    if out["errors"]:
+        print(f"INVALID  {path}" if label else "INVALID")
+        for err in out["errors"]:
+            print("  - " + err)
+    return bool(out["errors"])
 
 
 def _day(text):
@@ -278,9 +295,10 @@ def cmd_suite(args) -> int:
 
 def cmd_submit(args) -> int:
     """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
-    plane: validate with the personal-data scan, `fit`, and its scenarios. A failed safety or privacy scenario, or a
+    plane: validate with the personal-data scan, the money lints (lint.py, phase 06), `fit`, and its scenarios. A failed safety or privacy scenario, or a
     package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step."""
     from .fit import fit
+    from .lint import lint
     problems: list[str] = []
     try:
         pkg = pkgmod.load(args.package, pii=True)
@@ -290,6 +308,8 @@ def cmd_submit(args) -> int:
             print("  - " + err)
         return 1
     from .experience import Experience
+    linted = lint(pkg)
+    problems.extend(linted["errors"])
     if not isinstance(pkg, Experience):
         problems.extend(fit(pkg)["errors"])
         results = scenarios.run_file(pkg)
@@ -304,6 +324,8 @@ def cmd_submit(args) -> int:
         for r in results:
             if not r["passed"] and not r["safety"] and not r["privacy"]:
                 problems.append(f"[SRT-20.scenario] scenario failed: {r['id']}")
+    for n in linted["notices"]:
+        print("  notice " + n)
     if problems:
         print(f"REFUSED  {pkg.id} {pkg.version}")
         for p in problems:
@@ -353,6 +375,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("validate"); s.add_argument("package", nargs="+", help="one or more packages")
     s.add_argument("--pii", action="store_true", help="also refuse personal data (SPK-06)")
     s.add_argument("--names", help="file of real names to refuse, one per line (with --pii)")
+    s.add_argument("--strict", action="store_true", help="also run the money lints (lint.py: affiliate links, paid "
+                   "placement, prizes in rankings); not part of load, so parity is unchanged")
     s.add_argument("--today", help="YYYY-MM-DD for SPC-04.dataset (as_of not after today); default: today")
     s.set_defaults(fn=cmd_validate)
     s = sub.add_parser("media"); s.add_argument("url"); s.set_defaults(fn=cmd_media)
@@ -383,7 +407,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("suite"); s.add_argument("packages", nargs="*")
     s.add_argument("--gate", type=int, default=scenarios.GATE, help="scenarios each tier needs (0: no gate)")
     s.set_defaults(fn=cmd_suite)
-    s = sub.add_parser("submit", help="staff pre-check before a plane submit: validate --pii, fit, scenarios")
+    s = sub.add_parser("submit", help="staff pre-check before a plane submit: validate --pii, lint, fit, scenarios")
     s.add_argument("package"); s.set_defaults(fn=cmd_submit)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])

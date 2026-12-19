@@ -682,6 +682,21 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
+### Money lints (`validate --strict`, `submit`; 2026-12-19)
+
+`fidune_agents/lint.py` runs in `python3 -m fidune_agents validate --strict` and in the staff `submit` pre-check,
+never in `load` or `load_bundle` (so the parity rule IDs, the Rust port and the EIF stay as they are):
+
+| ID | Kind | When |
+|---|---|---|
+| `lint.affiliate` | error | `creator.url` or a `links[].url` carries a tracking or affiliate query key (`utm_*`, `ref`, `aff*`, `tag`, `gclid`, `fbclid`, other click ids, `partner`, `campaign`, …) or uses a link shortener (FPD-8, PNL-13 until STQ-26) |
+| `lint.shop` | notice | a link to a shop; the reviewer checks it is not paid placement |
+| `lint.placement` | error | listing text (name, summary, title, link titles) offers sponsorship, paid placement or a ranking boost (SLS-08) |
+| `lint.ranking` | error | a ranked experience's text offers rewards in kind (gift cards, vouchers, coupons) or ranks by time spent (SPC-12; cash, prizes and payouts are already `SPC-12.ranked`) |
+
+A false positive (for example a `ref` that is part of the page itself) is resolved by the reviewer's note, not by a
+package field.
+
 ### Conformance vectors (`spec/vectors/`)
 
 `python3 -m fidune_agents vectors --out` writes them, `--check` (CI) fails when stale; `SHA256SUMS` covers every file

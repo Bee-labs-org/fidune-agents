@@ -45,6 +45,8 @@ jobs:
         run: python3 -m fidune_agents vectors --check
       - name: Space examples validate (with the personal-data scan)
         run: python3 -m fidune_agents validate --pii examples/space/*
+      - name: Money lints on every reference package (validate --strict; SLS-08, FPD-8, SPC-12)
+        run: python3 -m fidune_agents validate --strict --pii agents/* examples/space/*
       - name: Fixture and schema digests (compare with the cloud and app copies)
         if: matrix.python == '3.14'
         run: |
