@@ -12,7 +12,9 @@ library only; nothing else in the package imports it). Vectors: [`spec/vectors/p
 API; `alpha` is refused until its address is published in a release of this package; `local` is a plane on this
 computer only, `FIDUNE_AGENTS_LOCAL_BASE=http://127.0.0.1:<port>[/<stage>]` (the cloud's `scripts/local-plane.ts`).
 Issuer `I = B/v1/builder`, MCP endpoint and resource `R = I/mcp`. HTTPS with the default certificate checks; a
-redirect is refused (no token or form goes to a second address); answers are read up to 4 MiB.
+redirect is refused (no token or form goes to a second address); answers are read up to 4 MiB, with 30 s per socket
+operation and 120 s for the whole request (connect, send and every read: a server that drips its answer is cut).
+Any failure to get a whole answer (network, TLS, a dropped or short answer) is exit 2.
 
 ## login (RFC 8628)
 
@@ -23,24 +25,39 @@ redirect is refused (no token or form goes to a second address); answers are rea
    (`ABCD-EFGH`) is printed with "Open Fidune on your iPhone: Space > Connected builders > Approve a builder", the
    client's name and host, and "Only approve a code you started just now".
 3. Poll `POST I/oauth/token` (`grant_type=urn:ietf:params:oauth:grant-type:device_code`, `device_code`,
-   `client_id`, `resource`) every `interval` seconds; `slow_down` adds 5 s; `access_denied`, `expired_token` and
-   anything else end the login (exit 3).
-4. The refresh token is stored; the access token stays in memory. `list_space` names the Space the owner picked.
-   An earlier login for the same environment is revoked (its grant ends).
+   `client_id`, `resource`) every `interval` seconds (at most 60 s, also after slowing down); `slow_down` and an
+   HTTP 429 (a gateway throttle) add 5 s; up to 3 transient failures in a row (no answer, or a 5xx without an OAuth
+   error) are polled through, a 4th ends the login (exit 2 or 4); `access_denied`, `expired_token` and anything else
+   end the login (exit 3).
+4. The refresh token is stored; the access token stays in memory. If it cannot be stored, the new refresh token is
+   revoked at once (best effort: no grant is left that nobody holds) and the login exits 2. `list_space` names the
+   Space the owner picked. An earlier login for the same environment is revoked (its grant ends).
 
 There is no browser flow, PKCE or loopback redirect here: the wire gives the built-in client `fidune-agents` the
 device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 refuses it at authorize).
 
 ## Tokens
 
-- `<XDG_CONFIG_HOME or ~/.config>/fidune/credentials.json`, folder 0700, file 0600, written atomically (a temporary
-  file created 0600, then renamed); `{"format": "fidune.credentials.v1", "envs": {<env>: {base, refresh_token,
-  space, space_name}}}`. The refresh token only: never the access token, the device code or a password. The file
-  is refused when other users can read it or another user owns it (exit 2), and its `base` must be the
-  environment's (else exit 3: log in again).
+- `<XDG_CONFIG_HOME or ~/.config>/fidune/credentials.json` (a relative `XDG_CONFIG_HOME` is ignored, as the XDG
+  spec says), folder 0700, file 0600, written atomically (a temporary file created 0600, fsynced, renamed, then the
+  folder fsynced; removing the last entry unlinks the file instead of rewriting it);
+  `{"format": "fidune.credentials.v1", "envs": {<env>: {base, refresh_token, space, space_name}}}`. The refresh token
+  only: never the access token, the device code or a password. It is read through one descriptor opened with
+  `O_NOFOLLOW` (no link is followed), and that descriptor is checked with `fstat`: a plain file, not readable by
+  others, owned by this user (else exit 2). Its `base` must be the environment's (else exit 3: log in again). Any
+  IO failure on it is exit 2.
+- Read-modify-write holds an exclusive `flock` on the sibling `credentials.json.lock` (0600); so does a whole
+  refresh (read, token request, write), so two runs at once take turns and the second uses the token the first
+  stored instead of replaying the spent one (a replay outside the grace revokes the grant). No lock on Windows.
 - Every run refreshes first (refresh tokens rotate, builder-wire §3) and saves the new refresh token before it uses
-  the access token. `invalid_grant` or `invalid_client` (revoked, expired, reused, client removed) deletes the stored
-  login and exits 3 at once (SBA-04). A 401 from the MCP endpoint refreshes once and retries once.
+  the access token. A refresh whose answer is lost (no answer, or a 5xx) is sent once more at once: within the
+  wire's 30 s grace the same refresh token gets the same pair again. If the rotated token cannot be saved, the
+  write is tried once more; failing that, the token is kept in memory for the rest of the run, the spent stored
+  token is removed if possible (a later run presenting it after the grace would revoke the grant), and one line
+  says `warning: could not save the login (...); this run continues, then run fidune-agents login again`.
+- `invalid_grant` or `invalid_client` (revoked, expired, reused, client removed) deletes the stored login, only while
+  it still holds the token this run sent (another run may have stored a newer one), and exits 3 at once (SBA-04).
+  A 401 from the MCP endpoint refreshes once and retries once.
 - Tokens are checked against their shapes (`fba_`/`fbr_`/`fbd_` + 43 base64url) before use, sent only in a form body
   or the `Authorization` header, never in a URL, argv, a log line or the terminal.
 
@@ -55,16 +72,32 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
    (files it already holds by sha are not sent again).
 3. For the needed files, continue calls `{draft, files: [{path, b64, part, parts}]}`: each file cut at
    `PART = 753664` bytes (`parts = max(1, ceil(bytes / PART))`, every part but the last exactly `PART`, at most 8),
-   packed in path then part order so one call carries at most `PART` raw bytes and 200 entries (one body under
-   1 MiB). Up to three rounds while the server still names needed files.
+   packed in path then part order so one call carries at most `CALL_RAW` raw bytes and 200 entries. `CALL_RAW =
+   min(PART, cap)`, where `cap = (3 * (1 MiB - envelope - 200 * entry) - 8 * 200) / 4` (floored) is computed from
+   the worst case: the envelope with a 64-character draft id and a 13-digit request id, 200 entries each with a
+   160-character path (paths are ASCII, no JSON escaping) and two base64 padding characters (`b64(n) <= (4n + 8) /
+   3`). Today `cap = 755540 >= PART`, so `CALL_RAW = PART` (the vectors' `call_raw_bytes`) and every body stays
+   <= 1 MiB (a test encodes that worst case). Up to three rounds while the server still names needed files.
 4. When nothing is needed the server checks the draft: `failed` prints the server's `[rule] path` lines (exit 1);
    `ready` must carry the same digest as `hosted.scan` locally (else exit 4: do not publish). `--submit` then calls
    `submit_draft` (the owner's list shows it as ready for review; still not a publish). The last line says to open
    Fidune on the iPhone to preview and publish.
 5. `--space <id>` refuses (exit 3) unless the login is for that Space (a grant is one Space, SBA-04).
 
+### A stopped upload (no resume)
+
+There is no `--resume`: the wire has no call that tells a client which parts an open draft already holds
+(`get_review_status` and `list_space` answer state and digest, not `need`; a continue call must carry parts, and
+the hosted pipeline's part rules are the server's), so resuming would mean guessing. When the upload stops after
+the draft exists (no answer, a refusal, Ctrl-C), the error keeps its exit code and adds the draft id: it stays
+open and counts toward the open-draft limit (builder-wire §7.4); `push` again starts a new draft, and files the
+server already holds by sha are not sent again, so a retry costs only what was missing. The builder door never
+deletes (SBA-03): the owner discards the draft in Fidune on the iPhone, else it is deleted after 30 days.
+Revisit when the wire offers a read of an open draft's `need`.
 MCP: modern era `2026-07-28` (`MCP-Protocol-Version`, `Mcp-Method: tools/call`, `Mcp-Name: <tool>`, and the same
-version in `params._meta["io.modelcontextprotocol/protocolVersion"]`), JSON answers only. A tool refusal
+version in `params._meta["io.modelcontextprotocol/protocolVersion"]`), JSON answers only. An answer must carry the
+request's JSON-RPC `id` (an error may carry `null`), else exit 4. A 502, 503 or 504 (the gateway's busy answers,
+builder-wire §10.1) is tried once more after 1 s; a retried begin may leave one extra open draft. A tool refusal
 (`isError`, `structuredContent.err`) exits 4 naming the code (`paused` with its time, `limit_reached`,
 `space_unavailable`, …); HTTP 429 exits 4 with the wait.
 
@@ -74,12 +107,16 @@ version in `params._meta["io.modelcontextprotocol/protocolVersion"]`), JSON answ
   `drafts <draft>` shows `get_review_status` (state, digest, problems, review notes). Server text is shown without
   control or bidi characters.
 - `logout` revokes the refresh token at `I/oauth/revoke` (RFC 7009; it ends the whole grant) and deletes the stored
-  login whatever the answer; when the server cannot be reached it says to revoke on the iPhone (exit 2).
+  login whatever the answer; when the server cannot be told it prints a warning to revoke on the iPhone (Space >
+  Connected builders) and still exits 0: this computer holds no token any more, which is what `logout` promises
+  locally.
 
 ## Exit codes
 
 `0` ok, `1` checks failed (local or the server's), `2` usage or IO (no network, bad folder, unsafe credentials file),
-`3` auth (not logged in, declined, expired, revoked: run `login` again), `4` the server refused.
+`3` auth (not logged in, declined, expired, revoked: run `login` again), `4` the server refused. Nothing ends in a
+traceback or in `1` by accident: an unexpected IO error is `2`, any other unexpected error `4`, named by its type
+only (no text that could hold a token).
 
 ## Vectors (`push-v1.json`)
 

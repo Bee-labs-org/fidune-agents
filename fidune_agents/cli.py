@@ -590,10 +590,12 @@ def cmd_preview(args) -> int:
 
 def _remote(args, fn) -> int:
     """login / logout / push / drafts (fidune_agents/remote.py; builder-wire.md). Exit codes: 0 ok, 1 checks failed,
-    2 usage or IO, 3 auth (run login again), 4 the server refused."""
+    2 usage or IO, 3 auth (run login again), 4 the server refused. Nothing escapes as a traceback or as 1: an
+    unexpected IO error is 2, anything else unexpected is 4 (named by its type only: no text that could hold a token)."""
     from . import remote
     try:
-        return fn(remote.Builder(env=args.env), remote) or 0
+        make = getattr(args, "remote_builder", None) or (lambda env: remote.Builder(env=env))
+        return fn(make(args.env), remote) or 0
     except remote.RemoteError as e:
         for line in e.lines:
             print("  - " + line)
@@ -601,7 +603,14 @@ def _remote(args, fn) -> int:
         return e.code
     except KeyboardInterrupt:
         print("stopped", file=sys.stderr)
-        return 2
+        return remote.EXIT_USAGE
+    except OSError as e:
+        print(f"could not finish: an input/output error ({type(e).__name__})", file=sys.stderr)
+        return remote.EXIT_USAGE
+    except Exception as e:  # noqa: BLE001 - the last guard of the exit-code contract
+        print(f"REFUSED: could not finish: an unexpected error ({type(e).__name__}); nothing more was sent",
+              file=sys.stderr)
+        return remote.EXIT_REFUSED
 
 
 def cmd_login(args) -> int:
@@ -609,7 +618,8 @@ def cmd_login(args) -> int:
 
 
 def cmd_logout(args) -> int:
-    return _remote(args, lambda b, r: 0 if b.logout() else r.EXIT_USAGE)
+    """0 also when the server could not be told: the stored token is deleted (a warning says to revoke on the iPhone)."""
+    return _remote(args, lambda b, r: (b.logout(), 0)[1])
 
 
 def cmd_push(args) -> int:
@@ -649,7 +659,9 @@ def _iso_date(text: str) -> str:
     raise argparse.ArgumentTypeError(f"{text!r} is not a YYYY-MM-DD date")
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, remote_builder=None) -> int:
+    """`remote_builder(env) -> remote.Builder`: how login / logout / push / drafts make their builder session (tests
+    inject one with a fake clock and sleep; the default is `remote.Builder(env=env)`)."""
     p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
     p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -754,6 +766,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("creator-reply"); s.add_argument("package"); s.add_argument("case_id"); s.add_argument("text")
     s.add_argument("--by", default="human", choices=["human", "human_with_ai_help"]); s.set_defaults(fn=cmd_creator_reply)
     args = p.parse_args(argv)
+    args.remote_builder = remote_builder
     try:
         return args.fn(args)
     except pkgmod.PackageError as e:

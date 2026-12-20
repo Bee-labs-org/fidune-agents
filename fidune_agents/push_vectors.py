@@ -78,7 +78,7 @@ def case(name: str, fs: dict, want_parts: dict, want_calls: int) -> dict:
     if len(calls) != want_calls:
         raise AssertionError(f"push vector {name}: want {want_calls} continue calls, got {len(calls)}")
     for c in calls:
-        if sum(e["bytes"] for e in c) > remote.PART or len(c) > remote.MAX_CALL_FILES:
+        if sum(e["bytes"] for e in c) > remote.CALL_RAW or len(c) > remote.MAX_CALL_FILES:
             raise AssertionError(f"push vector {name}: a call over the body budget")
     if plan["digest"] != hosted.scan(plain).digest:
         raise AssertionError(f"push vector {name}: the plan's digest is not hosted.scan's")
@@ -96,5 +96,5 @@ def cases() -> list[dict]:
 
 def doc() -> dict:
     return {"format": FORMAT, "spec": "spec/push.md", "version": "push-v1", "part": remote.PART,
-            "max_parts": remote.MAX_PARTS, "call_raw_bytes": remote.PART, "call_files": remote.MAX_CALL_FILES,
+            "max_parts": remote.MAX_PARTS, "call_raw_bytes": remote.CALL_RAW, "call_files": remote.MAX_CALL_FILES,
             "cases": cases()}

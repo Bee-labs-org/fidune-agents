@@ -13,6 +13,7 @@ import json
 import math
 import secrets
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -53,6 +54,15 @@ class Builder:
         self.need_everything = False           # ignore the dedupe store (a fresh owner)
         self.revoked_tokens: list[str] = []
         self.unicode_name = None
+        # Faults, consumed one per request: an int answers that status; "drop" closes the connection without an
+        # answer; "short" promises more bytes than it sends (http.client.IncompleteRead); "lost" does the work, then
+        # drops the answer (a refresh whose answer never arrived).
+        self.token_faults: list = []
+        self.mcp_faults: list = []
+        self.revoke_faults: list = []
+        self.rpc_id_shift = 0                  # answer MCP calls with another id
+        self.device_interval = 5
+        self.grace = True                      # builder-wire §3: the previous refresh token's 30 s grace
 
     # ------------------------------------------------------------ OAuth
 
@@ -184,6 +194,27 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
             self.end_headers()
             self.wfile.write(data)
 
+        def _fault(self, fault):
+            if isinstance(fault, int):
+                return self._send(fault, {"message": "fault"} if fault != 429 else {"err": "throttled"})
+            if fault == "short":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", "100")
+                self.end_headers()
+                self.wfile.write(b'{"partial":')
+                self.wfile.flush()
+            self.close_connection = True
+            try:
+                self.connection.shutdown(2)
+            except OSError:
+                pass
+
+        def _answer(self, status: int, body, fault):
+            if fault == "lost":
+                return self._fault("drop")
+            return self._send(status, body)
+
         def _record(self, body: bytes) -> dict:
             u = urllib.parse.urlsplit(self.path)
             entry = {"method": self.command, "path": u.path, "query": u.query, "headers": dict(self.headers.items()),
@@ -233,8 +264,11 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                         state.device_codes[dc] = {"script": list(state.device_script), "done": False}
                         return self._send(200, {"device_code": dc, "user_code": "ABCD-EFGH",
                                                 "verification_uri": f"{issuer}/oauth/device", "expires_in": 600,
-                                                "interval": 5})
+                                                "interval": state.device_interval})
                     if op == "token":
+                        fault = state.token_faults.pop(0) if state.token_faults else None
+                        if fault is not None and fault != "lost":  # None: this request goes through
+                            return self._fault(fault)
                         gt = form.get("grant_type")
                         if form.get("client_id") != "fidune-agents":
                             return self._send(401, {"error": "invalid_client"})
@@ -252,6 +286,10 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                             if r is None:
                                 return self._send(400, {"error": "invalid_grant"})
                             if r["used"]:
+                                nxt = r.get("next")
+                                if state.grace and nxt and not state.refresh[nxt[1]]["used"] and time.monotonic() < r["at"] + 30 \
+                                        and state.grants[r["grant"]]["live"]:
+                                    return self._answer(200, state.token_answer(*nxt), fault)  # the 30 s grace
                                 state.revoke_grant(r["grant"])
                                 return self._send(400, {"error": "invalid_grant"})
                             if not state.grants[r["grant"]]["live"]:
@@ -260,9 +298,12 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                             a, nr = tok("fba_"), tok("fbr_")
                             state.access[a] = r["grant"]
                             state.refresh[nr] = {"grant": r["grant"], "used": False}
-                            return self._send(200, state.token_answer(a, nr))
+                            r["next"], r["at"] = (a, nr), time.monotonic()
+                            return self._answer(200, state.token_answer(a, nr), fault)
                         return self._send(400, {"error": "unsupported_grant_type"})
                     if op == "revoke":
+                        if state.revoke_faults:
+                            return self._fault(state.revoke_faults.pop(0))
                         t = form.get("token", "")
                         state.revoked_tokens.append(t)
                         g = state.refresh.get(t, {}).get("grant") or state.access.get(t)
@@ -275,6 +316,9 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                         return self._send(413, {"err": "too_large"})
                     wa = {"WWW-Authenticate": f'Bearer resource_metadata="{issuer}/.well-known/oauth-protected-'
                                               f'resource", scope="drafts"'}
+                    fault = state.mcp_faults.pop(0) if state.mcp_faults else None
+                    if fault is not None:  # None: this request goes through
+                        return self._fault(fault)
                     grant = state.grant_of(self.headers.get("Authorization"))
                     if grant is None or state.unauthorized_next > 0:
                         state.unauthorized_next = max(0, state.unauthorized_next - 1)
@@ -295,11 +339,12 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                         return self._send(200, {"jsonrpc": "2.0", "id": msg.get("id"),
                                                 "error": {"code": -32602, "message": "Unknown tool or bad arguments"}})
                     sc, is_error = state.call_tool(grant, params["name"], params.get("arguments", {}))
-                    return self._send(200, {"jsonrpc": "2.0", "id": msg["id"], "result": {
+                    return self._send(200, {"jsonrpc": "2.0", "id": msg["id"] + state.rpc_id_shift, "result": {
                         "resultType": "complete", "content": [{"type": "text", "text": json.dumps(sc)}],
                         "structuredContent": sc, "isError": is_error}})
             return self._send(404, {"err": "not_found"})
 
     srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv.handle_error = lambda request, client_address: None  # a dropped connection (a fault) is not news
     threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}{STAGE}"

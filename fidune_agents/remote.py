@@ -17,19 +17,28 @@ logged, put in a URL or in argv; the access token lives in memory only.
 from __future__ import annotations
 
 import base64
+import contextlib
+import errno
 import hashlib
+import http.client
 import json
 import math
 import os
 import re
 import ssl
+import stat
 import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
+
+try:
+    import fcntl
+except ImportError:  # not on Windows: the credentials lock is then a no-op
+    fcntl = None  # type: ignore[assignment]
 
 from . import __version__, hosted
 
@@ -54,9 +63,14 @@ _LOCAL_BASE = re.compile(r"http://127\.0\.0\.1:([0-9]{1,5})(/[A-Za-z0-9_-]{1,32}
 PART = 753_664
 MAX_PARTS = 8                        # builder-wire upload_draft `parts` maximum (a 4 MiB file is 6 parts)
 MAX_CALL_FILES = 200                 # upload_draft `files` maxItems
+MAX_BODY = 1024 * 1024               # builder-wire §7: an MCP request body is at most 1 MiB
 MAX_NOTE = 200                       # creator-wire §8 hosted_begin `note` (the builder door allows 500)
 MAX_RESPONSE = 4 * 1024 * 1024
-TIMEOUT = 30
+MAX_CRED_FILE = 64 * 1024
+TIMEOUT = 30                         # per socket operation (connect, one read)
+DEADLINE = 120                       # one whole request: connect, send, every read of the answer
+POLL_TRANSIENT = 3                   # device poll: consecutive network / 5xx failures tolerated
+POLL_MAX_INTERVAL = 60
 ROUNDS = 3                           # upload rounds while the server still names files it needs
 ACCESS = re.compile(r"fba_[A-Za-z0-9_-]{43}")   # = the WAF rule `builder-mcp-bearer` (builder-wire §10)
 REFRESH = re.compile(r"fbr_[A-Za-z0-9_-]{43}")
@@ -82,19 +96,22 @@ TOOL_ERRORS = {
 
 
 class RemoteError(Exception):
-    """A refusal with its exit code (0 ok, 1 checks failed, 2 usage/IO, 3 auth, 4 server refused)."""
+    """A refusal with its exit code (0 ok, 1 checks failed, 2 usage/IO, 3 auth, 4 server refused). `transient` marks
+    a failure to reach the server (network, TLS, a broken or slow answer) that may pass when tried again."""
 
-    def __init__(self, code: int, message: str, lines: list[str] | None = None):
+    def __init__(self, code: int, message: str, lines: list[str] | None = None, transient: bool = False):
         super().__init__(message)
-        self.code, self.message, self.lines = code, message, list(lines or [])
+        self.code, self.message, self.lines, self.transient = code, message, list(lines or []), transient
 
 
 def shown(v: Any, limit: int = 120) -> str:
-    """Server text for the terminal: no control, bidi or escape characters (Unicode letters stay), cut to `limit`."""
+    """Server text for the terminal: no control, bidi, line/paragraph separator, BOM or escape characters (Unicode
+    letters stay), cut to `limit`."""
     out = []
     for c in str(v):
         o = ord(c)
-        if o < 0x20 or 0x7F <= o < 0xA0 or 0x202A <= o <= 0x202E or 0x2066 <= o <= 0x2069 or o in (0x200E, 0x200F, 0x061C):
+        if o < 0x20 or 0x7F <= o < 0xA0 or 0x202A <= o <= 0x202E or 0x2066 <= o <= 0x2069 \
+                or o in (0x200E, 0x200F, 0x061C, 0x2028, 0x2029, 0xFEFF):
             out.append("?")
         else:
             out.append(c)
@@ -134,31 +151,55 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class Http:
     """JSON over HTTPS (default certificate checks) or, for `local`, plain HTTP on 127.0.0.1. No redirects, no
-    cookies, bounded answers. `request` returns (status, headers, body bytes); network failures raise RemoteError 2."""
+    cookies, bounded answers: at most MAX_RESPONSE bytes, `timeout` per socket operation and `deadline` for the whole
+    request (a server that drips its answer cannot hold the CLI). `request` returns (status, headers, body bytes);
+    every failure to get an answer raises RemoteError 2, `transient`."""
 
-    def __init__(self, local: bool = False, timeout: float = TIMEOUT):
+    def __init__(self, local: bool = False, timeout: float = TIMEOUT, deadline: float = DEADLINE,
+                 clock: Callable[[], float] | None = None):
         handlers: list = [_NoRedirect()]
         if local:
             handlers.append(urllib.request.ProxyHandler({}))  # loopback never goes through a proxy
         handlers.append(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
         self.opener = urllib.request.build_opener(*handlers)
-        self.timeout = timeout
+        self.timeout, self.deadline = timeout, deadline
+        self.clock = clock or time.monotonic
         self.agent = f"fidune-agents/{__version__} (cli)"
+
+    def _read(self, stream: Any, until: float) -> bytes:
+        """Read up to MAX_RESPONSE + 1 bytes, one buffer at a time (`read1` returns what has arrived instead of
+        waiting for a full buffer), and stop at the deadline."""
+        read = getattr(stream, "read1", None) or stream.read
+        out = bytearray()
+        while len(out) <= MAX_RESPONSE:
+            if self.clock() > until:
+                raise TimeoutError(f"no complete answer within {self.deadline:g} s")
+            chunk = read(min(65536, MAX_RESPONSE + 1 - len(out)))
+            if not chunk:
+                left = getattr(stream, "length", None)  # http.client: bytes the Content-Length still promises
+                if isinstance(left, int) and left > 0:
+                    raise http.client.IncompleteRead(bytes(out), left)
+                break
+            out += chunk
+        return bytes(out[:MAX_RESPONSE])
 
     def request(self, method: str, url: str, body: bytes | None = None,
                 headers: dict | None = None) -> tuple[int, dict, bytes]:
         h = {"User-Agent": self.agent, "Accept": "application/json", **(headers or {})}
         req = urllib.request.Request(url, data=body, method=method, headers=h)
+        until = self.clock() + self.deadline
         try:
-            with self.opener.open(req, timeout=self.timeout) as r:
-                return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read(MAX_RESPONSE + 1)[:MAX_RESPONSE]
-        except urllib.error.HTTPError as e:
-            with e:
-                data = e.read(MAX_RESPONSE + 1)[:MAX_RESPONSE] if e.fp is not None else b""
-                return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}, data
-        except (urllib.error.URLError, OSError, ValueError) as e:
-            reason = getattr(e, "reason", e)
-            raise RemoteError(EXIT_USAGE, f"could not reach {urllib.parse.urlsplit(url).netloc}: {shown(reason, 160)}")
+            try:
+                with self.opener.open(req, timeout=max(0.001, min(self.timeout, until - self.clock()))) as r:
+                    return r.status, {k.lower(): v for k, v in r.headers.items()}, self._read(r, until)
+            except urllib.error.HTTPError as e:
+                with e:
+                    data = self._read(e, until) if e.fp is not None else b""
+                    return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}, data
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
+            reason = getattr(e, "reason", None) or e
+            raise RemoteError(EXIT_USAGE, f"could not reach {urllib.parse.urlsplit(url).netloc}: "
+                                          f"{shown(reason, 160) or type(e).__name__}", transient=True)
 
     def form(self, url: str, fields: dict) -> tuple[int, dict, Any]:
         status, headers, data = self.request("POST", url, urllib.parse.urlencode(fields).encode("ascii"),
@@ -181,36 +222,105 @@ def _json(data: bytes) -> Any:
 
 
 def config_dir(environ: dict | None = None) -> Path:
+    """XDG: `$XDG_CONFIG_HOME/fidune` when it is an absolute path (a relative one is ignored, as the XDG spec says),
+    else `~/.config/fidune`."""
     environ = os.environ if environ is None else environ
-    root = environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    root = environ.get("XDG_CONFIG_HOME") or ""
+    if not os.path.isabs(root):
+        root = str(Path.home() / ".config")
     return Path(root) / "fidune"
+
+
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
+_O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)  # a FIFO planted at the path must not block the open
 
 
 class Credentials:
     """`<config>/fidune/credentials.json`: {"format", "envs": {env: {base, refresh_token, space, space_name}}}.
-    Written atomically with mode 0600 in a 0700 folder; refused when others can read it (as ssh refuses a key)."""
+    Written atomically with mode 0600 in a 0700 folder; refused when others can read it (as ssh refuses a key).
+    Read through one descriptor opened without following a link, checked with fstat (no check-then-open race).
+    Read-modify-write (and a whole refresh, `Builder.refresh`) runs under an exclusive `flock` on the sibling
+    `credentials.json.lock`, so two runs at once do not lose a rotated token. Every IO failure is RemoteError 2."""
 
     def __init__(self, path: Path | None = None):
         self.path = path or config_dir() / "credentials.json"
+        self.lock_path = self.path.with_name(self.path.name + ".lock")
+        self._depth = 0
+        self._lock_fd: int | None = None
 
-    def _check_mode(self) -> None:
-        if os.name == "posix":
-            st = self.path.stat()
-            if st.st_mode & 0o077:
-                raise RemoteError(EXIT_USAGE, f"{self.path} can be read by other users; run `chmod 600 {self.path}` "
-                                              "(or `fidune-agents logout` and log in again)")
-            if hasattr(os, "getuid") and st.st_uid != os.getuid():
-                raise RemoteError(EXIT_USAGE, f"{self.path} belongs to another user")
+    @contextlib.contextmanager
+    def locked(self) -> Iterator[None]:
+        """An exclusive lock for this file, re-entrant within the process (flock locks per open file, so a second
+        open here would wait on ourselves)."""
+        if self._depth:
+            self._depth += 1
+            try:
+                yield
+            finally:
+                self._depth -= 1
+            return
+        fd = None
+        if fcntl is not None:
+            try:
+                self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                fd = os.open(self.lock_path, os.O_RDWR | os.O_CREAT | _O_NOFOLLOW | _O_CLOEXEC, 0o600)
+                fcntl.flock(fd, fcntl.LOCK_EX)
+            except OSError as e:
+                if fd is not None:
+                    os.close(fd)
+                raise RemoteError(EXIT_USAGE, f"cannot lock {self.lock_path} ({_os_reason(e)})")
+        self._depth, self._lock_fd = 1, fd
+        try:
+            yield
+        finally:
+            self._depth, self._lock_fd = 0, None
+            if fd is not None:
+                os.close(fd)  # closing the descriptor releases the lock
+
+    def _read(self) -> bytes | None:
+        """The file's bytes, or None when there is none. Refuses a link, a non-file, a file others can read and one
+        another user owns, all checked on the open descriptor."""
+        try:
+            fd = os.open(self.path, os.O_RDONLY | _O_NOFOLLOW | _O_CLOEXEC | _O_NONBLOCK)
+        except FileNotFoundError:
+            return None
+        except OSError as e:
+            if e.errno == errno.ELOOP:
+                raise RemoteError(EXIT_USAGE, f"{self.path} is not a plain file")
+            raise RemoteError(EXIT_USAGE, f"cannot read {self.path} ({_os_reason(e)})")
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise RemoteError(EXIT_USAGE, f"{self.path} is not a plain file")
+            if os.name == "posix":
+                if st.st_mode & 0o077:
+                    raise RemoteError(EXIT_USAGE, f"{self.path} can be read by other users; run `chmod 600 {self.path}` "
+                                                  "(or `fidune-agents logout` and log in again)")
+                if hasattr(os, "getuid") and st.st_uid != os.getuid():
+                    raise RemoteError(EXIT_USAGE, f"{self.path} belongs to another user")
+            chunks, size = [], 0
+            while size <= MAX_CRED_FILE:
+                b = os.read(fd, 65536)
+                if not b:
+                    break
+                chunks.append(b)
+                size += len(b)
+            if size > MAX_CRED_FILE:
+                raise RemoteError(EXIT_USAGE, f"{self.path} is not a fidune credentials file (too large)")
+            return b"".join(chunks)
+        except OSError as e:
+            raise RemoteError(EXIT_USAGE, f"cannot read {self.path} ({_os_reason(e)})")
+        finally:
+            os.close(fd)
 
     def load(self) -> dict:
-        if not self.path.exists():
+        raw = self._read()
+        if raw is None:
             return {"format": CRED_FORMAT, "envs": {}}
-        if self.path.is_symlink() or not self.path.is_file():
-            raise RemoteError(EXIT_USAGE, f"{self.path} is not a plain file")
-        self._check_mode()
         try:
-            doc = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
+            doc = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError, RecursionError) as e:
             raise RemoteError(EXIT_USAGE, f"{self.path} is unreadable ({type(e).__name__}); "
                                           "delete it and run `fidune-agents login`")
         if not isinstance(doc, dict) or doc.get("format") != CRED_FORMAT or not isinstance(doc.get("envs"), dict):
@@ -223,15 +333,32 @@ class Credentials:
             return None
         return e
 
-    def put(self, env: str, entry: dict | None) -> None:
-        doc = self.load()
-        if entry is None:
-            if env not in doc["envs"]:
-                return
-            doc["envs"].pop(env)
-        else:
-            doc["envs"][env] = entry
+    def put(self, env: str, entry: dict | None, only_if: str | None = None) -> bool:
+        """Set (or, with None, remove) one environment's entry under the lock. `only_if`: remove only while the
+        stored refresh token is still that one (another run may have stored a newer one). True when it changed."""
+        with self.locked():
+            doc = self.load()
+            if entry is None:
+                cur = doc["envs"].get(env)
+                if cur is None:
+                    return False
+                if only_if is not None and (not isinstance(cur, dict) or cur.get("refresh_token") != only_if):
+                    return False
+                doc["envs"].pop(env)
+            else:
+                doc["envs"][env] = entry
+            try:
+                self._write(doc)
+            except OSError as e:
+                raise RemoteError(EXIT_USAGE, f"cannot write {self.path} ({_os_reason(e)})")
+            return True
+
+    def _write(self, doc: dict) -> None:
         folder = self.path.parent
+        if not doc["envs"]:
+            self.path.unlink(missing_ok=True)  # nothing left: no rewrite (also works on a full disk)
+            _fsync_dir(folder)
+            return
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         data = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
         fd, tmp = tempfile.mkstemp(prefix=".credentials-", dir=str(folder))  # mkstemp: O_EXCL, mode 0600
@@ -249,8 +376,27 @@ class Credentials:
             except OSError:
                 pass
             raise
-        if not doc["envs"]:
-            self.path.unlink(missing_ok=True)
+        _fsync_dir(folder)
+
+
+def _fsync_dir(folder: Path) -> None:
+    """Make a rename or unlink in `folder` durable (POSIX; a no-op where a folder cannot be opened)."""
+    if os.name != "posix":
+        return
+    try:
+        fd = os.open(folder, os.O_RDONLY | _O_CLOEXEC)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def _os_reason(e: OSError) -> str:
+    return shown(e.strerror or type(e).__name__, 60)
 
 
 # ---------------------------------------------------------------- the upload plan (local, deterministic)
@@ -295,16 +441,39 @@ def split(b: bytes) -> list[bytes]:
     return [b[i * PART:(i + 1) * PART] for i in range(n)]
 
 
+def rpc_body(rpc_id: int, name: str, args: dict) -> bytes:
+    """The exact bytes of one tools/call request (modern era: the version also in `_meta`)."""
+    body = {"jsonrpc": "2.0", "id": rpc_id, "method": "tools/call",
+            "params": {"name": name, "arguments": args, "_meta": {"io.modelcontextprotocol/protocolVersion": MCP_VERSION}}}
+    return json.dumps(body, separators=(",", ":")).encode()
+
+
+def call_raw_cap(max_body: int = MAX_BODY, files: int = MAX_CALL_FILES) -> int:
+    """The most raw part bytes one continue call may carry so its body stays <= `max_body` in the worst case: the
+    envelope with a 64-character draft id and a 13-digit request id, `files` entries each with a MAX_PATH path and
+    two-digit part numbers (paths are ASCII, hosted.py `_PATH`: no JSON escaping), and base64 padding on every entry
+    (b64(n) = 4 * ceil(n / 3) <= (4n + 8) / 3)."""
+    envelope = len(rpc_body(10 ** 12, "upload_draft", {"draft": "d" * 64, "files": []}))
+    entry = len(json.dumps({"path": "p" * hosted.MAX_PATH, "b64": "", "part": 10, "parts": 10},
+                           separators=(",", ":"))) + 1  # + the comma between entries
+    return (3 * (max_body - envelope - files * entry) - 8 * files) // 4
+
+
+# One call's raw bytes: PART (one whole part must fit a call alone; the vectors' `call_raw_bytes`), and never more
+# than the worst-case cap (tests/test_cli_push.py builds that worst case and encodes it).
+CALL_RAW = min(PART, call_raw_cap())
+
+
 def batches(parts: dict[str, list[bytes]], need: list[str]) -> list[list[dict]]:
     """The continue calls for the files the server still needs: whole parts, in path then part order, packed so one
-    call carries at most PART raw bytes (one 1 MiB body) and at most MAX_CALL_FILES entries."""
+    call carries at most CALL_RAW raw bytes (one body <= 1 MiB, `call_raw_cap`) and at most MAX_CALL_FILES entries."""
     out: list[list[dict]] = []
     cur: list[dict] = []
     size = 0
     for path in sorted(need, key=lambda s: s.encode("utf-8")):
         chunks = parts[path]
         for i, c in enumerate(chunks):
-            if cur and (size + len(c) > PART or len(cur) >= MAX_CALL_FILES):
+            if cur and (size + len(c) > CALL_RAW or len(cur) >= MAX_CALL_FILES):
                 out.append(cur)
                 cur, size = [], 0
             cur.append({"path": path, "b64": base64.b64encode(c).decode("ascii"), "part": i, "parts": len(chunks)})
@@ -332,6 +501,7 @@ class Builder:
         self.creds = creds or Credentials()
         self.out, self.sleep, self.clock = out, sleep or time.sleep, clock or time.monotonic
         self.access: str | None = None
+        self._refresh_mem: str | None = None  # a rotated refresh token the file would not take (see refresh)
         self._rpc_id = 0
 
     # ------------------------------------------------------------ OAuth
@@ -377,7 +547,8 @@ class Builder:
         expires = doc.get("expires_in")
         interval = doc.get("interval", 5)
         expires = expires if isinstance(expires, int) and not isinstance(expires, bool) and 0 < expires <= 3600 else 600
-        interval = interval if isinstance(interval, int) and not isinstance(interval, bool) and 1 <= interval <= 60 else 5
+        interval = min(interval, POLL_MAX_INTERVAL) if isinstance(interval, int) and not isinstance(interval, bool) \
+            and interval >= 1 else 5
         self.out("To approve, open Fidune on your iPhone: Space > Connected builders > Approve a builder, and type")
         self.out("")
         self.out(f"    {user}")
@@ -386,31 +557,50 @@ class Builder:
         self.out("who sees your Space or set prices. Only approve a code you started just now.")
         self.out(f"Waiting for the approval (the code works for {expires // 60} minutes; Ctrl-C stops)...")
         deadline = self.clock() + expires
+        failures = 0  # consecutive transient failures (network, 5xx): POLL_TRANSIENT are tolerated
         while True:
             self.sleep(interval)
             if self.clock() > deadline + interval:
                 raise RemoteError(EXIT_AUTH, "the code expired before it was approved; run `fidune-agents login` again")
-            status, _, doc = self.http.form(f"{self.issuer}/oauth/token", {
-                "grant_type": DEVICE_GRANT, "device_code": code, "client_id": CLIENT_ID, "resource": self.resource})
+            try:
+                status, _, doc = self.http.form(f"{self.issuer}/oauth/token", {
+                    "grant_type": DEVICE_GRANT, "device_code": code, "client_id": CLIENT_ID, "resource": self.resource})
+            except RemoteError as e:
+                if not e.transient or failures >= POLL_TRANSIENT:
+                    raise
+                failures += 1
+                continue
             if status == 200:
                 access, refresh = self._token_answer(doc)
                 break
             err = doc.get("error") if isinstance(doc, dict) else None
+            if status >= 500 and err is None:
+                if failures >= POLL_TRANSIENT:
+                    raise RemoteError(EXIT_REFUSED, f"the token endpoint answered {status}; try `fidune-agents login` "
+                                                    "again later")
+                failures += 1
+                continue
+            failures = 0
             if err == "authorization_pending":
                 continue
-            if err == "slow_down":
-                interval += 5
+            if err == "slow_down" or status == 429:  # a gateway throttle means the same: poll slower
+                interval = min(interval + 5, POLL_MAX_INTERVAL)
                 continue
             if err == "access_denied":
                 raise RemoteError(EXIT_AUTH, "the owner declined on the iPhone; nothing was connected")
             if err == "expired_token":
                 raise RemoteError(EXIT_AUTH, "the code expired before it was approved; run `fidune-agents login` again")
-            if status >= 500 or status == 429:
+            if status >= 500:
                 raise RemoteError(EXIT_REFUSED, f"the token endpoint answered {status}; try `fidune-agents login` again later")
             raise RemoteError(EXIT_AUTH, f"login refused ({shown(err or status, 40)}); run `fidune-agents login` again")
         old = self.creds.get(self.env)
         self.access = access
-        self._store(refresh, {})
+        try:
+            self._store(refresh, {})
+        except RemoteError:
+            self.access = None
+            self._revoke(refresh)  # best effort: a grant whose token could not be kept ends now
+            raise
         space = self.tool("list_space", {})
         entry = self._store(refresh, {"space": shown(space.get("id", ""), 80), "space_name": shown(space.get("name", ""), 80)})
         if old and old.get("refresh_token") != refresh:
@@ -420,11 +610,13 @@ class Builder:
         return entry
 
     def _store(self, refresh: str, extra: dict) -> dict:
-        cur = self.creds.get(self.env) or {}
-        entry = {"base": self.base, "refresh_token": refresh,
-                 "space": extra.get("space", cur.get("space", "")), "space_name": extra.get("space_name", cur.get("space_name", ""))}
-        self.creds.put(self.env, entry)
-        return entry
+        with self.creds.locked():
+            cur = self.creds.get(self.env) or {}
+            entry = {"base": self.base, "refresh_token": refresh,
+                     "space": extra.get("space", cur.get("space", "")),
+                     "space_name": extra.get("space_name", cur.get("space_name", ""))}
+            self.creds.put(self.env, entry)
+            return entry
 
     def _stored(self) -> dict:
         e = self.creds.get(self.env)
@@ -437,23 +629,63 @@ class Builder:
 
     def refresh(self) -> None:
         """A new access token (1 h) from the stored refresh token; the rotated refresh token is saved before the access
-        token is used. A dead grant (revoked, expired, reused) removes the stored login: exit 3."""
-        e = self._stored()
-        status, _, doc = self.http.form(f"{self.issuer}/oauth/token", {
-            "grant_type": "refresh_token", "refresh_token": e["refresh_token"], "client_id": CLIENT_ID,
-            "resource": self.resource})
-        if status == 200:
-            access, refresh = self._token_answer(doc)
-            self._store(refresh, {})
-            self.access = access
-            return
-        err = doc.get("error") if isinstance(doc, dict) else None
-        if err in ("invalid_grant", "invalid_client"):
-            self.creds.put(self.env, None)
-            raise RemoteError(EXIT_AUTH, "the grant was revoked or has expired; run `fidune-agents login` again")
-        if status >= 500 or status == 429:
-            raise RemoteError(EXIT_REFUSED, f"the token endpoint answered {status}; try again later")
-        raise RemoteError(EXIT_AUTH, f"refresh refused ({shown(err or status, 40)}); run `fidune-agents login` again")
+        token is used. The whole read-refresh-write holds the credentials lock, so a second run at the same time waits
+        and then uses the rotated token instead of replaying the spent one (a reuse revokes the grant).
+
+        - A lost answer (network failure, 5xx) is retried once at once: within builder-wire §3's 30 s grace the
+          same refresh token gets the same pair again.
+        - A rotated token the file will not take (disk full, permissions) is written once more; failing that, it is
+          kept in memory for the rest of this run, the spent stored token is removed if possible (presented after
+          the 30 s grace it would revoke the grant), and one line says to log in again.
+        - A dead grant (`invalid_grant` / `invalid_client`: revoked, expired, reused) removes the stored login, but
+          only while it still holds the token this run sent; exit 3."""
+        with self.creds.locked():
+            sent = self._refresh_mem or self._stored()["refresh_token"]
+            form = {"grant_type": "refresh_token", "refresh_token": sent, "client_id": CLIENT_ID,
+                    "resource": self.resource}
+            for attempt in (0, 1):
+                try:
+                    status, _, doc = self.http.form(f"{self.issuer}/oauth/token", form)
+                except RemoteError as e:
+                    if not e.transient or attempt:
+                        raise
+                    self.sleep(1)
+                    continue
+                if status >= 500 and not attempt:
+                    self.sleep(1)
+                    continue
+                break
+            if status == 200:
+                access, refresh = self._token_answer(doc)
+                self._keep(refresh, sent)
+                self.access = access
+                return
+            err = doc.get("error") if isinstance(doc, dict) else None
+            if err in ("invalid_grant", "invalid_client"):
+                self._refresh_mem = None
+                self.creds.put(self.env, None, only_if=sent)
+                raise RemoteError(EXIT_AUTH, "the grant was revoked or has expired; run `fidune-agents login` again")
+            if status >= 500 or status == 429:
+                raise RemoteError(EXIT_REFUSED, f"the token endpoint answered {status}; try again later")
+            raise RemoteError(EXIT_AUTH, f"refresh refused ({shown(err or status, 40)}); run `fidune-agents login` again")
+
+    def _keep(self, refresh: str, spent: str) -> None:
+        """Save the rotated refresh token (two tries); else keep it in memory for this run (see refresh)."""
+        why = ""
+        for _ in range(2):
+            try:
+                self._store(refresh, {})
+                self._refresh_mem = None
+                return
+            except RemoteError as e:
+                why = e.message
+        self._refresh_mem = refresh
+        try:
+            self.creds.put(self.env, None, only_if=spent)
+        except RemoteError:
+            pass
+        self.out(f"warning: could not save the login ({shown(why, 120)}); this run continues, then run "
+                 f"`fidune-agents login --env {self.env}` again")
 
     def _revoke(self, token: str) -> bool:
         try:
@@ -464,7 +696,8 @@ class Builder:
         return status == 200
 
     def logout(self) -> bool:
-        """RFC 7009 revocation (ends the whole grant), then the stored token is deleted whatever the answer."""
+        """RFC 7009 revocation (ends the whole grant), then the stored token is deleted whatever the answer. False
+        when the server could not be told (a warning; the exit is still 0: this computer holds no token any more)."""
         e = self.creds.get(self.env)
         if e is None:
             self.out(f"Not logged in to {self.env}.")
@@ -474,8 +707,8 @@ class Builder:
         if ok:
             self.out(f"Logged out of {self.env}: the grant is revoked and the stored token deleted.")
         else:
-            self.out(f"The stored token for {self.env} is deleted, but the server could not be told. Revoke the grant on "
-                     "the iPhone: Space > Connected builders.")
+            self.out(f"warning: the stored token for {self.env} is deleted, but the server could not be told. Revoke the "
+                     "grant on the iPhone: Space > Connected builders.")
         return ok
 
     # ------------------------------------------------------------ MCP
@@ -492,6 +725,9 @@ class Builder:
             status, headers, doc = self._post_tool(name, args)
             if status == 401:
                 raise RemoteError(EXIT_AUTH, "the grant was revoked or has expired; run `fidune-agents login` again")
+        if status in (502, 503, 504):  # the gateway's busy answers (builder-wire §10.1): one more try
+            self.sleep(1)
+            status, headers, doc = self._post_tool(name, args)
         if status == 429:
             wait = shown(headers.get("retry-after", "60"), 8)
             raise RemoteError(EXIT_REFUSED, f"too many calls for this grant; wait {wait} s and run it again")
@@ -516,15 +752,21 @@ class Builder:
         return sc
 
     def _post_tool(self, name: str, args: dict) -> tuple[int, dict, Any]:
+        """One tools/call. A JSON-RPC answer must carry this request's `id` (an error about an unparsable request
+        may carry null, JSON-RPC 2.0 §5)."""
         self._rpc_id += 1
-        body = {"jsonrpc": "2.0", "id": self._rpc_id, "method": "tools/call",
-                "params": {"name": name, "arguments": args, "_meta": {"io.modelcontextprotocol/protocolVersion": MCP_VERSION}}}
+        rid = self._rpc_id
         if not self.access or not ACCESS.fullmatch(self.access):
             raise RemoteError(EXIT_AUTH, "no access token; run `fidune-agents login` again")
-        status, headers, data = self.http.request("POST", self.resource, json.dumps(body, separators=(",", ":")).encode(), {
+        status, headers, data = self.http.request("POST", self.resource, rpc_body(rid, name, args), {
             "Content-Type": "application/json", "Accept": "application/json", "MCP-Protocol-Version": MCP_VERSION,
             "Mcp-Method": "tools/call", "Mcp-Name": name, "Authorization": f"Bearer {self.access}"})
-        return status, headers, _json(data)
+        doc = _json(data)
+        if isinstance(doc, dict) and ("result" in doc or "error" in doc):
+            got = doc.get("id")
+            if not (type(got) is int and got == rid) and not ("result" not in doc and got is None):
+                raise RemoteError(EXIT_REFUSED, f"{name}: the answer is for another request (JSON-RPC id)")
+        return status, headers, doc
 
     # ------------------------------------------------------------ push and drafts
 
@@ -554,20 +796,25 @@ class Builder:
             raise RemoteError(EXIT_REFUSED, "upload_draft answered without a draft id")
         declared = {f["path"] for f in plan["declare"]}
         sent = 0
-        for _ in range(ROUNDS):
-            need = r.get("need") or []
-            if not need:
-                break
-            if not isinstance(need, list) or any(not isinstance(p, str) or p not in declared for p in need):
-                raise RemoteError(EXIT_REFUSED, "the server asked for a file that was not declared")
-            for batch in batches(plan["parts"], need):
-                r = self.tool("upload_draft", {"draft": draft, "files": batch})
-                if r.get("draft") != draft:
-                    raise RemoteError(EXIT_REFUSED, "upload_draft answered another draft")
-                sent += len(batch)
-        if r.get("need"):
-            raise RemoteError(EXIT_REFUSED, f"the server still needs {len(r['need'])} file(s) after {ROUNDS} rounds; "
-                                            f"the draft {draft} stays open (it is deleted after 30 days)")
+        try:
+            for _ in range(ROUNDS):
+                need = r.get("need") or []
+                if not need:
+                    break
+                if not isinstance(need, list) or any(not isinstance(p, str) or p not in declared for p in need):
+                    raise RemoteError(EXIT_REFUSED, "the server asked for a file that was not declared")
+                for batch in batches(plan["parts"], need):
+                    r = self.tool("upload_draft", {"draft": draft, "files": batch})
+                    if r.get("draft") != draft:
+                        raise RemoteError(EXIT_REFUSED, "upload_draft answered another draft")
+                    sent += len(batch)
+            if r.get("need"):
+                raise RemoteError(EXIT_REFUSED, f"the server still needs {len(r['need'])} file(s) after {ROUNDS} rounds")
+        except (RemoteError, KeyboardInterrupt) as e:
+            # No resume (spec/push.md "A stopped upload"): the wire has no call that says which parts an open draft
+            # holds, so a new push starts a new draft (files the server holds by sha are not sent again).
+            base = e if isinstance(e, RemoteError) else RemoteError(EXIT_USAGE, "stopped")
+            raise RemoteError(base.code, f"{base.message}. The upload stopped: {stopped_draft(draft)}", base.lines)
         state, digest = r.get("state"), r.get("digest")
         self.out(f"Draft {draft}: {shown(state, 20)}  ({sent} part(s) sent; files the server already had were not)")
         if state == "failed":
@@ -620,6 +867,13 @@ class Builder:
                 self.out(f"  {shown(d.get('draft'), 64)}  {shown(d.get('state'), 12):<10}  {shown(d.get('way'), 10):<9}  "
                          f"{shown(_when(d.get('updated_at')), 25)}  {shown(d.get('digest') or '-', 64)}")
         return s
+
+
+def stopped_draft(draft: str) -> str:
+    """What to say about a draft left open by a stopped upload (the builder door never deletes, SBA-03)."""
+    return (f"the draft {draft} stays open and counts toward the open-draft limit. Run `fidune-agents push` again "
+            f"(a new draft; files the server already holds are not sent again). To remove {draft}, discard it in "
+            "Fidune on your iPhone; else it is deleted after 30 days")
 
 
 def _when(v: Any) -> str:

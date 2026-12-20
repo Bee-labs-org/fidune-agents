@@ -11,15 +11,20 @@ import json
 import os
 import shutil
 import stat
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from fidune_agents import cli, hosted, remote
-from fidune_agents.hosted_vectors import decode_files
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:  # `python -m unittest tests.test_cli_push` from the repo root finds the fake door too
+    sys.path.insert(0, str(HERE))
 
-import fake_builder
+from fidune_agents import cli, hosted, remote  # noqa: E402
+from fidune_agents.hosted_vectors import decode_files  # noqa: E402
+
+import fake_builder  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STARTERS = ROOT / "skills" / "fidune-studio" / "starters"
@@ -54,11 +59,13 @@ class World(unittest.TestCase):
         return self.builder().login()
 
     def cli(self, *argv: str) -> tuple[int, str, str]:
-        """The real command line (argparse, exit codes, printing) with this world's environment."""
+        """The real command line (argparse, exit codes, printing) with this world's builder: its environment, its
+        credentials file and a sleep that records instead of waiting (injected, never patched process-wide)."""
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.dict(os.environ, self.environ), mock.patch.object(remote.time, "sleep", lambda s: None), \
-                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = cli.main(list(argv))
+        made = lambda env: remote.Builder(env=env, creds=remote.Credentials(self.cred_path), sleep=self.sleeps.append,
+                                          environ=self.environ)
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(list(argv), remote_builder=made)
         return code, out.getvalue(), err.getvalue()
 
     def copy(self, src: Path) -> Path:
@@ -306,6 +313,7 @@ class Push(World):
         self.assertEqual(c.exception.code, 3)
 
     def test_a_reused_refresh_token_ends_the_grant(self):
+        self.door.grace = False  # past builder-wire §3's 30 s grace
         doc = json.loads(self.cred_path.read_text())
         old = doc["envs"]["local"]["refresh_token"]
         self.builder().refresh()
@@ -378,11 +386,13 @@ class Logout(World):
         self.assertEqual(self.cli("push", str(GAME), "--env", "local")[0], 3)
 
     def test_unreachable_server_still_deletes_the_token(self):
+        """Review 2026-12-20 #12: the token is gone from this computer, so exit 0 with a warning to revoke."""
         self.login()
         self.srv.shutdown()
         self.srv.server_close()
         code, out, _ = self.cli("logout", "--env", "local")
-        self.assertEqual(code, 2)
+        self.assertEqual(code, 0)
+        self.assertIn("warning:", out)
         self.assertIn("Connected builders", out)
         self.assertFalse(self.cred_path.exists())
         self.srv, _ = fake_builder.serve(self.door)  # for tearDown
@@ -436,10 +446,437 @@ class Plan(unittest.TestCase):
         self.assertEqual([[(f["path"], f["part"]) for f in c] for c in calls], [[("a", 0)], [("b", 0)], [("b", 1)]])
 
     def test_one_part_fits_one_mcp_body(self):
-        """A full part, base64, inside the JSON-RPC envelope with 200 entries' overhead stays under 1 MiB."""
-        b64 = len(base64.b64encode(b"x" * remote.PART))
-        self.assertEqual(b64, 1_004_888)
-        self.assertLess(b64 + 200 * 120 + 512, 1024 * 1024)
+        """A full part alone, base64, in the real envelope, stays under 1 MiB."""
+        body = remote.rpc_body(10 ** 12, "upload_draft", {"draft": "d" * 64, "files": [
+            {"path": "p" * hosted.MAX_PATH, "b64": base64.b64encode(b"x" * remote.PART).decode(), "part": 7, "parts": 8}]})
+        self.assertLessEqual(len(body), remote.MAX_BODY)
+
+
+# ---------------------------------------------------------------- review fixes (2026-12-20)
+
+
+class FlakyCredentials(remote.Credentials):
+    """A credentials file on a full disk: the next `fail` writes that keep an entry fail with ENOSPC (removing the
+    last entry is an unlink, which a full disk still allows)."""
+
+    def __init__(self, path: Path, fail: int = 0):
+        super().__init__(path)
+        self.fail = fail
+
+    def _write(self, doc: dict) -> None:
+        if doc["envs"] and self.fail:
+            self.fail -= 1
+            raise OSError(28, "No space left on device")
+        super()._write(doc)
+
+
+class ExitCodes(World):
+    """#1: nothing reaches the person as a traceback or as exit 1 (1 means "checks failed")."""
+
+    def test_a_broken_answer_is_exit_2_not_a_traceback(self):
+        self.login()
+        for fault in ("short", "drop"):
+            self.door.mcp_faults = [fault]
+            code, _, err = self.cli("drafts", "--env", "local")
+            self.assertEqual(code, 2, fault)
+            self.assertIn("could not reach", err)
+            self.assertNotIn("Traceback", err)
+
+    def test_http_exception_is_a_transient_remote_error(self):
+        self.door.token_faults = ["short"]
+        h = remote.Http(local=True)
+        with self.assertRaises(remote.RemoteError) as c:
+            h.form(self.base + "/v1/builder/oauth/token", {"grant_type": "x"})
+        self.assertEqual(c.exception.code, 2)
+        self.assertTrue(c.exception.transient)
+
+    def test_an_unwritable_credentials_folder_is_exit_2(self):
+        folder = self.cred_path.parent
+        folder.mkdir(parents=True)
+        c = remote.Credentials(self.cred_path)
+        os.chmod(folder, 0o500)
+        try:
+            with self.assertRaises(remote.RemoteError) as e:
+                c.put("local", {"base": "b", "refresh_token": "fbr_" + "A" * 43, "space": "", "space_name": ""})
+            self.assertEqual(e.exception.code, 2)
+        finally:
+            os.chmod(folder, 0o700)
+
+    def test_login_revokes_the_new_grant_when_it_cannot_be_stored(self):
+        folder = self.cred_path.parent
+        folder.mkdir(parents=True)
+        os.chmod(folder, 0o500)
+        try:
+            code, _, err = self.cli("login", "--env", "local")
+        finally:
+            os.chmod(folder, 0o700)
+        self.assertEqual(code, 2, err)
+        (grant,) = self.door.grants
+        self.assertFalse(self.door.grants[grant]["live"], "the grant whose token could not be kept is ended")
+        minted = [t for t, r in self.door.refresh.items() if r["grant"] == grant]
+        self.assertEqual(self.door.revoked_tokens, minted)
+        self.assertEqual(self.mcp_calls(), [])
+
+    def test_an_unexpected_error_is_exit_4_or_2_never_1(self):
+        self.login()
+        for exc, want in ((TypeError("boom fbr_secret"), 4), (KeyError("x"), 4), (PermissionError(13, "denied"), 2)):
+            with mock.patch.object(remote.Builder, "drafts", side_effect=exc):
+                code, out, err = self.cli("drafts", "--env", "local")
+            self.assertEqual(code, want, exc)
+            self.assertIn(type(exc).__name__, err)
+            self.assertNotIn("Traceback", err)
+            self.assertNotIn("fbr_secret", out + err, "only the type is named")
+
+
+class RefreshSaving(World):
+    """#2: a rotated refresh token the file will not take."""
+
+    def flaky(self, fail: int) -> remote.Builder:
+        return remote.Builder(env="local", creds=FlakyCredentials(self.cred_path, fail), out=self.lines.append,
+                              sleep=self.sleeps.append, environ=self.environ)
+
+    def test_one_failed_write_is_tried_again(self):
+        self.login()
+        before = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        b = self.flaky(1)
+        b.refresh()
+        after = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        self.assertNotEqual(before, after)
+        self.assertEqual(self.door.refresh[after]["used"], False)
+        self.assertFalse(any("warning" in x for x in self.lines))
+
+    def test_the_new_token_lives_in_memory_and_the_spent_one_is_dropped(self):
+        self.login()
+        spent = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        b = self.flaky(10)
+        b.tool("list_space", {})
+        warnings = [x for x in self.lines if x.startswith("warning:")]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("could not save the login", warnings[0])
+        self.assertIn("fidune-agents login", warnings[0])
+        self.assertFalse(self.cred_path.exists(), "the spent token is not left for a later run to replay")
+        # The access token expires: the next refresh uses the token in memory, not the spent one; the grant lives.
+        self.door.unauthorized_next = 1
+        b.tool("list_space", {})
+        grant = self.door.refresh[spent]["grant"]
+        self.assertTrue(self.door.grants[grant]["live"])
+        self.assertEqual(sum(1 for r in self.door.refresh.values() if r["used"]), 2, "the spent one, then the memory one")
+        for t in self.tokens_seen():
+            self.assertNotIn(t, "\n".join(self.lines))
+
+    def test_a_lost_refresh_answer_is_retried_inside_the_grace(self):
+        self.login()
+        self.door.grace = True
+        self.door.token_faults = ["lost"]
+        b = self.builder()
+        b.refresh()
+        self.assertEqual(self.sleeps[-1], 1)
+        stored = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        grant = self.door.refresh[stored]["grant"]
+        self.assertTrue(self.door.grants[grant]["live"], "the retry got the same pair, no reuse alarm")
+        self.assertFalse(self.door.refresh[stored]["used"])
+
+    def test_a_5xx_refresh_is_retried_once(self):
+        self.login()
+        self.door.token_faults = [503]
+        self.builder().refresh()
+        self.door.token_faults = [503, 503]
+        with self.assertRaises(remote.RemoteError) as c:
+            self.builder().refresh()
+        self.assertEqual(c.exception.code, 4)
+
+
+class CredentialsRead(unittest.TestCase):
+    """#3: the file is opened once, without following a link, and checked on that descriptor."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "credentials.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_fifo_a_folder_and_a_link_are_refused_without_blocking(self):
+        os.mkfifo(self.path)
+        with self.assertRaises(remote.RemoteError) as c:
+            remote.Credentials(self.path).load()
+        self.assertIn("not a plain file", c.exception.message)
+        self.path.unlink()
+        self.path.mkdir()
+        with self.assertRaises(remote.RemoteError):
+            remote.Credentials(self.path).load()
+        self.path.rmdir()
+        target = Path(self.tmp.name) / "real.json"
+        target.write_text(json.dumps({"format": remote.CRED_FORMAT, "envs": {}}))
+        os.chmod(target, 0o600)
+        self.path.symlink_to(target)
+        with self.assertRaises(remote.RemoteError) as c:
+            remote.Credentials(self.path).load()
+        self.assertIn("not a plain file", c.exception.message)
+
+    def test_the_checks_use_the_open_descriptor(self):
+        self.path.write_text(json.dumps({"format": remote.CRED_FORMAT, "envs": {}}))
+        os.chmod(self.path, 0o600)
+        real_open = os.open
+        swapped = []
+
+        def open_then_swap(path, flags, *a):
+            fd = real_open(path, flags, *a)
+            if Path(path) == self.path and not swapped:  # after the open, someone loosens the path's mode
+                swapped.append(True)
+                os.chmod(self.path, 0o644)
+            return fd
+
+        with mock.patch.object(remote.os, "open", open_then_swap):
+            with self.assertRaises(remote.RemoteError) as c:
+                remote.Credentials(self.path).load()
+        self.assertIn("chmod 600", c.exception.message, "fstat of the descriptor sees the file as it is now")
+        flags = []
+        with mock.patch.object(remote.os, "open", lambda p, f, *a: (flags.append(f), real_open(p, f, *a))[1]):
+            os.chmod(self.path, 0o600)
+            remote.Credentials(self.path).load()
+        self.assertTrue(flags[0] & os.O_NOFOLLOW and flags[0] & os.O_CLOEXEC)
+        self.assertEqual(flags[0] & os.O_ACCMODE, os.O_RDONLY)
+
+    def test_a_huge_file_is_refused(self):
+        self.path.write_bytes(b" " * (remote.MAX_CRED_FILE + 10))
+        os.chmod(self.path, 0o600)
+        with self.assertRaises(remote.RemoteError):
+            remote.Credentials(self.path).load()
+
+
+class Concurrency(World):
+    """#4: a lock around read-modify-write (and the whole refresh); a stale invalid_grant deletes nothing newer."""
+
+    def test_the_lock_excludes_another_open_of_the_same_file(self):
+        import threading
+        a = remote.Credentials(self.cred_path)
+        b = remote.Credentials(self.cred_path)
+        got = threading.Event()
+
+        def other():
+            with b.locked():
+                got.set()
+
+        with a.locked():
+            with a.locked():  # re-entrant within one object
+                t = threading.Thread(target=other)
+                t.start()
+                self.assertFalse(got.wait(0.3), "the second open waits while the first holds the lock")
+        t.join(5)
+        self.assertTrue(got.is_set())
+        self.assertEqual(stat.S_IMODE(a.lock_path.stat().st_mode), 0o600)
+
+    def test_two_runs_refreshing_at_once_do_not_replay_a_spent_token(self):
+        import threading
+        self.login()
+        self.door.grace = False  # no 30 s grace: only the lock keeps the second run from a reuse
+        errors: list = []
+
+        def run():
+            try:
+                for _ in range(5):
+                    self.builder().refresh()
+            except Exception as e:  # noqa: BLE001
+                errors.append(e)
+
+        ts = [threading.Thread(target=run) for _ in range(3)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(30)
+        self.assertEqual(errors, [])
+        stored = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        self.assertTrue(self.door.grants[self.door.refresh[stored]["grant"]]["live"])
+
+    def test_invalid_grant_for_an_old_token_keeps_a_newer_one(self):
+        self.login()
+        old = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        self.builder().refresh()                        # another run rotated and stored a newer token
+        newer = json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"]
+        self.door.grace = False
+        b = self.builder()
+        b._refresh_mem = old                            # this run still holds the old one
+        with self.assertRaises(remote.RemoteError) as c:
+            b.refresh()
+        self.assertEqual(c.exception.code, 3)
+        self.assertEqual(json.loads(self.cred_path.read_text())["envs"]["local"]["refresh_token"], newer)
+        c2 = remote.Credentials(self.cred_path)
+        self.assertFalse(c2.put("local", None, only_if=old))
+        self.assertTrue(c2.put("local", None, only_if=newer))
+        self.assertFalse(self.cred_path.exists())
+
+
+class StoppedUpload(World):
+    """#5 (decided: no --resume; the wire has no call that names the parts an open draft holds)."""
+
+    def test_a_mid_upload_failure_names_the_draft_and_how_to_remove_it(self):
+        self.login()
+        self.door.mcp_faults = [None, "drop"]  # begin goes through, the first continue call is lost
+        code, _, err = self.cli("push", str(GAME), "--env", "local")
+        self.assertEqual(code, 2)
+        (d,) = self.door.drafts.values()
+        self.assertEqual(d["state"], "open")
+        self.assertIn(f"the draft {d['draft']} stays open", err)
+        self.assertIn("discard it in Fidune on your iPhone", err)
+        self.assertIn("30 days", err)
+
+    def test_a_busy_gateway_is_tried_once_more(self):
+        self.login()
+        self.door.mcp_faults = [None, 502]
+        code, out, err = self.cli("push", str(GAME), "--env", "local")
+        self.assertEqual(code, 0, err)
+        self.assertIn(1, self.sleeps, "the injected sleep, not time.sleep")
+        self.door.mcp_faults = [503, 504]
+        code, _, err = self.cli("drafts", "--env", "local")
+        self.assertEqual(code, 4)
+
+
+class DevicePoll(World):
+    """#6: transient failures while waiting, 429 as slow_down, the interval clamped."""
+
+    def test_three_transient_failures_in_a_row_are_tolerated(self):
+        self.door.device_script = ["authorization_pending", "authorization_pending", "approved"]
+        self.door.token_faults = ["drop", 503, "short", None, "drop", 502, 500]
+        self.assertEqual(self.login()["space"], "u-3f2a9c1b7d")
+
+    def test_a_fourth_is_not(self):
+        self.door.device_script = ["approved"]
+        self.door.token_faults = ["drop", 503, "drop", "drop"]
+        with self.assertRaises(remote.RemoteError) as c:
+            self.login()
+        self.assertEqual(c.exception.code, 2)
+        self.door.token_faults = [503, 503, 503, 503]
+        with self.assertRaises(remote.RemoteError) as c:
+            self.login()
+        self.assertEqual(c.exception.code, 4)
+
+    def test_429_slows_down_and_the_interval_is_at_most_60(self):
+        self.door.device_script = ["authorization_pending", "approved"]
+        self.door.token_faults = [429, None, 429]
+        self.login()
+        self.assertEqual(self.sleeps, [5, 10, 10, 15])
+        self.sleeps.clear()
+        self.door.device_interval = 3600
+        self.door.device_script = ["slow_down", "slow_down", "approved"]
+        self.login()
+        self.assertEqual(self.sleeps, [60, 60, 60])
+
+
+class Deadline(unittest.TestCase):
+    """#7: a server that drips its answer is cut at the whole-request deadline, not only per read."""
+
+    def test_a_dripping_answer_is_cut(self):
+        import socket
+        import threading
+        import time as _time
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        stop = threading.Event()
+
+        def drip():
+            conn, _ = srv.accept()
+            with conn:
+                conn.recv(65536)
+                conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n")
+                while not stop.is_set():
+                    try:
+                        conn.sendall(b" ")
+                    except OSError:
+                        return
+                    _time.sleep(0.02)
+
+        t = threading.Thread(target=drip, daemon=True)
+        t.start()
+        try:
+            h = remote.Http(local=True, timeout=5, deadline=0.5)
+            started = _time.monotonic()
+            with self.assertRaises(remote.RemoteError) as c:
+                h.request("GET", f"http://127.0.0.1:{srv.getsockname()[1]}/x")
+            self.assertLess(_time.monotonic() - started, 3)
+            self.assertEqual(c.exception.code, 2)
+            self.assertTrue(c.exception.transient)
+        finally:
+            stop.set()
+            srv.close()
+
+
+class SmallFixes(unittest.TestCase):
+    def test_a_relative_xdg_config_home_is_ignored(self):
+        home = Path.home() / ".config" / "fidune"
+        self.assertEqual(remote.config_dir({"XDG_CONFIG_HOME": "rel/conf"}), home)
+        self.assertEqual(remote.config_dir({"XDG_CONFIG_HOME": ""}), home)
+        self.assertEqual(remote.config_dir({}), home)
+        self.assertEqual(remote.config_dir({"XDG_CONFIG_HOME": "/tmp/x"}), Path("/tmp/x/fidune"))
+
+    def test_the_last_entry_is_unlinked_without_a_rewrite_and_the_folder_synced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fidune" / "credentials.json"
+            entry = {"base": "b", "refresh_token": "fbr_" + "A" * 43, "space": "", "space_name": ""}
+            c = FlakyCredentials(path)
+            with mock.patch.object(remote, "_fsync_dir", wraps=remote._fsync_dir) as sync:
+                c.put("dev", entry)
+                self.assertEqual(sync.call_args_list, [mock.call(path.parent)])
+                c.put("alpha", entry)
+                c.fail = 5  # a full disk: rewriting fails, unlinking does not
+                with self.assertRaises(remote.RemoteError):
+                    c.put("alpha", None)
+                c.fail = 0
+                c.put("alpha", None)
+                c.fail = 5
+                self.assertTrue(c.put("dev", None))
+                self.assertFalse(path.exists())
+            self.assertEqual(sync.call_count, 4)
+
+    def test_a_json_rpc_answer_for_another_request_is_refused(self):
+        w = World("setUp")
+        w.setUp()
+        try:
+            w.login()
+            w.door.rpc_id_shift = 1
+            code, _, err = w.cli("drafts", "--env", "local")
+            self.assertEqual(code, 4)
+            self.assertIn("another request", err)
+        finally:
+            w.tearDown()
+
+    def test_shown_strips_separators_and_the_bom(self):
+        self.assertEqual(remote.shown("a\u2028b\u2029c\ufeffd"), "a?b?c?d")
+
+    def test_the_worst_case_call_body_is_at_most_1_mib(self):
+        """#11: 200 entries, MAX_PATH paths, the largest padding on every entry, a 64-character draft id and a
+        13-digit request id, CALL_RAW raw bytes in all: the encoded body is still <= 1 MiB, and the cap is tight."""
+        n = remote.MAX_CALL_FILES
+        cap = remote.call_raw_cap()
+        self.assertGreaterEqual(cap, remote.PART, "one whole part always fits a call alone")
+        for raw in (remote.CALL_RAW, cap):
+            sizes = [(raw // n) - ((raw // n) % 3) + 1] * n  # every size = 1 mod 3: 2 padding characters each
+            sizes[-1] += raw - sum(sizes)
+            files = [{"path": f"{i:03d}" + "p" * (hosted.MAX_PATH - 3), "b64": base64.b64encode(b"x" * k).decode(),
+                      "part": 7, "parts": 8} for i, k in enumerate(sizes)]
+            body = remote.rpc_body(10 ** 12, "upload_draft", {"draft": "d" * 64, "files": files})
+            self.assertLessEqual(len(body), remote.MAX_BODY, raw)
+        self.assertGreater(len(body) + 4 * 3, remote.MAX_BODY - 4 * n, "the cap leaves no large slack")
+
+    def test_batches_of_many_files_stay_under_the_body(self):
+        parts = {f"{i:03d}" + "q" * (hosted.MAX_PATH - 3): remote.split(b"z" * 3_769) for i in range(200)}
+        parts["big"] = remote.split(b"y" * (remote.PART * 2 + 5))
+        for i, batch in enumerate(remote.batches(parts, list(parts))):
+            body = remote.rpc_body(10 ** 12, "upload_draft", {"draft": "d" * 64, "files": batch})
+            self.assertLessEqual(len(body), remote.MAX_BODY, i)
+            self.assertLessEqual(sum(len(base64.b64decode(f["b64"])) for f in batch), remote.CALL_RAW)
+
+    def test_the_dev_plane_is_the_committed_dev_stack(self):
+        """cloud docs/release/dev-env.md: "Public control-plane API"."""
+        self.assertEqual(remote.ENVS["dev"], "https://wbro4j0hhk.execute-api.us-east-1.amazonaws.com/dev")
+
+    def test_the_tests_run_from_the_repo_root(self):
+        """#14: `python -m unittest tests.test_cli_push` from the root (and `discover -s tests`) both import the door."""
+        import subprocess
+        r = subprocess.run([sys.executable, "-m", "unittest", "tests.test_cli_push.Plan"], cwd=ROOT,
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
 
 
 if __name__ == "__main__":
