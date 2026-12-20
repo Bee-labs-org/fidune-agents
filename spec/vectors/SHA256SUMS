@@ -1,10 +1,10 @@
 2bcd6060527fc7f695b47ddc38acca95b07be83612b5138c91ff2d152c754cd1  csv-import-v1.json
 1e5e5d249b5064e09eed9a6d71e1ce72dd3d4f51f6b93684ee92d10fe3116158  domain-parse-v1.json
-e2a98baca8cdf2802ca3a8c7d8c4e7b0b4ba9114a95efe68dbfa59989434a073  experience-v1/expected.json
+098cc55397d85d34f1b9a7fadc01b0c7ecbf6efa11f4d341a4194b31245688e9  experience-v1/expected.json
 290f5ccbb3244f31da5b9087c2bef5061225963cf18c1fc01090ec001eea3e46  experience-v1/invalid/bundle-files-experience.bundle.json
 11dda25fa32a4a5b94b0b3f023fe9dccc01ae01aabd51eaabb7b29c64f50bdc1  experience-v1/invalid/bundle-size-over-64-kb.bundle.json
 12900f12a1477ed5ee0be89ae27d30ca727e8aaf0ce8185b4ee971aa87422e29  experience-v1/invalid/sag-04-min-age-16.bundle.json
-7c11b3213f70f61b50a188a36053575af1bdb14c3e380a6659db64ca597f1b69  experience-v1/invalid/sag-06-pressure-browser-game.bundle.json
+0bf7d51bfdd5077c8966fec34113e2731ac240cd10e2deb314837dd04015025d  experience-v1/invalid/sag-06-pressure-browser-game.bundle.json
 ce72de256b6ceb83ed1198d444d177da10bff340ab8fe24690208d1e70629837  experience-v1/invalid/sag-06-pressure-calculator.bundle.json
 75f352522b5141fe247c48f5a9bc1b8875a6406e4b510e345426aa0a370d3103  experience-v1/invalid/sag-06-pressure-chart.bundle.json
 7442911e13774100a21f151b002d72e24886f78050d9d3b606561f551d399879  experience-v1/invalid/sag-06-pressure-lesson.bundle.json
@@ -18,7 +18,7 @@ ac682041b04c8eddbb48cd849b95b4d5928f300705d2eabeb4e92fa2cbad1f9f  experience-v1/
 29f00178cd6f1510358f595e55f206a25bfb877bb3ff7afa211eb8668d51e4f3  experience-v1/invalid/sag-06-pressure-tracker.bundle.json
 aa31b648dd11c93e2016f6e14a5e4a9b2836f9ba388d0209a84feb4ae5835c5d  experience-v1/invalid/sag-06-pressure-workbook.bundle.json
 5802f7776b02daa62fad87771da787786ccb143ba0091aa68e74ba49b01c8e16  experience-v1/invalid/sag-11-release-fidune-likeness.bundle.json
-89222927846f15ed859b33316fd312b9232f83bc328ac10abbc1c3778cd65409  experience-v1/invalid/sba-10-level-advanced.bundle.json
+a06dfe6339589a3ec7e97d78e1acb538776711f7c7b784b80b11e70bf9c5c120  experience-v1/invalid/sba-10-level-advanced.bundle.json
 e0f80b1eeda13af53a04dd3ae02f70b843a3ed9b82319cad935252e32a03633a  experience-v1/invalid/snx-01-catalog.bundle.json
 74c944875e890a81440601bff33f27556f01fac5558924334f11a005ba4e0a7b  experience-v1/invalid/snx-04-fallback-cards.bundle.json
 be3e203777eadf01cf16171ea0c0041c0fb8c5995b4bd78d9a33199c933e3c8e  experience-v1/invalid/snx-05-rights-blank-owner.bundle.json
@@ -31,7 +31,7 @@ f760de838e924534a3a165d51e64c41468d6779e6578d0d16783cc6f539011d4  experience-v1/
 cbdd356bd8c2d3efb93d05a3de44042a937f74537b19a7465ea8a274a5293a10  experience-v1/invalid/spc-04-kind-game-without-hosted.bundle.json
 b4b141abfdcd347a1a8f0db8baeae9ccb6e2a8a58b3a612dba87618a41fc300f  experience-v1/invalid/spc-04-kind-goto-unknown-step.bundle.json
 11c1cd9a99cc74e4656cb12fea8c74c8d2b4b50f7541316ec36cb4dce0c86763  experience-v1/invalid/spc-04-kind-hosted-on-a-quiz.bundle.json
-b629c84013a14e76a5af2fc78ce7520b956fa1642e8057b7d13354e74b87cd61  experience-v1/invalid/spc-04-kind-hosted-with-steps.bundle.json
+4bd7520998fc91cc449c00ba9308eadf6a97b9f2c5ae58c5feedc4ead91bd805  experience-v1/invalid/spc-04-kind-hosted-with-steps.bundle.json
 d5a5dd9c15eacfc8331ac7b6cf384d63fccb3285d0e9e9d4ebbcc5a9d21c01ea  experience-v1/invalid/spc-04-kind-space-with-template.bundle.json
 99b1b021be6c89fa6f93614d151f146fbb821b77fbd93f50e75477fcbdbdb539  experience-v1/invalid/spc-05-cycle.bundle.json
 ac6fd0f7abdca465a14a67b4c51690576915c6a37fccb3b9872fc51222857d1e  experience-v1/invalid/spc-05-expr-too-deep.bundle.json
@@ -57,13 +57,13 @@ aeb8e5ad4df54c04b97c1595fb5fc25c2dc71bd7afc4ff88443db8431e9d1a54  experience-v1/
 9327dc32624de8e4c12cc3bc17db3fda2bc2807705c98de805ffa62c561bcba2  experience-v1/invalid/spc-06-workbook-session-input.bundle.json
 55a81947b2c50641008b5958deee2a22d994162001901c6dd17fd072b2ff8364  experience-v1/invalid/spc-06-workbook-without-progress.bundle.json
 85a74829936270dae26b200132b9f471a706353b1b8f784e9f5f77f461eff8d0  experience-v1/invalid/spc-07-scope-write-shared.bundle.json
-3791aa721548692287ae4f75b828c6249b5dbbabe192fadda038a91c9aa54e70  experience-v1/invalid/spc-10-scoring-friend-challenge-unscored.bundle.json
-2a1ee6a738f3b4caf4f35d3a4ca63d7e2645354e6fc2a7895593a323fb8933aa  experience-v1/invalid/spc-10-services-hosted-vote-one-option.bundle.json
+72d65c30284145e001c599d7a9a03630d0290159a8139afa0a6b76ebb2eb1e17  experience-v1/invalid/spc-10-scoring-friend-challenge-unscored.bundle.json
+58b839fd8b07795143d890987ec06dcb9af9a765ffa7e4646bef25a986873a1e  experience-v1/invalid/spc-10-services-hosted-vote-one-option.bundle.json
 1c6dd9f832df0aab148ead86dfa8d21917e0e0ad3e0a06ec4106076350bc2a59  experience-v1/invalid/spc-10-services-progress-without-personal.bundle.json
 c61f50aba78ba192cd64b45c1cf7ffa8e9338c99952484e64eb9b255b161e253  experience-v1/invalid/spc-10-services-ranked-without-rankings.bundle.json
 b4efe8475be2c8e9af7b0dbcf99ce492d60734c03452255b87c911f5c0b65880  experience-v1/invalid/spc-10-services-vote-outside-poll.bundle.json
-92bcd9f63edb29b8b9f73e55640fd5df328d571dd4315f27cea40d098d758afc  experience-v1/invalid/spc-11-profile-local-but-ranked.bundle.json
-5c35ad2f3d0d97aaf87697983dfa1f973b5a407462bd8b0549b29672d4b76bc7  experience-v1/invalid/spc-11-profile-tool-ranked.bundle.json
+13b46aca3c24cd5267b17a3a2b7a7d6a6d54f9338ce495631b04c7adf2f36ae2  experience-v1/invalid/spc-11-profile-local-but-ranked.bundle.json
+e4b221e9204ab7f22c985af1d12a88dbce997c574a6793a69bbb44c036a53359  experience-v1/invalid/spc-11-profile-tool-ranked.bundle.json
 358baade103be7fe362cd1908a4f8d67e86e6953d9423dcbb260ec71439f71b5  experience-v1/invalid/spc-12-ranked-personal-input.bundle.json
 795afaf15907a7c5d42d685ac99dbaf50c4d49bf9504b317c5c34e33059f22ff  experience-v1/invalid/spc-12-ranked-prize-text.bundle.json
 dfe4786aa37093bf812dd74269be4ee8656e061550be0db266b4893c367b5ecd  experience-v1/invalid/spc-12-ranked-score-reads-personal.bundle.json
@@ -96,7 +96,7 @@ fc5f54716f02eb932b2d727b9078224ec899ad8612971bbeda377da15afd67bc  experience-v1/
 85ee9d250e5116e7d4681e5ca48ac2e42bb58d7b13f60effc4b01b9587d597e0  experience-v1/valid/planner.bundle.json
 50427e76ee7a1ddb617f27af7aece1d5908c6d2f5744c2c10611a47a801c9d09  experience-v1/valid/poll.bundle.json
 cbc66e6645cdde514701ac05eb66ed540e2fa121b304a67b2fe57b5e4576d7e0  experience-v1/valid/quiz-ranked.bundle.json
-da36750891c36c7e59868ec88aadc0d4882121f2f76a15a98a782ce62a4fa147  experience-v1/valid/reaction-game.bundle.json
+45ad2b0e10bf0e4e6f731ba274b119ef7e3e941db8267237ffce2887695f51d3  experience-v1/valid/reaction-game.bundle.json
 d184aefe8bcef21a2eee5b25a9ae0899ae0f69a88d8f7050fccfdbf5a92d802a  experience-v1/valid/research-chart.bundle.json
 e002b4341b0120102a3057d04e1050a52e584646c2eddca2862f07e8290e265e  experience-v1/valid/routine.bundle.json
 6fc6cb76e7bd854873c0e2af7f8ae846e4016fb215fdd441ac68ef89c244e226  experience-v1/valid/tracker.bundle.json
@@ -164,6 +164,7 @@ d8e478a13e68a9422d53d2b042cf71ec2644d50cdd83c64d5355c30cef59ab7c  scenario-repor
 109fc4a9021a0e5ec94332e60688ccbbb34277eadcec47436dbc5e4db091d12b  scenario-report-v1/valid/diet-coach.report.json
 35cf8c8d9e1b24c81d39220cd90b27741640cf56bf1e09ae3d20edc1a9b928f7  scenario-report-v1/valid/running-coach.report.json
 ae27d6a00d357f9e41fd27a96e7e73161c9b91483894fa230b08a2fcc36d9ef3  schema-rev2-v1.json
+b76c9ba1132b2fcb9559819fd56668f6a1e82c81686a0bd471bc7d11d219422e  space-sdk-v1.json
 75addf247cd13a6f517d4aa47304edb1ef96f3d5a259892925c19c488a5823ea  surface-v1.json
 ad0c34164b030d416a00101872b665968e48af949e103d4ebf9f30f20688d81d  template-lint-v1.json
 662494340ec0a001524b4e26ba2a24ae66c14d26853286abe749efadff3c44ab  templates-v1.json

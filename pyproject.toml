@@ -23,4 +23,4 @@ fidune-agents = "fidune_agents.cli:main"
 packages = ["fidune_agents", "fidune_agents.models"]
 
 [tool.setuptools.package-data]
-fidune_agents = ["*.json"]
+fidune_agents = ["*.json", "*.html", "*.js"]

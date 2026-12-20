@@ -913,4 +913,5 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)) |
 | `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
 | `hosted-v1.json` | `fidune.hosted-vectors.v1`: uploaded bundle files → rule ids, release manifest and digest; entry ↔ release cases ([hosted.md](hosted.md#vectors-specvectorshosted-v1json)) |
+| `space-sdk-v1.json` | `fidune.space-sdk-vectors.v1`: SDK messages from a hosted bundle's frame → the host's answer (`ok`, `ignored`, `{err}`) per profile, kind and services ([space-sdk.md](space-sdk.md)) |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |

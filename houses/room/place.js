@@ -1,0 +1,1 @@
+export default {"items": [{"slot": 2, "experience": "beelabs.morning-stretch", "label": "Morning stretch"}, {"slot": 7, "experience": "beelabs.quick-quiz", "label": "Quick quiz"}, {"slot": 17, "experience": "beelabs.reaction-tap", "label": "Reaction tap"}]};

@@ -326,7 +326,7 @@
    "version": "1.0.0"
   },
   "reaction-game.bundle.json": {
-   "digest": "da36750891c36c7e59868ec88aadc0d4882121f2f76a15a98a782ce62a4fa147",
+   "digest": "45ad2b0e10bf0e4e6f731ba274b119ef7e3e941db8267237ffce2887695f51d3",
    "id": "beelabs.reaction-tap",
    "kind": "experience",
    "template": "browser_game",

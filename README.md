@@ -126,8 +126,25 @@ Every native component's data has a JSON Schema in [`spec/components/`](spec/com
 and functions (`python3 -m fidune_agents catalogue --check`).
 
 `python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
-template bundles, invalid packages with their rule IDs, play scripts, scenario reports, and the job templates' apply,
-text, lint, phrase and CSV vectors) that the app and cloud must also pass.
+template bundles, invalid packages with their rule IDs, play scripts, scenario reports, the job templates' apply,
+text, lint, phrase and CSV vectors, hosted bundles and SDK messages) that the app and cloud must also pass.
+
+## Upload a finished game, tool or house (hosted bundles, W4 2026-12-20)
+
+A browser game, tool or house scene you built elsewhere is a folder of files with a `hosted.json`
+(`fidune.hosted.v1`, [spec/hosted.md](spec/hosted.md)). At the Basic level it has no network: it talks to Fidune only
+through the Space SDK ([spec/space-sdk.md](spec/space-sdk.md); copy [`sdk/fidune-space.js`](sdk/fidune-space.js)
+into the folder). A ranked game posts its moves; Fidune's server works out the score.
+
+1. Start from `examples/hosted/` (a ranked reaction game, a tip tool, a house) or a Fidune house template in
+   `houses/` (edit `place.js`).
+2. `python3 -m fidune_agents validate <folder>`: the same checks and rule ids as Fidune's server (no remote
+   scripts, no keys, no `fetch`, no storage, allowed file types and sizes).
+3. `python3 -m fidune_agents preview <folder> [--experience <entry>] [--space <space>]`: serves it on 127.0.0.1 with
+   the player's CSP and a mock Fidune at iPhone sizes, and prints every refused request with its rule.
+4. `python3 -m fidune_agents bundle --hosted <folder>` prints the release manifest and digest; list it in a Space with
+   an experience entry (template `browser_game`, `browser_tool` or `house`, `hosted.manifest` = that digest; see
+   `examples/space/reaction-game`).
 
 ## What the platform guarantees (and the tests check)
 

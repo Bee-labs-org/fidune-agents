@@ -574,6 +574,11 @@ def cmd_export(args) -> int:
     return 0
 
 
+def cmd_preview(args) -> int:
+    from . import preview
+    return preview.run(args)
+
+
 def cmd_serve(args) -> int:
     from .serve import serve
     serve(args.packages, args.home, args.port, args.model)
@@ -672,6 +677,15 @@ def main(argv=None) -> int:
     s = sub.add_parser("export"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--out", required=True); s.add_argument("--format", default="fidune", choices=["fidune", "markdown"])
     s.set_defaults(fn=cmd_export)
+    s = sub.add_parser("preview", help="serve a hosted bundle on 127.0.0.1 with the player's CSP and a mock Fidune host "
+                       "(spec/space-sdk.md, SBA-02)")
+    s.add_argument("bundle"); s.add_argument("--port", type=int, default=8787)
+    s.add_argument("--frame-port", type=int, help="the bundle's origin (default: --port + 1)")
+    s.add_argument("--device", choices=["se", "pro-max"], default="se", help="iPhone SE 375x667 or Pro Max 440x956")
+    s.add_argument("--experience", help="the experience entry (its services and vote options; checked against the bundle)")
+    s.add_argument("--space", help="the Space manifest (open_experience/open_agent ids must be in it)")
+    s.add_argument("--anyway", action="store_true", help="serve a bundle that fails its checks (to watch the CSP)")
+    s.set_defaults(fn=cmd_preview)
     s = sub.add_parser("serve"); s.add_argument("packages", nargs="+"); s.add_argument("--port", type=int, default=8787)
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"]); s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("creator-inbox"); s.add_argument("package"); s.set_defaults(fn=cmd_creator_inbox)

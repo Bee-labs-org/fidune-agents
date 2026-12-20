@@ -1,0 +1,14 @@
+{
+  "format": "fidune.hosted.v1",
+  "kind": "house",
+  "entry": "index.html",
+  "level": "basic",
+  "profile": "local",
+  "age": 4,
+  "title": "Shelf",
+  "sdk": "1",
+  "perf": {
+    "fps_min": 30,
+    "memory_mb": 32
+  }
+}

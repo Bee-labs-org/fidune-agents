@@ -1,0 +1,156 @@
+"""`preview` (spec/space-sdk.md "Local preview", SBA-02): two localhost origins, the player CSP, only manifest files,
+the refusal log. No browser: the served headers and bodies are checked over HTTP; the mock host and the client are
+checked under Node when it is installed (tests/node/sdk_test.js)."""
+
+import io
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+import urllib.error
+import urllib.request
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from fidune_agents import preview
+from fidune_agents.cli import main
+from fidune_agents.hosted_vectors import BASE, js
+
+ROOT = Path(__file__).resolve().parent.parent
+GAME = ROOT / "examples" / "hosted" / "reaction-game"
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "media-src 'self' blob:; font-src 'self'; connect-src 'none'; frame-ancestors <host>; form-action 'none'; "
+       "base-uri 'none'")
+
+
+def get(url: str):
+    try:
+        with urllib.request.urlopen(url, timeout=5) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        with e:
+            return e.code, dict(e.headers), e.read()
+
+
+def post(url: str, body: dict) -> int:
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return r.status
+
+
+class Served(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.lines = []
+        cls.p = preview.Preview(GAME, port=0, experience=ROOT / "examples" / "space" / "reaction-game",
+                                space=ROOT / "examples" / "space" / "beelabs-space", out=cls.lines.append)
+        cls.p.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.p.stop()
+
+    def test_two_localhost_origins(self):
+        self.assertTrue(self.p.host_origin.startswith("http://127.0.0.1:"))
+        self.assertTrue(self.p.frame_origin.startswith("http://127.0.0.1:"))
+        self.assertNotEqual(self.p.host_origin, self.p.frame_origin)
+        self.assertEqual(self.p.host_server.server_address[0], "127.0.0.1")
+        self.assertEqual(self.p.frame_server.server_address[0], "127.0.0.1")
+
+    def test_bundle_files_carry_the_player_csp(self):
+        status, headers, body = get(self.p.frame_origin + "/index.html")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, (GAME / "index.html").read_bytes())
+        self.assertEqual(headers["Content-Type"], "text/html; charset=utf-8")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        want = CSP.replace("<host>", self.p.host_origin) + f"; report-uri {self.p.host_origin}/__csp"
+        self.assertEqual(headers["Content-Security-Policy"], want)
+        # the pinned string in the spec and in preview.py
+        self.assertEqual(preview.PLAYER_CSP, CSP)
+        self.assertIn(CSP, (ROOT / "spec" / "space-sdk.md").read_text())
+
+    def test_only_manifest_files(self):
+        for path in ("/", "/hosted.json", "/../README.md", "/missing.js", "/%2e%2e/README.md"):
+            status, headers, _ = get(self.p.frame_origin + path)
+            self.assertEqual(status, 404, path)
+            self.assertIn("Content-Security-Policy", headers)
+        status, headers, _ = get(self.p.frame_origin + "/game.js?v=1")
+        self.assertEqual((status, headers["Content-Type"]), (200, "text/javascript; charset=utf-8"))
+
+    def test_host_page(self):
+        status, headers, body = get(self.p.host_origin + "/")
+        self.assertEqual(status, 200)
+        page = body.decode()
+        cfg = json.loads(page.split('<script id="cfg" type="application/json">')[1].split("</script>")[0])
+        self.assertEqual(cfg["profile"], "ranked")
+        self.assertEqual(cfg["frameOrigin"], self.p.frame_origin)
+        self.assertEqual(cfg["entry"], "index.html")
+        self.assertEqual(cfg["services"], ["attempts", "rankings", "share"])
+        self.assertIn("beelabs.quick-quiz", cfg["index"])
+        self.assertIn(f"frame-src {self.p.frame_origin}", headers["Content-Security-Policy"])
+        for path in ("/__host.js", "/__mock.js"):
+            self.assertEqual(get(self.p.host_origin + path)[0], 200)
+        self.assertEqual(get(self.p.host_origin + "/preview.py")[0], 404)
+
+    def test_refusals_and_csp_reports_are_printed_with_their_rule(self):
+        self.assertEqual(post(self.p.host_origin + "/__log", {"op": "start", "err": "budget", "rule": "SPC-11.profile"}), 204)
+        self.assertEqual(post(self.p.host_origin + "/__csp", {"csp-report": {
+            "document-uri": self.p.frame_origin + "/index.html", "effective-directive": "connect-src",
+            "blocked-uri": "https://x.example/level.json"}}), 204)
+        self.assertIn("REFUSED  start  budget  SPC-11.profile", self.lines)
+        self.assertIn("BLOCKED  SPC-27.network  connect-src  https://x.example/level.json", self.lines)
+
+    def test_csp_rule(self):
+        for directive, blocked, rule in [("connect-src", "https://x", "SPC-27.network"),
+                                         ("script-src-elem", "https://x/a.js", "SPC-08.remote"),
+                                         ("script-src-elem", "inline", "SPC-09.inline"),
+                                         ("script-src", "eval", "SPC-27.eval"),
+                                         ("img-src", "https://x/p.gif", "SPC-08.remote")]:
+            self.assertEqual(preview.csp_rule({"csp-report": {"effective-directive": directive, "blocked-uri": blocked}}),
+                             rule, directive)
+
+
+class Refused(unittest.TestCase):
+    def _bundle(self, d: str, **over) -> None:
+        for name, data in {**BASE, **over}.items():
+            p = Path(d) / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+
+    def test_failing_bundle_is_not_served_unless_anyway(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._bundle(d, **{"game.js": js(b'fetch("https://x.example/level.json");')})
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["preview", d, "--port", "0"]), 1)
+            self.assertIn("[SPC-27.network] game.js", out.getvalue())
+            p = preview.Preview(d, port=0, anyway=True, out=lambda s: None)
+            try:
+                p.start()
+                self.assertEqual(get(p.frame_origin + "/game.js")[0], 200)
+                self.assertTrue(any("SPC-27.network" in x for x in p.problems))
+            finally:
+                p.stop()
+
+    def test_unusable_manifest_is_never_served(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._bundle(d, **{"hosted.json": b"{}"})
+            with self.assertRaises(preview.PreviewRefused):
+                preview.Preview(d, port=0, anyway=True)
+
+
+@unittest.skipUnless(shutil.which("node"), "Node is not installed")
+class MockHostAndClientUnderNode(unittest.TestCase):
+    def test_vectors_and_client(self):
+        out = subprocess.run(["node", str(ROOT / "tests" / "node" / "sdk_test.js")], capture_output=True, text=True,
+                             timeout=60, check=True)
+        result = json.loads(out.stdout.strip().splitlines()[-1])
+        self.assertEqual(result["failures"], [])
+        self.assertTrue(result["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main()

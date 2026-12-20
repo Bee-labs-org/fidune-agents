@@ -1,0 +1,225 @@
+"""Local preview of a hosted bundle with the player's CSP and a mock Fidune host (spec/space-sdk.md, SBA-02).
+
+    python3 -m fidune_agents preview <bundle-dir> [--port 8787] [--frame-port N] [--device se|pro-max]
+                                     [--experience <entry>] [--space <space>] [--anyway]
+
+Two stdlib HTTP servers on 127.0.0.1 only (two origins, like the player's `fidune-host://player/` and
+`fidune-exp://<release>/`):
+  host   :port      GET /  the host page (preview_host.html), /__host.js, /__mock.js;  POST /__log, /__csp
+  frame  :port+1    GET /<path> for every file in the release manifest, with the player CSP; nothing else
+`hosted.scan` runs first; a failing bundle is not served unless --anyway. Each refused SDK message (the host page
+posts it) and each CSP violation (the frame's report-uri) is printed with its rule. No network, no telemetry.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Callable
+
+from . import hosted
+
+PLAYER_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+              "media-src 'self' blob:; font-src 'self'; connect-src 'none'; frame-ancestors <host>; "
+              "form-action 'none'; base-uri 'none'")
+HOST_CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-src <frame>; "
+            "base-uri 'none'; form-action 'none'")
+DEVICES = ("se", "pro-max")
+MAX_POST = 16 * 1024
+HERE = Path(__file__).resolve().parent
+# What a CSP violation means, as the upload rule that names it (SBA-02: the same rule locally and on the server).
+DIRECTIVE_RULE = {"connect-src": "SPC-27.network", "script-src": "SPC-08.remote", "script-src-elem": "SPC-08.remote",
+                  "script-src-attr": "SPC-09.inline", "worker-src": "SPC-08.worker", "form-action": "SPC-08.remote",
+                  "frame-src": "SPC-08.remote", "child-src": "SPC-08.remote", "base-uri": "SPC-08.remote"}
+DEFAULT_SERVICES = {"local": ["share", "progress", "checkin"],
+                    "ranked": ["attempts", "rankings", "share", "progress", "checkin"],
+                    "friend_challenge": ["attempts", "rankings", "share", "progress", "checkin"]}
+
+
+def player_csp(host_origin: str) -> str:
+    return PLAYER_CSP.replace("<host>", host_origin)
+
+
+def csp_rule(report: dict) -> str:
+    r = report.get("csp-report", report) if isinstance(report, dict) else {}
+    directive = str(r.get("effective-directive") or r.get("violated-directive") or "").split(" ")[0]
+    blocked = str(r.get("blocked-uri", ""))
+    if directive.startswith("script-src") and blocked in ("inline", "eval"):
+        return "SPC-27.eval" if blocked == "eval" else "SPC-09.inline"
+    return DIRECTIVE_RULE.get(directive, "SPC-08.remote")
+
+
+class Preview:
+    """The two servers and what they serve. `start()` runs them in threads; `stop()` shuts them down."""
+
+    def __init__(self, bundle: str | Path, port: int = 8787, frame_port: int | None = None, device: str = "se",
+                 experience: str | Path | None = None, space: str | Path | None = None, anyway: bool = False,
+                 out: Callable[[str], None] = print):
+        self.out = out
+        result = hosted.scan(bundle)
+        self.problems = result.problems
+        if result.manifest is None or (result.problems and not anyway):
+            raise PreviewRefused(result.problems)
+        m = result.manifest
+        raw = hosted.read_dir(bundle)
+        self.files = {f["path"]: (raw[f["path"]], f["type"]) for f in m["files"]}
+        self.manifest = m
+        self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
+        cfg = {"profile": m["profile"], "kind": m["kind"], "entry": m["entry"], "device": device,
+               "services": list(DEFAULT_SERVICES[m["profile"]]) if m["kind"] != "house" else [],
+               "index": None, "agents": None, "options": 0, "seed": int(self.digest[:8], 16)}
+        if experience:
+            from . import package
+            entry = package.load(experience).manifest
+            for p in hosted.entry_problems(entry, m, self.digest):
+                out(f"note  {p}")
+            cfg["services"] = list(entry.get("services", []))
+            options = entry.get("content", {}).get("options")
+            cfg["options"] = len(options) if isinstance(options, list) else 0
+        if space:
+            from . import package
+            sm = package.load(space).manifest
+            cfg["index"], cfg["agents"] = list(sm.get("experiences", [])), list(sm.get("agents", []))
+        self.cfg = cfg
+        self.host_server = ThreadingHTTPServer(("127.0.0.1", port), self._host_handler())
+        self.host_origin = f"http://127.0.0.1:{self.host_server.server_address[1]}"
+        fport = frame_port if frame_port is not None else (self.host_server.server_address[1] + 1 if port else 0)
+        self.frame_server = ThreadingHTTPServer(("127.0.0.1", fport), self._frame_handler())
+        self.frame_origin = f"http://127.0.0.1:{self.frame_server.server_address[1]}"
+        cfg["frameOrigin"] = self.frame_origin
+        self.csp = player_csp(self.host_origin) + f"; report-uri {self.host_origin}/__csp"
+        self.threads: list[threading.Thread] = []
+
+    # ---------------------------------------------------------------- frame origin: the bundle's files only
+
+    def _frame_handler(self):
+        preview = self
+
+        class Frame(BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+
+            def _serve(self, body: bool) -> None:
+                path = self.path.split("?", 1)[0].split("#", 1)[0].lstrip("/")
+                hit = preview.files.get(path)
+                if hit is None:
+                    data = b"not in the release manifest\n"
+                    self.send_response(404)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                else:
+                    data, ctype = hit
+                    self.send_response(200)
+                    text = ctype.startswith("text/") or ctype == "application/json"
+                    self.send_header("Content-Type", ctype + ("; charset=utf-8" if text else ""))
+                self.send_header("Content-Security-Policy", preview.csp)
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if body:
+                    self.wfile.write(data)
+
+            def do_GET(self):
+                self._serve(True)
+
+            def do_HEAD(self):
+                self._serve(False)
+
+        return Frame
+
+    # ---------------------------------------------------------------- host origin: Fidune's page and the log
+
+    def _host_page(self) -> bytes:
+        page = (HERE / "preview_host.html").read_text(encoding="utf-8")
+        cfg = json.dumps(self.cfg, ensure_ascii=True).replace("</", "<\\/")
+        return page.replace("__CONFIG__", cfg).encode("utf-8")
+
+    def _host_handler(self):
+        preview = self
+        static = {"/__host.js": "preview_host.js", "/__mock.js": "preview_mock.js"}
+
+        class Host(BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                pass
+
+            def _send(self, code: int, data: bytes, ctype: str) -> None:
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Security-Policy", HOST_CSP.replace("<frame>", preview.frame_origin))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                path = self.path.split("?", 1)[0]
+                if path == "/":
+                    return self._send(200, preview._host_page(), "text/html; charset=utf-8")
+                if path in static:
+                    return self._send(200, (HERE / static[path]).read_bytes(), "text/javascript; charset=utf-8")
+                self._send(404, b"not found\n", "text/plain; charset=utf-8")
+
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > MAX_POST:
+                    return self._send(413, b"too large\n", "text/plain; charset=utf-8")
+                try:
+                    body = json.loads(self.rfile.read(n) or b"{}")
+                except ValueError:
+                    return self._send(400, b"not JSON\n", "text/plain; charset=utf-8")
+                if self.path == "/__log" and isinstance(body, dict):
+                    preview.out(f"REFUSED  {str(body.get('op'))[:40]}  {str(body.get('err'))[:20]}  "
+                                f"{str(body.get('rule') or '')[:30]}")
+                elif self.path == "/__csp":
+                    r = body.get("csp-report", body) if isinstance(body, dict) else {}
+                    directive = str(r.get("effective-directive") or r.get("violated-directive") or "?")[:40]
+                    preview.out(f"BLOCKED  {csp_rule(body)}  {directive}  {str(r.get('blocked-uri', ''))[:80]}")
+                else:
+                    return self._send(404, b"not found\n", "text/plain; charset=utf-8")
+                self._send(204, b"", "text/plain; charset=utf-8")
+
+        return Host
+
+    def start(self) -> None:
+        for server in (self.host_server, self.frame_server):
+            t = threading.Thread(target=server.serve_forever, daemon=True)
+            t.start()
+            self.threads.append(t)
+
+    def stop(self) -> None:
+        for server in (self.host_server, self.frame_server):
+            server.shutdown()
+            server.server_close()
+
+
+class PreviewRefused(Exception):
+    def __init__(self, problems: list[str]):
+        super().__init__("the bundle fails its checks")
+        self.problems = problems
+
+
+def run(args) -> int:
+    try:
+        p = Preview(args.bundle, port=args.port, frame_port=args.frame_port, device=args.device,
+                    experience=args.experience, space=args.space, anyway=args.anyway)
+    except PreviewRefused as e:
+        print("Not served: the bundle fails its checks (preview --anyway serves it to see the CSP at work).")
+        for line in e.problems or ["[SPC-08.manifest] hosted.json is unusable"]:
+            print("  - " + line)
+        return 1
+    for line in p.problems:
+        print("  - " + line)
+    m = p.manifest
+    print(f"Preview  {m['kind']} '{m['title']}'  profile={m['profile']}  files={len(m['files'])}")
+    print(f"  open {p.host_origin}/   (bundle origin {p.frame_origin}; 127.0.0.1 only; Ctrl-C stops)")
+    print("  close to, not equal to, the iPhone: same CSP string and messages, a desktop engine")
+    p.start()
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        p.stop()
+    return 0

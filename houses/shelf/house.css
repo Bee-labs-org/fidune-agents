@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; }
+body { margin: 0; }
+.scene {
+  display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(6, 1fr); gap: 0 10px;
+  height: 100vh; box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);
+  background: repeating-linear-gradient(#f6f1ea 0 calc(100% / 6 - 10px), #8d6748 calc(100% / 6 - 10px) calc(100% / 6));
+}
+.item {
+  align-self: end; height: 82%; border: 0; border-radius: 4px 4px 0 0; color: #fff; font-size: 0.85rem;
+  writing-mode: vertical-rl; background: #3d6a8a; transition: transform 0.2s;
+}
+.item:nth-child(3n+2) { background: #8a3d4f; }
+.item:nth-child(3n) { background: #4f7a3d; }
+.item:active { transform: translateY(-6px); }
+.item.unavailable { opacity: 0.5; }
+.paused .item { transition: none; }
+@media (prefers-reduced-motion: reduce) { .item { transition: none; } }
+@media (prefers-color-scheme: dark) { .scene { background: repeating-linear-gradient(#1f1c19 0 calc(100% / 6 - 10px), #5a4130 calc(100% / 6 - 10px) calc(100% / 6)); } }

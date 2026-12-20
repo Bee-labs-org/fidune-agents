@@ -19,7 +19,7 @@
   "accent": "green",
   "template": "browser_game",
   "hosted": {
-    "manifest": "6be821dc2c8e0896bb743e2ec1225098c3e72d1fe54fd41f460e3de376aeb46e",
+    "manifest": "09583c3d06fdf964471dfc91c2bc0bdc08a082b107a3c7ee587b5d207ab89d12",
     "profile": "ranked",
     "level": "basic"
   },

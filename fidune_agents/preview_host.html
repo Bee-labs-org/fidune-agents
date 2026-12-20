@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fidune preview</title>
+<style>
+  :root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; --line: #8884; }
+  body { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 16px; padding: 16px; }
+  .bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .phone { border: 10px solid #111; border-radius: 36px; overflow: hidden; background: #000; }
+  iframe { border: 0; display: block; background: #fff; }
+  #log { font: 12px ui-monospace, monospace; white-space: pre-wrap; border-left: 1px solid var(--line); padding-left: 12px;
+         max-height: 960px; overflow: auto; }
+  .note { color: #888; font-size: 12px; }
+</style>
+<script id="cfg" type="application/json">__CONFIG__</script>
+<script src="/__mock.js"></script>
+<script src="/__host.js" defer></script>
+</head>
+<body>
+<div class="bar">
+  <strong>Fidune preview</strong>
+  <label>Device <select id="device"><option value="se">iPhone SE 375×667</option><option value="pro-max">iPhone Pro Max 440×956</option></select></label>
+  <button id="pause">Pause</button><button id="resume">Resume</button><button id="reload">Reload</button>
+  <span class="note">Close to, not equal to, the iPhone: same CSP and messages, a desktop browser engine.</span>
+</div>
+<div class="phone"><iframe id="frame" title="Bundle"></iframe></div>
+<div id="log"></div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+// The preview's mock Fidune host (spec/space-sdk.md): the checks of fidune_agents/sdk_check.py in JavaScript, plus
+// in-memory values for ok replies. Used by preview_host.html and, under Node, by tests/test_preview.py, which replays
+// spec/vectors/space-sdk-v1.json through it. No network, no storage, no clock but the seed.
+(function (g) {
+  "use strict";
+  var VERSION = "1";
+  var OPS = ["ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
+             "challenge", "open_agent", "open_booking", "open_experience"];
+  var MAX_ID = 2147483647, MAX_ARGS = 16384, MAX_SAVE = 12000, MAX_MOVES = 200, MAX_DEPTH = 32;
+  var HOUSE_OPS = ["ready", "open_experience"];
+  var NOT_IN_PROFILE = { local: ["start", "finish", "best", "board", "challenge"], ranked: ["challenge"],
+                         friend_challenge: [] };
+  var NEEDS = { start: "attempts", finish: "attempts", best: "attempts", board: "rankings", save: "progress",
+                load: "progress", join: "checkin", checkin: "checkin", vote: "vote", share: "share",
+                challenge: "attempts" };
+  var EMPTY = ["ready", "start", "best", "board", "load", "join", "checkin", "share", "challenge"];
+  var ID = /^[a-z0-9][a-z0-9.-]{0,63}$/, AGENT = /^[a-z0-9]+(\.[a-z0-9-]+)+$/, POINTER = /^\/data\/[a-z0-9][a-z0-9_-]*$/;
+  var LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+  // Why a refusal happened, as a rule id for the preview log (SBA-02).
+  var RULE = { budget: "SPC-11.profile", unsupported: "SPC-10.services", paused: "SPC-09.pause",
+               not_joined: "SPC-10.checkin", bad_args: "SPC-10.args" };
+
+  function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+
+  function plain(v, depth) {
+    if (depth > MAX_DEPTH) return false;
+    if (v === null || typeof v === "boolean" || typeof v === "string" && !LONE.test(v)) return true;
+    if (typeof v === "number") return isFinite(v);
+    if (Array.isArray(v)) return v.every(function (x) { return plain(x, depth + 1); });
+    if (isObj(v)) return Object.keys(v).every(function (k) { return !LONE.test(k) && plain(v[k], depth + 1); });
+    return false;
+  }
+
+  function bytes(v) { return new TextEncoder().encode(JSON.stringify(v)).length; }
+  function keysAre(o, ks) { var k = Object.keys(o).sort(); return k.length === ks.length && ks.every(function (x, i) { return k[i] === x; }); }
+
+  function makeHost(cfg) {
+    // index / agents null: preview without --space accepts any well-formed id (and logs it); the vectors give lists.
+    var services = cfg.services || [];
+    var index = cfg.index === null ? null : cfg.index || [], agents = cfg.agents === null ? null : cfg.agents || [];
+    function listed(list, id) { return list === null || list.indexOf(id) >= 0; }
+    var ids = {}, paused = false, attemptOpen = false, joined = false, checkins = 0;
+    var saved = null, best = null, attempt = 0, seed = cfg.seed || 1;
+    var self = { lastRule: null };
+
+    function err(id, code, why) {
+      self.lastRule = code === "bad_args" && why ? why : RULE[code] || null;
+      if (cfg.kind === "house" && code === "unsupported") self.lastRule = "SPC-24.sdk";
+      return { fidune: VERSION, re: id, ok: false, err: code };
+    }
+
+    function argsProblem(op, args) {
+      if (EMPTY.indexOf(op) >= 0) {
+        if (Object.keys(args).length) return ["bad_args"];
+        if (op === "checkin" && !joined) return ["not_joined"];
+        return null;
+      }
+      if (op === "finish") {
+        if ("score" in args) return ["bad_args", "SPC-10.scoring"];
+        var moves = args.moves;
+        if (!keysAre(args, ["moves"]) || !Array.isArray(moves) || moves.length > MAX_MOVES) return ["bad_args"];
+        for (var i = 0; i < moves.length; i++) {
+          var mv = moves[i];
+          if (!isObj(mv) || !keysAre(mv, ["set", "value"]) || typeof mv.set !== "string" || !POINTER.test(mv.set)) return ["bad_args"];
+        }
+        return attemptOpen ? null : ["bad_args"];
+      }
+      if (op === "save") return keysAre(args, ["data"]) && bytes(args.data) <= MAX_SAVE ? null : ["bad_args"];
+      if (op === "vote") {
+        var o = args.option;
+        return keysAre(args, ["option"]) && typeof o === "number" && Number.isInteger(o) && o >= 0 && o < (cfg.options || 0)
+          ? null : ["bad_args"];
+      }
+      var id = args.id;
+      if (!keysAre(args, ["id"]) || typeof id !== "string") return ["bad_args"];
+      if (op === "open_experience") return ID.test(id) && listed(index, id) ? null : ["bad_args"];
+      return AGENT.test(id) && id.length <= 120 && listed(agents, id) ? null : ["bad_args"];
+    }
+
+    function value(op, args) {
+      switch (op) {
+        case "ready": return { sdk: VERSION, profile: cfg.profile, round: 1, joined: joined, best: best,
+                               safeArea: { top: 47, right: 0, bottom: 34, left: 0 }, textScale: 1, reduceMotion: false };
+        case "start": attempt += 1; return { attempt: attempt, seed: (seed * 7919 + attempt) % 2147483647, round: 1, best: best };
+        case "finish": return { finished: true, score: null, best: best };  // the plane replays the moves; the mock does not score
+        case "best": return { best: best };
+        case "board": return { rows: [{ rank: 1, alias: "sunny-otter", score: 900 }], you: null };
+        case "load": return { data: saved };
+        case "save": saved = args.data; return {};
+        case "join": joined = true; return { joined: true, checkins: checkins };
+        case "checkin": checkins += 1; return { joined: true, checkins: checkins };
+        case "vote": return { counts: null };
+        default: return {};
+      }
+    }
+
+    self.pause = function () { paused = true; };
+    self.resume = function () { paused = false; };
+    self.handle = function (msg) {
+      self.lastRule = null;
+      if (!isObj(msg) || !("fidune" in msg)) return null;
+      var id = msg.id;
+      if (typeof id !== "number" || !Number.isInteger(id) || id < 1 || id > MAX_ID) return null;
+      if (ids[id]) return err(id, "bad_args");
+      ids[id] = true;
+      if (msg.fidune !== VERSION) return err(id, "unsupported");
+      if (!keysAre(msg, ["args", "fidune", "id", "op"]) || !isObj(msg.args)) return err(id, "bad_args");
+      var op = msg.op, args = msg.args;
+      if (typeof op !== "string" || OPS.indexOf(op) < 0) return err(id, "unsupported");
+      if (paused && op !== "ready") return err(id, "paused");
+      if (cfg.kind === "house" && HOUSE_OPS.indexOf(op) < 0) return err(id, "unsupported");
+      if (!plain(args, 0) || bytes(args) > MAX_ARGS) return err(id, "bad_args");
+      if (NOT_IN_PROFILE[cfg.profile].indexOf(op) >= 0) return err(id, "budget");
+      if (NEEDS[op] && services.indexOf(NEEDS[op]) < 0) return err(id, "unsupported");
+      var problem = argsProblem(op, args);
+      if (problem) return err(id, problem[0], problem[1]);
+      if (op === "start") attemptOpen = true;
+      else if (op === "finish") attemptOpen = false;
+      return { fidune: VERSION, re: id, ok: true, value: value(op, args) };
+    };
+    return self;
+  }
+
+  g.FiduneMockHost = { makeHost: makeHost, VERSION: VERSION };
+})(globalThis);
