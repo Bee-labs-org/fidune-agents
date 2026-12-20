@@ -25,6 +25,11 @@
     python -m fidune_agents to-answers program-coach agents/running-coach              # package -> the template's answers
     python -m fidune_agents lint-template templates/*/template.json                    # TPL-* manifest rules
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
+    python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
+    python -m fidune_agents login [--env dev]       # device code approved on the owner's iPhone (SBA-04, SBA-08)
+    python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit]   # a hosted bundle as a draft; never publishes
+    python -m fidune_agents drafts [<draft>]        # the Space's drafts, or one draft's checks and review notes
+    python -m fidune_agents logout                  # revoke the grant and delete the stored token
 """
 
 from __future__ import annotations
@@ -578,7 +583,41 @@ def cmd_export(args) -> int:
 
 def cmd_preview(args) -> int:
     from . import preview
+    if args.check:
+        return preview.run_check(args)
     return preview.run(args)
+
+
+def _remote(args, fn) -> int:
+    """login / logout / push / drafts (fidune_agents/remote.py; builder-wire.md). Exit codes: 0 ok, 1 checks failed,
+    2 usage or IO, 3 auth (run login again), 4 the server refused."""
+    from . import remote
+    try:
+        return fn(remote.Builder(env=args.env), remote) or 0
+    except remote.RemoteError as e:
+        for line in e.lines:
+            print("  - " + line)
+        print(("REFUSED: " if e.code == remote.EXIT_REFUSED else "") + e.message, file=sys.stderr)
+        return e.code
+    except KeyboardInterrupt:
+        print("stopped", file=sys.stderr)
+        return 2
+
+
+def cmd_login(args) -> int:
+    return _remote(args, lambda b, r: (b.login(), 0)[1])
+
+
+def cmd_logout(args) -> int:
+    return _remote(args, lambda b, r: 0 if b.logout() else r.EXIT_USAGE)
+
+
+def cmd_push(args) -> int:
+    return _remote(args, lambda b, r: (b.push(args.bundle, note=args.note, submit=args.submit, space=args.space), 0)[1])
+
+
+def cmd_drafts(args) -> int:
+    return _remote(args, lambda b, r: (b.drafts(args.draft, space=args.space), 0)[1])
 
 
 def cmd_serve(args) -> int:
@@ -687,7 +726,28 @@ def main(argv=None) -> int:
     s.add_argument("--experience", help="the experience entry (its services and vote options; checked against the bundle)")
     s.add_argument("--space", help="the Space manifest (open_experience/open_agent ids must be in it)")
     s.add_argument("--anyway", action="store_true", help="serve a bundle that fails its checks (to watch the CSP)")
+    s.add_argument("--check", action="store_true", help="run the preview's checks (bundle, house placement, the entry "
+                   "and the Space) and exit: no server, no network (the skill's check.sh)")
     s.set_defaults(fn=cmd_preview)
+    envs = ["dev", "alpha", "local"]
+    s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your iPhone (drafts only)")
+    s.add_argument("--env", choices=envs, default="dev", help="which Fidune plane (a pinned address; local = "
+                   "FIDUNE_AGENTS_LOCAL_BASE on 127.0.0.1)")
+    s.set_defaults(fn=cmd_login)
+    s = sub.add_parser("logout", help="revoke this computer's grant and delete the stored token")
+    s.add_argument("--env", choices=envs, default="dev"); s.set_defaults(fn=cmd_logout)
+    s = sub.add_parser("push", help="check a hosted bundle locally, then upload it as a draft (never publishes)")
+    s.add_argument("bundle", help="a folder with hosted.json (a game, a tool or a house)")
+    s.add_argument("--env", choices=envs, default="dev")
+    s.add_argument("--space", help="refuse unless the login is for this Space id")
+    s.add_argument("--note", help="a short note for the owner (at most 200 characters)")
+    s.add_argument("--submit", action="store_true", help="also put the checked draft in the owner's list for review "
+                   "(submit_draft; still not a publish)")
+    s.set_defaults(fn=cmd_push)
+    s = sub.add_parser("drafts", help="the Space's drafts, or one draft's state, check problems and review notes")
+    s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default="dev")
+    s.add_argument("--space", help="refuse unless the login is for this Space id")
+    s.set_defaults(fn=cmd_drafts)
     s = sub.add_parser("serve"); s.add_argument("packages", nargs="+"); s.add_argument("--port", type=int, default=8787)
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"]); s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("creator-inbox"); s.add_argument("package"); s.set_defaults(fn=cmd_creator_inbox)

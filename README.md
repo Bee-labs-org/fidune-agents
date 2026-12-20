@@ -92,13 +92,17 @@ user allowed it, and editing the manifest never grants anything.
 
 ## Draft one with your own AI assistant (the Fidune Studio skill)
 
-[`skills/fidune-studio/`](skills/fidune-studio/) is an Agent Skills folder (`SKILL.md`, rules, starter packages and a
-check script) that lets an AI assistant turn a plain description into a **draft** agent package and check it
-locally with `scripts/check.sh <folder>` (validate with the personal-data scan, `fit`, scenarios). It never submits
-or publishes, and its scripts make no network calls; the creator reviews the draft and publishes it. Use it only
-from this repository at a pinned version: malicious copies of skills have been found on public skill hubs.
-[`examples/guitar-practice`](skills/fidune-studio/examples/guitar-practice) shows a description and the draft made
-from it.
+[`skills/fidune-studio/`](skills/fidune-studio/) is an Agent Skills folder (`SKILL.md`, rules, starters and check
+scripts) that lets an AI assistant turn a plain description into **draft** Space content of every kind (skill v2,
+2026-12-20): an agent package, an experience from one of the eleven templates, a browser game or tool, the house
+scene, and the Space with its Showcase links. It checks the draft locally with
+`scripts/check.sh [--space <space>] <folder> ...` (validate with the personal-data scan and money lints; `fit` and the
+scenarios for agents; `preview --check` for hosted bundles). Its scripts make no network calls and it never
+publishes; it uploads only as a draft, after the checks pass and the creator agreed, through the Fidune connector or
+`fidune-agents push` (below). Use it only from this repository at a pinned version: malicious copies of skills have
+been found on public skill hubs. [`examples/guitar-practice`](skills/fidune-studio/examples/guitar-practice) shows a
+description and the draft made from it; `evals/requests.json` and `scripts/eval-skill.sh` are the staff trial kit
+(STV-34: five standard asks per kind, four of five must pass without hand edits).
 
 Staff run `python3 -m fidune_agents submit <folder>` before submitting a package on the plane: it refuses a package
 whose safety or privacy scenarios fail (BRD-STU SPK-14). With `--report-json <file>` it also writes the
@@ -145,6 +149,20 @@ into the folder). A ranked game posts its moves; Fidune's server works out the s
 4. `python3 -m fidune_agents bundle --hosted <folder>` prints the release manifest and digest; list it in a Space with
    an experience entry (template `browser_game`, `browser_tool` or `house`, `hosted.manifest` = that digest; see
    `examples/space/reaction-game`).
+5. Upload it as a draft from the command line (W4-05, [spec/push.md](spec/push.md)):
+
+   ```
+   python3 -m fidune_agents login            # prints a code: Fidune on your iPhone > Space > Connected builders
+   python3 -m fidune_agents push <folder>    # local checks, then a draft; prints the draft id and digest
+   python3 -m fidune_agents drafts [<draft>] # states, the server's check, review notes
+   python3 -m fidune_agents logout           # revokes the grant
+   ```
+
+   `login` is a device code you approve on your iPhone, for one Space and drafts only; the token is kept in
+   `~/.config/fidune/credentials.json` (mode 0600). `push` runs the same checks first and sends nothing when they
+   fail; the same files give the same digest as the Fidune connector and the portal. Nothing is published: you
+   preview the draft and publish it in the Fidune app. Exit codes: 0 ok, 1 checks failed, 2 usage, 3 log in again,
+   4 the server refused.
 
 ## What the platform guarantees (and the tests check)
 
