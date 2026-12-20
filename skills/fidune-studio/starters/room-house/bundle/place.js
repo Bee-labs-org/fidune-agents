@@ -1,0 +1,1 @@
+export default {"items": [{"slot": 2, "experience": "com.example.morning-stretch", "label": "Morning stretch"}, {"slot": 7, "experience": "com.example.quick-quiz", "label": "Quick quiz"}, {"slot": 14, "experience": "com.example.tip-splitter", "label": "Tip splitter"}, {"slot": 17, "experience": "com.example.reaction-tap", "label": "Reaction tap"}]};

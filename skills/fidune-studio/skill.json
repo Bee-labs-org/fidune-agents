@@ -1,11 +1,14 @@
 {
   "format": "fidune.skill.v1",
   "name": "fidune-studio",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "date": "2026-12-20",
   "covers": {"agent_format": "fidune.agent.v1", "catalogue": "fidune.native.v1", "catalogue_revision": 5,
-             "kinds": ["agent package"]},
+             "kinds": ["agent package", "experience", "browser game", "browser tool", "house", "showcase links"]},
+  "formats": {"agent": "rev3", "experience": "v1", "hosted": "v1", "sdk": "1"},
+  "sdk": {"file": "sdk/fidune-space.js", "sha256": "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e2"},
   "publishes": false,
   "network": false,
+  "uploads": "drafts only, by the Fidune connector or fidune-agents push, never by a skill script",
   "source": "fidune-agents, skills/fidune-studio (BRD-STU SBA-01, SBA-02, SPK-07)"
 }

@@ -1,0 +1,383 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.morning-stretch",
+  "version": "1.0.0",
+  "name": "Three-minute morning stretch",
+  "summary": "Three gentle stretches in order, each with a short timer. Stop any stretch that hurts. Your last day is kept on your iPhone only.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "mint",
+  "template": "routine",
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "components": {
+      "button": {
+        "version": 1
+      },
+      "stat_tile": {
+        "version": 1
+      }
+    },
+    "fallback": "update"
+  },
+  "services": [
+    "progress"
+  ],
+  "data": [
+    {
+      "id": "neck",
+      "type": "bool",
+      "scope": "session",
+      "label": "Neck done",
+      "input": true
+    },
+    {
+      "id": "shoulders",
+      "type": "bool",
+      "scope": "session",
+      "label": "Shoulders done",
+      "input": true
+    },
+    {
+      "id": "back",
+      "type": "bool",
+      "scope": "session",
+      "label": "Back done",
+      "input": true
+    },
+    {
+      "id": "last_day",
+      "type": "date",
+      "scope": "personal",
+      "label": "Last stretch"
+    },
+    {
+      "id": "days",
+      "type": "number",
+      "scope": "personal",
+      "label": "Days stretched",
+      "default": 0,
+      "min": 0
+    }
+  ],
+  "formulas": [
+    {
+      "id": "done_today",
+      "expr": {
+        "==": [
+          {
+            "var": [
+              "/data/last_day"
+            ]
+          },
+          {
+            "var": [
+              "/today"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "rules": [
+    {
+      "on": "open",
+      "when": {
+        "var": [
+          "/formulas/done_today"
+        ]
+      },
+      "do": [
+        {
+          "goto": "done"
+        }
+      ]
+    },
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "neck"
+            ]
+          },
+          {
+            "var": [
+              "/data/neck"
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "goto": "shoulders"
+        }
+      ]
+    },
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "shoulders"
+            ]
+          },
+          {
+            "var": [
+              "/data/shoulders"
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "goto": "back"
+        }
+      ]
+    },
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "back"
+            ]
+          },
+          {
+            "var": [
+              "/data/back"
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "set": "/data/days",
+          "value": {
+            "+": [
+              {
+                "var": [
+                  "/data/days",
+                  0
+                ]
+              },
+              1
+            ]
+          }
+        },
+        {
+          "set": "/data/last_day",
+          "value": {
+            "var": [
+              "/today"
+            ]
+          }
+        },
+        {
+          "goto": "done"
+        },
+        {
+          "finish": true
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "neck",
+      "title": "Neck: slow side tilts",
+      "timer": 45,
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/neck"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "button",
+          "field": "/data/neck",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/next"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoulders",
+      "title": "Shoulders: rolls back and down",
+      "timer": 30,
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/shoulders"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "button",
+          "field": "/data/shoulders",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/next"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "title": "Back: cat and cow",
+      "timer": 60,
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/back"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "button",
+          "field": "/data/back",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/finish"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "title": "Done for today",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/done_line"
+                ]
+              }
+            },
+            {
+              "slot": "value",
+              "value": {
+                "var": [
+                  "/data/days"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "content": {
+    "neck": "Tilt your head slowly towards one shoulder, then the other. Keep your shoulders low.",
+    "shoulders": "Roll both shoulders up, back and down, slowly.",
+    "back": "On hands and knees, round your back, then let it dip gently. Move with your breath.",
+    "next": "Next stretch",
+    "finish": "Finish",
+    "done_line": "Done for today. Days you have stretched:",
+    "next_step": "Three-minute morning stretch"
+  },
+  "today": {
+    "available": true,
+    "progress": {
+      "if": [
+        {
+          "var": [
+            "/formulas/done_today"
+          ]
+        },
+        1,
+        0
+      ]
+    },
+    "next_step": {
+      "if": [
+        {
+          "var": [
+            "/formulas/done_today"
+          ]
+        },
+        null,
+        {
+          "var": [
+            "/content/next_step"
+          ]
+        }
+      ]
+    },
+    "deadline": null
+  }
+}

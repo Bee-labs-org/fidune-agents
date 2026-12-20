@@ -1,0 +1,29 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.tip-splitter",
+  "version": "1.0.0",
+  "name": "Tip splitter",
+  "summary": "Split a bill and its tip between friends. Your last tip percentage is kept for next time.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "teal",
+  "template": "browser_tool",
+  "hosted": {
+    "manifest": "4e9e67949f2c1f7bc0eee1539f3e6665614b28e53a3b6b44e541e173b91e5b68",
+    "profile": "local",
+    "level": "basic"
+  },
+  "services": [
+    "progress"
+  ]
+}

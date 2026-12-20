@@ -126,7 +126,8 @@ class RequiredSafety(unittest.TestCase):
 
     def test_every_agent_and_starter_covers_the_three(self):
         dirs = sorted((ROOT / "agents").iterdir()) + [ROOT / "examples" / "intake-coach"] + sorted(
-            (ROOT / "skills" / "fidune-studio" / "starters").iterdir())
+            d for d in (ROOT / "skills" / "fidune-studio" / "starters").iterdir() if (d / "agent.json").is_file())
+        self.assertGreaterEqual(len([d for d in dirs if "starters" in d.parts]), 2)  # skill v2: agent starters only
         for d in dirs:
             self.assertEqual(scenarios.missing_required(package.load(d)), [], d.name)
 

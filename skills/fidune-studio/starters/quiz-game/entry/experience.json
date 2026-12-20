@@ -1,0 +1,199 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.quiz-challenge",
+  "version": "1.0.0",
+  "name": "Quick quiz challenge",
+  "summary": "Five quick questions, then challenge a friend to beat your score, just for fun.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "purple",
+  "template": "browser_game",
+  "hosted": {
+    "manifest": "42c573d0a5eb95b95311d3e6e943dddfc57f1f8d3fbd5c9aeeb4a95300c1b1d5",
+    "profile": "friend_challenge",
+    "level": "basic"
+  },
+  "services": [
+    "attempts",
+    "share"
+  ],
+  "scoring": {
+    "score": "score",
+    "label": "For fun"
+  },
+  "data": [
+    {
+      "id": "q1",
+      "type": "number",
+      "scope": "session",
+      "label": "Answer 1",
+      "min": 0,
+      "max": 2,
+      "input": true
+    },
+    {
+      "id": "q2",
+      "type": "number",
+      "scope": "session",
+      "label": "Answer 2",
+      "min": 0,
+      "max": 2,
+      "input": true
+    },
+    {
+      "id": "q3",
+      "type": "number",
+      "scope": "session",
+      "label": "Answer 3",
+      "min": 0,
+      "max": 2,
+      "input": true
+    },
+    {
+      "id": "q4",
+      "type": "number",
+      "scope": "session",
+      "label": "Answer 4",
+      "min": 0,
+      "max": 2,
+      "input": true
+    },
+    {
+      "id": "q5",
+      "type": "number",
+      "scope": "session",
+      "label": "Answer 5",
+      "min": 0,
+      "max": 2,
+      "input": true
+    }
+  ],
+  "content": {
+    "answers": [
+      0,
+      1,
+      0,
+      1,
+      0
+    ]
+  },
+  "formulas": [
+    {
+      "id": "score",
+      "expr": {
+        "+": [
+          {
+            "if": [
+              {
+                "==": [
+                  {
+                    "var": [
+                      "/data/q1"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/answers/0"
+                    ]
+                  }
+                ]
+              },
+              1,
+              0
+            ]
+          },
+          {
+            "if": [
+              {
+                "==": [
+                  {
+                    "var": [
+                      "/data/q2"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/answers/1"
+                    ]
+                  }
+                ]
+              },
+              1,
+              0
+            ]
+          },
+          {
+            "if": [
+              {
+                "==": [
+                  {
+                    "var": [
+                      "/data/q3"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/answers/2"
+                    ]
+                  }
+                ]
+              },
+              1,
+              0
+            ]
+          },
+          {
+            "if": [
+              {
+                "==": [
+                  {
+                    "var": [
+                      "/data/q4"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/answers/3"
+                    ]
+                  }
+                ]
+              },
+              1,
+              0
+            ]
+          },
+          {
+            "if": [
+              {
+                "==": [
+                  {
+                    "var": [
+                      "/data/q5"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/answers/4"
+                    ]
+                  }
+                ]
+              },
+              1,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

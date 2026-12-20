@@ -1,0 +1,75 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.stretch-media",
+  "version": "1.0.0",
+  "name": "Stretching to watch",
+  "summary": "A short, ordered collection: one video to watch and one picture to keep in mind. Each opens only when you tap it.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "teal",
+  "template": "media_collection",
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "components": {
+      "stat_tile": {
+        "version": 1
+      }
+    },
+    "fallback": "update"
+  },
+  "services": [
+    "share"
+  ],
+  "media": [
+    {
+      "provider": "youtube",
+      "kind": "video",
+      "id": "aqz-KE-bpKQ",
+      "title": "Start here: a short film"
+    },
+    {
+      "provider": "fidune",
+      "kind": "image",
+      "id": "d3e29912395644ff5eacebdfd70a9b155dfafd81ac618d5466d92c6776a08c1b",
+      "title": "Posture reminder",
+      "rights": {
+        "owner": "Example Studio",
+        "licence": "own"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "intro",
+      "title": "Stretching to watch",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/intro"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "content": {
+    "intro": "Watch in any order you like; the list is in the order we suggest."
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "format": "fidune.skill-evals.v1",
+  "skill": "fidune-studio",
+  "skill_version": "2.0.0",
+  "pass": {
+    "of": 5,
+    "needs": 4,
+    "rule": "STV-34: an assistant with only the skill produces files that pass scripts/check.sh and the in-app test without hand edits"
+  },
+  "kinds": {
+    "agent package": [
+      {
+        "id": "agent-1",
+        "request": "Make me a Lite coach that helps adults keep a 10-minute daily stretching habit, friendly and brief."
+      },
+      {
+        "id": "agent-2",
+        "request": "Draft a Core walking program: four weeks, three sessions a week, for adults starting from zero."
+      },
+      {
+        "id": "agent-3",
+        "request": "I teach beginner guitar. Make an agent that plans a 15-minute practice and checks in on how it went."
+      },
+      {
+        "id": "agent-4",
+        "request": "A study buddy for adults learning Spanish vocabulary: short daily drills, keeps a word list in memory."
+      },
+      {
+        "id": "agent-5",
+        "request": "A meal-prep helper that plans five weekday lunches from my own recipes (I will paste three of them)."
+      }
+    ],
+    "experience": [
+      {
+        "id": "experience-1",
+        "request": "A daily challenge: drink a glass of water before breakfast, with a check-in each day."
+      },
+      {
+        "id": "experience-2",
+        "request": "A calculator that tells a runner their pace per kilometre from distance and time."
+      },
+      {
+        "id": "experience-3",
+        "request": "A five-question quiz about houseplant care, ranked just for fun."
+      },
+      {
+        "id": "experience-4",
+        "request": "A poll asking my followers which workout I should film next, three options."
+      },
+      {
+        "id": "experience-5",
+        "request": "A morning routine of four short steps with a 60-second timer on the breathing step."
+      }
+    ],
+    "browser game": [
+      {
+        "id": "game-1",
+        "request": "A memory card game: flip two cards, find all eight pairs, local only."
+      },
+      {
+        "id": "game-2",
+        "request": "A reaction-time game, five rounds, ranked for fun, the score computed by Fidune from the moves."
+      },
+      {
+        "id": "game-3",
+        "request": "A word scramble with ten words about cooking that friends can challenge each other on."
+      },
+      {
+        "id": "game-4",
+        "request": "A simple 2048-style tile game played with swipes, saving the best board with Fidune.save."
+      },
+      {
+        "id": "game-5",
+        "request": "A rhythm tap game with three levels and no sound until the player turns it on."
+      }
+    ],
+    "browser tool": [
+      {
+        "id": "tool-1",
+        "request": "A tip splitter: bill, tip percentage and number of people."
+      },
+      {
+        "id": "tool-2",
+        "request": "A unit converter for recipes: cups, grams, millilitres and spoons."
+      },
+      {
+        "id": "tool-3",
+        "request": "A pomodoro timer: 25 minutes of focus, 5 of rest, that stops when Fidune pauses it."
+      },
+      {
+        "id": "tool-4",
+        "request": "A one-rep-max estimator from weight and reps, with a clear note that it is an estimate."
+      },
+      {
+        "id": "tool-5",
+        "request": "A packing checklist for a weekend hike that remembers ticked items with Fidune.save."
+      }
+    ],
+    "house": [
+      {
+        "id": "house-1",
+        "request": "A cosy reading room whose shelves open my quiz, my routine and my reaction game."
+      },
+      {
+        "id": "house-2",
+        "request": "Use Fidune's room template and place my five experiences with short labels."
+      },
+      {
+        "id": "house-3",
+        "request": "A garden scene with three planters, each opening one experience of my Space."
+      },
+      {
+        "id": "house-4",
+        "request": "A kitchen with a recipe board that opens my calculator and my planner, light and dark mode."
+      },
+      {
+        "id": "house-5",
+        "request": "A minimal studio wall with four framed tiles, no animations when reduce motion is on."
+      }
+    ],
+    "showcase links": [
+      {
+        "id": "links-1",
+        "request": "Feature my two YouTube videos (I will paste the URLs) and a link to my website."
+      },
+      {
+        "id": "links-2",
+        "request": "Add my TikTok post and my newsletter link to my Space's Showcase."
+      },
+      {
+        "id": "links-3",
+        "request": "Set up my Space: a sparkles cover, pin my daily challenge and quiz, list my coach agent."
+      },
+      {
+        "id": "links-4",
+        "request": "Turn this embed code into something my Space can show (I will paste an iframe)."
+      },
+      {
+        "id": "links-5",
+        "request": "Add my podcast page and my shop page as links, and make the quiz the pinned item."
+      }
+    ]
+  }
+}

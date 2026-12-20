@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font: -apple-system-body; font-family: -apple-system, system-ui, sans-serif; }
+body { margin: 0; padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px)
+  calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px); }
+h1 { font-size: 1.6rem; }
+.question { font-size: 1.15rem; min-height: 3em; }
+.options { display: grid; gap: 10px; }
+button { min-height: 44px; min-width: 44px; border-radius: 12px; border: 0; font: inherit; padding: 10px 14px; }
+.option { background: #e8e3f6; color: #2a2140; text-align: left; }
+.primary { background: #5b3cc4; color: #fff; margin-top: 16px; width: 100%; }
+.secondary { background: transparent; color: #5b3cc4; margin-top: 8px; width: 100%; }
+.status { min-height: 1.5em; font-size: 1.1rem; }
+@media (prefers-color-scheme: dark) { .option { background: #2e2747; color: #ece7fb; } .secondary { color: #b9a6ff; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

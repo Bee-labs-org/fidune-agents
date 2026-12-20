@@ -269,6 +269,87 @@ class _BoundedServer(ThreadingHTTPServer):
             self._slots.release()
 
 
+# sha256 of sdk/fidune-space.js, SDK v1 (tag space-sdk-v1); starters and templates carry this exact copy.
+SDK_V1_SHA256 = "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e2"
+
+
+def check(bundle: str | Path, experience: str | Path | None = None,
+          space: str | Path | None = None) -> tuple[hosted.Result, list[str], list[str]]:
+    """What `preview` checks before it serves, without serving (`preview --check`, the skill's check.sh): the hosted
+    scan, a Fidune house template's place.js, the experience entry against this release (SPC-08.release) and, with a
+    Space, that the entry and every placed item are in its experiences. Returns (scan result, problems, notes)."""
+    from . import houses, package
+    files = hosted.read_dir(bundle)
+    r = hosted.scan(files)
+    problems = list(r.problems)
+    notes: list[str] = []
+
+    def add(line: str) -> None:
+        line = hosted.printable(line)
+        if line not in problems:
+            problems.append(line)
+    m = r.manifest
+    items: list[dict] = []
+    place = files.get("place.js")
+    if m and m.get("kind") == "house" and isinstance(place, bytes):
+        for line in houses.place_problems(place):
+            add(line)
+        try:
+            text = place.decode("utf-8")
+            items = json.loads(text[len(houses.PREFIX):-len(houses.SUFFIX)]).get("items", [])
+        except (UnicodeDecodeError, ValueError, AttributeError):
+            items = []
+    sdk = files.get("fidune-space.js")
+    if isinstance(sdk, bytes) and hashlib.sha256(sdk).hexdigest() != SDK_V1_SHA256:
+        notes.append("fidune-space.js is not the SDK v1 file (sdk/fidune-space.js); copy it again unchanged")
+    digest = r.digest
+    entry_id = None
+    if experience is not None:
+        try:
+            entry = package.load(experience).manifest
+        except package.PackageError as e:
+            for err in e.errors:
+                add(f"[entry] {err}")
+            entry = None
+        if entry is not None:
+            entry_id = entry.get("id")
+            if m is not None and digest is not None:
+                for line in hosted.entry_problems(entry, m, digest):
+                    add(line)
+    if space is not None:
+        try:
+            sm = package.load(space).manifest
+        except package.PackageError as e:
+            for err in e.errors:
+                add(f"[space] {err}")
+            sm = None
+        if sm is not None:
+            listed = sm.get("experiences", [])
+            if entry_id is not None and entry_id not in listed:
+                notes.append(f"the Space does not list {entry_id} in its experiences yet")
+            for it in items if isinstance(items, list) else []:
+                exp = it.get("experience") if isinstance(it, dict) else None
+                if isinstance(exp, str) and exp not in listed:
+                    add(f"[SPC-24.place] place.js: {exp} is not one of the Space's experiences (open_experience would fail)")
+    return r, problems, notes
+
+
+def run_check(args) -> int:
+    r, problems, notes = check(args.bundle, experience=args.experience, space=args.space)
+    m = r.manifest
+    if m:
+        print(f"PREVIEW CHECK  {m['kind']} '{m['title']}'  profile={m['profile']}  files={len(m['files'])}  "
+              f"digest={r.digest or '-'}")
+    else:
+        print("PREVIEW CHECK  (hosted.json unusable)")
+    for line in problems:
+        print("  - " + line)
+    for line in notes:
+        print("  note " + line)
+    print("PREVIEW CHECK FAILED" if problems else "PREVIEW CHECK OK (nothing served, nothing sent)")
+    return 1 if problems else 0
+
+
 class PreviewRefused(Exception):
     def __init__(self, problems: list[str]):
         super().__init__("the bundle fails its checks")

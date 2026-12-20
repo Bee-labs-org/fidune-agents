@@ -1,0 +1,10 @@
+{
+  "format": "fidune.hosted.v1",
+  "kind": "game",
+  "entry": "index.html",
+  "level": "basic",
+  "profile": "friend_challenge",
+  "age": 4,
+  "title": "Quick quiz",
+  "sdk": "1"
+}

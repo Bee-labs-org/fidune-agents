@@ -1,0 +1,63 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "space",
+  "id": "com.example",
+  "version": "1.0.0",
+  "name": "My Space",
+  "summary": "A starter Space: a daily challenge, a quiz, a routine, a quick game and a room that opens them.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "orange",
+  "cover": {
+    "symbol": "sparkles"
+  },
+  "experiences": [
+    "com.example.daily-walk",
+    "com.example.fuel-cost",
+    "com.example.quick-quiz",
+    "com.example.sleep-log",
+    "com.example.active-minutes",
+    "com.example.morning-stretch",
+    "com.example.week-planner",
+    "com.example.sleep-basics",
+    "com.example.walk-time-poll",
+    "com.example.stretch-media",
+    "com.example.goal-workbook",
+    "com.example.reaction-tap",
+    "com.example.tip-splitter",
+    "com.example.quiz-challenge",
+    "com.example.my-room"
+  ],
+  "pinned": [
+    "com.example.daily-walk",
+    "com.example.quick-quiz",
+    "com.example.reaction-tap"
+  ],
+  "house": "com.example.my-room",
+  "agents": [
+    "com.example.reading-habit"
+  ],
+  "media": [
+    {
+      "provider": "youtube",
+      "kind": "video",
+      "id": "aqz-KE-bpKQ",
+      "title": "Big Buck Bunny (Blender open movie, CC BY)"
+    }
+  ],
+  "links": [
+    {
+      "title": "Content licence (CC BY 4.0)",
+      "url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+}

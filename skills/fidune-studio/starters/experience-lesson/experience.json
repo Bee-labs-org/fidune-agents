@@ -1,0 +1,377 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.sleep-basics",
+  "version": "1.0.0",
+  "name": "Sleep basics in three pages",
+  "summary": "Three short pages on regular sleep habits, then one question to check what stuck. General information, not medical advice.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "indigo",
+  "template": "lesson",
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "components": {
+      "button": {
+        "version": 1
+      },
+      "choice_chips": {
+        "version": 1
+      },
+      "stat_tile": {
+        "version": 1
+      }
+    },
+    "fallback": "update"
+  },
+  "data": [
+    {
+      "id": "read1",
+      "type": "bool",
+      "scope": "session",
+      "input": true
+    },
+    {
+      "id": "read2",
+      "type": "bool",
+      "scope": "session",
+      "input": true
+    },
+    {
+      "id": "read3",
+      "type": "bool",
+      "scope": "session",
+      "input": true
+    },
+    {
+      "id": "answer",
+      "type": "string",
+      "scope": "session",
+      "label": "Your answer",
+      "input": true
+    }
+  ],
+  "formulas": [
+    {
+      "id": "right",
+      "expr": {
+        "==": [
+          {
+            "var": [
+              "/data/answer"
+            ]
+          },
+          {
+            "var": [
+              "/content/check/answer"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "rules": [
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "rhythm"
+            ]
+          },
+          {
+            "var": [
+              "/data/read1"
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "goto": "light"
+        }
+      ]
+    },
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "light"
+            ]
+          },
+          {
+            "var": [
+              "/data/read2"
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "goto": "wind-down"
+        }
+      ]
+    },
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "wind-down"
+            ]
+          },
+          {
+            "var": [
+              "/data/read3"
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "goto": "check"
+        }
+      ]
+    },
+    {
+      "on": "input",
+      "when": {
+        "and": [
+          {
+            "==": [
+              {
+                "var": [
+                  "/step"
+                ]
+              },
+              "check"
+            ]
+          },
+          {
+            "!=": [
+              {
+                "var": [
+                  "/data/answer"
+                ]
+              },
+              null
+            ]
+          }
+        ]
+      },
+      "do": [
+        {
+          "goto": "end"
+        },
+        {
+          "finish": true
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "rhythm",
+      "title": "1. A steady rhythm",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/pages/0"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "button",
+          "field": "/data/read1",
+          "bind": [
+            {
+              "slot": "label",
+              "value": "Next page"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "light",
+      "title": "2. Light in the morning",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/pages/1"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "button",
+          "field": "/data/read2",
+          "bind": [
+            {
+              "slot": "label",
+              "value": "Next page"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wind-down",
+      "title": "3. Winding down",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/pages/2"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "button",
+          "field": "/data/read3",
+          "bind": [
+            {
+              "slot": "label",
+              "value": "Check what stuck"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "One question",
+      "show": [
+        {
+          "c": "choice_chips",
+          "field": "/data/answer",
+          "bind": [
+            {
+              "slot": "prompt",
+              "value": {
+                "var": [
+                  "/content/check/prompt"
+                ]
+              }
+            },
+            {
+              "slot": "options",
+              "value": {
+                "var": [
+                  "/content/check/options"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "title": "Lesson done",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "if": [
+                  {
+                    "var": [
+                      "/formulas/right"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/right_line"
+                    ]
+                  },
+                  {
+                    "var": [
+                      "/content/other_line"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "content": {
+    "pages": [
+      "Going to bed and getting up at about the same time each day, weekends included, helps your body know when to sleep.",
+      "Daylight soon after you wake up helps set your body clock for the day.",
+      "A calm half hour before bed, with dim light and screens put away, makes it easier to fall asleep."
+    ],
+    "check": {
+      "prompt": "Which habit helps set your body clock in the morning?",
+      "options": [
+        {
+          "id": "a",
+          "label": "Daylight soon after waking"
+        },
+        {
+          "id": "b",
+          "label": "A late coffee"
+        },
+        {
+          "id": "c",
+          "label": "A bright screen in bed"
+        }
+      ],
+      "answer": "a"
+    },
+    "right_line": "Right: morning daylight helps set your body clock.",
+    "other_line": "The answer is morning daylight; it helps set your body clock."
+  }
+}

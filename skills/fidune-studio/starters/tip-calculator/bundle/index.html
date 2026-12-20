@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tip splitter</title>
+<link rel="stylesheet" href="style.css">
+<script src="fidune-space.js"></script>
+<script src="tip.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Tip splitter</h1>
+  <label>Bill <input id="bill" type="number" inputmode="decimal" min="0" step="0.01" value="60"></label>
+  <label>Tip % <input id="tip" type="number" inputmode="numeric" min="0" max="40" value="15"></label>
+  <label>People <input id="people" type="number" inputmode="numeric" min="1" max="20" value="3"></label>
+  <p class="out">Each pays <strong id="each">0.00</strong></p>
+</main>
+</body>
+</html>

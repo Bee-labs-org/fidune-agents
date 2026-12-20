@@ -1,0 +1,26 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.my-room",
+  "version": "1.0.0",
+  "name": "My room",
+  "summary": "A room whose shelves open this Space's experiences.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "orange",
+  "template": "house",
+  "hosted": {
+    "manifest": "e2fc2b3391346eaac10871b0dffe692c8be8c65385b9a401097345c50b89452a",
+    "profile": "local",
+    "level": "basic"
+  }
+}

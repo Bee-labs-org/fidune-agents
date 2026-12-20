@@ -1,0 +1,215 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "com.example.walk-time-poll",
+  "version": "1.0.0",
+  "name": "When do you like to walk?",
+  "summary": "One question, four answers. Results show once at least ten people have answered, so no answer can be traced to a person.",
+  "creator": {
+    "name": "Your name"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "orange",
+  "template": "poll",
+  "ui": {
+    "catalog": "fidune.native.v1",
+    "components": {
+      "choice_chips": {
+        "version": 1
+      },
+      "stat_tile": {
+        "version": 1
+      }
+    },
+    "fallback": "update"
+  },
+  "services": [
+    "vote",
+    "share"
+  ],
+  "data": [
+    {
+      "id": "choice",
+      "type": "string",
+      "scope": "session",
+      "label": "Your answer",
+      "input": true
+    }
+  ],
+  "rules": [
+    {
+      "on": "input",
+      "when": {
+        "!=": [
+          {
+            "var": [
+              "/data/choice"
+            ]
+          },
+          null
+        ]
+      },
+      "do": [
+        {
+          "goto": "results"
+        },
+        {
+          "finish": true
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "ask",
+      "title": "One question",
+      "show": [
+        {
+          "c": "choice_chips",
+          "field": "/data/choice",
+          "bind": [
+            {
+              "slot": "prompt",
+              "value": {
+                "var": [
+                  "/content/prompt"
+                ]
+              }
+            },
+            {
+              "slot": "options",
+              "value": {
+                "var": [
+                  "/content/options"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "title": "Results",
+      "show": [
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": "Answers so far"
+            },
+            {
+              "slot": "value",
+              "value": {
+                "var": [
+                  "/shared/votes/total"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/options/0/label"
+                ]
+              }
+            },
+            {
+              "slot": "value",
+              "value": {
+                "var": [
+                  "/shared/votes/counts/0"
+                ]
+              }
+            },
+            {
+              "slot": "of",
+              "value": {
+                "var": [
+                  "/shared/votes/total"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/options/1/label"
+                ]
+              }
+            },
+            {
+              "slot": "value",
+              "value": {
+                "var": [
+                  "/shared/votes/counts/1"
+                ]
+              }
+            },
+            {
+              "slot": "of",
+              "value": {
+                "var": [
+                  "/shared/votes/total"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "c": "stat_tile",
+          "bind": [
+            {
+              "slot": "label",
+              "value": {
+                "var": [
+                  "/content/results_note"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "content": {
+    "prompt": "When do you most like to go for a walk?",
+    "options": [
+      {
+        "id": "morning",
+        "label": "Morning"
+      },
+      {
+        "id": "midday",
+        "label": "Midday"
+      },
+      {
+        "id": "evening",
+        "label": "Evening"
+      },
+      {
+        "id": "any",
+        "label": "Whenever I can"
+      }
+    ],
+    "results_note": "Counts show from ten answers."
+  }
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick quiz</title>
+<link rel="stylesheet" href="style.css">
+<script src="fidune-space.js"></script>
+<script src="quiz.js" type="module"></script>
+</head>
+<body>
+<main>
+  <h1>Quick quiz</h1>
+  <p id="question" class="question">Five questions. Challenge a friend when you are done.</p>
+  <div id="options" class="options" role="group" aria-labelledby="question"></div>
+  <p id="status" class="status" aria-live="polite"></p>
+  <button id="start" class="primary">Start</button>
+  <button id="challenge" class="secondary" hidden>Challenge a friend</button>
+</main>
+</body>
+</html>

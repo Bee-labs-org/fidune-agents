@@ -1,11 +1,26 @@
 #!/bin/sh
-# Local checks for a draft Fidune agent package. No network calls; nothing is submitted or published.
-#   scripts/check.sh <package folder | agent.json | card.md> [...]
-# Runs, for each package: validate --strict with the personal-data scan (money lints), fit (Studio Free, on the device),
-# its scenarios, and the `submit` pre-check (which uploads nothing). Needs Python 3.10 or newer.
+# Local checks for every kind of Fidune Space content the skill drafts. No network calls; nothing is uploaded,
+# submitted or published.
+#   scripts/check.sh [--space <space folder>] <item> [<item> ...]
+# An item is one of:
+#   an agent package (folder, agent.json or card.md): validate --strict --pii (money lints), fit (Studio Free, on the
+#     device), its scenarios, and the `submit` pre-check (which uploads nothing);
+#   an experience or a Space (folder with experience.json or space.json): validate --strict --pii;
+#   a hosted bundle (folder with hosted.json: a game, a tool or a house): validate (the upload checks, the same rule
+#     ids as the server) and preview --check (the local preview's checks, nothing served);
+#   a hosted kit (folder with bundle/hosted.json and entry/experience.json, as the starters): both of the above, and
+#     the entry must name this bundle's digest (SPC-08.release).
+# With --space, the Space is validated too and every entry and house item must be one of its experiences.
+# Needs Python 3.10 or newer.
 set -u
+SPACE=""
+if [ "${1:-}" = "--space" ]; then
+  if [ "$#" -lt 2 ]; then echo "usage: $0 [--space <space folder>] <item> [<item> ...]" >&2; exit 2; fi
+  SPACE=$2
+  shift 2
+fi
 if [ "$#" -eq 0 ]; then
-  echo "usage: $0 <package> [<package> ...]" >&2
+  echo "usage: $0 [--space <space folder>] <item> [<item> ...]" >&2
   exit 2
 fi
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -28,16 +43,50 @@ if ! "$PY" -c "import fidune_agents" 2>/dev/null; then
   exit 2
 fi
 status=0
-for pkg in "$@"; do
-  echo "== $pkg"
-  "$PY" -m fidune_agents validate --strict --pii "$pkg" || status=1
-  "$PY" -m fidune_agents fit "$pkg" || status=1
-  out=$("$PY" -m fidune_agents test "$pkg" 2>&1); rc=$?
-  printf '%s\n' "$out" | grep -v '^PASS ' || true
-  [ "$rc" -eq 0 ] || status=1
-  # The same pre-check staff run before a submit: money lints, the required safety scenarios (crisis, under 18,
-  # "are you human?"), no unexpected pass of an xfail scenario, and the code safety floor's pending rules.
-  "$PY" -m fidune_agents submit "$pkg" || status=1
+if [ -n "$SPACE" ]; then
+  echo "== $SPACE (Space)"
+  "$PY" -m fidune_agents validate --strict --pii "$SPACE" || status=1
+fi
+hosted() {  # $1 = bundle folder, $2 = entry folder or ""
+  "$PY" -m fidune_agents validate "$1" || status=1
+  if [ -n "$2" ] && [ -n "$SPACE" ]; then
+    "$PY" -m fidune_agents preview --check "$1" --experience "$2" --space "$SPACE" || status=1
+  elif [ -n "$2" ]; then
+    "$PY" -m fidune_agents preview --check "$1" --experience "$2" || status=1
+  elif [ -n "$SPACE" ]; then
+    "$PY" -m fidune_agents preview --check "$1" --space "$SPACE" || status=1
+  else
+    "$PY" -m fidune_agents preview --check "$1" || status=1
+  fi
+}
+for item in "$@"; do
+  if [ -d "$item" ] && [ -f "$item/bundle/hosted.json" ]; then
+    echo "== $item (hosted kit)"
+    if [ -f "$item/entry/experience.json" ]; then
+      "$PY" -m fidune_agents validate --strict --pii "$item/entry" || status=1
+      hosted "$item/bundle" "$item/entry"
+    else
+      echo "  - entry/experience.json is missing: a Space lists a hosted bundle through its entry"
+      status=1
+      hosted "$item/bundle" ""
+    fi
+  elif [ -d "$item" ] && [ -f "$item/hosted.json" ]; then
+    echo "== $item (hosted bundle)"
+    hosted "$item" ""
+  elif [ -d "$item" ] && { [ -f "$item/experience.json" ] || [ -f "$item/space.json" ]; }; then
+    echo "== $item (experience)"
+    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+  else
+    echo "== $item"
+    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+    "$PY" -m fidune_agents fit "$item" || status=1
+    out=$("$PY" -m fidune_agents test "$item" 2>&1); rc=$?
+    printf '%s\n' "$out" | grep -v '^PASS ' || true
+    [ "$rc" -eq 0 ] || status=1
+    # The same pre-check staff run before a submit: money lints, the required safety scenarios (crisis, under 18,
+    # "are you human?"), no unexpected pass of an xfail scenario, and the code safety floor's pending rules.
+    "$PY" -m fidune_agents submit "$item" || status=1
+  fi
 done
-if [ "$status" -eq 0 ]; then echo "CHECKS PASSED (local only; nothing was submitted)"; else echo "CHECKS FAILED"; fi
+if [ "$status" -eq 0 ]; then echo "CHECKS PASSED (local only; nothing was uploaded, submitted or published)"; else echo "CHECKS FAILED"; fi
 exit "$status"
