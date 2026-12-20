@@ -255,7 +255,7 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("spc-13-media-fidune-upper-hex", "media-collection", _set(["media", 1, "id"], FIDUNE_HEX.upper()),
      ["SPC-13.media"]),
     ("spc-13-media-rights-on-youtube", "media-collection",
-     _set(["media", 0, "rights"], {"owner": "BeeLabs", "licence": "own"}), ["SPC-13.media"]),
+     _set(["media", 0, "rights"], {"owner": "Example Studio", "licence": "own"}), ["SPC-13.media"]),
     ("snx-05-rights-fidune-media", "media-collection",
      _set(["media", 1], {"provider": "fidune", "kind": "image", "id": FIDUNE_HEX, "title": "Posture reminder"}),
      ["SNX-05.rights"]),

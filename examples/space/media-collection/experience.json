@@ -17,7 +17,7 @@
   "media": [
     {"provider": "youtube", "kind": "video", "id": "aqz-KE-bpKQ", "title": "Start here: a short film"},
     {"provider": "fidune", "kind": "image", "id": "d3e29912395644ff5eacebdfd70a9b155dfafd81ac618d5466d92c6776a08c1b",
-     "title": "Posture reminder", "rights": {"owner": "BeeLabs", "licence": "own"}}
+     "title": "Posture reminder", "rights": {"owner": "Example Studio", "licence": "own"}}
   ],
   "steps": [
     {"id": "intro", "title": "Stretching to watch", "show": [

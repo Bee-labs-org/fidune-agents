@@ -100,6 +100,9 @@ def declared_of(manifest: dict) -> dict:
             "modules": [{"title": mod["title"], "lessons": list(mod["lessons"])} for mod in course.get("modules", [])]}
 
 
+RESERVED_ID_PREFIX = "surface:"
+
+
 class _Checker:
     def __init__(self, catalogue_rev: int, declared: dict):
         self.rev = catalogue_rev
@@ -108,6 +111,7 @@ class _Checker:
         self.refusals: list[dict] = []
         self.nodes = 0
         self.items = 0
+        self.ids: set[str] = set()  # the ids of the items kept so far (SUI-01.ids)
 
     def refuse(self, path: str, rule: str, why: str) -> None:
         if len(self.refusals) < MAX_REFUSALS:
@@ -239,14 +243,25 @@ class _Checker:
                 return None
             self.nodes += 1
             return {"text": node["text"]}
-        bad = self.item_rule(node)
+        bad = self.item_rule(node) or self.id_rule(node["id"])
         if bad:
             return self.replace(node, path, *bad)
         if self.items >= MAX_ITEMS:
             return self.replace(node, path, "SUI-01.caps", f"more than {MAX_ITEMS} items")
         self.items += 1
         self.nodes += 1
+        self.ids.add(node["id"])
         return node
+
+    def id_rule(self, item_id: str) -> tuple[str, str] | None:
+        """SUI-01.ids (2026-12-20; the app enforces the same): an item id is unique within one surface (the first
+        item kept with it wins; a later one is replaced by its fallback) and never starts with the reserved prefix
+        `surface:` (Fidune's own ids for the surface's parts)."""
+        if item_id.startswith(RESERVED_ID_PREFIX):
+            return "SUI-01.ids", f"an item id never starts with '{RESERVED_ID_PREFIX}' (reserved)"
+        if item_id in self.ids:
+            return "SUI-01.ids", "an item id is unique within one surface"
+        return None
 
     def layout(self, node: dict, path: str, depth: int):
         kind, children = node.get("layout"), node.get("children")

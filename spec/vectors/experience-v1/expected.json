@@ -319,7 +319,7 @@
    "version": "1.0.0"
   },
   "media-collection.bundle.json": {
-   "digest": "fc5f54716f02eb932b2d727b9078224ec899ad8612971bbeda377da15afd67bc",
+   "digest": "ed56828d5ee1a92f22b04cda32aea23ef7de3b85dd908a51aedb4edfa5bdf113",
    "id": "beelabs.stretch-media",
    "kind": "experience",
    "template": "media_collection",

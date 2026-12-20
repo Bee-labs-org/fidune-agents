@@ -31,7 +31,7 @@ class Vectors(unittest.TestCase):
         rules = {r for c in doc["cases"] for r in c["expect"]["rules"]}
         self.assertEqual(kinds, {"surface", "a2ui"})
         for r in ("SUI-01.surface", "SUI-01.caps", "SUI-01.text", "SUI-01.cards", "SUI-02.not_in_catalogue",
-                  "SUI-02.binding", "SUI-06.version", "SNX-19.data", "SUI-04.undeclared"):
+                  "SUI-02.binding", "SUI-06.version", "SNX-19.data", "SUI-04.undeclared", "SUI-01.ids"):
             self.assertIn(r, rules)
 
 

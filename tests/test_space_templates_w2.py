@@ -55,7 +55,7 @@ class Examples(unittest.TestCase):
     def test_media_collection_mixes_providers_in_order(self):
         m = manifest("media-collection")
         self.assertEqual([(x["provider"], x["kind"]) for x in m["media"]], [("youtube", "video"), ("fidune", "image")])
-        self.assertEqual(m["media"][1]["rights"], {"owner": "BeeLabs", "licence": "own"})
+        self.assertEqual(m["media"][1]["rights"], {"owner": "Example Studio", "licence": "own"})
 
 
 class Routine(unittest.TestCase):
@@ -221,13 +221,13 @@ class FiduneMedia(unittest.TestCase):
 
     def test_rights_and_release(self):
         m = manifest("media-collection")
-        m["media"][1].update(likeness=True, rights={"owner": "BeeLabs", "licence": "own", "release_ref": "REL-1"})
+        m["media"][1].update(likeness=True, rights={"owner": "Example Studio", "licence": "own", "release_ref": "REL-1"})
         self.assertEqual(rules_of(m), [])
 
     def test_fidune_media_on_a_space(self):
         space = json.loads((SPACE / "beelabs-space" / "space.json").read_text())
         space["media"].append({"provider": "fidune", "kind": "audio", "id": HEX, "title": "Welcome",
-                               "rights": {"owner": "BeeLabs", "licence": "own"}})
+                               "rights": {"owner": "Example Studio", "licence": "own"}})
         self.assertEqual(rules_of(space), [])
 
     def test_paste_never_gives_fidune(self):
