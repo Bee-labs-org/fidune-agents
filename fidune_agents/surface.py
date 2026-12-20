@@ -78,12 +78,17 @@ def catalogue_since() -> dict:
 
 
 def declared_of(manifest: dict) -> dict:
-    """What a package declares: {components: {name: version}, actions: [names]} (built-in actions are always there)."""
+    """What a package declares: {components: {name: version}, actions: [names], media: {id: media_card data}} (built-in
+    actions are always there); schema revision 3 adds experiences (tools.challenges.experiences) and lessons
+    ({id: title} of content.course). A key a caller leaves out means none."""
     comps = (manifest.get("ui", {}) or {}).get("components", {}) or {}
+    content = manifest.get("content", {}) or {}
     from .kit import media_card_data
     return {"components": {k: v["version"] for k, v in comps.items()},
             "actions": sorted({a["name"] for a in manifest.get("actions", []) or []}),
-            "media": {m["id"]: media_card_data(m) for m in (manifest.get("content", {}) or {}).get("media", []) or []}}
+            "media": {m["id"]: media_card_data(m) for m in content.get("media", []) or []},
+            "experiences": sorted(((manifest.get("tools", {}) or {}).get("challenges") or {}).get("experiences", [])),
+            "lessons": {x["id"]: x["title"] for x in (content.get("course") or {}).get("lessons", [])}}
 
 
 class _Checker:
@@ -126,6 +131,9 @@ class _Checker:
             return "SNX-19.data", errs[0]
         if c == "media_card" and (self.declared.get("media") or {}).get(item["data"]["media"]) != item["data"]:
             return "SNX-05.media", "a media_card shows one of the package's content.media items, as the package names it"
+        rev5 = self.rev5_rule(c, v, item["data"])
+        if rev5:
+            return rev5
         action = item["data"].get("action")
         if action is not None and action not in BUILT_IN_ACTIONS and action not in self.declared["actions"]:
             return "SUI-04.undeclared", f"action '{action}' is not declared"
@@ -133,6 +141,34 @@ class _Checker:
             return "SUI-01.caps", f"the item is over {MAX_ITEM_BYTES} bytes"
         if not all(clean_text(s) for s in _strings(item)):
             return "SUI-01.text", "markup or a link in a string"
+        return None
+
+    def rev5_rule(self, c: str, v: int, d: dict) -> tuple[str, str] | None:
+        """Catalogue revision 5 (phase 17): a card names only what its package declares."""
+        media = self.declared.get("media") or {}
+        lessons = self.declared.get("lessons") or {}
+        if c == "challenge" and v == 2 and d["experience"] not in (self.declared.get("experiences") or []):
+            return "STL-08.link", "a challenge opens one of the package's tools.challenges.experiences"
+        if c == "doc_viewer" and (media.get(d["file"]) or {}).get("kind") != "document":
+            return "SNX-13.files", "a doc_viewer opens one of the package's documents (content.media, kind document)"
+        if c == "lesson":
+            if "lesson" in d and lessons.get(d["lesson"]) != d["title"]:
+                return "STL-10.course", "a lesson is one of the package's content.course lessons, as the package names it"
+            if "media" in d and (media.get(d["media"]) or {}).get("kind") not in ("image", "video", "audio"):
+                return "SNX-05.media", "a lesson's media is one of the package's image, video or audio items"
+            src = d.get("source")
+            if src is not None:
+                kind = (media.get(src["file"]) or {}).get("kind")
+                if (kind is None or ("page" in src and kind != "document")
+                        or ("minute" in src and kind not in ("video", "audio"))):
+                    return "SNX-05.media", ("a lesson's source is one of the package's content.media items (a page of a "
+                                            "document, a minute of a video or audio item)")
+        if c == "course_outline":
+            for mod in d["modules"]:
+                for x in mod["lessons"]:
+                    if lessons.get(x["id"]) != x["title"]:
+                        return "STL-10.course", ("an outline lists the package's content.course lessons, as the "
+                                                 "package names them")
         return None
 
     def leaf_fallbacks(self, node, depth: int = 1) -> list[str]:

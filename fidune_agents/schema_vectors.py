@@ -120,7 +120,8 @@ CASES = [
     ("rev4-min-catalogue-3", m(min_catalogue=3, ui=ui(poll=V1)), ["SUI-06.min"], "newer than min_catalogue"),
     ("rev2-min-catalogue-1", m(min_catalogue=1, ui=ui(choice_chips=V1)), ["SUI-06.min"], "choice_chips is revision 2"),
     ("rev2-min-catalogue-2", m(min_catalogue=2, ui=ui(choice_chips=V1)), [], "exactly its revision"),
-    ("min-catalogue-5", m(min_catalogue=5), ["SPK-02.schema"], "revision 4 is the newest"),
+    # Schema revision 3 (phase 17) allows min_catalogue 5 (schema-rev3-v1.json); 6 is still past the newest.
+    ("min-catalogue-6", m(min_catalogue=6), ["SPK-02.schema"], "revision 5 is the newest"),
     ("leaderboard-v1-for-agents", m(min_catalogue=4, ui=ui(leaderboard={"version": 1})), ["SPK-02.schema"],
      "agents use leaderboard version 2"),
     ("leaderboard-v2-valid", m(min_catalogue=4, ui=ui(leaderboard={"version": 2})), [], "SNX-17 agent board"),

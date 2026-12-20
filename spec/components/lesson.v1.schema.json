@@ -1,0 +1,55 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/lesson.v1.schema.json",
+ "title": "fidune.native.v1 `lesson` version 1 (catalogue revision 5)",
+ "description": "One lesson of the package's content.course (STL-10, SNX-13): its Markdown text (no links or markup), an optional content.media item shown with it and an optional source passage (a page of a document or a minute of a video or audio item; at most one of page and minute). Fallback: \"<title>: <body_md cut to 200 characters>\". Source: spec/FORMAT.md 'Catalogue revision 5' (data built by the app from the package or the server, never by the model; no kit builder).",
+ "type": "object",
+ "required": [
+  "title",
+  "body_md"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "body_md": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 4096
+  },
+  "lesson": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+  },
+  "media": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "source": {
+   "type": "object",
+   "required": [
+    "file"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "file": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10000
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1440
+    }
+   }
+  }
+ }
+}

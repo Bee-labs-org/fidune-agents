@@ -20,10 +20,18 @@ never ships a view. The data schemas are `spec/components/` and the list is `spe
 | `leaderboard` (revision 4, the agent board) | `{version: 2}` | `min_catalogue: 4`; opt-in only |
 | `media_card` / `muscle_diagram` (revision 4) | `{version: 1}` | `content.media` (with rights) / `content.exercises` |
 | `stat_tile` | `{version: 1, stats: [up to 4 of "sessions_this_week", "sessions_total", "active_days_streak", "effort_last_week"]}` | `progress.record` |
+| `slot_picker` (revision 5) | `{version: 1}` | `tools.booking`, `min_catalogue: 5`; the app draws the slots, never the model |
+| `lesson`, `course_outline` (revision 5) | `{version: 1}` | `content.course`, `min_catalogue: 5` |
+| `doc_viewer` (revision 5) | `{version: 1}` | `tools.files` and a `content.media` item of kind `document`, `min_catalogue: 5` |
+| `challenge` version 2 (revision 5) | `{version: 2}` | `tools.challenges.experiences` (the Space daily challenges it opens), `min_catalogue: 5` |
 
 - Revision 4: `program_calendar`, `checklist`, `goal_ring`, `habit_streak` and `badge` are built by code from the
   enrollment and recorded progress; `flashcards` and `quiz` are asked for by the model through `ui_show` and checked by
   code (scheduling and answers stay on the iPhone). Any revision 4 name needs `min_catalogue: 4`.
+- Revision 5 (package schema revision 3): a course is `content.course {modules: [{title, lessons: [ids]}],
+  lessons: [{id, title, body_md?, file?}]}`; a document is a `content.media` item of kind `document` (a PDF, with
+  rights). Tools (`booking`, `files`, `challenges`, …) and `jobs` are accepted in a draft, but `submit` refuses each
+  tool until its review gate opens, so leave them out unless the creator asks.
 - Always set `ui.fallback: "cards"` so an older app shows cards instead.
 - `ui.cards` lists the cards the agent may show: `text`, `checklist`, `plan_week`, `progress_chart`, `meal_plan`,
   `shopping_list`, `creator_case`.

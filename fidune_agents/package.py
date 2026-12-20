@@ -115,6 +115,7 @@ def _semantic_checks(m: dict, errors: list[str]) -> None:
     if m["category"] in ("fitness", "nutrition") and m.get("safety", {}).get("profile") not in ("fitness", "nutrition"):
         errors.append("[SPK-02.safety] a fitness or nutrition agent must use safety.profile 'fitness' or 'nutrition'")
     _rev2_checks(m, caps, errors)
+    _rev3_checks(m, caps, errors)
     if "program.read" in caps and not m.get("programs"):
         errors.append("[SPK-04.caps] 'program.read' needs at least one program")
     if "progress.record" in caps and "program.read" not in caps:
@@ -196,8 +197,8 @@ def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
         errors.extend(media.rights_problems(item["rights"], where))
         if item.get("likeness") and "release_ref" not in item["rights"]:
             errors.append(f"[SAG-11.release] {where}: a real person's likeness needs rights.release_ref")
-    if "media_card" in comps and not m.get("content", {}).get("media"):
-        errors.append("[SNX-05.media] 'media_card' needs content.media")
+    if "media_card" in comps and not any(x["kind"] != "document" for x in m.get("content", {}).get("media", []) or []):
+        errors.append("[SNX-05.media] 'media_card' needs content.media (an image, video or audio item)")
     if "muscle_diagram" in comps and "exercises" not in m.get("content", {}):
         errors.append("[SNX-02.muscles] 'muscle_diagram' needs content.exercises")
     # SUI-04: named actions, started only from a declared component, each with a tap and an approval.
@@ -248,6 +249,80 @@ def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
         bad = [c for c in MONEY_NO_COMPONENTS if c in comps]
         if bad or "files" in (m.get("tools") or {}) or m.get("content", {}).get("media"):
             errors.append(f"[SCA-08.typed_only] a money agent takes no photos, audio, media or files ({bad or 'tools.files/content.media'})")
+
+
+# Schema revision 3 (W4-04, plan 20261219-2126 phase 17). SRT-19: a job runs on the device while the app is away, so it
+# may use only these capabilities, and only those the package requests (never a case or a new disclosure, D-37).
+JOB_CAPS = ("program.read", "progress.record", "meals.plan", "card.show", "reminder.propose")
+JOB_STEP_CAP = {"program": "program.read", "meals": "meals.plan"}
+
+
+def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
+    comps = m.get("ui", {}).get("components", {}) or {}
+    content = m.get("content", {}) or {}
+    tools = m.get("tools", {}) or {}
+    media_items = content.get("media", []) or []
+    # SNX-16: the slot picker shows the creator's booking slots.
+    if "slot_picker" in comps and "booking" not in tools:
+        errors.append("[SNX-16.tool] 'slot_picker' needs tools.booking")
+    # SNX-13, D-36: documents are creator files; the files tool holds them.
+    docs = [x for x in media_items if x["kind"] == "document"]
+    if "doc_viewer" in comps:
+        if "files" not in tools:
+            errors.append("[SNX-13.files] 'doc_viewer' needs tools.files")
+        if not docs:
+            errors.append("[SNX-13.files] 'doc_viewer' needs a content.media item of kind 'document'")
+    if docs and "files" not in tools:
+        errors.append("[SNX-13.files] a content.media item of kind 'document' needs tools.files")
+    cap = (tools.get("files") or {}).get("max_files")
+    if cap is not None and len(docs) > cap:
+        errors.append(f"[SNX-13.files] {len(docs)} documents in content.media; tools.files.max_files is {cap}")
+    # STL-10: the course outline and its lessons.
+    course = content.get("course")
+    for c in ("lesson", "course_outline"):
+        if c in comps and course is None:
+            errors.append(f"[STL-10.course] '{c}' needs content.course")
+    if (tools.get("files") or {}).get("course") is True and course is None:
+        errors.append("[STL-10.course] tools.files.course needs content.course")
+    if course is not None:
+        ids = [x["id"] for x in course["lessons"]]
+        if len(ids) != len(set(ids)):
+            errors.append("[STL-10.course] content.course lesson ids are unique")
+        media_ids = {x["id"] for x in media_items}
+        for i, lesson in enumerate(course["lessons"]):
+            where = f"content.course.lessons[{i}] '{lesson['id']}'"
+            if "body_md" not in lesson and "file" not in lesson:
+                errors.append(f"[STL-10.course] {where}: a lesson has body_md, a file or both")
+            if "file" in lesson and lesson["file"] not in media_ids:
+                errors.append(f"[STL-10.course] {where}: file is not a content.media id")
+        placed: set = set()
+        for i, mod in enumerate(course["modules"]):
+            for lid in mod["lessons"]:
+                if lid not in ids:
+                    errors.append(f"[STL-10.course] content.course.modules[{i}]: unknown lesson '{lid}'")
+                elif lid in placed:
+                    errors.append(f"[STL-10.course] content.course.modules[{i}]: lesson '{lid}' is in two modules")
+                placed.add(lid)
+    # STL-08, D-35: a version 2 challenge card opens one of the package's Space daily_challenge experiences.
+    if (comps.get("challenge") or {}).get("version") == 2 and not (tools.get("challenges") or {}).get("experiences"):
+        errors.append("[STL-08.link] 'challenge' version 2 needs tools.challenges.experiences")
+    # SRT-19: jobs declare, devices run.
+    names = set()
+    for i, job in enumerate(m.get("jobs", []) or []):
+        where = f"jobs[{i}] '{job['name']}'"
+        if job["name"] in names:
+            errors.append(f"[SRT-19.job] {where}: job names are unique")
+        names.add(job["name"])
+        bad = [c for c in job["uses"] if c not in JOB_CAPS]
+        if bad:
+            errors.append(f"[SRT-19.caps] {where}: a job may use only {list(JOB_CAPS)}, not {bad}")
+        missing = [c for c in job["uses"] if c in JOB_CAPS and c not in caps]
+        if missing:
+            errors.append(f"[SRT-19.caps] {where}: {missing} not in requested_capabilities (a job never gets a new "
+                          "capability)")
+        need = JOB_STEP_CAP[job["step"]]
+        if need not in job["uses"]:
+            errors.append(f"[SRT-19.job] {where}: a {job['step']} step uses '{need}'")
 
 
 def _component_checks(m: dict, caps: set, errors: list[str]) -> None:

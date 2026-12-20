@@ -1,5 +1,9 @@
 {
  "format": "fidune.review-gates.v1",
- "about": "Categories `submit` refuses until a person opens their review gate (plan 20261219-2126 phase 11). money: SCA-07/SCA-08; no money package is submitted before the money coach's open questions are answered (STQ-45, STV-21) and a qualified reviewer signs its content. Opening a gate is a reviewed change to this file, never a flag on the command line.",
- "gates": {"money": false}
+ "about": "What `submit` refuses until a person opens its review gate (plan 20261219-2126 phases 11 and 17). money: SCA-07/SCA-08; no money package is submitted before the money coach's open questions are answered (STQ-45, STV-21) and a qualified reviewer signs its content. tools (schema revision 3): each tool opens by its own reviewed change when its cloud and app parts ship (W4-04: booking, events, files after cloud ph21 + app ph22/23; drops, challenges, reminders after cloud ph22); until then submit refuses it (STL-01.reserved). credit_actions: spend actions (SUI-04.spend) open in W4-06. Opening a gate is a reviewed change to this file, never a flag on the command line; every gate fails closed (only the value true opens it).",
+ "gates": {
+  "money": false,
+  "tools": {"booking": false, "drops": false, "challenges": false, "events": false, "files": false, "reminders": false},
+  "credit_actions": false
+ }
 }

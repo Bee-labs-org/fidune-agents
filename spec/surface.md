@@ -66,9 +66,17 @@ the surface.
 | `SUI-01.cards` | a component the package does not declare (or an older declared version) |
 | `SUI-02.not_in_catalogue` | a component or version not in the catalogue |
 | `SUI-06.version` | a component newer than the app's catalogue revision |
-| `SNX-19.data` | the item envelope or its data against the component schema, then `catalogue.semantic_errors` (unique ids, a quiz answer among its options, goal_ring done ≤ goal, slider min < max, real calendar dates, challenge start ≤ end, a muscle not both primary and secondary) |
-| `SNX-05.media` | a `media_card` whose data is not exactly one of the package's `content.media` items as `kit.media_card_data` builds it (`declared.media`) |
+| `SNX-19.data` | the item envelope or its data against the component schema, then `catalogue.semantic_errors` (unique ids, a quiz answer among its options, goal_ring done ≤ goal, slider min < max, real calendar dates, challenge start ≤ end, a muscle not both primary and secondary; revision 5: a lesson source with a page or a minute, not both, and unique lesson ids in an outline) |
+| `SNX-05.media` | a `media_card` whose data is not exactly one of the package's `content.media` items as `kit.media_card_data` builds it (`declared.media`); catalogue revision 5: a `lesson` whose `media` is not a package image, video or audio item, or whose `source.file` is not a package item (a `page` only of a document, a `minute` only of a video or audio item) |
+| `STL-08.link` | revision 5: a `challenge` version 2 whose `experience` is not in `declared.experiences` (`tools.challenges.experiences`) |
+| `SNX-13.files` | revision 5: a `doc_viewer` whose `file` is not a package document (`declared.media`, kind `document`) |
+| `STL-10.course` | revision 5: a `lesson` id, or a `course_outline` lesson id, whose title is not the package's (`declared.lessons`, `{id: title}` of `content.course`) |
 | `SUI-04.undeclared` | an item action that is neither built in (`reply`, `today`, `form_submit`) nor in the package `actions` |
+
+The item rules run in this order, first match wins: `SUI-01.surface`, `SUI-02.not_in_catalogue`, `SUI-06.version`,
+`SUI-01.cards`, `SNX-19.data`, `SNX-05.media` (media_card), the revision 5 rules (`STL-08.link`, `SNX-13.files`, then
+for a lesson `STL-10.course` before `SNX-05.media`, then `STL-10.course` for an outline), `SUI-04.undeclared`,
+`SUI-01.caps`, `SUI-01.text`.
 
 ## A2UI
 

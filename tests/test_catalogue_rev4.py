@@ -29,7 +29,7 @@ def _objects(schema, path="$"):
 class Revision4(unittest.TestCase):
     def test_catalogue_lists_the_twenty_new_entries_at_revision_4(self):
         cat = json.loads(catalogue.OUT.read_text(encoding="utf-8"))
-        self.assertEqual(cat["revision"], 4)
+        self.assertGreaterEqual(cat["revision"], 4)  # revision 5 (phase 17) only adds
         new = [(c["name"], c["version"]) for c in cat["components"] if c["since"] == 4]
         self.assertEqual(new, catalogue.REV4)
         self.assertEqual(len(new), 20)
@@ -79,7 +79,7 @@ class Examples(unittest.TestCase):
 
     def test_one_valid_example_per_new_component(self):
         got = [(x["c"], x["v"]) for x in self.doc["items"]]
-        self.assertEqual(sorted(got), sorted(catalogue.REV4))
+        self.assertEqual(sorted(got), sorted(catalogue.REV4 + catalogue.REV5))  # revision 5: phase 17
         for x in self.doc["items"]:
             self.assertEqual(catalogue.validate_item(x), [], x["c"])
             self.assertLessEqual(len(x["fallback"]), kit.FALLBACK_CHARS)

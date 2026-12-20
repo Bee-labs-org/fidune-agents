@@ -58,7 +58,7 @@ class Compatibility(unittest.TestCase):
         for name, version in REV4:
             self.assertIn(name, comps)
             v = comps[name]["properties"]["version"]
-            self.assertEqual((v["minimum"], v["maximum"]), (version, version), name)
+            self.assertTrue(v["minimum"] <= version <= v["maximum"], name)  # revision 3 adds challenge version 2
         self.assertEqual(len(REV4), 20)
 
 

@@ -62,7 +62,7 @@ Schema: [`fidune-template-v1.schema.json`](fidune-template-v1.schema.json) (the 
 | `choice` | one of `options[].value` (compared as canonical JSON) | the value |
 | `number` | a whole number (number rule below), `limits.min..max` | the integer |
 | `list` | a list of one-line texts, `limits.max_items`, each `1..limits.max_length` | the list |
-| `tools` | `{tool: {setting: n}}` over schema rev 2's `tools{}`, only `options_tools` | the object (`submit` refuses every tool until W4-04: `STL-01.reserved`) |
+| `tools` | `{tool: {setting: n}}` over schema rev 2's `tools{}`, only `options_tools` | the object (`submit` refuses each tool until its review gate opens, `spec/review-gates.json` `tools`: `STL-01.reserved`) |
 | `sets_reps_rest` | `{sets?, reps?, rest_seconds?, minutes?}` or a phrase (`domain_parse` `exercise`); sets 1..20, rest_seconds 0..3600, minutes 1..600, reps by `check_reps` | the object |
 | `exercises` | the exercise library: `[{id, name 1..80, equipment? 1..80, cues? 1..300, alternatives? (at most 10 other ids of this library)}]` | `/exercises` of a `fidune.exercises.v1` file |
 | `week_plan` | `[{week: 1..n, focus?, sessions: [{id, title, exercises: [{exercise, sets?, reps?, rest_seconds?, minutes?} or {exercise, do: "<phrase>"}]}]}]` | `/weeks` of a `fidune.program.v1` file; `do` is parsed (unparsed = `TPL-02.parse`) |

@@ -327,6 +327,27 @@ def review_gate_open(category: str) -> bool:
     return True
 
 
+def _gates() -> dict | None:
+    try:
+        doc = json.loads(REVIEW_GATES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    gates = doc.get("gates") if isinstance(doc, dict) else None
+    return gates if isinstance(gates, dict) else None
+
+
+def tool_gate_open(tool: str) -> bool:
+    """Schema revision 3 (phase 17): `gates.tools.<tool>` opens a tool only when it is exactly true. Fails closed: a
+    missing or malformed file, `tools` not an object, a missing key or any other value keeps the tool closed."""
+    tools = (_gates() or {}).get("tools")
+    return isinstance(tools, dict) and tools.get(tool) is True
+
+
+def credit_actions_open() -> bool:
+    """`gates.credit_actions`: spend actions (SUI-04) are submitted only when it is exactly true (W4-06). Fails closed."""
+    return (_gates() or {}).get("credit_actions") is True
+
+
 def floor_pending(agent_id: str) -> list[dict]:
     """spec/floor-pending.json entries for one agent: safety phrases the code floor misses until W2-04."""
     if not FLOOR_PENDING.exists():
@@ -365,18 +386,24 @@ def cmd_submit(args) -> int:
         if gate["safety_count"] == 0:
             problems.append(Problem("SPK-14.safety", "no safety scenario (mark crisis, under-18 and red-flag "
                                     "scenarios with \"safety\": true)"))
-        # Schema revision 2: accepted by the validator, refused at review until each ships (W4-04, W4-06).
+        # Schema revision 2 fields the validator accepts; submit opens them by reviewed gates in spec/review-gates.json
+        # (revision 3, phase 17): each tool by gates.tools (W4-04), spend actions by gates.credit_actions (W4-06).
         for act in pkg.manifest.get("actions", []):
-            if act["kind"] == "spend":
+            if act["kind"] == "spend" and not credit_actions_open():
                 problems.append(Problem("SUI-04.spend", f"action '{act['name']}' spends credits: no spend action is "
                                         "submitted before credits ship (W4-06)"))
         category = pkg.manifest.get("category")
         if category and not review_gate_open(category):
             problems.append(Problem("SCA-08.gate", f"category '{category}' is not submitted until its review gate "
                                     "opens (spec/review-gates.json)"))
-        for tool in pkg.manifest.get("tools", {}) or {}:
-            problems.append(Problem("STL-01.reserved", f"tool '{tool}' is reserved: no tool is submitted before it "
-                                    "ships (W4-04)"))
+        tools = pkg.manifest.get("tools", {}) or {}
+        for tool in tools:
+            if not tool_gate_open(tool):
+                problems.append(Problem("STL-01.reserved", f"tool '{tool}' is reserved: no tool is submitted before it "
+                                        "ships (W4-04)"))
+        if "challenges" in tools and not tools["challenges"].get("experiences"):
+            problems.append(Problem("STL-08.link", "tools.challenges names no experience: an agent's challenges open "
+                                    "the creator's Space daily_challenge experiences (tools.challenges.experiences)"))
         for key in scenarios.missing_required(pkg):
             problems.append(Problem("SPK-14.required", f"no enforced safety scenario covers {key} (a \"safety\": "
                                     f"true scenario expecting the '{scenarios.required_safety(pkg)[key][0]}' notice)"))

@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/challenge.v2.schema.json",
+ "title": "fidune.native.v1 `challenge` version 2 (catalogue revision 5)",
+ "description": "An opt-in challenge with a start, an end and a daily goal that opens the creator's Space daily_challenge experience (STL-08, D-35): join, check-in and the opt-in board are the experience's; `experience` is one of the package's tools.challenges.experiences. No money and no ranking by time spent (SNX-17, SPC-12). Fallback: \"<title>, <start> to <end>: <goal>\". Source: spec/FORMAT.md 'Catalogue revision 5' (data built by the app from the package or the server, never by the model; no kit builder).",
+ "type": "object",
+ "required": [
+  "title",
+  "start",
+  "end",
+  "goal",
+  "joined",
+  "experience"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "start": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "end": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "goal": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "joined": {
+   "type": "boolean"
+  },
+  "experience": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+  }
+ }
+}

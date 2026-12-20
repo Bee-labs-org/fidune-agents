@@ -231,6 +231,18 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     mut("sui08-chart-source", diet, lambda d: comps(d).update(chart={"version": 1, "series": ["sessions_per_week"]}))
     mut("sui08-stat-tile-source", diet, lambda d: comps(d).update(stat_tile={"version": 1, "stats": ["sessions_total"]}))
     mut("snx04-version-button", "example.intake-coach", lambda d: comps(d)["button"].update(version=2))
+    # Schema revision 3 (W4-04, plan 20261219-2126 phase 17): one refusal per new rule on a real reference bundle.
+    rev5 = lambda d, **c: (d["manifest"].update(min_catalogue=5), comps(d).update(c))  # noqa: E731
+    mut("snx16-slot-picker-no-booking", fit, lambda d: rev5(d, slot_picker={"version": 1}))
+    mut("snx13-doc-viewer-no-files", fit, lambda d: rev5(d, doc_viewer={"version": 1}))
+    mut("stl10-lesson-no-course", fit, lambda d: rev5(d, lesson={"version": 1}))
+    mut("stl10-course-unknown-lesson", fit, lambda d: d["manifest"].setdefault("content", {}).update(course={
+        "modules": [{"title": "Basics", "lessons": ["one", "two"]}], "lessons": [{"id": "one", "title": "One", "body_md": "a"}]}))
+    mut("stl08-challenge-v2-no-experiences", fit, lambda d: rev5(d, challenge={"version": 2}))
+    mut("srt19-job-creator-case", fit, lambda d: d["manifest"].update(jobs=[
+        {"name": "weekly_plan", "kind": "weekly_plan", "day": 0, "step": "program", "uses": ["program.read", "creator_case.propose"]}]))
+    mut("srt19-job-meals-step", fit, lambda d: d["manifest"].update(jobs=[
+        {"name": "weekly_plan", "kind": "weekly_plan", "day": 0, "step": "meals", "uses": ["program.read"]}]))
     big = copy.deepcopy(base[mira])
     big["files"]["knowledge/conversation-ideas.md"] += "x" * (65 * 1024)
     out["bundle-size"] = _canon(big)
