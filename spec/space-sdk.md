@@ -32,7 +32,7 @@ frame ↔ host messages. The app serves each release from the device at its own 
 ## Envelope
 
 ```
-frame → host   {"fidune": "1", "id": <int 1..2147483647, unique per page load>, "op": <op>, "args": {…}}
+frame → host   {"fidune": "1", "id": <int 1..2147483647, counting up within a page load>, "op": <op>, "args": {…}}
 host → frame   {"fidune": "1", "re": <id>, "ok": true, "value": …}
                {"fidune": "1", "re": <id>, "ok": false, "err": <code>}
 host → frame   {"fidune": "1", "event": "pause" | "resume"}            (no reply)
@@ -42,20 +42,48 @@ The host checks, in this order (`sdk_check.Host.handle`; the vectors decide):
 
 1. Not an object, or no `fidune` key → ignored (not an SDK message).
 2. `id` not an integer 1..2³¹−1 → ignored (there is no id to answer).
-3. `id` already used in this page load → `bad_args` (each id answers once).
-4. `fidune` not the string `"1"` → `unsupported`.
-5. Keys other than exactly `fidune, id, op, args`, or `args` not an object → `bad_args`.
-6. `op` not in the table → `unsupported`.
-7. Paused (after a `pause` event, until `resume`) and `op` ≠ `ready` → `paused`.
-8. A house (`kind: house`) and `op` not `ready` / `open_experience` → `unsupported` (SPC-24).
-9. `args` not plain JSON (a non-finite number, a lone surrogate, nested deeper than 32; in the browser also anything a
+3. `id` not above the last id of this page load → `bad_args` (each id answers once). Ids count up, so the host keeps
+   one number per page load, never a growing set of used ids.
+4. More than **50 messages in a window of 1000 ms** (a fixed window that opens with its first message) → the message is
+   dropped and answered `rate_limited`; the host counts every one (the preview prints them). Ignored messages (steps 1
+   and 2) are not counted.
+5. `fidune` not the string `"1"` → `unsupported`.
+6. Keys other than exactly `fidune, id, op, args`, or `args` not an object → `bad_args`.
+7. `op` not in the table → `unsupported`.
+8. Paused (after a `pause` event, until `resume`) and `op` ≠ `ready` → `paused`.
+9. A house (`kind: house`) and `op` not `ready` / `open_experience` → `unsupported` (SPC-24).
+10. `args` not plain JSON (a non-finite number, a lone surrogate, nested deeper than 32; in the browser also anything a
    structured clone carries that JSON does not: a `Date`, `Map`, typed array, class instance or sparse array; only
    plain objects, with `Object.prototype` or a null prototype) or over 16 KiB as compact JSON in UTF-8 → `bad_args`.
    Sizes are `JSON.stringify`'s: a number is written as JS `Number.prototype.toString` writes it (`1.0` → `1`,
    `1e-7` → `1e-7`, `1e21` → `1e+21`); `sdk_check.js_number` is the Python twin and the vectors pin it.
-10. The operation is outside the profile's budget → `budget` (below).
-11. The experience entry lacks the service the operation needs → `unsupported`.
-12. The operation's arguments are wrong → `bad_args`; `checkin` before `join` → `not_joined`.
+11. The operation is outside the profile's budget → `budget` (below).
+12. The experience entry lacks the service the operation needs → `unsupported`.
+13. The operation's arguments are wrong → `bad_args`; `checkin` before `join` → `not_joined`.
+14. The operation's own rate (below) → `budget`: `save` and `vote` at most once per 10 s, `checkin` once per 60 s,
+    counted from the last call that succeeded.
+15. `open_agent`, `open_booking` and `share` open a **confirmation sheet** first; the person declines → `cancelled`.
+
+Every lookup by a name the frame sends (an op, a service, an id in the Space's lists, a reply's `re`, an event name)
+is an own-property or `Map` lookup: `constructor`, `__proto__` and `toString` are never ops, services or ids (vectors
+`op-constructor`, `open-experience-constructor`).
+
+**Page loads.** Each frame document load (the first one, a reload, a link to another page of the bundle: multi-page
+bundles stay supported) starts a new page load: the last id goes back to 0 and the session state (`paused`, the open
+attempt, `joined`) starts again; the host sends `pause` again if the player is still paused. The rate limits (steps 4
+and 14) are **not** reset by a load, so reloading never buys more messages. The app sees a load in its navigation
+delegate; the preview in the frame's `load` event (vectors write it `"load"`, and a clock step `"wait:<ms>"`).
+
+**Rate limits** (security review 2026-12-20; config defaults, the founder confirms): 50 messages per second keeps a
+looping frame from flooding the host; `save`/`vote` per 10 s and `checkin` per 60 s keep a page well under the plane's
+key allowance (cloud `space-wire.md`: 60 operations per 10 minutes), which the plane enforces again whatever the host
+does.
+
+**The frame never acts alone.** `open_agent`, `open_booking` and `share` reply only after the person taps the host's
+sheet (Fidune's own UI, outside the frame); `open_experience` moves inside the same Space and needs no sheet. The frame
+cannot navigate the app or the device by itself: the host's navigation delegate cancels every navigation of the frame
+that leaves the release origin. An outside link (`<a href="https:…" rel="noopener">`, the only kind the checker
+accepts, spec/hosted.md) is cancelled in the frame and opened in the system browser after a confirmation sheet.
 
 The host fills in who, which release and which round (SPC-10): no message carries an id the frame could forge (no
 user, key, experience, version or attempt id); the host answers from the release it loaded.
@@ -86,6 +114,13 @@ user, key, experience, version or attempt id); the host answers from the release
 `bad_args` before any request; the server replays the moves with the entry's `scoring` formula. `finish` without an
 open attempt (`start` first) is `bad_args`; a new `start` replaces an open attempt (the plane counts the budget).
 
+**Replaying moves does not stop forged inputs.** The frame is the creator's code on the person's device: anyone can
+post moves a real game never made (a 1 ms reaction). Recomputing the score from the moves only stops a forged
+*score*. What the plane adds (spec/hosted.md "Plausibility", `play.py`): the finish must come within 30 minutes of
+the attempt's start, every number input of a ranked or friend-challenge entry declares a `min` and a `max` (a move
+outside them is ignored, as every move is), and a move to an undeclared field (`/data/constructor` included) is
+ignored. Rankings of a hosted game stay "For fun" (SPC-12) for this reason.
+
 **Budgets per profile (D-28, SPC-11).** Visible to creators, enforced by the host (the mock too, so a mistake shows in
 preview first) and again by the plane whatever the bundle does:
 
@@ -99,7 +134,8 @@ preview first) and again by the plane whatever the bundle does:
 `paused` (wait for `resume`), `stopped` (the release or creator was disabled: end the game), `not_joined`,
 `offline` (no answer in 10 s, or the plane is unreachable), `consent_needed` (the person must agree in Fidune first:
 the host shows the sheet), `unsupported` (unknown op, another SDK version, a house op, or a service the experience
-does not declare).
+does not declare), `rate_limited` (more than 50 messages a second: slow down), `cancelled` (the person declined the
+confirmation sheet; do nothing, never ask again in a loop).
 
 ## The client (`sdk/fidune-space.js`)
 
@@ -127,7 +163,16 @@ default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 
 So inline scripts and handlers do not run (`SPC-09.inline` says so at upload), nothing is fetched (`connect-src
 'none'` also blocks JSON modules: a house's placement is a JS module, below), workers come only from bundle files, no
-form posts, no `<base>`. The frame has no pop-ups, downloads, camera, microphone or location (app WKWebView settings,
+form posts, no `<base>`. There is no `'wasm-unsafe-eval'`, so WebAssembly cannot compile: that, not the upload scan
+(`SPC-27.eval` names `WebAssembly` early), is the boundary.
+
+**Content types (normative, security review 2026-12-20, H1).** The host serves every file of a release with
+`X-Content-Type-Options: nosniff` and the exact `Content-Type` of its extension from the table in
+[hosted.md](hosted.md#port-notes) (`text/javascript` only for `.js` and `.mjs`, `text/css` only for `.css`; text types
+with `; charset=utf-8`), never a type sniffed from the bytes. With nosniff a browser refuses to run a `.txt`, `.json`
+or `.css` file as a script, or to apply a non-`.css` file as a stylesheet, so the files the upload scan reads as JS
+and CSS are the only ones that can run as code; the checker also refuses the attempt at upload (`SPC-09.type`). Any
+other path is 404. The frame has no pop-ups, downloads, camera, microphone or location (app WKWebView settings,
 SPC-09). Preview is **close to, not equal to, the iPhone** (desktop CSP engines differ in details); the app tests the
 same string on device.
 
@@ -139,8 +184,11 @@ python3 -m fidune_agents preview examples/hosted/reaction-game --experience exam
 
 Runs `hosted.scan` first and refuses to serve a failing bundle (prints the rule ids) unless `--anyway`. Serves, on
 `127.0.0.1` only: the host page on `--port` and the bundle from the next port (two origins, like the player), only
-files listed in the release manifest (no directory listing, no `hosted.json`), each with the CSP above,
-`X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. The host page frames the entry at iPhone sizes
+files listed in the release manifest (no directory listing, no `hosted.json`), the very bytes the scan read, each with
+the CSP above, its extension's `Content-Type`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. The
+frame is `sandbox="allow-scripts allow-same-origin"` (its own origin is another port, never the host page's: no forms,
+pop-ups, top navigation or downloads). The servers drop a connection idle for 10 s and serve at most 16 requests at
+once; `/__log` takes only the host page's Origin and `/__csp` only the frame's. The host page frames the entry at iPhone sizes
 (SE 375×667, Pro Max 440×956), runs a mock host (`preview_mock.js`, in memory, deterministic seed, the checks above)
 and sends `pause`/`resume` from two buttons and when the page is hidden. Every refused message and every CSP
 violation is printed with its rule (`budget` → `SPC-11.profile`, a `finish` with a score → `SPC-10.scoring`, a house

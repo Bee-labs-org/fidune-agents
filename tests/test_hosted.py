@@ -155,7 +155,7 @@ class Vectors(unittest.TestCase):
         # every rule has a failing vector
         self.assertEqual(rules, {"SPC-08.manifest", "SBA-10.level", "SPC-11.profile", "SPC-08.path", "SPC-08.type",
                                  "SPC-08.signature", "SPC-08.size", "SPC-08.secret", "SPC-08.remote", "SPC-08.worker",
-                                 "SPC-08.entry", "SPC-09.inline", "SPC-27.network", "SPC-27.eval", "SPC-27.storage",
+                                 "SPC-08.entry", "SPC-09.inline", "SPC-09.type", "SPC-27.network", "SPC-27.eval", "SPC-27.storage",
                                  "SPC-24.secure_input", "SPC-24.sdk"})
         for e in doc["entries"]:
             got = sorted({p[1:p.index("]")] for p in hosted.entry_problems(e["entry"], e["release"], e["digest"])})

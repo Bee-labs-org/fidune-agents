@@ -1,8 +1,11 @@
 """Space SDK message vectors (spec/vectors/space-sdk-v1.json), written by vectors.py.
 
     {"format": "fidune.space-sdk-vectors.v1", "spec": "spec/space-sdk.md", "version": "1",
-     "cases": [{name, host: {profile, kind, services, index, agents, options}, msgs: [msg | "pause" | "resume"],
-                expect: ["ok" | "ignored" | {"err": code}, one per msg that is not "pause"/"resume"]}]}
+     "cases": [{name, host: {profile, kind, services, index, agents, options, confirms?},
+                msgs: [msg | "pause" | "resume" | "load" | "wait:<ms>"],
+                expect: ["ok" | "ignored" | {"err": code}, one per msg that is an SDK message]}]}
+
+"load" is a new frame document (Host.load); "wait:<ms>" moves the host's clock (starts at 0) by that many ms.
 
 The host page (app phase 20), the preview's mock host and `sdk_check.Host` give the same answers. Every expectation
 is written by hand; build() raises when sdk_check.py disagrees.
@@ -120,7 +123,7 @@ def cases_src() -> list[tuple[str, dict, list, list]]:
         ("save-exponents-12001-bytes", GAME, [m("save", {"data": [1e-7] * 2400})], [E("bad_args")]),
         ("save-extra-key", GAME, [m("save", {"data": 1, "key": "best"})], [E("bad_args")]),
         ("checkin-before-join", GAME, [m("checkin"), m("join"), m("checkin")], [E("not_joined"), OK, OK]),
-        ("vote", POLL, [m("vote", {"option": 0}), m("vote", {"option": 2})], [OK, OK]),
+        ("vote", POLL, [m("vote", {"option": 0}), "wait:10000", m("vote", {"option": 2})], [OK, OK]),
         ("vote-out-of-range", POLL, [m("vote", {"option": 3}), m("vote", {"option": -1})], [E("bad_args"), E("bad_args")]),
         ("vote-not-integer", POLL, [m("vote", {"option": "a"}), m("vote", {"option": 0.5}), m("vote", {"option": True})],
          [E("bad_args"), E("bad_args"), E("bad_args")]),
@@ -142,6 +145,53 @@ def cases_src() -> list[tuple[str, dict, list, list]]:
         # ---------------------------------------------------------------- pause (SPC-09)
         ("paused", GAME, ["pause", m("start"), m("ready"), "resume", m("start")], [E("paused"), OK, OK]),
         ("paused-before-budget", LOCAL, ["pause", m("start")], [E("paused")]),
+        # ---------------------------------------------------------------- security review 2026-12-20 (M6, M9)
+        # Ids count up within a page load (the host keeps one number, never a growing set); a new frame document
+        # (reload or navigation inside the frame) starts them, and the session state, again.
+        ("id-lower-than-last", GAME, [{"fidune": "1", "id": 5, "op": "ready", "args": {}},
+                                      {"fidune": "1", "id": 4, "op": "ready", "args": {}}], [OK, E("bad_args")]),
+        ("id-reset-on-frame-load", GAME, [{"fidune": "1", "id": 1, "op": "ready", "args": {}}, "load",
+                                          {"fidune": "1", "id": 1, "op": "ready", "args": {}},
+                                          {"fidune": "1", "id": 1, "op": "ready", "args": {}}], [OK, OK, E("bad_args")]),
+        ("attempt-closed-by-frame-load", GAME, [m("start"), "load", {"fidune": "1", "id": 1, "op": "finish",
+                                                                     "args": {"moves": []}}], [OK, E("bad_args")]),
+        ("joined-reset-by-frame-load", GAME, [m("join"), "load", {"fidune": "1", "id": 1, "op": "checkin", "args": {}}],
+         [OK, E("not_joined")]),
+        ("pause-reset-by-frame-load", GAME, ["pause", m("start"), "load", {"fidune": "1", "id": 1, "op": "start",
+                                                                          "args": {}}], [E("paused"), OK]),
+        # Message rate: 50 per 1000 ms window, then dropped with rate_limited (counted); the next window is open.
+        ("rate-50-per-second", GAME, [{"fidune": "1", "id": i, "op": "ready", "args": {}} for i in range(1, 52)]
+         + ["wait:1000", {"fidune": "1", "id": 52, "op": "ready", "args": {}}], [OK] * 50 + [E("rate_limited"), OK]),
+        ("rate-window-not-reset-by-load", GAME, [{"fidune": "1", "id": i, "op": "ready", "args": {}} for i in range(1, 51)]
+         + ["load", {"fidune": "1", "id": 1, "op": "ready", "args": {}}], [OK] * 50 + [E("rate_limited")]),
+        ("rate-ignored-messages-not-counted", GAME, [{"type": "resize"}] * 60 + [m("ready")], [IGN] * 60 + [OK]),
+        # Per-operation limits: save and vote once per 10 s, checkin once per 60 s (budget); a refused call does not
+        # count; a frame load does not reset them.
+        ("save-every-10-s", GAME, [m("save", {"data": 1}), "wait:9999", m("save", {"data": 2}), "wait:1",
+                                   m("save", {"data": 3})], [OK, E("budget"), OK]),
+        ("save-limit-not-reset-by-load", GAME, [m("save", {"data": 1}), "load",
+                                                {"fidune": "1", "id": 1, "op": "save", "args": {"data": 2}}],
+         [OK, E("budget")]),
+        ("save-bad-args-not-counted", GAME, [m("save", {"data": 1, "x": 2}), m("save", {"data": 1})], [E("bad_args"), OK]),
+        ("vote-every-10-s", POLL, [m("vote", {"option": 0}), "wait:5000", m("vote", {"option": 1})], [OK, E("budget")]),
+        ("checkin-every-60-s", GAME, [m("join"), m("checkin"), "wait:59999", m("checkin"), "wait:1", m("checkin")],
+         [OK, OK, E("budget"), OK]),
+        ("ready-and-load-not-limited", GAME, [m("ready"), m("load"), m("ready"), m("load")], [OK, OK, OK, OK]),
+        # Confirmation sheets: open_agent, open_booking and share happen only after the person confirms.
+        ("open-agent-declined", host(confirms=False), [m("open_agent", {"id": "ai.fidune.running-coach"})],
+         [E("cancelled")]),
+        ("open-booking-declined", host(confirms=False), [m("open_booking", {"id": "ai.fidune.running-coach"})],
+         [E("cancelled")]),
+        ("share-declined", host(confirms=False), [m("share")], [E("cancelled")]),
+        ("open-experience-no-sheet", host(confirms=False), [m("open_experience", {"id": "beelabs.quick-quiz"})], [OK]),
+        ("declined-after-checks", host(confirms=False), [m("open_agent", {"id": "ai.fidune.companion"})], [E("bad_args")]),
+        # Own-property lookups (M9): names of Object.prototype are never ops, services, ids or list members.
+        ("op-constructor", GAME, [m("constructor"), m("__proto__"), m("toString"), m("hasOwnProperty")],
+         [E("unsupported")] * 4),
+        ("open-experience-constructor", GAME, [m("open_experience", {"id": "constructor"})], [E("bad_args")]),
+        ("open-agent-proto", GAME, [m("open_agent", {"id": "a.__proto__"})], [E("bad_args")]),
+        ("args-proto-key", GAME, [m("ready", {"__proto__": 1})], [E("bad_args")]),
+        ("save-proto-key-data", GAME, [m("save", {"data": {"__proto__": {"x": 1}, "constructor": 2}})], [OK]),
     ]
 
 
@@ -156,11 +206,11 @@ def _run(h: dict, msgs: list) -> list:
     host = Host(**h)
     out = []
     for msg in msgs:
-        if msg == "pause":
-            host.pause()
+        if msg in ("pause", "resume", "load"):
+            getattr(host, msg)()
             continue
-        if msg == "resume":
-            host.resume()
+        if isinstance(msg, str) and msg.startswith("wait:"):
+            host.wait(int(msg[5:]))
             continue
         r = host.handle(msg)
         out.append(IGN if r is None else OK if r["ok"] else {"err": r["err"]})
@@ -184,5 +234,6 @@ def doc() -> dict:
     from . import sdk_check as s
     return {"format": FORMAT, "spec": "spec/space-sdk.md", "version": s.VERSION,
             "limits": {"args_bytes": s.MAX_ARGS, "save_bytes": s.MAX_SAVE, "moves": s.MAX_MOVES, "id_max": s.MAX_ID,
-                       "depth": s.MAX_DEPTH},
+                       "depth": s.MAX_DEPTH, "messages_per_window": s.MSG_LIMIT, "window_ms": s.MSG_WINDOW_MS,
+                       "op_every_ms": s.OP_EVERY_MS},
             "cases": cases()}

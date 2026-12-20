@@ -106,7 +106,7 @@ class Served(unittest.TestCase):
         self.assertEqual(post(self.p.host_origin + "/__log", {"op": "start", "err": "budget", "rule": "SPC-11.profile"}), 204)
         self.assertEqual(post(self.p.host_origin + "/__csp", {"csp-report": {
             "document-uri": self.p.frame_origin + "/index.html", "effective-directive": "connect-src",
-            "blocked-uri": "https://x.example/level.json"}}), 204)
+            "blocked-uri": "https://x.example/level.json"}}, origin=self.p.frame_origin), 204)
         self.assertIn("REFUSED  start  budget  SPC-11.profile", self.lines)
         self.assertIn("BLOCKED  SPC-27.network  connect-src  https://x.example/level.json", self.lines)
 
@@ -122,13 +122,14 @@ class Served(unittest.TestCase):
         self.assertEqual(code, 421)
         port = self.p.host_origin.rsplit(":", 1)[1]
         self.assertEqual(get(f"http://localhost:{port}/")[0], 200)
-        # Only the host page may write the refusal log; CSP reports come with no Origin, "null" or either origin.
+        # Only the host page may write the refusal log; only the frame's origin sends CSP reports (review L5: the
+        # exact Origin; the sandboxed frame keeps its own origin).
         self.assertEqual(post(self.p.host_origin + "/__log", {"op": "x"}, origin=self.p.frame_origin), 403)
         self.assertEqual(post(self.p.host_origin + "/__log", {"op": "x"}, origin="http://evil.example"), 403)
         self.assertEqual(post(self.p.host_origin + "/__log", {"op": "x"}, origin=None), 403)
-        for origin in (None, "null", self.p.frame_origin):
-            self.assertEqual(post(self.p.host_origin + "/__csp", {"csp-report": "x"}, origin=origin), 204, origin)
-        self.assertEqual(post(self.p.host_origin + "/__csp", {}, origin="http://evil.example"), 403)
+        self.assertEqual(post(self.p.host_origin + "/__csp", {"csp-report": "x"}, origin=self.p.frame_origin), 204)
+        for origin in (None, "null", self.p.host_origin, "http://evil.example", self.p.frame_origin + "/"):
+            self.assertEqual(post(self.p.host_origin + "/__csp", {}, origin=origin), 403, origin)
 
     def test_bad_lengths_are_refused(self):
         import http.client
@@ -139,6 +140,7 @@ class Served(unittest.TestCase):
             c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
             try:
                 c.putrequest("POST", "/__csp", skip_accept_encoding=True)
+                c.putheader("Origin", self.p.frame_origin)
                 for k, v in headers.items():
                     c.putheader(k, v)
                 c.endheaders()

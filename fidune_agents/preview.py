@@ -65,12 +65,12 @@ class Preview:
                  experience: str | Path | None = None, space: str | Path | None = None, anyway: bool = False,
                  out: Callable[[str], None] = print):
         self.out = out
-        result = hosted.scan(bundle)
+        raw = hosted.read_dir(bundle)  # read once: the bytes served are the bytes scanned (review L3)
+        result = hosted.scan(raw)
         self.problems = result.problems
         if result.manifest is None or (result.problems and not anyway):
             raise PreviewRefused(result.problems)
         m = result.manifest
-        raw = hosted.read_dir(bundle)
         self.files = {f["path"]: (raw[f["path"]], f["type"]) for f in m["files"]}
         self.manifest = m
         self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
@@ -90,11 +90,11 @@ class Preview:
             sm = package.load(space).manifest
             cfg["index"], cfg["agents"] = list(sm.get("experiences", [])), list(sm.get("agents", []))
         self.cfg = cfg
-        self.host_server = ThreadingHTTPServer(("127.0.0.1", port), self._host_handler())
+        self.host_server = _BoundedServer(("127.0.0.1", port), self._host_handler())
         self.host_origin = f"http://127.0.0.1:{self.host_server.server_address[1]}"
         hport = self.host_server.server_address[1]
         fport = frame_port if frame_port is not None else (hport + 1 if port and hport < 65535 else 0)
-        self.frame_server = ThreadingHTTPServer(("127.0.0.1", fport), self._frame_handler())
+        self.frame_server = _BoundedServer(("127.0.0.1", fport), self._frame_handler())
         self.frame_origin = f"http://127.0.0.1:{self.frame_server.server_address[1]}"
         cfg["frameOrigin"] = self.frame_origin
         self.csp = player_csp(self.host_origin) + f"; report-uri {self.host_origin}/__csp"
@@ -106,6 +106,8 @@ class Preview:
         preview = self
 
         class Frame(BaseHTTPRequestHandler):
+            timeout = SOCKET_TIMEOUT
+
             def log_message(self, fmt, *args):
                 pass
 
@@ -151,7 +153,9 @@ class Preview:
 
     def _host_page(self) -> bytes:
         page = (HERE / "preview_host.html").read_text(encoding="utf-8")
-        cfg = json.dumps(self.cfg, ensure_ascii=True).replace("</", "<\\/")
+        # Every <, > and & as a JSON escape: the config can never end its <script> element (review L5).
+        cfg = json.dumps(self.cfg, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e") \
+            .replace("&", "\\u0026")
         return page.replace("__CONFIG__", cfg).encode("utf-8")
 
     def _host_handler(self):
@@ -159,6 +163,8 @@ class Preview:
         static = {"/__host.js": "preview_host.js", "/__mock.js": "preview_mock.js"}
 
         class Host(BaseHTTPRequestHandler):
+            timeout = SOCKET_TIMEOUT
+
             def log_message(self, fmt, *args):
                 pass
 
@@ -186,9 +192,10 @@ class Preview:
                 if not preview.host_ok(self.headers.get("Host"), preview.host_origin):
                     return self._send(421, b"wrong host\n", "text/plain; charset=utf-8")
                 origin = self.headers.get("Origin")
-                allowed = {preview.host_origin} if self.path == "/__log" else {None, "null", preview.host_origin,
-                                                                             preview.frame_origin}
-                if origin not in allowed:
+                # Review L5: the exact Origin. The host page posts its log; the frame's CSP reports come from the frame
+                # (sandbox allow-scripts allow-same-origin keeps its origin; it is another port, so not the host's).
+                allowed = preview.host_origin if self.path == "/__log" else preview.frame_origin
+                if origin != allowed:
                     return self._send(403, b"wrong origin\n", "text/plain; charset=utf-8")
                 if self.headers.get("Transfer-Encoding"):
                     return self._send(411, b"length required\n", "text/plain; charset=utf-8")
@@ -233,6 +240,33 @@ class Preview:
         for server in (self.host_server, self.frame_server):
             server.shutdown()
             server.server_close()
+
+
+SOCKET_TIMEOUT = 10   # seconds a connection may sit idle (review L5)
+MAX_CONNECTIONS = 16  # requests served at once per server; more wait in the accept queue
+
+
+class _BoundedServer(ThreadingHTTPServer):
+    """A thread per request, at most MAX_CONNECTIONS at once (review L5: a bounded pool)."""
+    daemon_threads = True
+
+    def __init__(self, *a, **kw):
+        self._slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        super().__init__(*a, **kw)
+
+    def process_request(self, request, client_address):
+        self._slots.acquire()
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 class PreviewRefused(Exception):

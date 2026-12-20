@@ -6,7 +6,14 @@
   var SIZES = { se: [375, 667], "pro-max": [440, 956] };
   var frame = document.getElementById("frame");
   var logBox = document.getElementById("log");
-  var host = FiduneMockHost.makeHost(cfg);
+  // The sandbox (preview_host.html) keeps scripts and the frame's own origin (another port, so never this page's);
+  // no forms, pop-ups, top navigation or downloads. Sheets the person confirms (spec/space-sdk.md): window.confirm.
+  var paused = false;
+  var host = FiduneMockHost.makeHost(Object.assign({}, cfg, {
+    confirm: function (op, args) {
+      return window.confirm(op === "share" ? "The game asks to share. Share?" : "The game asks to open " + args.id + ". Open?");
+    }
+  }));
 
   function log(line, report) {
     logBox.textContent += line + "\n";
@@ -25,7 +32,8 @@
   }
 
   function event(name) {
-    if (name === "pause") host.pause(); else host.resume();
+    paused = name === "pause";
+    if (paused) host.pause(); else host.resume();
     frame.contentWindow.postMessage({ fidune: "1", event: name }, cfg.frameOrigin);
     log("event " + name);
   }
@@ -50,6 +58,12 @@
   document.getElementById("resume").addEventListener("click", function () { event("resume"); });
   document.getElementById("reload").addEventListener("click", function () { location.reload(); });
   document.addEventListener("visibilitychange", function () { event(document.hidden ? "pause" : "resume"); });
+  // Every document the frame loads (a reload, a link inside the bundle) starts with new ids and session state.
+  frame.addEventListener("load", function () {
+    host.load();
+    log("frame loaded: ids and session state start again");
+    if (paused) event("pause");
+  });
   size(cfg.device);
   frame.src = cfg.frameOrigin + "/" + cfg.entry;
   log("profile " + cfg.profile + ", kind " + cfg.kind + ", services " + (cfg.services.join(", ") || "none"));

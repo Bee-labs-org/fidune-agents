@@ -10,8 +10,11 @@
     openAgent: "open_agent", openBooking: "open_booking", openExperience: "open_experience"
   };
   var next = 1;
-  var waiting = {};
-  var listeners = { pause: [], resume: [] };
+  // A Map and a null-prototype object: a reply's `re` or an event name never reaches Object.prototype.
+  var waiting = new Map();
+  var listeners = Object.create(null);
+  listeners.pause = [];
+  listeners.resume = [];
 
   function fail(code) {
     var e = new Error("Fidune SDK: " + code);
@@ -23,10 +26,10 @@
     return new Promise(function (resolve, reject) {
       var id = next++;
       var timer = g.setTimeout(function () {
-        delete waiting[id];
+        waiting.delete(id);
         reject(fail("offline"));
       }, TIMEOUT);
-      waiting[id] = { resolve: resolve, reject: reject, timer: timer };
+      waiting.set(id, { resolve: resolve, reject: reject, timer: timer });
       var msg = { fidune: V, id: id, args: args || {} };
       msg["op"] = name;
       g.parent.postMessage(msg, "*");
@@ -40,9 +43,9 @@
       listeners[d.event].slice().forEach(function (fn) { fn(); });
       return;
     }
-    var w = waiting[d.re];
+    var w = waiting.get(d.re);
     if (!w) return;
-    delete waiting[d.re];
+    waiting.delete(d.re);
     g.clearTimeout(w.timer);
     if (d.ok === true) w.resolve(d.value === undefined ? {} : d.value);
     else w.reject(fail(typeof d.err === "string" ? d.err : "bad_args"));

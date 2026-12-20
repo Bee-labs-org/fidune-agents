@@ -23,14 +23,26 @@ MAX_LABEL = 40
 _EXP = re.compile(r"[a-z0-9][a-z0-9.-]{0,63}")
 
 
-def place_problems(text: str) -> list[str]:
+def place_problems(text: str | bytes) -> list[str]:
+    """Problems of a place.js (its text, or its bytes as uploaded); never raises (review L2)."""
     def bad(msg: str) -> list[str]:
         return [f"[SPC-24.place] place.js: {msg}"]
+    if isinstance(text, bytes):
+        try:
+            text = text.decode("utf-8")
+        except UnicodeDecodeError:
+            return bad("not UTF-8")
+    if not isinstance(text, str):
+        return bad("not a file")
     if not (text.startswith(PREFIX) and text.endswith(SUFFIX)):
         return bad(f"must be exactly `{PREFIX}{{…}}{SUFFIX.strip()}` and a final newline")
+    from .experience import _too_deep
+    body = text[len(PREFIX):-len(SUFFIX)]
+    if _too_deep(body, 8) is not None:
+        return bad("the object is nested deeper than 8 levels")
     try:
-        doc = json.loads(text[len(PREFIX):-len(SUFFIX)])
-    except ValueError:
+        doc = json.loads(body)
+    except (ValueError, RecursionError):
         return bad("the object after `export default` is not JSON")
     if not isinstance(doc, dict) or set(doc) != {"items"} or not isinstance(doc["items"], list):
         return bad('the object is {"items": [...]}')
@@ -45,7 +57,8 @@ def place_problems(text: str) -> list[str]:
         s, e, label = it["slot"], it["experience"], it["label"]
         if not isinstance(s, int) or isinstance(s, bool) or not 1 <= s <= MAX_ITEMS or s in slots:
             out += bad(f"items[{i}].slot is a whole number 1..{MAX_ITEMS}, each slot once")
-        slots.add(s)
+        else:
+            slots.add(s)  # only a valid slot (a list or an object is not hashable)
         if not isinstance(e, str) or not _EXP.fullmatch(e):
             out += bad(f"items[{i}].experience is an experience id")
         if not isinstance(label, str) or not label.strip() or len(label) > MAX_LABEL:
@@ -53,12 +66,15 @@ def place_problems(text: str) -> list[str]:
     return out
 
 
-def check(folder: str | Path) -> hosted.Result:
-    r = hosted.scan(folder)
-    place = Path(folder) / "place.js"
-    extra = place_problems(place.read_text(encoding="utf-8")) if place.is_file() else \
+def check(folder: str | Path | dict) -> hosted.Result:
+    """The hosted scan plus place.js, both over the same bytes (one read of the folder, never a symbolic link
+    followed; review L2): problems are reported, never raised."""
+    files = hosted.read_dir(folder) if isinstance(folder, (str, Path)) else dict(folder)
+    r = hosted.scan(files)
+    place = files.get("place.js")
+    extra = place_problems(place) if isinstance(place, bytes) else \
         ["[SPC-24.place] place.js: missing (a house template places its items there)"]
     if extra:
-        r.problems.extend(extra)
+        r.problems.extend(hosted.printable(x) for x in extra if hosted.printable(x) not in r.problems)
         r.digest = None
     return r

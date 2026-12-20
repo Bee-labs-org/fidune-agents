@@ -38,7 +38,9 @@ RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-0
          "SPC-06.routine", "SPC-06.planner", "SPC-06.lesson", "SPC-06.poll", "SPC-06.media_collection",
          "SPC-06.workbook", "SNX-05.rights", "SAG-11.release",
          # W4 hosted entries
-         "SBA-10.level", "SPC-10.scoring", "SPC-11.profile", "SPC-24.house"}
+         "SBA-10.level", "SPC-10.scoring", "SPC-11.profile", "SPC-24.house",
+         # security review 2026-12-20
+         "SPK-03.bidi"}
 
 
 def load(name: str) -> Experience:
@@ -175,7 +177,7 @@ class Vectors(unittest.TestCase):
         first_five = {f"experience-v1/valid/{n}.bundle.json" for n in TEMPLATES}
         self.assertTrue(all(n >= 3 for k, n in templates.items() if k in first_five), per_template)
         self.assertEqual(set(per_template) - set(templates), {"play-v1/budget.bundle.json", "play-v1/rules.bundle.json"})
-        self.assertEqual({c["refused"] for c in doc["cases"] if "refused" in c}, {"moves", "env", "budget"})
+        self.assertEqual({c["refused"] for c in doc["cases"] if "refused" in c}, {"moves", "env", "budget", "window"})
         kinds = {e["type"] for c in doc["cases"] if "expect" in c for e in c["expect"]["events"]}
         self.assertEqual(kinds, {"goto", "reveal", "finish", "ignored"})
         reasons = {e["reason"] for c in doc["cases"] if "expect" in c for e in c["expect"]["events"] if "reason" in e}

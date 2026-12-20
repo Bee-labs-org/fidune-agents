@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,6 +47,8 @@ MAX_PATH = 160
 MAX_DEPTH = 8
 # Folder litter a desktop adds without asking; `scan(<folder>)` leaves these out (an upload never carries them).
 OS_LITTER = (".DS_Store", "Thumbs.db", "desktop.ini")
+# A path `read_dir` could not read (a socket, a FIFO, no permission): refused as SPC-08.path, never a crash (review L2).
+UNREADABLE = object()
 
 TEXT_TYPES = {"html": "text/html", "css": "text/css", "js": "text/javascript", "mjs": "text/javascript",
               "json": "application/json", "txt": "text/plain"}
@@ -101,19 +104,37 @@ def read_dir(root: str | Path) -> dict[str, bytes]:
     root = Path(root)
     out: dict[str, Any] = {}
     total = 0
-    for p in sorted(root.rglob("*")):
-        rel = p.relative_to(root).as_posix()
-        if p.name in OS_LITTER:
-            continue
-        if len(out) > MAX_FILES + 1:
-            break
-        if p.is_symlink():
-            out[rel] = None
-        elif p.is_file():
+    # os.walk, not rglob: the walk stops as soon as there are more files than any bundle may hold (review L4), so a
+    # folder with a dependency tree is never listed whole. Sorted names keep the order deterministic.
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        here = Path(dirpath)
+        dirnames.sort()
+        for name in [d for d in dirnames if (here / d).is_symlink()]:
+            dirnames.remove(name)
+            out[(here / name).relative_to(root).as_posix()] = None  # a link to a folder: refused, never followed
+        for name in sorted(filenames):
+            if len(out) > MAX_FILES + 1:
+                return out
+            if name in OS_LITTER:
+                continue
+            p = here / name
+            rel = p.relative_to(root).as_posix()
+            if p.is_symlink():
+                out[rel] = None
+                continue
+            if not p.is_file():
+                out[rel] = UNREADABLE  # a socket, a FIFO or a device: never opened
+                continue
             budget = max(0, min(MAX_FILE + 1, MAX_TOTAL_HOUSE + 1 - total))
-            with p.open("rb") as f:
-                out[rel] = f.read(budget)
+            try:
+                with p.open("rb") as f:
+                    out[rel] = f.read(budget)
+            except OSError:
+                out[rel] = UNREADABLE
+                continue
             total += len(out[rel])
+        if len(out) > MAX_FILES + 1:
+            return out
     return out
 
 
@@ -136,14 +157,17 @@ def _read_manifest(raw: bytes, problems: list[str]) -> dict | None:
     if len(raw) > MAX_MANIFEST:
         bad(f"{len(raw)} bytes; at most {MAX_MANIFEST}")
         return None
+    if raw.startswith(b"\xef\xbb\xbf"):  # the BOM's bytes EF BB BF, checked before decoding (port note)
+        bad("a byte-order mark")
+        return None
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
         bad("not UTF-8")
         return None
     from .experience import _too_deep
-    if text.startswith("﻿") or _too_deep(text, 8) is not None:
-        bad("a byte-order mark or JSON nested deeper than 8 levels")
+    if _too_deep(text, 8) is not None:
+        bad("JSON nested deeper than 8 levels")
         return None
     dups: list[str] = []
 
@@ -255,7 +279,7 @@ SECRET_PATTERNS = [
     ("Slack token", re.compile(r"(?<![A-Za-z0-9_])xox[bpas]-[A-Za-z0-9-]{10,}")),
 ]
 # A long base64-ish value right after a key/secret/token name: `apiKey = "…"`, "client_secret": "…".
-SECRET_ASSIGN = re.compile(r"(?i)(?:key|secret|token)[A-Za-z0-9_-]{0,20}[\"']?[ \t]{0,4}[:=][ \t]{0,4}[\"'`]?"
+SECRET_ASSIGN = re.compile(r"(?ia)(?:key|secret|token)[A-Za-z0-9_-]{0,20}[\"']?[ \t]{0,4}[:=][ \t]{0,4}[\"'`]?"
                            r"([A-Za-z0-9+/_=-]{40,})")
 
 
@@ -301,18 +325,27 @@ def _w(word: str) -> str:
 NETWORK = [re.compile(_w("fetch")), re.compile("XMLHttpRequest"), re.compile("WebSocket"),
            re.compile("EventSource"), re.compile("sendBeacon"), re.compile("RTCPeerConnection"),
            re.compile("WebTransport"), re.compile(f"navigator{WS}*\\.{WS}*connection(?![{ID}])")]
-EVAL = [re.compile(_w("eval")), re.compile(f"(?<![{ID}])Function{WS}*\\("),
-        re.compile(f"(?<![{ID}])set(?:Timeout|Interval){WS}*\\({WS}*[\"'`]"),
-        re.compile(f"(?<![{ID}])document{WS}*\\.{WS}*write(?:ln)?(?![{ID}])")]
+# `Function` and the timers also run a template literal: Function`code` and setTimeout`code` (review M1).
+# WebAssembly compiles code from bytes; the player CSP has no 'wasm-unsafe-eval', which is the real boundary (M2).
+EVAL = [re.compile(_w("eval")), re.compile(f"(?<![{ID}])Function{WS}*[(`]"),
+        re.compile(f"(?<![{ID}])set(?:Timeout|Interval){WS}*(?:\\({WS}*[\"'`]|`)"),
+        re.compile(f"(?<![{ID}])document{WS}*\\.{WS}*write(?:ln)?(?![{ID}])"), re.compile("WebAssembly")]
 STORAGE = [re.compile("[Ii]ndexedDB"), re.compile("localStorage"), re.compile("sessionStorage"),
            re.compile(f"(?<![{ID}])document{WS}*\\.{WS}*cookie(?![{ID}])")]
 SERVICE_WORKER = [re.compile("serviceWorker"), re.compile("importScripts")]
 _LIT = "(?:\"([^\"\\\\\\n]*)\"|'([^'\\\\\\n]*)'|`([^`\\\\$]*)`)"
-WORKER = re.compile(f"(?<![{ID}])(?:Shared)?Worker{WS}*\\({WS}*(?:new{WS}+URL{WS}*\\({WS}*)?(?:{_LIT})?")
+# A template literal right after Worker or import is a computed specifier (review M1): `[(`]`.
+WORKER = re.compile(f"(?<![{ID}])(?:Shared)?Worker{WS}*(?:`|\\({WS}*(?:new{WS}+URL{WS}*\\({WS}*)?(?:{_LIT})?)")
 IMPORT_FROM = re.compile(f"(?<![{ID}.])(?:from|import){WS}*{_LIT}")
-IMPORT_CALL = re.compile(f"(?<![{ID}.])import{WS}*\\({WS}*(?:{_LIT})?")
+IMPORT_CALL = re.compile(f"(?<![{ID}.])import{WS}*(?:`|\\({WS}*(?:{_LIT})?)")
 # An absolute URL as the start of a JS string: "https://…", '//cdn…', `wss://…`.
-JS_URL = re.compile(f"[\"'`]{WS}*(?:(?:https?|wss?|ftp):|[/\\\\]{{2}}[A-Za-z0-9])", re.I)
+JS_URL = re.compile(f"[\"'`]{WS}*(?:(?:https?|wss?|ftp):|[/\\\\]{{2}}[A-Za-z0-9])", re.I | re.A)
+# Other schemes at the start of a JS string, as the HTML attribute check reads them (review M4): code or a document
+# inline (data:, blob:, javascript:, vbscript:) is SPC-09.inline; a way out of the bundle (file:, about:, Fidune's own
+# fidune: and fidune-exp: schemes) is SPC-08.remote. A data: URL of one of the bundle's own media types is fine.
+JS_SCHEME = re.compile(f"[\"'`]{WS}*(data|blob|javascript|vbscript|file|about|fidune-exp|fidune):", re.I | re.A)
+JS_DATA_MEDIA = re.compile(f"[\"'`]{WS}*data:(?:image/(?:png|jpeg|gif|webp)|audio/(?:mp4|mpeg)|font/woff2)[;,]",
+                           re.I | re.A)
 # Namespace names that are never fetched (createElementNS, setAttributeNS).
 JS_URL_OK = re.compile(r"[\"'`]http://www\.w3\.org/(?:1999/xhtml|2000/svg|1998/Math/MathML|1999/xlink|"
                        r"XML/1998/namespace|2000/xmlns/)[\"'`]")
@@ -346,13 +379,79 @@ def _first(pats: list, t: str) -> re.Match | None:
     return min(hits, key=lambda m: m.start()) if hits else None
 
 
+_JS_LINE_END = re.compile("[\r\n]")
+
+
+def js_blank_comments(t: str) -> str:
+    """`/* … */` and `// …` (to the line end, which stays) replaced by one space; an unclosed `/*` drops the rest. A
+    linear scan, as css_strip_comments. It does not know strings or regular expressions: it only ever removes text,
+    and the as-written view is scanned too (review M1)."""
+    out, i, n = [], 0, len(t)
+    while True:
+        j = t.find("/", i)
+        if j < 0 or j + 1 >= n:
+            out.append(t[i:])
+            return "".join(out)
+        c = t[j + 1]
+        if c == "*":
+            out.append(t[i:j])
+            k = t.find("*/", j + 2)
+            if k < 0:
+                return "".join(out)
+            out.append(" ")
+            i = k + 2
+        elif c == "/":
+            out.append(t[i:j])
+            out.append(" ")
+            e = _JS_LINE_END.search(t, j + 2)
+            if not e:
+                return "".join(out)
+            i = e.start()
+        else:
+            out.append(t[i:j + 1])
+            i = j + 1
+
+
+SCRIPT_EXT = (".js", ".mjs")
+
+
+def _url_path(u: str) -> str:
+    """A relative URL's path as a browser resolves it: tabs and line breaks dropped, the query and fragment cut."""
+    v = re.sub("[\t\n\r]", "", u).strip(" \t\n\r\f")
+    return v.split("#", 1)[0].split("?", 1)[0]
+
+
+def script_url_problem(u: str, exts: tuple = SCRIPT_EXT) -> bool:
+    """H1: a relative URL loaded as a script (or, with exts=(".css",), a stylesheet) names a file of that type, so the
+    host's exact Content-Type and nosniff (spec/hosted.md "Serving") make every other file fail to load as code."""
+    return url_kind(u) == "relative" and not _url_path(u).endswith(exts)
+
+
+def _module_specifier(lit: str) -> bool:
+    """A module specifier that names a bundle file: ./x, ../x or /x. A bare specifier (`"lodash"`, or prose such as
+    `"made from 'scratch'"`) never resolves: there is no import map (an inline one is SPC-09.inline)."""
+    return lit.startswith(("./", "../", "/")) and not lit.startswith("//")
+
+
 def js_problems(t: str, where: str, house: bool, inline: bool = False) -> list[str]:
-    """SPC-27.network / .eval / .storage, SPC-08.worker / .remote and (house) SPC-24.sdk over JS text (`t` is the
-    Latin-1 view). `inline` = a script or handler inside HTML (same rules)."""
+    """SPC-27.network / .eval / .storage, SPC-08.worker / .remote, SPC-09.inline / .type and (house) SPC-24.sdk over JS
+    text (`t` is the Latin-1 view). `inline` = a script or handler inside HTML (same rules). Read twice, as written and
+    with comments blanked (`import/**/("//host")`, review M1); a problem in either reading counts, one per rule."""
     t = js_unescape(t)
     out: list[str] = []
+    # A comment cannot split a string, so the string rules (JS_URL, JS_SCHEME) read only the as-written view: in the
+    # blanked view a "//" inside a string ("http://www.w3.org/2000/svg") would look like a comment.
+    for view, strings in ((t, True), (js_blank_comments(t), False)):
+        for line in _js_view(view, where, house, strings):
+            if not any(o.split("]")[0] == line.split("]")[0] for o in out):
+                out.append(line)
+    return out
+
+
+def _js_view(t: str, where: str, house: bool, strings: bool) -> list[str]:
+    out: list[str] = []
     for rule, pats, what in (("SPC-27.network", NETWORK, "network access (Basic has none; the SDK is the only way out)"),
-                             ("SPC-27.eval", EVAL, "code made from text"),
+                             ("SPC-27.eval", EVAL, "code made from text or bytes"),
                              ("SPC-27.storage", STORAGE, "browser storage (save progress through the SDK)")):
         m = _first(pats, t)
         if m:
@@ -360,30 +459,50 @@ def js_problems(t: str, where: str, house: bool, inline: bool = False) -> list[s
     m = _first(SERVICE_WORKER, t)
     if m:
         out.append(f"[SPC-08.worker] {where}: '{m.group(0)}' (no service workers or imported scripts)")
+    typed = None
     for m in WORKER.finditer(t):
         lit = m.group(1) if m.group(1) is not None else m.group(2) if m.group(2) is not None else m.group(3)
         if lit is None or url_kind(lit) != "relative":
             out.append(f"[SPC-08.worker] {where}: a worker from a computed, data or remote URL (name a bundle file)")
             break
+        if typed is None and script_url_problem(lit):
+            typed = f"a worker from '{lit[:60]}'"
     remote = None
     for m in IMPORT_FROM.finditer(t):
         lit = next(g for g in m.groups() if g is not None)
         if url_kind(lit) in ("remote", "data", "script"):
             remote = f"imports '{lit[:60]}'"
             break
+        if typed is None and _module_specifier(lit) and script_url_problem(lit):
+            typed = f"imports '{lit[:60]}'"
     if remote is None:
         for m in IMPORT_CALL.finditer(t):
             lit = next((g for g in m.groups() if g is not None), None)
             if lit is None or url_kind(lit) != "relative":
                 remote = "a dynamic import of a computed or remote URL"
                 break
-    if remote is None:
+            if typed is None and _module_specifier(lit) and script_url_problem(lit):
+                typed = f"imports '{lit[:60]}'"
+    if remote is None and strings:
         for m in JS_URL.finditer(t):
             if not JS_URL_OK.match(t, m.start()):
                 remote = "an absolute URL in a string"
                 break
+    inline = None
+    for m in (JS_SCHEME.finditer(t) if strings else ()):
+        scheme = m.group(1).lower()
+        if scheme == "data" and JS_DATA_MEDIA.match(t, m.start()):
+            continue  # an image, a sound or a font of the bundle's own types
+        if scheme in ("data", "blob", "javascript", "vbscript"):
+            inline = inline or f"a {scheme}: URL in a string (code or a document inline)"
+        elif remote is None:
+            remote = f"a {scheme}: URL in a string (it leads out of the bundle)"
     if remote:
         out.append(f"[SPC-08.remote] {where}: {remote} (every file comes from the bundle)")
+    if inline:
+        out.append(f"[SPC-09.inline] {where}: {inline}")
+    if typed:
+        out.append(f"[SPC-09.type] {where}: {typed}: a script is a .js or .mjs file")
     if house:
         out.extend(_sdk_problems(t, where))
     return out
@@ -401,9 +520,11 @@ def _sdk_problems(t: str, where: str) -> list[str]:
 
 
 _CSS_ESC = re.compile(r"\\([0-9A-Fa-f]{1,6})[ \t\r\n\f]?|\\([^0-9A-Fa-f\r\n\f])")
-CSS_URL = re.compile(f"(?<![A-Za-z0-9_-])url{WS}*\\({WS}*(?:\"([^\"]*)\"|'([^']*)'|([^)]*))", re.I)
-CSS_IMPORT = re.compile(f"@import{WS}*(?:\"([^\"]*)\"|'([^']*)')", re.I)
-CSS_IMAGE_SET = re.compile(r"image-set\(([^)]*)", re.I)  # no closing ")" needed: never a failing long scan
+CSS_URL = re.compile(f"(?<![A-Za-z0-9_-])url{WS}*\\({WS}*(?:\"([^\"]*)\"|'([^']*)'|([^)]*))", re.I | re.A)
+# `@import "x"`, `@import 'x'` and `@import url(x)` (quoted or not; review L7).
+CSS_IMPORT = re.compile(f"@import{WS}*(?:\"([^\"]*)\"|'([^']*)'|url{WS}*\\({WS}*(?:\"([^\"]*)\"|'([^']*)'|([^)]*)))",
+                        re.I | re.A)
+CSS_IMAGE_SET = re.compile(r"image-set\(([^)]*)", re.I | re.A)  # no closing ")" needed: never a failing long scan
 _CSS_STR = re.compile("\"([^\"]*)\"|'([^']*)'")
 
 
@@ -441,7 +562,7 @@ def css_problems(t: str, where: str) -> list[str]:
 
 def _css_values(t: str, where: str) -> list[str]:
     values = [next(g for g in m.groups() if g is not None).strip(" \t\r\n\f") for m in CSS_URL.finditer(t)]
-    imports = [next(g for g in m.groups() if g is not None) for m in CSS_IMPORT.finditer(t)]
+    imports = [next(g for g in m.groups() if g is not None).strip(" \t\r\n\f") for m in CSS_IMPORT.finditer(t)]
     for m in CSS_IMAGE_SET.finditer(t):
         values += [next(g for g in s.groups() if g is not None) for s in _CSS_STR.finditer(m.group(1))]
     for v in imports:
@@ -453,6 +574,9 @@ def _css_values(t: str, where: str) -> list[str]:
             return [f"[SPC-08.remote] {where}: CSS loads '{v[:60]}' (every file comes from the bundle)"]
         if k == "script":
             return [f"[SPC-09.inline] {where}: a javascript: URL in CSS"]
+    for v in imports:
+        if script_url_problem(v, (".css",)):
+            return [f"[SPC-09.type] {where}: @import of '{v[:60]}': a stylesheet is a .css file"]
     return []
 
 
@@ -483,7 +607,7 @@ def script_runs(type_attr: str) -> bool:
     t = _attr(type_attr)
     return t in _RUNS or any(w in t for w in _RUNS_IN)
 CREDENTIAL_AUTOCOMPLETE = re.compile(r"(?<![A-Za-z0-9-])(?:username|current-password|new-password|one-time-code|"
-                                     r"cc-[a-z-]+|webauthn)(?![A-Za-z0-9-])", re.I)
+                                     r"cc-[a-z-]+|webauthn)(?![A-Za-z0-9-])", re.I | re.A)
 _ENTITY = re.compile(r"&#0*([0-9]+);?|&#[xX]0*([0-9A-Fa-f]+);?|&(colon|sol|period|Tab|NewLine|amp|quot|apos|lt|gt);")
 _NAMED = {"colon": ":", "sol": "/", "period": ".", "Tab": "\t", "NewLine": "\n", "amp": "&", "quot": '"',
           "apos": "'", "lt": "<", "gt": ">"}
@@ -579,12 +703,35 @@ def tags(t: str) -> list[tuple[str, list[tuple[str, str]], str | None]]:
             if name == "plaintext":
                 raw, j = t[j:], n
             else:
-                close = re.compile(f"</{name}(?=[{_SPACE}>])", re.I).search(t, j)
+                close = re.compile(f"</{name}(?=[{_SPACE}>])", re.I | re.A).search(t, j)
                 e = close.start() if close else n
                 raw = t[j:e]
                 j = e
         out.append((name, attrs, raw))
         i = j
+
+
+def _rel_tokens(rel: str | None) -> list[str]:
+    return [x for x in re.split("[ \t\n\r\f]+", _attr(rel or "")) if x]
+
+
+def outside_link_ok(u: str, rel: str | None) -> bool:
+    """Review M8: an outside link is `<a href="https:…" rel="… noopener …">`; the host's navigation delegate cancels
+    the frame's navigation to it and opens the system browser after a confirmation (spec/space-sdk.md)."""
+    v = re.sub("[\t\n\r]", "", u)
+    v = re.sub("^[\x00-\x20]+", "", v)
+    return v[:6].translate(_LOWER) == "https:" and "noopener" in _rel_tokens(rel)
+
+
+def _link_type(a: dict) -> tuple | None:
+    """The file type a <link> loads as code: a stylesheet (.css), or a module or script preload (.js, .mjs)."""
+    rel = _rel_tokens(a.get("rel"))
+    as_ = _attr(a.get("as", ""))
+    if "stylesheet" in rel or ("preload" in rel and as_ == "style"):
+        return (".css",)
+    if "modulepreload" in rel or ("preload" in rel and as_ in ("script", "worker", "sharedworker", "serviceworker")):
+        return SCRIPT_EXT
+    return None
 
 
 def html_problems(t: str, where: str, house: bool) -> list[str]:
@@ -597,6 +744,12 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
         a = {}
         for k, v in attrs:
             a.setdefault(k, v)  # a browser keeps the first of a repeated attribute
+        if name in ("svg", "math"):
+            # Review M3: inline SVG and MathML are refused at Basic, as .svg files are (SVG carries script, and a
+            # browser parses foreign content differently from this tokeniser). An SVG image in <img src> (a file is
+            # refused; a data:image/svg+xml URL is fine) runs no script: an image context never does.
+            add(f"[SPC-09.inline] {where}: inline <{name}> (SVG and MathML are refused at Basic; use a PNG, WebP or "
+                "an <img> of a data:image/svg+xml URL)")
         if name == "meta":
             equiv = _attr(a.get("http-equiv", ""))
             if equiv.startswith("content-security-policy"):
@@ -628,9 +781,15 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
                 elif kind == "data" and (name, k) not in DATA_OK:
                     add(f"[SPC-09.inline] {where}: <{name} {k}=\"data:…\"> carries code or a document inline "
                         "(data: URLs are for images and sounds)")
-                elif kind == "remote" and not (name == "a" and k == "href" and "rel" in a):
+                elif kind == "remote" and not (name == "a" and k == "href" and outside_link_ok(u, a.get("rel"))):
                     add(f"[SPC-08.remote] {where}: <{name} {k}=\"{u[:60]}\"> (every file comes from the bundle; "
-                        "an outside link is <a href rel=…>)")
+                        "an outside link is <a href=\"https:…\" rel=\"noopener\">)")
+                elif kind == "relative" and k == "src" and name == "script" and script_url_problem(u):
+                    add(f"[SPC-09.type] {where}: <script src=\"{u[:60]}\">: a script is a .js or .mjs file")
+                elif kind == "relative" and k == "href" and name == "link":
+                    want = _link_type(a)
+                    if want and script_url_problem(u, want):
+                        add(f"[SPC-09.type] {where}: <link href=\"{u[:60]}\">: a {'stylesheet is a .css' if want == ('.css',) else 'script is a .js or .mjs'} file")
         if name == "script" and raw is not None and raw.strip(" \t\r\n\f") \
                 and script_runs(a.get("type", "")):
             add(f"[SPC-09.inline] {where}: an inline <script> (the player's CSP runs only bundle .js files)")
@@ -659,9 +818,43 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
 # ---------------------------------------------------------------- the scan
 
 
+def printable(s: str) -> str:
+    """A problem message with every code point outside printable ASCII (0x20..0x7E) written as Python's repr writes
+    it: \\xNN up to 0xFF, \\uNNNN up to 0xFFFF, else \\UNNNNNNNN (review M5; one place, `scan`'s end). A bundle's bytes
+    then never reach a terminal or a log as control sequences or bidi overrides. The TS port does the same."""
+    out = []
+    for c in s:
+        n = ord(c)
+        if 0x20 <= n <= 0x7E:
+            out.append(c)
+        elif n <= 0xFF:
+            out.append(f"\\x{n:02x}")
+        elif n <= 0xFFFF:
+            out.append(f"\\u{n:04x}")
+        else:
+            out.append(f"\\U{n:08x}")
+    return "".join(out)
+
+
+def _files_in(source: str | Path | dict, problems: list[str]) -> dict:
+    """{path: bytes | None (a symbolic link)}; anything else in an upload is a problem, never a crash (review L2)."""
+    raw = read_dir(source) if isinstance(source, (str, Path)) else dict(source)
+    files: dict[str, Any] = {}
+    for p, b in raw.items():
+        if not isinstance(p, str):
+            problems.append(f"[SPC-08.path] {p!r}: a path is text")
+        elif isinstance(b, (bytearray, memoryview)):
+            files[p] = bytes(b)
+        elif b is None or isinstance(b, bytes):
+            files[p] = b
+        else:
+            problems.append(f"[SPC-08.path] {p!r}: could not be read as a plain file")
+    return files
+
+
 def scan(source: str | Path | dict) -> Result:
-    files = read_dir(source) if isinstance(source, (str, Path)) else dict(source)
     problems: list[str] = []
+    files = _files_in(source, problems)
 
     def add(line: str) -> None:
         if line not in problems:
@@ -693,6 +886,16 @@ def scan(source: str | Path | dict) -> Result:
         elif ext not in TYPES:
             add(f"[SPC-08.type] {p}: .{ext or '(none)'} is not an allowed type "
                 f"({' '.join(sorted(TYPES))}; lowercase extensions)")
+    # Review L1: a path that is also a folder of another path ("a" and "a/b.js") cannot be stored on any file system.
+    for p in sorted(files, key=lambda s: s.encode("utf-8", "surrogatepass")):
+        if files[p] is None or path_problem(p):
+            continue
+        segs = p.lower().split("/")
+        for i in range(1, len(segs)):
+            prefix = "/".join(segs[:i])
+            if prefix in folded:
+                add(f"[SPC-08.path] {p}: '{folded[prefix]}' is a file, so it cannot also be a folder")
+                break
     # sizes, before any content scan (bounded work)
     data = {p: b for p, b in files.items() if isinstance(b, bytes)}
     total = sum(len(b) for b in data.values())
@@ -741,12 +944,18 @@ def scan(source: str | Path | dict) -> Result:
                     add(line)
     manifest = None
     if m is not None:
-        listed = [{"path": p, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b),
-                   "type": TYPES.get(extension(p), "application/octet-stream")}
-                  for p, b in sorted(data.items(), key=lambda kv: kv[0].encode("utf-8", "surrogatepass"))]
+        # Only files of an allowed type are listed (any other is already SPC-08.type, and never served).
+        listed = [{"path": p, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b), "type": TYPES[extension(p)]}
+                  for p, b in sorted(data.items(), key=lambda kv: kv[0].encode("utf-8", "surrogatepass"))
+                  if extension(p) in TYPES]
         manifest = {**m, "files": listed}
     digest = digest_of(manifest) if manifest is not None and not problems else None
-    return Result(manifest=manifest, digest=digest, problems=problems)
+    out: list[str] = []
+    for line in problems:
+        line = printable(line)
+        if line not in out:
+            out.append(line)
+    return Result(manifest=manifest, digest=digest, problems=out)
 
 
 # ---------------------------------------------------------------- an experience entry and its release

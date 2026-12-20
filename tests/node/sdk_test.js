@@ -13,11 +13,14 @@ const failures = [];
 
 const doc = JSON.parse(fs.readFileSync(path.join(root, "spec", "vectors", "space-sdk-v1.json"), "utf8"));
 for (const c of doc.cases) {
-  const host = makeHost(c.host);
+  let now = 0;  // the vectors' clock: "wait:<ms>" moves it
+  const host = makeHost(Object.assign({}, c.host, { clock: () => now }));
   const got = [];
   for (const m of c.msgs) {
     if (m === "pause") { host.pause(); continue; }
     if (m === "resume") { host.resume(); continue; }
+    if (m === "load") { host.load(); continue; }
+    if (typeof m === "string" && m.startsWith("wait:")) { now += Number(m.slice(5)); continue; }
     const r = host.handle(m);
     got.push(r === null ? "ignored" : r.ok ? "ok" : { err: r.err });
   }
@@ -105,6 +108,25 @@ async function expectCode(p, code, name) {
   f.Fidune.off("pause", onPause);
   f.emit({ fidune: "1", event: "pause" });
   if (paused !== 1) failures.push(`pause events: ${paused}`);
+
+  // L6 (security review 2026-12-20): an event or reply named after Object.prototype reaches nothing and throws nothing
+  f = frame(ranked);
+  for (const name of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+    try {
+      f.emit({ fidune: "1", event: name });
+      f.emit({ fidune: "1", re: name, ok: true, value: 1 });
+    } catch (e) { failures.push(`event ${name} threw ${e}`); }
+  }
+  try { f.Fidune.on("constructor", () => {}); failures.push("on(constructor) accepted"); }
+  catch (e) { if (e.code !== "bad_args") failures.push(`on(constructor): ${e.code}`); }
+  const ok = await f.Fidune.ready();
+  if (!ok || ok.sdk !== "1") failures.push("ready after prototype names");
+
+  // M6: rate_limited and cancelled reach the creator as error codes
+  f = frame(Object.assign({}, ranked, { services: ["attempts", "rankings", "share"], agents: ["ai.fidune.coach"],
+                                        confirms: false }));
+  await expectCode(f.Fidune.share(), "cancelled", "share declined");
+  await expectCode(f.Fidune.openAgent("ai.fidune.coach"), "cancelled", "open agent declined");
 
   // no answer in 10 s -> offline
   f = frame(ranked, false);

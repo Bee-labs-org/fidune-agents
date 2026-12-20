@@ -175,6 +175,9 @@
   "spc-10-scoring-friend-challenge-unscored.bundle.json": [
    "SPC-10.scoring"
   ],
+  "spc-10-scoring-input-without-bounds.bundle.json": [
+   "SPC-10.scoring"
+  ],
   "spc-10-services-hosted-vote-one-option.bundle.json": [
    "SPC-10.services"
   ],
@@ -249,6 +252,24 @@
   ],
   "spk-02-schema-two-verbs.bundle.json": [
    "SPK-02.schema"
+  ],
+  "spk-03-bidi-media-title.bundle.json": [
+   "SPK-03.bidi"
+  ],
+  "spk-03-bidi-name-override.bundle.json": [
+   "SPK-03.bidi"
+  ],
+  "spk-03-bidi-space-link-title.bundle.json": [
+   "SPK-03.bidi"
+  ],
+  "spk-03-bidi-space-name.bundle.json": [
+   "SPK-03.bidi"
+  ],
+  "spk-03-bidi-step-title-embedding.bundle.json": [
+   "SPK-03.bidi"
+  ],
+  "spk-03-bidi-summary-isolate.bundle.json": [
+   "SPK-03.bidi"
   ],
   "spk-03-control-1f-in-name.bundle.json": [
    "SPK-03.control"
@@ -326,7 +347,7 @@
    "version": "1.0.0"
   },
   "reaction-game.bundle.json": {
-   "digest": "45ad2b0e10bf0e4e6f731ba274b119ef7e3e941db8267237ffce2887695f51d3",
+   "digest": "7260bd7042799582bb8a4f699b49915bed9f3a66770c8beb73e7b273a95ed2d6",
    "id": "beelabs.reaction-tap",
    "kind": "experience",
    "template": "browser_game",

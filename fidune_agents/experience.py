@@ -1098,13 +1098,36 @@ def _hosted_checks(m: dict, errors: list[str]) -> None:
     if "scoring" not in m:
         errors.append(f"[SPC-10.scoring] profile '{profile}' needs scoring {{score, label: 'For fun'}} over session "
                       "input fields: the game posts moves and the server computes the score")
+    # Security review 2026-12-20 (M7): replaying moves stops a forged score, not forged inputs; bounds a real player
+    # reaches keep implausible values out (a move outside them is ignored). spec/hosted.md "Plausibility".
+    for d in m.get("data", []):
+        if d.get("input") and d.get("type") == "number" and not ("min" in d and "max" in d):
+            errors.append(f"[SPC-10.scoring] data '{d['id']}': a number input of a {profile} game declares min and "
+                          "max (bounds a real player reaches)")
     if profile == "ranked" and not m.get("ranked"):
         err("profile 'ranked' needs ranked: true (attempts go on the board)")
     if profile == "friend_challenge" and "attempts" not in services:
         err("profile 'friend_challenge' needs the 'attempts' service (each side plays an attempt)")
 
 
+def display_texts(m: dict) -> list[tuple[str, Any]]:
+    """The strings Fidune shows as an experience's or a Space's own labels: name, summary, step titles, media and link
+    titles (SPK-03.bidi)."""
+    out: list[tuple[str, Any]] = [("manifest.name", m.get("name")), ("manifest.summary", m.get("summary"))]
+    for key in ("steps", "media", "links"):
+        for i, x in enumerate(m.get(key, []) or []):
+            if isinstance(x, dict):
+                out.append((f"manifest.{key}[{i}].title", x.get("title")))
+    return out
+
+
 def _text_checks(m: dict, errors: list[str], pii: bool) -> None:
+    # Schema revision 3 review (2026-12-20): bidi embeddings, overrides and isolates (surface.BIDI) reorder what a
+    # person reads, so the display strings refuse them, as surface strings and hosted titles do. LRM, RLM and ALM stay.
+    from .surface import BIDI
+    for path, text in display_texts(m):
+        if isinstance(text, str) and re.search(BIDI, text):
+            errors.append(f"[SPK-03.bidi] {path}: a bidi embedding, override or isolate (U+202A..202E, U+2066..2069)")
     # SAG-06 (and STL-08, SPC-12, SNX-14 "no guilt for a missed day") holds for every package: all five templates
     # and a Space's own copy, not only the daily challenge and tracker (audit 2026-12-19).
     for path, text in creator_texts(m):

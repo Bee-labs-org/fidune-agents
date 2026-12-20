@@ -59,15 +59,19 @@ class Vectors(unittest.TestCase):
             h = Host(**case["host"])
             got = []
             for m in case["msgs"]:
-                if m in ("pause", "resume"):
+                if m in ("pause", "resume", "load"):
                     getattr(h, m)()
+                    continue
+                if isinstance(m, str) and m.startswith("wait:"):
+                    h.wait(int(m[5:]))
                     continue
                 r = h.handle(m)
                 got.append("ignored" if r is None else "ok" if r["ok"] else {"err": r["err"]})
             self.assertEqual(got, case["expect"], case["name"])
             seen |= {e["err"] for e in got if isinstance(e, dict)}
         # every error the host itself decides has a vector (stopped, offline, consent_needed come from the plane/app)
-        self.assertEqual(seen, {"bad_args", "budget", "paused", "not_joined", "unsupported"})
+        self.assertEqual(seen, {"bad_args", "budget", "paused", "not_joined", "unsupported", "rate_limited",
+                                "cancelled"})
         names = {c["name"] for c in doc["cases"]}
         for must in ("finish-carries-score", "args-over-16-kib", "unknown-op", "version-2", "id-reused"):
             self.assertIn(must, names)

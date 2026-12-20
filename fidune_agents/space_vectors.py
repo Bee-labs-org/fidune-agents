@@ -6,7 +6,8 @@ experience-v1/invalid/<name>.bundle.json   one broken manifest per rule ID (at l
 experience-v1/expected.json                {"format", "today", "valid": {file: {id, version, kind, template,
                                            digest}}, "invalid": {file: [rule IDs, sorted]}}
 play-v1.json                               {"format", "spec", "cases": [{name, package, env, moves, expect} |
-                                           {name, package, env, moves, refused}]}; `expect` is the whole result
+                                           {name, package, env, moves, refused}]}; `expect` is the whole result;
+                                           env {now, today, joined, shared, personal} and, when set, started
 play-v1/<name>.bundle.json                 conformance-only packages some play cases use (budget, rule writes)
 media-url-v1.json                          {"format", "spec", "cases": [{name, url, expect: {provider, kind, id} | null}]}:
                                            every accepted and refused form of media.parse (SPC-13 "paste a URL")
@@ -39,6 +40,7 @@ SOURCES = ["daily-challenge", "calculator", "quiz-ranked", "tracker", "research-
            "reaction-game"]
 TODAY = "2026-12-16"
 NOW = "2026-12-16T09:30:00Z"
+STARTED = "2026-12-16T09:25:00Z"  # a hosted ranked attempt's start, five minutes before NOW
 PLAY_FORMAT = "fidune.play-vectors.v1"
 EXPERIENCE_FORMAT = "fidune.experience-vectors.v1"
 
@@ -142,6 +144,10 @@ def _hosted_with_steps(m: dict) -> None:
 def _hosted_bad_vote(m: dict) -> None:
     m["services"] = ["attempts", "rankings", "vote"]
     m["content"] = {"options": ["only one"]}
+
+
+def _hosted_input_unbounded(m: dict) -> None:
+    del m["data"][0]["min"]  # r1: a number input of a ranked game without a lower bound (review M7)
 
 
 def _game_without_hosted(m: dict) -> None:
@@ -254,6 +260,16 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
      _set(["media", 1], {"provider": "fidune", "kind": "image", "id": FIDUNE_HEX, "title": "Posture reminder"}),
      ["SNX-05.rights"]),
     ("sag-11-release-fidune-likeness", "media-collection", _set(["media", 1, "likeness"], True), ["SAG-11.release"]),
+    # SPK-03.bidi (review 2026-12-20): bidi embeddings, overrides and isolates in display strings (surface.BIDI).
+    ("spk-03-bidi-name-override", "daily-challenge", _set(["name"], "Daily \u202estep"), ["SPK-03.bidi"]),
+    ("spk-03-bidi-summary-isolate", "calculator", _set(["summary"], "Work out \u2066your\u2069 split."),
+     ["SPK-03.bidi"]),
+    ("spk-03-bidi-step-title-embedding", "quiz-ranked", _set(["steps", 0, "title"], "Question \u202b1"),
+     ["SPK-03.bidi"]),
+    ("spk-03-bidi-media-title", "media-collection", _set(["media", 0, "title"], "Clip \u202d1"), ["SPK-03.bidi"]),
+    ("spk-03-bidi-space-name", "beelabs-space", _set(["name"], "BeeLabs \u2067Space\u2069"), ["SPK-03.bidi"]),
+    ("spk-03-bidi-space-link-title", "beelabs-space", _set(["links", 0, "title"], "Read \u202amore"),
+     ["SPK-03.bidi"]),
     ("sag-06-pressure-routine", "routine", _set(["content", "done_line"], "You skipped yesterday, so do it twice today."),
      ["SAG-06.pressure"]),
     ("sag-06-pressure-planner", "planner", _set(["content", "intro"], "No excuses: plan every single day."),
@@ -271,6 +287,7 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("spc-11-profile-local-but-ranked", "reaction-game", _hosted_local_ranked, ["SPC-11.profile"]),
     ("spc-11-profile-tool-ranked", "reaction-game", _hosted_tool, ["SPC-11.profile"]),
     ("spc-10-scoring-friend-challenge-unscored", "reaction-game", _hosted_friend_unscored, ["SPC-10.scoring"]),
+    ("spc-10-scoring-input-without-bounds", "reaction-game", _hosted_input_unbounded, ["SPC-10.scoring"]),
     ("spc-04-kind-hosted-with-steps", "reaction-game", _hosted_with_steps, ["SPC-04.kind"]),
     ("spc-04-kind-game-without-hosted", "reaction-game", _game_without_hosted, ["SPC-04.kind"]),
     ("spc-04-kind-hosted-on-a-quiz", "quiz-ranked", _set(["hosted"], {"manifest": "0" * 64, "profile": "ranked",
@@ -614,14 +631,39 @@ PLAY: list[tuple[str, str, dict, list, dict]] = [
     # budget.bundle.json: 8,000 evaluations a pass; open + 24 moves = 200,000 (allowed), + 1 more move refused.
     # reaction-game (W4, a hosted browser_game): no steps, so /step is null; the server replays the game's moves with
     # the scoring formula (D-27). round((10000 - total) / 10), an unanswered round counts 2000 ms; 50 ms is out of range.
-    ("hosted-reaction-five-rounds", "reaction-game", {},
+    ("hosted-reaction-five-rounds", "reaction-game", {"started": STARTED},
      M(("r1", 250), ("r2", 300), ("r3", 280), ("r4", 310), ("r5", 260)),
      out({"r1": 250, "r2": 300, "r3": 280, "r4": 310, "r5": 260}, {"total": 1400, "score": 860}, None, [], False,
          860, None, [])),
-    ("hosted-reaction-early-tap-and-forged-score", "reaction-game", {},
+    ("hosted-reaction-early-tap-and-forged-score", "reaction-game", {"started": STARTED},
      M(("r1", 250), ("r2", 50), ("/formulas/score", 1000), ("score", 1000)),
      out({"r1": 250, "r2": None, "r3": None, "r4": None, "r5": None}, {"total": 8250, "score": 175}, None, [],
          False, 175, None, [ign(1, "range"), ign(2, "not_input"), ign(3, "not_input")])),
+    # Security review 2026-12-20 (M7, spec/hosted.md "Plausibility"): a ranked hosted attempt names its start; the
+    # finish (now) falls within 30 minutes of it, both ends included; undeclared fields are never written, whatever
+    # their name (own-property lookups in a port).
+    ("hosted-reaction-without-started", "reaction-game", {}, M(("r1", 250)), {"refused": "env"}),
+    ("hosted-reaction-started-not-a-time", "reaction-game", {"started": "2026-12-16 09:25"}, [], {"refused": "env"}),
+    ("hosted-reaction-window-edge", "reaction-game", {"started": "2026-12-16T09:00:00Z"},
+     M(("r1", 250), ("r2", 300), ("r3", 280), ("r4", 310), ("r5", 260)),
+     out({"r1": 250, "r2": 300, "r3": 280, "r4": 310, "r5": 260}, {"total": 1400, "score": 860}, None, [], False,
+         860, None, [])),
+    ("hosted-reaction-after-window", "reaction-game", {"started": "2026-12-16T08:59:59Z"}, M(("r1", 250)),
+     {"refused": "window"}),
+    ("hosted-reaction-started-after-finish", "reaction-game", {"started": "2026-12-16T09:30:01Z"}, M(("r1", 250)),
+     {"refused": "window"}),
+    ("hosted-reaction-same-second", "reaction-game", {"started": NOW}, [],
+     out({"r1": None, "r2": None, "r3": None, "r4": None, "r5": None}, {"total": 10000, "score": 0}, None, [],
+         False, 0, None, [])),
+    ("hosted-reaction-implausible-inputs", "reaction-game", {"started": STARTED},
+     M(("r1", 1), ("r2", 0), ("r3", -5), ("r4", 99), ("r5", 100)),
+     out({"r1": None, "r2": None, "r3": None, "r4": None, "r5": 100}, {"total": 8100, "score": 190}, None, [], False,
+         190, None, [ign(0, "range"), ign(1, "range"), ign(2, "range"), ign(3, "range")])),
+    ("hosted-reaction-proto-moves", "reaction-game", {"started": STARTED},
+     M(("constructor", 1), ("__proto__", 1), ("toString", 1), ("hasOwnProperty", 1), ("valueOf", 1), ("r1", 250)),
+     out({"r1": 250, "r2": None, "r3": None, "r4": None, "r5": None}, {"total": 8250, "score": 175}, None, [],
+         False, 175, None, [ign(i, "not_input") for i in range(5)])),
+    ("quiz-started-outside-window", "quiz-ranked", {"started": "2026-12-16T08:00:00Z"}, [], {"refused": "window"}),
     ("budget-at-limit", "play-v1/budget.bundle.json", {}, M(*([("x", 1)] * 24)), BUDGET_DONE),
     ("budget-exceeded", "play-v1/budget.bundle.json", {}, M(*([("x", 1)] * 25)), {"refused": "budget"}),
 ]

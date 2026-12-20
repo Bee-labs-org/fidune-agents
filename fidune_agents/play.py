@@ -1,6 +1,7 @@
 """Reference player for `fidune.experience.v1` experiences (spec/FORMAT.md "Rules and moves", BRD-STU SPC-04/12).
 
-    play(pkg, moves, now, today, joined=False, shared=None, personal=None) -> {"model", "result", "events"}
+    play(pkg, moves, now, today, joined=False, shared=None, personal=None, started=None)
+        -> {"model", "result", "events"}
 
 An attempt is the package plus an ordered list of moves `[{"set": "/data/<input id>", "value": v}]` (at most 200).
 Each attempt has an evaluation budget of 200,000 expression nodes (MAX_EVALS, counted as expr.Budget says, over
@@ -10,6 +11,11 @@ other formulas) are recomputed, in dependency order: the result is the same as r
 The app's runtime and the cloud's `attempt_finish` recompute follow the same steps and must give the same answer on
 spec/vectors/play-v1.json. No model, no transport, no clock: `now`, `today`, `joined`, `shared` and the device's
 `personal` values are inputs. Imports only expr.py and experience.py (a test checks no model code is loaded).
+
+Plausibility (spec/hosted.md, security review 2026-12-20 M7): replaying moves stops a forged score, not forged inputs.
+`started` is the attempt's start (the plane's `attempt_start`); when given, `now` must fall within ATTEMPT_WINDOW_S of
+it (else code "window"). A hosted ranked or friend-challenge entry must give it. A move to an undeclared field
+(`/data/constructor` too) is ignored: fields are looked up in a dict (the TS port: own properties or a Map).
 """
 
 from __future__ import annotations
@@ -25,6 +31,8 @@ from .experience import Experience, expressions, formula_order, poll_options, va
 MAX_MOVES = 200
 MAX_EVALS = 200_000
 MAX_SCORE = 1_000_000_000
+ATTEMPT_WINDOW_S = 1800  # an attempt finishes within 30 minutes of its start (the plane's attempt window)
+TIMED_PROFILES = ("ranked", "friend_challenge")
 _NOW = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 SHARED_KEYS = ("best", "rank", "checkins", "board", "votes")
 MIN_VOTES = 10  # D-12: a poll's counts exist only from 10 votes (cloud `poll_get`)
@@ -32,7 +40,8 @@ VOTE_STEP = 5   # counts and total are a snapshot taken when the total reaches 1
 
 
 class PlayError(ValueError):
-    """The attempt is refused as a whole (code "moves", "env" or "budget"); a single bad move is only ignored."""
+    """The attempt is refused as a whole (code "moves", "env", "window" or "budget"); a single bad move is only
+    ignored."""
     def __init__(self, code: str, message: str):
         super().__init__(f"[{code}] {message}")
         self.code = code
@@ -140,9 +149,25 @@ def _votes_problem(v: Any, options: int | None) -> str | None:
     return None
 
 
-def _check_env(m: dict, now: Any, today: Any, joined: Any, shared: Any, personal: Any) -> None:
+def _check_window(m: dict, now: str, started: Any) -> None:
+    timed = (m.get("hosted") or {}).get("profile") in TIMED_PROFILES
+    if started is None:
+        if timed:
+            raise PlayError("env", "a ranked or friend-challenge hosted attempt needs started (the attempt's start)")
+        return
+    if not _now_ok(started):
+        raise PlayError("env", "started must be a real UTC date-time such as 2026-12-16T09:25:00Z")
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    seconds = (datetime.strptime(now, fmt) - datetime.strptime(started, fmt)).total_seconds()
+    if not 0 <= seconds <= ATTEMPT_WINDOW_S:
+        raise PlayError("window", f"the attempt finished {int(seconds)} s after its start; it must finish within "
+                        f"0..{ATTEMPT_WINDOW_S} s")
+
+
+def _check_env(m: dict, now: Any, today: Any, joined: Any, shared: Any, personal: Any, started: Any = None) -> None:
     if not _now_ok(now):
         raise PlayError("env", "now must be a real UTC date-time such as 2026-12-16T09:30:00Z")
+    _check_window(m, now, started)
     try:
         expr._date(today)
     except expr._Fail:
@@ -328,7 +353,7 @@ class _Attempt:
 
 
 def play(pkg: Experience | dict, moves: list, now: str, today: str, joined: bool = False,
-         shared: dict | None = None, personal: dict | None = None) -> dict:
+         shared: dict | None = None, personal: dict | None = None, started: str | None = None) -> dict:
     """Open the attempt, apply each move, return the model, the result and the events (FORMAT.md steps 1-5).
     The package must already be valid (`package.load` / `experience.build_experience`)."""
     m = pkg.manifest if isinstance(pkg, Experience) else pkg
@@ -337,7 +362,7 @@ def play(pkg: Experience | dict, moves: list, now: str, today: str, joined: bool
     check_moves(moves)
     shared = {} if shared is None else shared
     personal = {} if personal is None else personal
-    _check_env(m, now, today, joined, shared, personal)
+    _check_env(m, now, today, joined, shared, personal, started)
     a = _Attempt(m, now, today, joined, copy.deepcopy(shared), personal)
     try:
         a.recompute()

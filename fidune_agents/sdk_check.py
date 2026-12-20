@@ -8,7 +8,9 @@ The reference for the app's host page (app phase 20, `PlayerHost.js`), the previ
 (`fidune_agents/preview_mock.js`) and spec/vectors/space-sdk-v1.json. It decides ok/err before any request: the
 budget per profile (D-28, SPC-11), the house's two operations (SPC-24), the services the experience declares
 (SPC-10) and the argument shapes (a `finish` never carries a score, D-27). The values of an ok reply come from the
-plane (space-wire.md) or the app; here an ok reply has no `value`. No network, no clock.
+plane (space-wire.md) or the app; here an ok reply has no `value`. No network and no real clock: `wait(ms)` moves
+the host's clock (the rate limits), `load()` is a new frame document (ids and session state start again), and
+`confirms` is what the person answers on the confirmation sheet (security review 2026-12-20, M6).
 """
 
 from __future__ import annotations
@@ -21,7 +23,8 @@ from typing import Any
 VERSION = "1"
 OPS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share", "challenge",
        "open_agent", "open_booking", "open_experience")
-ERRORS = ("bad_args", "budget", "paused", "stopped", "not_joined", "offline", "consent_needed", "unsupported")
+ERRORS = ("bad_args", "budget", "paused", "stopped", "not_joined", "offline", "consent_needed", "unsupported",
+          "rate_limited", "cancelled")
 PROFILES = ("local", "ranked", "friend_challenge")
 KINDS = ("game", "tool", "house")
 MAX_ID = 2_147_483_647
@@ -42,6 +45,13 @@ EMPTY = ("ready", "start", "best", "board", "load", "join", "checkin", "share", 
 _ID = re.compile(r"[a-z0-9][a-z0-9.-]{0,63}")
 _AGENT = re.compile(r"[a-z0-9]+(\.[a-z0-9-]+)+")
 _POINTER = re.compile(r"/data/[a-z0-9][a-z0-9_-]*")
+# Review M6. Messages per window (a fixed window from its first message): past it the host drops the message and
+# answers `rate_limited`, counting each one. The per-operation limits keep a page under the plane's key allowance
+# (space-wire.md: 60 operations per 10 minutes); past one the host answers `budget`. Neither resets on a new load.
+MSG_LIMIT, MSG_WINDOW_MS = 50, 1000
+OP_EVERY_MS = {"save": 10_000, "vote": 10_000, "checkin": 60_000}
+# A sheet the person confirms before anything happens: the frame never navigates or shares by itself (M6).
+CONFIRM = ("open_agent", "open_booking", "share")
 
 
 def _plain(v: Any, depth: int = 0) -> bool:
@@ -111,16 +121,31 @@ def _is_int(v: Any) -> bool:
 
 class Host:
     def __init__(self, profile: str, kind: str = "game", services: list | tuple = (), index: list | tuple = (),
-                 agents: list | tuple = (), options: int = 0):
+                 agents: list | tuple = (), options: int = 0, confirms: bool = True):
         if profile not in PROFILES or kind not in KINDS:
             raise ValueError("profile or kind")
         self.profile, self.kind = profile, kind
         self.services = set(services)
         self.index, self.agents, self.options = set(index), set(agents), options
-        self.ids: set[int] = set()
+        self.confirms = confirms
+        self.now = 0                      # ms; moved only by wait()
+        self.window_start: int | None = None
+        self.window_count = 0
+        self.rate_limited = 0             # messages dropped by the message rate limit (counted, M6)
+        self.last_op: dict[str, int] = {}  # op -> when it last succeeded (the per-operation limits)
+        self.load()
+
+    def load(self) -> None:
+        """A new frame document (the first load, a reload or a navigation inside the frame): the ids and the session
+        state (paused, an open attempt, joined) start again. The host sends `pause` again if the player is still
+        paused. The rate limits do not reset: a reload never buys more messages."""
+        self.last_id = 0                  # ids count up: one number, not a growing set of used ids (M6 cap)
         self.paused = False
         self.attempt_open = False
         self.joined = False
+
+    def wait(self, ms: int) -> None:
+        self.now += ms
 
     def pause(self) -> None:
         self.paused = True
@@ -138,9 +163,15 @@ class Host:
         if not _is_int(mid) or not 1 <= mid <= MAX_ID:
             return None
         mid = int(mid)
-        if mid in self.ids:
+        if mid <= self.last_id:
             return self._err(mid, "bad_args")
-        self.ids.add(mid)
+        self.last_id = mid
+        if self.window_start is None or self.now - self.window_start >= MSG_WINDOW_MS:
+            self.window_start, self.window_count = self.now, 0
+        self.window_count += 1
+        if self.window_count > MSG_LIMIT:
+            self.rate_limited += 1
+            return self._err(mid, "rate_limited")
         if msg["fidune"] != VERSION:
             return self._err(mid, "unsupported")
         if set(msg) != {"fidune", "id", "op", "args"} or not isinstance(msg["args"], dict):
@@ -161,6 +192,12 @@ class Host:
         code = self._args_problem(op, args)
         if code:
             return self._err(mid, code)
+        if op in OP_EVERY_MS and op in self.last_op and self.now - self.last_op[op] < OP_EVERY_MS[op]:
+            return self._err(mid, "budget")
+        if op in CONFIRM and not self.confirms:
+            return self._err(mid, "cancelled")
+        if op in OP_EVERY_MS:
+            self.last_op[op] = self.now
         if op == "start":
             self.attempt_open = True
         elif op == "finish":

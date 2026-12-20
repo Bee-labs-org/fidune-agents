@@ -66,27 +66,58 @@ defaults (the founder confirms); vectors carry them under `limits`.
 | `SPC-08.manifest` | `hosted.json` missing, over 16 KiB, not UTF-8, a BOM, not JSON, a duplicate key, deeper than 8, not an object, `files` given, a schema error (unknown field, enum, bounds, `entry` not `.html`), a title with a lone surrogate, a control or a bidi embedding, override or isolate character, `perf` on a game or tool |
 | `SBA-10.level` | `level` other than `basic` |
 | `SPC-11.profile` | a tool or a house not `local` |
-| `SPC-08.path` | a path that is not 1..160 of `A-Z a-z 0-9 . _ - /`; an empty segment (leading `/`, `//`, trailing `/`); a segment starting with `.` (`..`, `.env`, `.git/`, `.DS_Store`); more than 8 segments; two paths equal ignoring case (including `hosted.json`); a symbolic link |
+| `SPC-08.path` | a path that is not 1..160 of `A-Z a-z 0-9 . _ - /`; an empty segment (leading `/`, `//`, trailing `/`); a segment starting with `.` (`..`, `.env`, `.git/`, `.DS_Store`); more than 8 segments; two paths equal ignoring case (including `hosted.json`); a path that is also a folder of another path, ignoring case (`lib` and `lib/a.js`, `hosted.json/x.js`); a symbolic link; an entry that is not a plain readable file (a socket, a FIFO, unreadable) or a path that is not text |
 | `SPC-08.type` | an extension outside `html css js mjs json txt png jpg jpeg webp gif woff2 m4a mp3` (lowercase); **SVG and WASM are refused at Basic** (SVG carries script; WASM is opaque code, SPC-31 mining watch) |
 | `SPC-08.size` | more than 200 files (besides `hosted.json`); more than 10 MiB in all (a house 15 MiB); one file over 4 MiB. When any size rule fails, no content rule runs |
 | `SPC-08.entry` | `entry` not in the bundle; a `<meta http-equiv="Content-Security-Policy…">` in **any** HTML file (the player sets the policy) |
 | `SPC-08.signature` | a binary file whose first bytes do not match its extension (PNG `89 50 4E 47 0D 0A 1A 0A`; JPEG `FF D8 FF`; GIF `GIF87a`/`GIF89a`; WebP `RIFF????WEBP`; woff2 `wOF2`; MP3 `ID3` or an MPEG frame sync `FF Ex`; M4A `ftyp` at byte 4); a text file (`html css js mjs json txt`) that is not strict UTF-8 or holds NUL (a UTF-8 BOM is fine) |
 | `SPC-08.secret` | in any file, binary ones too, and in `hosted.json`: AWS key ids `AKIA`/`ASIA` + 16; `-----BEGIN … PRIVATE KEY-----`; a JWT `eyJ….….…`; `sk-` + 20, `sk_live_`/`rk_live_` + 16, `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_` + 36, `xoxb-`/`xoxp-`/`xoxa-`/`xoxs-` + 10; a value of 40+ base64 characters right after a name containing `key`, `secret` or `token` and `:` or `=`, when it has ≥ 16 distinct characters, a digit, a lowercase and an uppercase letter (an integer test, no entropy float) |
-| `SPC-08.remote` | HTML: a URL attribute (`src href poster action formaction data background manifest xlink:href cite longdesc codebase archive icon lowsrc dynsrc profile ping srcset imagesrcset`) or a `style` attribute / `<style>` URL that is not relative, `data:` or `blob:` (an outside link `<a href=… rel=…>` is allowed); `<meta http-equiv=refresh>`. CSS: `url()`, `@import "…"`, `image-set("…")` that is not relative/`data:`/`blob:`. JS: `import … from "<url>"`, `import "<url>"`, `export … from "<url>"`; `import(…)` of a computed or non-relative specifier; a string that starts with an absolute URL (`"https:`, `'wss:`, `` `//host``), except the W3C namespace names `http://www.w3.org/2000/svg` (and XHTML, MathML, XLink, XML, XMLNS) |
-| `SPC-08.worker` | `serviceWorker`, `importScripts`; `new Worker(…)`/`SharedWorker(…)` whose URL is not a relative string literal (or `new URL("<relative>", …)`) |
-| `SPC-09.inline` | an inline `<script>` with content whose `type` runs (none, `module`, `importmap`, `speculationrules`, any JavaScript MIME type; `application/json` and other data types are fine); an `on…=` attribute; a `javascript:`/`vbscript:` URL; `srcdoc`. The player's CSP (`script-src 'self'`) would block them anyway: the rule tells the creator why the page does nothing |
+| `SPC-08.remote` | HTML: a URL attribute (`src href poster action formaction data background manifest xlink:href cite longdesc codebase archive icon lowsrc dynsrc profile ping srcset imagesrcset`) or a `style` attribute / `<style>` URL that is not relative, `data:` or `blob:`, except an **outside link**: `<a href="https:…" rel="… noopener …">` (scheme `https:` only, case-insensitive; `rel` holds the token `noopener`; `http:`, `//host`, `mailto:` and an `<a>` without `noopener` are refused; the host opens it in the system browser after a confirmation, [space-sdk.md](space-sdk.md#envelope)); `<meta http-equiv=refresh>`. CSS: `url()`, `@import "…"`, `@import url(…)` (quoted or not), `image-set("…")` that is not relative/`data:`/`blob:`. JS: `import … from "<url>"`, `import "<url>"`, `export … from "<url>"`; `import(…)` (or `` import`…` ``) of a computed or non-relative specifier; a string that starts with an absolute URL (`"https:`, `'wss:`, `` `//host``), except the W3C namespace names `http://www.w3.org/2000/svg` (and XHTML, MathML, XLink, XML, XMLNS); a string that starts with `file:`, `about:`, `fidune:` or `fidune-exp:` (case-insensitive) |
+| `SPC-08.worker` | `serviceWorker`, `importScripts`; `new Worker(…)`/`SharedWorker(…)` whose URL is not a relative string literal (or `new URL("<relative>", …)`); `` Worker`…` `` |
+| `SPC-09.inline` | an inline `<script>` with content whose `type` runs (none, `module`, `importmap`, `speculationrules`, any JavaScript MIME type; `application/json` and other data types are fine); an `on…=` attribute; a `javascript:`/`vbscript:` URL; `srcdoc`; **inline `<svg>` and `<math>`** (refused at Basic like `.svg` files; an `<img src="data:image/svg+xml,…">` is fine: an image context runs no script); in JS, a string that starts with `data:`, `blob:`, `javascript:` or `vbscript:` (case-insensitive), except a `data:` URL of the bundle's own media types (`data:image/png`, `image/jpeg`, `image/gif`, `image/webp`, `audio/mp4`, `audio/mpeg`, `font/woff2`, then `;` or `,`). The player's CSP (`script-src 'self'`) would block most of them anyway: the rule tells the creator why the page does nothing |
+| `SPC-09.type` | a file loaded as code that is not of that type: `<script src>` not ending `.js`/`.mjs`; `<link rel=modulepreload>` or `<link rel=preload as=script\|worker>` not `.js`/`.mjs`; `<link rel=stylesheet>` or `rel=preload as=style` not `.css`; a `Worker`/`SharedWorker` literal not `.js`/`.mjs`; an `import`/`export … from`/`import()` specifier starting `./`, `../` or `/` not `.js`/`.mjs` (a bare specifier never resolves: there is no import map); an `@import` not `.css`. Relative URLs only (others are `SPC-08.remote`/`SPC-09.inline`), compared after dropping tabs and line breaks and cutting `?…` and `#…`. Together with the host's exact `Content-Type` and `nosniff` ([Serving](#serving)) this keeps `.txt`, `.json` and `.css` files, which the scan does not read as JS, from running |
 | `SPC-27.network` | JS (and the whole text of every HTML file): the name `fetch`; `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `RTCPeerConnection`, `WebTransport`; `navigator.connection` |
-| `SPC-27.eval` | `eval`; `Function(` (with or without `new`); `setTimeout`/`setInterval` with a string; `document.write`/`writeln` |
+| `SPC-27.eval` | `eval`; `Function(` or `` Function` `` (with or without `new`); `setTimeout`/`setInterval` with a string or a template literal (`` setTimeout`…` ``); `document.write`/`writeln`; `WebAssembly` (the player CSP has no `'wasm-unsafe-eval'`, which is the real boundary) |
 | `SPC-27.storage` | `indexedDB`/`IndexedDB`, `localStorage`, `sessionStorage`, `document.cookie` (the player's store is not persistent anyway; progress goes through the SDK's `save`) |
 | `SPC-24.secure_input` | house only: `<input type=password>`; `autocomplete` naming `username`, `current-password`, `new-password`, `one-time-code`, `cc-*` or `webauthn`; `<form action>` (a house has no login, payment or consent screen) |
 | `SPC-24.sdk` | house only: an SDK call other than `Fidune.ready`/`Fidune.openExperience` (`Fidune.on`/`off` listen), or a raw message `op` other than `ready`/`open_experience` |
 
 **Known false positives (refused anyway at Basic, reviewer's note):** the JS words are matched in comments, strings
 and HTML prose too ("Play fetch with the dog" is `SPC-27.network`; write it another way); a minified library that
-mentions `XMLHttpRequest` in dead code is refused (remove it or use a smaller one); an identifier next to a non-ASCII
-letter (`éfetch`) is read as `fetch`. **Known misses** (the runtime CSP is the guarantee): names built at run time
+mentions `XMLHttpRequest` or `WebAssembly` in dead code is refused (remove it or use a smaller one); an identifier
+next to a non-ASCII letter (`éfetch`) is read as `fetch`; a JS string that starts with a scheme-like word (`"About:
+…"`, `"Data: …"`, `"File: …"`) is read as that scheme; in the comment-free reading a string holding `//` or `/*` loses
+its tail, so `new Worker("a//b.js")` reads as computed. **Known misses** (the runtime CSP is the guarantee): names built at run time
 (`window["fe" + "tch"]`), URLs built at run time, the `Function` constructor reached through an object
 (`x.constructor.constructor("code")`), markup a browser parses differently from the tokeniser.
+
+## Serving
+
+Normative for the app's scheme handler (app phase 20) and the preview: every file of a release is served with
+`X-Content-Type-Options: nosniff` and the exact `Content-Type` of its extension (the `files[].type` table in
+[Port notes](#port-notes); text types add `; charset=utf-8`), never a sniffed type, plus the player CSP
+([space-sdk.md](space-sdk.md#the-player-csp)). A path outside the release manifest is 404; `hosted.json` is never
+served. `SPC-09.type` at upload and this header at run time together decide which files can run as script or style
+(security review 2026-12-20, H1).
+
+## Plausibility (ranked and friend challenge)
+
+Recomputing the score from the moves (D-27) stops a forged score, **not forged inputs**: the frame is the creator's
+code on the person's device, and anyone can post moves no real game made. So, for an entry with profile `ranked` or
+`friend_challenge` (security review 2026-12-20, M7):
+
+- every `input` field of type `number` declares `min` and `max` (`SPC-10.scoring`); a move outside them is ignored
+  (`range`), so "a 1 ms reaction" never reaches the score. Choose bounds a real player reaches (the reaction game
+  uses 100..2000 ms);
+- the plane passes the attempt's start time: `play(…, started=<RFC 3339 UTC>)` refuses the attempt (`window`) unless
+  `started <= now <= started + 30 minutes` (`play.ATTEMPT_WINDOW_S` = 1800). For a hosted ranked or friend-challenge
+  entry `started` is required (`env` without it); for any other experience it is checked when given;
+- a move to a field the entry does not declare as an input is ignored (`not_input`), whatever its name:
+  `/data/constructor`, `/data/__proto__`, `/data/toString` included. The plane looks fields up as own properties or in
+  a `Map` (vector `hosted-reaction-proto-moves` in `play-v1.json`, for `space-play.ts`).
+
+Rankings stay "For fun" (`scoring.label`, SPC-12): no prize and no money, because a determined cheater can still post
+plausible moves.
 
 ## The experience entry
 
@@ -140,7 +171,16 @@ short comment `<!-->` (refused), character references and tabs in a scheme, CSS 
   the same characters. Every pattern is ASCII, uses explicit classes (`[A-Za-z0-9_$]`, `[ \t\r\n\f]`), no `\w \s \d \b`
   and no `.`; case-insensitive flags only where the table says. Patterns are in `hosted.py` (`SECRET_PATTERNS`,
   `NETWORK`, `EVAL`, `STORAGE`, `SERVICE_WORKER`, `WORKER`, `IMPORT_FROM`, `IMPORT_CALL`, `JS_URL`, `JS_URL_OK`,
-  `SDK_CALL`, `SDK_OP`, `CSS_URL`, `CSS_IMPORT`, `CSS_IMAGE_SET`); JS lookbehind `(?<!…)` is ES2018.
+  `JS_SCHEME`, `JS_DATA_MEDIA`, `SDK_CALL`, `SDK_OP`, `CSS_URL`, `CSS_IMPORT`, `CSS_IMAGE_SET`); JS lookbehind
+  `(?<!…)` is ES2018.
+- **Case-insensitive matching is ASCII-only.** Python patterns with `re.I` also set `re.A` (a Unicode `re.I` lets
+  U+212A KELVIN SIGN match `k`); JS `i` without `u` folds only ASCII here. The Latin-1 view holds no code point above
+  U+00FF anyway (vector `m10-kelvin-is-not-k`).
+- **JS is read twice** (review M1): as written, and with comments blanked (`js_blank_comments`: `/* … */` and `// …`
+  up to, not including, CR or LF become one space; an unclosed `/*` drops the rest; a linear scan that does not know
+  strings or regular expressions). Every JS rule except the two string rules (`JS_URL`, `JS_SCHEME`, which read only
+  the as-written text: a comment cannot split a string) runs on both readings; a problem in either counts, once per
+  rule. So `import/**/("//host")` and `Function/**/("…")` are caught.
 - Before the JS patterns, one left-to-right pass where each backslash takes what follows it: `\uXXXX`, `\u{…}`
   (leading zeros dropped, then 1–6 hex digits) and `\xXX` that spell an ASCII character become that character (a
   non-ASCII one stays as written); `\b \t \n \v \f \r \0` become their control character; any other character
@@ -157,19 +197,33 @@ short comment `<!-->` (refused), character references and tabs in a scheme, CSS 
   `hosted.DATA_OK` (`img src/srcset`, `source src/srcset`, `audio src`, `video src/poster`, `track src`, `input src`,
   SVG `image href/xlink:href`) and CSS `url()`; anywhere else (`script src`, `iframe src`, `link href`, `object
   data`, …) it is `SPC-09.inline`.
-- Manifest JSON: a duplicate key anywhere is `SPC-08.manifest` (a parser hook, not the last-wins default). Lengths
+- Manifest bytes: a BOM is the bytes `EF BB BF` at the start, checked before decoding (not a decoded U+FEFF test).
+- Manifest JSON: a duplicate key anywhere is `SPC-08.manifest` (a parser hook, not the last-wins default), keys
+  compared **after** JSON unescaping (`"t\u0069tle"` and `"title"` are the same key; vector
+  `m9-manifest-escaped-duplicate-key`). Every field and enum lookup is an own-key check (`Object.hasOwn`, a `Map` or a
+  null-prototype object): `__proto__`, `constructor` and `toString` are unknown fields and `kind: "constructor"` is no
+  kind (vectors `m9-manifest-*`). Use a parser that keeps `__proto__` as an own key. Lengths
   (`title` ≤ 60, `summary`) count Unicode code points, as JSON Schema does (JS: `[...s].length`, not `s.length`);
   a schema `pattern`'s final `$` means the end of the string (`schema.py` rewrites it to Python `\Z`; JS `$` without
   the `m` flag already means that), so `"basic\n"` fails `^basic$`.
   `SECRET_ASSIGN` is the one case-insensitive pattern (`i` flag in JS).
 - HTML tokeniser (`hosted.tags`): `<!--` ends at `-->` or `--!>`, and `<!-->`, `<!--->` are whole comments; `<!…>`,
-  `<?…>` and end tags are skipped to `>`; a start tag is `<` + a letter, lowercase name, attributes as the HTML
+  `<?…>` and end tags are skipped to `>`; a start tag is `<` + an **ASCII** letter (`[A-Za-z]`: a non-ASCII byte
+  never starts a tag, as in a browser; vector `m10-tag-name-non-ascii`), lowercase name, attributes as the HTML
   spec reads them (first of a repeated attribute wins); `script style textarea title xmp noembed noframes iframe
   noscript` hold raw text up to `</name` (case-insensitive), `plaintext` to the end. The JS rules also run over the
   whole text of every HTML file, so a tokeniser difference cannot hide a call.
-- Order: manifest → paths and types → sizes (stop here on any size problem) → per file in path order: secrets, then
-  signature (a file failing its signature gets no further scan), then HTML / JS / CSS rules. The set of rule ids is
-  what vectors compare; messages are free text.
+- Order: manifest → paths and types → folder prefixes → sizes (stop here on any size problem) → per file in path
+  order: secrets, then signature (a file failing its signature gets no further scan), then HTML / JS / CSS rules. The
+  set of rule ids is what vectors compare; messages are free text.
+- **Messages are printable ASCII** (review M5), escaped in one place at the end of `scan` (`hosted.printable`): each
+  code point outside `0x20..0x7E` becomes `\xNN` (≤ 0xFF), `\uNNNN` (≤ 0xFFFF) or `\UNNNNNNNN`, lowercase hex, as
+  Python's `repr` writes them. A bundle's bytes never reach a terminal, a log or the portal as control sequences or
+  bidi overrides. The TS port escapes the same way, in one place.
+- An upload is `{path: bytes}`. Anything else (a path that is not text, a value that is not bytes) is `SPC-08.path`,
+  never an exception (review L2).
 - The release manifest's `files[].type` comes from the extension: `html` text/html, `css` text/css, `js` `mjs`
   text/javascript, `json` application/json, `txt` text/plain, `png` image/png, `jpg` `jpeg` image/jpeg, `webp`
-  image/webp, `gif` image/gif, `woff2` font/woff2, `m4a` audio/mp4, `mp3` audio/mpeg.
+  image/webp, `gif` image/gif, `woff2` font/woff2, `m4a` audio/mp4, `mp3` audio/mpeg. There is no fallback type: a
+  file of any other extension is `SPC-08.type` (so there is no digest), and the refused release manifest the checker
+  returns for `preview --anyway` lists only files of these types.
