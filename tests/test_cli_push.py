@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -21,8 +22,8 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:  # `python -m unittest tests.test_cli_push` from the repo root finds the fake door too
     sys.path.insert(0, str(HERE))
 
-from fidune_agents import cli, hosted, remote  # noqa: E402
-from fidune_agents.hosted_vectors import decode_files  # noqa: E402
+from fidune_agents import cli, hosted, push_vectors, remote  # noqa: E402
+from fidune_agents.hosted_vectors import Rep, decode_files  # noqa: E402
 
 import fake_builder  # noqa: E402
 
@@ -708,9 +709,9 @@ class Concurrency(World):
 
 
 class StoppedUpload(World):
-    """#5 (decided: no --resume; the wire has no call that names the parts an open draft holds)."""
+    """A stopped upload names its draft and how to finish it (`--resume`, builder-wire v1.2 `need`) or remove it."""
 
-    def test_a_mid_upload_failure_names_the_draft_and_how_to_remove_it(self):
+    def test_a_mid_upload_failure_names_the_draft_and_how_to_finish_or_remove_it(self):
         self.login()
         self.door.mcp_faults = [None, "drop"]  # begin goes through, the first continue call is lost
         code, _, err = self.cli("push", str(GAME), "--env", "local")
@@ -718,6 +719,7 @@ class StoppedUpload(World):
         (d,) = self.door.drafts.values()
         self.assertEqual(d["state"], "open")
         self.assertIn(f"the draft {d['draft']} stays open", err)
+        self.assertIn(f"fidune-agents push {GAME} --resume {d['draft']}", err)
         self.assertIn("discard it in Fidune on your iPhone", err)
         self.assertIn("30 days", err)
 
@@ -730,6 +732,206 @@ class StoppedUpload(World):
         self.door.mcp_faults = [503, 504]
         code, _, err = self.cli("drafts", "--env", "local")
         self.assertEqual(code, 4)
+
+
+class Resume(World):
+    """`push <folder> --resume <draft>` (spec/push.md "A stopped upload"): get_review_status `need`, continue calls for
+    those files only, then the same digest check before any submit. The fake door mirrors mcp.ts / hosted.ts v1.2."""
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+        self.door.log.clear()
+        # 6 continue calls when everything is needed: [game.js, hosted.json, index.html], music.mp3 parts 0..2 (one
+        # call each: a part is CALL_RAW), sound/b.mp3 parts 0 and 1.
+        self.folder = Path(self.tmp.name) / "big"
+        files = push_vectors._base(**{"music.mp3": Rep(b"ID3" + b"\x00" * 1021, 2048),
+                                      "sound/b.mp3": Rep(b"ID3" + b"\x00" * 1021, 737)})
+        for p, v in files.items():
+            (self.folder / p).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / p).write_bytes(v.bytes() if isinstance(v, Rep) else v)
+        self.local = remote.upload_plan(self.folder)["digest"]
+
+    def stop_at(self, k: int, fault: str = "drop") -> str:
+        """Push, with the k-th continue call (1-based) failing; answers the open draft's id."""
+        self.door.mcp_faults = [None] * k + [fault]
+        code, _, err = self.cli("push", str(self.folder), "--env", "local")
+        self.assertEqual(code, 2, err)
+        (d,) = self.door.drafts.values()
+        self.assertEqual(d["state"], "open")
+        self.assertIn(f"--resume {d['draft']}", err)
+        self.door.log.clear()
+        return d["draft"]
+
+    def sent(self) -> list[tuple[str, int]]:
+        return [(f["path"], f["part"]) for c in self.mcp_calls() if c["params"]["name"] == "upload_draft"
+                for f in c["params"]["arguments"]["files"]]
+
+    def test_interrupted_at_part_k_sends_only_the_files_still_needed(self):
+        for k in (1, 3, 5):
+            with self.subTest(k=k):
+                self.door.drafts.clear()
+                self.door.blobs.clear()
+                draft = self.stop_at(k)
+                self.assertEqual(len(remote.batches(remote.upload_plan(self.folder)["parts"], ["music.mp3", "sound/b.mp3"]))
+                                 + 1, 6)
+                need = self.door.view(self.door.drafts[draft])["need"]
+                self.assertTrue(need)
+                code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+                self.assertEqual(code, 0, out + err)
+                names = [c["params"]["name"] for c in self.mcp_calls()]
+                self.assertEqual(names[0], "get_review_status")
+                self.assertNotIn("submit_draft", names)
+                self.assertTrue(all("note" not in c["params"]["arguments"] for c in self.mcp_calls()))
+                plan = remote.upload_plan(self.folder)
+                want = [(p, i) for p in need for i in range(len(plan["parts"][p]))]
+                self.assertEqual(self.sent(), want, "every part of each needed file, nothing else")
+                self.assertEqual(len(self.door.drafts), 1, "no new draft")
+                self.assertEqual(self.door.drafts[draft]["state"], "ready")
+                self.assertIn(f"Server digest {self.local}", out)
+                self.assertIn(f"{len(need)} file(s)", out)
+
+    def test_a_call_done_but_its_answer_lost_is_not_sent_twice(self):
+        draft = self.stop_at(1, "lost")  # the small files were stored; the client never heard
+        self.assertEqual(self.door.view(self.door.drafts[draft])["need"], ["music.mp3", "sound/b.mp3"])
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("game.js", {p for p, _ in self.sent()})
+
+    def test_resume_then_submit_checks_the_digest_first(self):
+        draft = self.stop_at(3)
+        code, out, _ = self.cli("push", str(self.folder), "--env", "local", "--resume", draft, "--submit")
+        self.assertEqual(code, 0)
+        self.assertLess(out.index("Server digest"), out.index("Submitted for your review"))
+        self.assertEqual(self.door.drafts[draft]["state"], "submitted")
+
+    def test_a_changed_folder_does_not_reach_submit(self):
+        draft = self.stop_at(3)
+        (self.folder / "game.js").write_bytes(b"document.title = 'changed';\n")  # declared with other bytes
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft, "--submit")
+        self.assertEqual(code, 4, err)
+        self.assertNotIn("submit_draft", [c["params"]["name"] for c in self.mcp_calls()])
+
+    def test_a_discarded_draft_is_refused_before_any_upload(self):
+        draft = self.stop_at(2)
+        self.door.discard(draft)
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 4)
+        self.assertIn("discarded", err)
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+        self.assertNotIn(draft, [d["draft"] for d in self.builder().drafts()["drafts"]], "list_space hides it")
+
+    def test_a_draft_discarded_during_the_resume_answers_draft_state(self):
+        draft = self.stop_at(2)
+        self.door.before_tool = lambda name, a: self.door.discard(draft) if name == "upload_draft" else None
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 4)
+        self.assertIn("draft_state", err)
+        self.assertEqual(self.door.drafts[draft]["state"], "discarded")
+        self.assertEqual(len([c for c in self.mcp_calls() if c["params"]["name"] == "upload_draft"]), 1)
+
+    def test_a_complete_draft_sends_nothing_and_is_checked(self):
+        code, _, _ = self.cli("push", str(self.folder), "--env", "local")
+        self.assertEqual(code, 0)
+        (draft,) = self.door.drafts
+        self.door.log.clear()
+        code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft, "--submit")
+        self.assertEqual(code, 0, err)
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status", "submit_draft"])
+        self.assertIn(f"Server digest {self.local}", out)
+        self.door.log.clear()
+        code, _, _ = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)  # submitted: still fine
+        self.assertEqual(code, 0)
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+
+    def test_a_complete_draft_of_other_files_is_refused(self):
+        self.assertEqual(self.cli("push", str(GAME), "--env", "local")[0], 0)
+        (draft,) = self.door.drafts
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft, "--submit")
+        self.assertEqual(code, 4)
+        self.assertIn("folder changed", err)
+        self.assertNotIn("submit_draft", [c["params"]["name"] for c in self.mcp_calls()])
+
+    def test_a_failed_draft_prints_the_servers_problems(self):
+        self.door.extra_problem = {"rule": "SPC-08.secret", "path": "game.js"}
+        draft = self.stop_at(2)
+        code, out, _ = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 1)
+        self.assertIn("[SPC-08.secret] game.js", out)
+        self.door.log.clear()
+        self.assertEqual(self.cli("push", str(self.folder), "--env", "local", "--resume", draft)[0], 1)
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+
+    def test_a_draft_made_whole_elsewhere_is_checked_by_one_call(self):
+        """Open with nothing needed (the same bytes arrived through another draft): one continue call that writes
+        nothing runs the check."""
+        draft = self.stop_at(1)
+        self.assertEqual(self.cli("push", str(self.folder), "--env", "local")[0], 0)  # a second, whole draft
+        self.assertEqual(self.door.view(self.door.drafts[draft]), {**self.door.view(self.door.drafts[draft]),
+                                                                    "state": "open", "need": []})
+        self.door.log.clear()
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.sent(), [("game.js", 0)], "the smallest one-part file, which the server holds")
+        self.assertEqual(self.door.drafts[draft]["state"], "ready")
+
+    def test_another_logins_draft_is_not_yours(self):
+        draft = self.stop_at(2)
+        self.login()  # a new grant (the earlier one is revoked)
+        self.door.log.clear()
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 4)
+        self.assertIn("not_yours", err)
+
+    def test_usage(self):
+        for argv in (("--resume", "bad id!"), ("--resume", "abcdefgh1234", "--note", "hi")):
+            code, _, _ = self.cli("push", str(self.folder), "--env", "local", *argv)
+            self.assertEqual(code, 2, argv)
+        self.assertEqual(self.door.log, [])
+
+    def test_drafts_shows_what_is_still_needed(self):
+        draft = self.stop_at(2)
+        code, out, _ = self.cli("drafts", draft, "--env", "local")
+        self.assertEqual(code, 0)
+        self.assertIn(f"--resume {draft}", out)
+
+
+class SameBytes(World):
+    """The real door holds a file once by sha, also within one draft (hosted.ts): two paths of the same bytes are
+    both needed at begin, the first one's last part makes the draft whole and checked, and the calls the CLI packed
+    for the second one write nothing and answer the draft."""
+
+    def test_two_paths_of_the_same_bytes(self):
+        self.login()
+        folder = Path(self.tmp.name) / "twins"
+        big = (b"ID3" + b"\x00" * 1021) * 737  # two parts
+        files = push_vectors._base(**{"a.mp3": big, "b.mp3": big})
+        for p, v in files.items():
+            (folder / p).parent.mkdir(parents=True, exist_ok=True)
+            (folder / p).write_bytes(v)
+        self.door.log.clear()
+        code, out, err = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        calls = [c for c in self.mcp_calls() if c["params"]["name"] == "upload_draft"]
+        self.assertIn("b.mp3", [f["path"] for f in calls[-1]["params"]["arguments"]["files"]],
+                      "the CLI still sends every call it packed")
+        (d,) = self.door.drafts.values()
+        self.assertEqual(d["state"], "ready")
+        self.assertEqual(d["files"]["b.mp3"]["parts"], {}, "nothing written for the twin")
+        self.assertEqual(sorted(self.door.blobs).count(hashlib.sha256(big).hexdigest()), 1)
+
+    def test_the_last_part_before_the_others_is_incomplete(self):
+        door = fake_builder.Builder()
+        big = (b"ID3" + b"\x00" * 1021) * 737
+        sha = hashlib.sha256(big).hexdigest()
+        r = door.upload("g", {"files": [{"path": "a.mp3", "sha": sha, "bytes": len(big)}]})
+        chunks = remote.split(big)
+        enc = lambda i: {"path": "a.mp3", "b64": base64.b64encode(chunks[i]).decode(), "part": i, "parts": 2}
+        self.assertEqual(door.upload("g", {"draft": r["draft"], "files": [enc(1)]}), {"err": "incomplete"})
+        self.assertEqual(door.upload("g", {"draft": r["draft"], "files": [enc(0)]})["need"], ["a.mp3"],
+                         "an earlier part only stores itself (hosted.ts put)")
+        self.assertEqual(door.upload("g", {"draft": r["draft"], "files": [enc(1)]})["need"], [],
+                         "the last part sent again assembles the file")
 
 
 class DevicePoll(World):

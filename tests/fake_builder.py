@@ -1,8 +1,12 @@
 """TEST ONLY: a builder door on 127.0.0.1 built from the examples of the cloud's docs/api/builder-wire.md v1.1 (RFC 8414
 metadata, the RFC 8628 device grant, rotating refresh tokens, RFC 7009 revocation, the MCP endpoint in the modern
 era with its six tools) and space-wire.md §10 (the hosted pipeline behind `upload_draft`: declare, parts of 736 KiB,
-sha checks, the check at the end). The check is `hosted.scan`, as the deployed door runs its TypeScript twin. Never
-reaches anything but the loopback interface; no person's data.
+sha checks, the check at the end), v1.2 behaviour as the cloud's `mcp.ts` / `hosted.ts` have it: files are held once
+by sha, so a path is `need`ed only while no file of its bytes is stored (also within one draft); a continue call to a
+draft that is no longer open writes nothing and answers the draft, except a discarded one (`draft_state`); the last
+part of a file whose earlier parts are missing is `incomplete`; `get_review_status` answers `need`. The check is
+`hosted.scan`, as the deployed door runs its TypeScript twin. Never reaches anything but the loopback interface; no
+person's data.
 """
 
 from __future__ import annotations
@@ -51,7 +55,8 @@ class Builder:
         self.rate_limited = False
         self.digest_mode = "hosted"            # "stub": the pre-merge memory port's digest (a different definition)
         self.extra_problem: dict | None = None
-        self.need_everything = False           # ignore the dedupe store (a fresh owner)
+        self.need_everything = False           # ignore what the store held before a draft began (a fresh owner)
+        self.before_tool = None                # (name, args) -> None, run before a tool (a discard racing a call)
         self.revoked_tokens: list[str] = []
         self.unicode_name = None
         # Faults, consumed one per request: an int answers that status; "drop" closes the connection without an
@@ -100,13 +105,27 @@ class Builder:
             problems.append(self.extra_problem)
         return (r.digest if not problems else None), problems
 
+    def held(self, d: dict, f: dict) -> bool:
+        """hosted.ts `#need`: a file is held when the store has its sha (`h/<sha>`), whichever draft or path stored
+        it; `need_everything` hides what was stored before this draft began (`stale`) until this draft stores it."""
+        return f["sha"] in self.blobs and f["sha"] not in d["stale"]
+
+    def need(self, d: dict) -> list[str]:
+        """builder-hosted.ts `get`: the paths an open (or checking) draft still needs, sorted; [] otherwise."""
+        if d["state"] not in ("open", "checking"):
+            return []
+        return sorted(p for p, f in d["files"].items() if not self.held(d, f))
+
     def view(self, d: dict) -> dict:
-        need = [p for p, f in d["files"].items() if not f["have"]]
-        return {"draft": d["draft"], "state": d["state"], "need": sorted(need), "digest": d["digest"],
+        return {"draft": d["draft"], "state": d["state"], "need": self.need(d), "digest": d["digest"],
                 "problems": d["problems"]}
 
+    def discard(self, draft: str) -> None:
+        """The owner discards the draft in the app (space-wire §10; the builder door itself never deletes)."""
+        self.drafts[draft]["state"] = "discarded"
+
     def finish_if_complete(self, d: dict) -> None:
-        if d["state"] == "open" and all(f["have"] for f in d["files"].values()):
+        if d["state"] == "open" and all(self.held(d, f) for f in d["files"].values()):
             d["digest"], d["problems"] = self.digest_of(d)
             d["state"] = "failed" if d["problems"] else "ready"
 
@@ -118,11 +137,11 @@ class Builder:
             for f in a["files"]:
                 if set(f) != {"path", "sha", "bytes"} or f["path"] in files:
                     return {"err": "bad_files"}
-                have = (not self.need_everything) and f["sha"] in self.blobs
-                files[f["path"]] = {"sha": f["sha"], "bytes": f["bytes"], "have": have, "parts": {}}
+                files[f["path"]] = {"sha": f["sha"], "bytes": f["bytes"], "parts": {}}
             draft = secrets.token_hex(16)
             d = {"draft": draft, "grant": grant, "state": "open", "files": files, "digest": None, "problems": [],
-                 "note": a.get("note"), "review_notes": None, "way": "cli"}
+                 "note": a.get("note"), "review_notes": None, "way": "cli",
+                 "stale": set(self.blobs) if self.need_everything else set()}
             self.drafts[draft] = d
         else:
             d = self.drafts.get(a["draft"])
@@ -130,35 +149,48 @@ class Builder:
                 return {"err": "not_found"}
             if d["grant"] != grant:
                 return {"err": "not_yours"}
-            if d["state"] != "open":
-                return {"err": "draft_state"}
             for f in a["files"]:
-                if set(f) != {"path", "b64", "part", "parts"} or f["path"] not in d["files"]:
+                if set(f) != {"path", "b64", "part", "parts"} or not 1 <= f.get("parts", 0) <= 8:
+                    return {"err": "bad_files"}
+            # mcp.ts: a discarded draft stays refused; any other draft that is no longer open (made whole and checked
+            # before this call, by files of the same bytes) writes nothing and answers the draft as it is.
+            if d["state"] == "discarded":
+                return {"err": "draft_state"}
+            for f in (a["files"] if d["state"] == "open" else []):
+                if f["path"] not in d["files"]:
                     return {"err": "bad_files"}
                 decl = d["files"][f["path"]]
                 parts = max(1, math.ceil(decl["bytes"] / PART))
                 raw = base64.b64decode(f["b64"], validate=True)
                 last = f["part"] == parts - 1
-                if f["parts"] != parts or not 0 <= f["part"] < parts or \
-                        (not last and len(raw) != PART) or len(raw) > PART:
-                    return {"err": "bad_request"}
-                decl["parts"][f["part"]] = raw
-                if len(decl["parts"]) == parts:
-                    whole = b"".join(decl["parts"][i] for i in range(parts))
-                    decl["parts"] = {}
-                    if hashlib.sha256(whole).hexdigest() != decl["sha"] or len(whole) != decl["bytes"]:
-                        return {"err": "bad_files"}
-                    self.blobs[decl["sha"]] = whole
-                    decl["have"] = True
+                want = PART if not last else decl["bytes"] - PART * (parts - 1)
+                if f["parts"] != parts or not 0 <= f["part"] < parts or len(raw) != want:
+                    return {"err": "bad_request"}  # hosted.ts put: parts = ceil(bytes / PART), exact cuts
+                if self.held(d, decl):
+                    continue  # hosted.ts put: a stored sha answers `have` and keeps nothing
+                decl["parts"][f["part"]] = raw  # the last copy of a part wins (a part sent again after a stop)
+                if not last:
+                    continue
+                missing = [i for i in range(parts - 1) if i not in decl["parts"]]
+                if missing:
+                    return {"err": "incomplete"}  # hosted.ts keeps this part too; the file assembles on a last part
+                whole = b"".join(decl["parts"][i] for i in range(parts))
+                decl["parts"] = {}
+                if hashlib.sha256(whole).hexdigest() != decl["sha"] or len(whole) != decl["bytes"]:
+                    return {"err": "bad_files"}
+                self.blobs[decl["sha"]] = whole
+                d["stale"].discard(decl["sha"])
         self.finish_if_complete(d)
         return self.view(d)
 
     def call_tool(self, grant: str, name: str, a: dict) -> tuple[dict, bool]:
+        if self.before_tool:
+            self.before_tool(name, a)
         if name in self.tool_error:
             return self.tool_error[name], True
         if name == "list_space":
             ds = [{"draft": d["draft"], "state": d["state"], "digest": d["digest"], "way": d["way"],
-                   "updated_at": 1797411603000} for d in self.drafts.values()]
+                   "updated_at": 1797411603000} for d in self.drafts.values() if d["state"] != "discarded"]
             return {"id": self.space["id"], "name": self.unicode_name or self.space["name"],
                     "experiences": [], "drafts": ds}, False
         if name == "upload_draft":
@@ -168,8 +200,8 @@ class Builder:
         if d is None:
             return {"err": "not_found"}, True
         if name == "get_review_status":
-            return {"draft": d["draft"], "state": d["state"], "digest": d["digest"], "problems": d["problems"],
-                    "review_notes": d["review_notes"]}, False
+            return {"draft": d["draft"], "state": d["state"], "digest": d["digest"], "need": self.need(d),
+                    "problems": d["problems"], "review_notes": d["review_notes"]}, False
         if name == "submit_draft":
             if d["state"] not in ("ready", "submitted"):
                 return {"err": "draft_state"}, True
@@ -317,7 +349,7 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                     wa = {"WWW-Authenticate": f'Bearer resource_metadata="{issuer}/.well-known/oauth-protected-'
                                               f'resource", scope="drafts"'}
                     fault = state.mcp_faults.pop(0) if state.mcp_faults else None
-                    if fault is not None:  # None: this request goes through
+                    if fault is not None and fault != "lost":  # None: this request goes through
                         return self._fault(fault)
                     grant = state.grant_of(self.headers.get("Authorization"))
                     if grant is None or state.unauthorized_next > 0:
@@ -339,6 +371,8 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                         return self._send(200, {"jsonrpc": "2.0", "id": msg.get("id"),
                                                 "error": {"code": -32602, "message": "Unknown tool or bad arguments"}})
                     sc, is_error = state.call_tool(grant, params["name"], params.get("arguments", {}))
+                    if fault == "lost":  # the call was done; its answer never arrives
+                        return self._fault("drop")
                     return self._send(200, {"jsonrpc": "2.0", "id": msg["id"] + state.rpc_id_shift, "result": {
                         "resultType": "complete", "content": [{"type": "text", "text": json.dumps(sc)}],
                         "structuredContent": sc, "isError": is_error}})

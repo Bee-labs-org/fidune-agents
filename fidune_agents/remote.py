@@ -5,6 +5,7 @@ notes: [spec/push.md](../spec/push.md).
 
     login    device code (RFC 8628) typed into the owner's iPhone; the refresh token is kept in a 0600 file
     push     a hosted bundle folder -> local checks -> upload_draft (declare, then parts) -> a draft; never publishes
+             (`--resume <draft>`: get_review_status `need`, then only those files' parts, the same digest check)
     drafts   list_space / get_review_status
     logout   RFC 7009 revocation of the grant, then the stored token is deleted
 
@@ -25,6 +26,7 @@ import json
 import math
 import os
 import re
+import shlex
 import ssl
 import stat
 import tempfile
@@ -61,10 +63,11 @@ _LOCAL_BASE = re.compile(r"http://127\.0\.0\.1:([0-9]{1,5})(/[A-Za-z0-9_-]{1,32}
 # parts = max(1, ceil(bytes / PART)) with every part but the last exactly PART, and the builder door caps a part at
 # 768 KiB and a body at 1 MiB; 736 KiB keeps one part per call under that body with its JSON around it.
 PART = 753_664
-MAX_PARTS = 8                        # builder-wire upload_draft `parts` maximum (a 4 MiB file is 6 parts)
-MAX_CALL_FILES = 200                 # upload_draft `files` maxItems
+MAX_PARTS = 8                        # builder-wire upload_draft `parts` maximum, per file (a 4 MiB file is 6 parts)
+MAX_FILES = hosted.MAX_FILES + 1     # builder-wire: a bundle is <= 201 files, hosted.json included (`files` maxItems)
+MAX_CALL_FILES = 200                 # entries this client packs into one continue call (<= MAX_FILES; vectors push-v1)
 MAX_BODY = 1024 * 1024               # builder-wire §7: an MCP request body is at most 1 MiB
-MAX_NOTE = 200                       # creator-wire §8 hosted_begin `note` (the builder door allows 500)
+MAX_NOTE = 200                       # builder-wire upload_draft `note` = hosted_begin's: <= 200 characters
 MAX_RESPONSE = 4 * 1024 * 1024
 MAX_CRED_FILE = 64 * 1024
 TIMEOUT = 30                         # per socket operation (connect, one read)
@@ -78,6 +81,9 @@ DEVICE_CODE = re.compile(r"fbd_[A-Za-z0-9_-]{43}")
 USER_CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
 DRAFT = re.compile(r"[A-Za-z0-9_-]{8,64}")       # mcp.ts DRAFT (space-wire: 32 lowercase hex)
 DIGEST = re.compile(r"[0-9a-f]{64}")
+# get_review_status states (builder-wire §7.1, space-wire §10): still uploading, being checked, finished, gone.
+UPLOADING = ("open",)
+CHECKED = ("ready", "submitted", "published")
 CRED_FORMAT = "fidune.credentials.v1"
 EXIT_OK, EXIT_CHECKS, EXIT_USAGE, EXIT_AUTH, EXIT_REFUSED = 0, 1, 2, 3, 4
 TOOL_ERRORS = {
@@ -778,22 +784,62 @@ class Builder:
                                          "and approve it for that Space")
         return s
 
-    def push(self, folder: str | Path, note: str | None = None, submit: bool = False, space: str | None = None) -> dict:
+    def push(self, folder: str | Path, note: str | None = None, submit: bool = False, space: str | None = None,
+             resume: str | None = None) -> dict:
+        if resume is not None:
+            if not DRAFT.fullmatch(resume):
+                raise RemoteError(EXIT_USAGE, "a draft id is 8..64 of A-Z a-z 0-9 _ -")
+            if note is not None:
+                raise RemoteError(EXIT_USAGE, "--note goes with a new draft only (a continue call carries no note)")
         plan = upload_plan(folder)  # local checks first: nothing is sent for a failing bundle
         if note is not None and (len(note) > MAX_NOTE or any(ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 for c in note)):
             raise RemoteError(EXIT_USAGE, f"--note is at most {MAX_NOTE} characters, without control characters")
+        if len(plan["declare"]) > MAX_FILES:  # hosted.scan already refuses this; the wire's own bound, kept explicit
+            raise RemoteError(EXIT_CHECKS, f"a bundle is at most {MAX_FILES} files, {hosted.MANIFEST} included")
         m = plan["manifest"]
         self.out(f"Checked locally: {m['kind']} '{shown(m['title'], 60)}'  files={len(plan['declare'])}  "
                  f"bytes={plan['bytes']}  digest={plan['digest']}")
         if space is not None:
             self.space(space)
-        begin: dict = {"files": plan["declare"]}
-        if note:
-            begin["note"] = note
-        r = self.tool("upload_draft", begin)
-        draft = r.get("draft")
-        if not isinstance(draft, str) or not DRAFT.fullmatch(draft):
-            raise RemoteError(EXIT_REFUSED, "upload_draft answered without a draft id")
+        if resume is not None:
+            draft = resume
+            r = self.tool("get_review_status", {"draft": draft})
+            if r.get("draft") != draft:
+                raise RemoteError(EXIT_REFUSED, "get_review_status answered another draft")
+            state = r.get("state")
+            self.out(f"Draft {draft}: {shown(state, 20)}, the server still needs {len(r.get('need') or [])} file(s)")
+            if state == "discarded":
+                raise RemoteError(EXIT_REFUSED, f"the draft {draft} was discarded; run `fidune-agents push {shlex.quote(str(folder))}` "
+                                                "for a new draft")
+            if state == "checking":
+                raise RemoteError(EXIT_REFUSED, f"the server is checking the draft {draft} now; see "
+                                                f"`fidune-agents drafts {draft}` in a minute")
+            if state in UPLOADING and not r.get("need"):
+                # Every file is held (by sha, perhaps from another draft) but the check never ran (the call that
+                # would have run it stopped). A continue call that writes nothing runs it: one file the server
+                # holds, whole (a held file's part is answered `have` before any byte is counted, space-wire §10).
+                one = min((f for f in plan["declare"] if f["bytes"] <= PART), key=lambda f: f["bytes"], default=None)
+                if one is None:
+                    raise RemoteError(EXIT_REFUSED, f"the draft {draft} is open with nothing needed; push again")
+                r = {**r, "need": [one["path"]]}
+        else:
+            begin: dict = {"files": plan["declare"]}
+            if note:
+                begin["note"] = note
+            r = self.tool("upload_draft", begin)
+            draft = r.get("draft")
+            if not isinstance(draft, str) or not DRAFT.fullmatch(draft):
+                raise RemoteError(EXIT_REFUSED, "upload_draft answered without a draft id")
+        sent = 0
+        if resume is None or r.get("state") in UPLOADING:
+            r, sent = self._upload_needed(draft, plan, r, folder)
+        return self._conclude(draft, plan, r, sent, submit, resumed=resume is not None)
+
+    def _upload_needed(self, draft: str, plan: dict, r: dict, folder: str | Path) -> tuple[dict, int]:
+        """Continue calls for what the server `need`s, up to ROUNDS rounds. `need` names whole files (builder-wire
+        §7.1): a file's parts sent before a stop are not listed, so every part of a needed file is sent again (the
+        store keeps the last copy of each part). Every packed call is sent, even when an earlier one made the draft
+        whole (files of the same bytes, held once by sha): such a call writes nothing and answers the draft."""
         declared = {f["path"] for f in plan["declare"]}
         sent = 0
         try:
@@ -802,19 +848,26 @@ class Builder:
                 if not need:
                     break
                 if not isinstance(need, list) or any(not isinstance(p, str) or p not in declared for p in need):
-                    raise RemoteError(EXIT_REFUSED, "the server asked for a file that was not declared")
+                    raise RemoteError(EXIT_REFUSED, "the server asked for a file that was not declared (resume from "
+                                                    "the folder the draft was pushed from)")
                 for batch in batches(plan["parts"], need):
                     r = self.tool("upload_draft", {"draft": draft, "files": batch})
                     if r.get("draft") != draft:
                         raise RemoteError(EXIT_REFUSED, "upload_draft answered another draft")
                     sent += len(batch)
+                if r.get("state") not in UPLOADING:
+                    break
             if r.get("need"):
                 raise RemoteError(EXIT_REFUSED, f"the server still needs {len(r['need'])} file(s) after {ROUNDS} rounds")
         except (RemoteError, KeyboardInterrupt) as e:
-            # No resume (spec/push.md "A stopped upload"): the wire has no call that says which parts an open draft
-            # holds, so a new push starts a new draft (files the server holds by sha are not sent again).
             base = e if isinstance(e, RemoteError) else RemoteError(EXIT_USAGE, "stopped")
-            raise RemoteError(base.code, f"{base.message}. The upload stopped: {stopped_draft(draft)}", base.lines)
+            raise RemoteError(base.code, f"{base.message}. The upload stopped: {stopped_draft(draft, folder)}",
+                              base.lines)
+        return r, sent
+
+    def _conclude(self, draft: str, plan: dict, r: dict, sent: int, submit: bool, resumed: bool) -> dict:
+        """The checked draft: a `failed` one prints the server's problems (exit 1); a checked one must carry this
+        folder's digest (else exit 4: do not publish) before any submit."""
         state, digest = r.get("state"), r.get("digest")
         self.out(f"Draft {draft}: {shown(state, 20)}  ({sent} part(s) sent; files the server already had were not)")
         if state == "failed":
@@ -822,15 +875,19 @@ class Builder:
                      if isinstance(p, dict)]
             raise RemoteError(EXIT_CHECKS, f"the server's check refused the draft {draft} (SBA-06: it re-runs every "
                                            "check); fix the bundle and push again", lines)
-        if state != "ready":
+        if state != "ready" and not (resumed and state in CHECKED):
             raise RemoteError(EXIT_REFUSED, f"the draft {draft} is {shown(state, 20)}, not ready")
         if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
-            raise RemoteError(EXIT_REFUSED, f"the draft {draft} is ready without a digest")
+            raise RemoteError(EXIT_REFUSED, f"the draft {draft} is {shown(state, 20)} without a digest")
         self.out(f"Server digest {digest}")
         if digest != plan["digest"]:
-            raise RemoteError(EXIT_REFUSED, f"the server's digest differs from the local one ({plan['digest']}): the "
-                                            "server checks with another version of the format. Do not publish this draft; "
-                                            "update fidune-agents and push again")
+            why = ("this folder changed since the draft began, or the server checks with another version of the "
+                   "format" if resumed else "the server checks with another version of the format")
+            raise RemoteError(EXIT_REFUSED, f"the server's digest differs from the local one ({plan['digest']}): {why}. "
+                                            "Do not publish this draft; update fidune-agents and push again")
+        if state == "published":
+            self.out("This draft is already published; nothing to submit.")
+            return {"draft": draft, "state": state, "digest": digest}
         if submit:
             s = self.tool("submit_draft", {"draft": draft})
             state = s.get("state")
@@ -846,6 +903,10 @@ class Builder:
                 self.space(space)
             r = self.tool("get_review_status", {"draft": draft})
             self.out(f"Draft {shown(r.get('draft'), 64)}: {shown(r.get('state'), 20)}  digest={shown(r.get('digest') or '-', 64)}")
+            need = r.get("need")
+            if r.get("state") in UPLOADING and isinstance(need, list) and need:
+                self.out(f"  the upload stopped; the server still needs {len(need)} file(s): finish it with "
+                         f"`fidune-agents push <folder> --resume {shown(r.get('draft'), 64)}`")
             for p in r.get("problems") or []:
                 if isinstance(p, dict):
                     self.out(f"  - [{shown(p.get('rule'), 40)}] {shown(p.get('path'), 160)}")
@@ -869,10 +930,11 @@ class Builder:
         return s
 
 
-def stopped_draft(draft: str) -> str:
+def stopped_draft(draft: str, folder: str | Path = "<folder>") -> str:
     """What to say about a draft left open by a stopped upload (the builder door never deletes, SBA-03)."""
-    return (f"the draft {draft} stays open and counts toward the open-draft limit. Run `fidune-agents push` again "
-            f"(a new draft; files the server already holds are not sent again). To remove {draft}, discard it in "
+    return (f"the draft {draft} stays open and counts toward the open-draft limit. Finish it with "
+            f"`fidune-agents push {shlex.quote(str(folder))} --resume {draft}` (only the files the server still needs are sent), or "
+            f"push again for a new draft. To remove {draft}, discard it in "
             "Fidune on your iPhone; else it is deleted after 30 days")
 
 

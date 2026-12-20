@@ -2,7 +2,7 @@
 
 The command line way in for coding assistants and creators (BRD-STU SBA-08, SBA-04): a device code approved on the
 owner's iPhone, then drafts uploaded through the same builder door, grants and limits as the Fidune connector. The
-wire is the cloud's (`bee-app-009-fidune-cloud` `docs/api/builder-wire.md` v1.1, `space-wire.md` §10); this page is
+wire is the cloud's (`bee-app-009-fidune-cloud` `docs/api/builder-wire.md` v1.2, `space-wire.md` §10); this page is
 what the client in this repo does with it. Code: [`fidune_agents/remote.py`](../fidune_agents/remote.py) (standard
 library only; nothing else in the package imports it). Vectors: [`spec/vectors/push-v1.json`](vectors/push-v1.json).
 
@@ -84,16 +84,48 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
    Fidune on the iPhone to preview and publish.
 5. `--space <id>` refuses (exit 3) unless the login is for that Space (a grant is one Space, SBA-04).
 
-### A stopped upload (no resume)
+### A stopped upload: `--resume <draft>`
 
-There is no `--resume`: the wire has no call that tells a client which parts an open draft already holds
-(`get_review_status` and `list_space` answer state and digest, not `need`; a continue call must carry parts, and
-the hosted pipeline's part rules are the server's), so resuming would mean guessing. When the upload stops after
-the draft exists (no answer, a refusal, Ctrl-C), the error keeps its exit code and adds the draft id: it stays
-open and counts toward the open-draft limit (builder-wire §7.4); `push` again starts a new draft, and files the
-server already holds by sha are not sent again, so a retry costs only what was missing. The builder door never
-deletes (SBA-03): the owner discards the draft in Fidune on the iPhone, else it is deleted after 30 days.
-Revisit when the wire offers a read of an open draft's `need`.
+When the upload stops after the draft exists (no answer, a refusal, Ctrl-C), the error keeps its exit code and adds
+the draft id and `fidune-agents push <folder> --resume <draft>`: the draft stays open and counts toward the
+open-draft limit (builder-wire §7.4). The builder door never deletes (SBA-03): the owner discards a draft in Fidune
+on the iPhone, else it is deleted after 30 days. `push` without `--resume` still starts a new draft (files the server
+holds by sha are not sent again).
+
+`push <folder> --resume <draft>` (builder-wire v1.2: `get_review_status` answers `need`):
+
+1. The same local checks and plan as a new push (step 1); `--note` is refused (exit 2: a continue call carries no
+   note). The folder must be the one the draft was pushed from: the begin call declared its files.
+2. `tools/call get_review_status {draft}`; the answer must name the same draft. By `state`:
+   - `open` with `need`: continue calls (step 3) for the needed files only, up to three rounds. `need` names whole
+     files, not parts (the wire does not say which parts of a file arrived before the stop), so every part of a
+     needed file is sent again; the server keeps the last copy of each part. A needed path the folder does not
+     declare is exit 4.
+   - `open` with nothing needed (the same bytes arrived through another draft, or the call that would have run the
+     check stopped): one continue call with the smallest one-part file, which the server already holds, so it
+     writes nothing and runs the check.
+   - `checking`: exit 4, see `drafts <draft>` later. `discarded`: exit 4, push again for a new draft; nothing sent.
+   - `ready`, `submitted`, `published`, `failed`: nothing is uploaded; on to step 4.
+3. Any continue call that reaches a draft no longer open (made whole by files of the same bytes before the client's
+   last packed call) writes nothing and answers the draft as it is; one that reaches a draft discarded meanwhile is
+   the tool error `draft_state` (exit 4). A draft another login began is `not_yours` (exit 4): a new `login` is a new
+   grant, so resume with the login that started the draft.
+4. As step 4 of a new push: `failed` prints the server's problems (exit 1); a checked draft (`ready`, `submitted` or
+   `published`) must carry this folder's `hosted.scan` digest, else exit 4 (the folder changed since the draft began,
+   or the server checks another format version: do not publish), before `--submit` calls `submit_draft` (not for a
+   `published` draft). `drafts <draft>` also prints the `--resume` line for an open draft that still needs files.
+
+### Limits (builder-wire §7.1, checked against the cloud's `builder-hosted.ts` and `mcp.ts`)
+
+| Limit | Wire | Here |
+|---|---|---|
+| part | 753664 raw bytes, every part but the last exactly that | `remote.PART` |
+| parts | `max(1, ceil(bytes / 753664))`, at most 8 per file | `remote.MAX_PARTS` (a file is at most 4 MiB = 6 parts, `hosted.MAX_FILE`) |
+| files | at most 201, `hosted.json` included (`files` maxItems) | `remote.MAX_FILES` = `hosted.MAX_FILES + 1` |
+| entries per continue call | at most 201 (`files` maxItems) | `remote.MAX_CALL_FILES` = 200, and `CALL_RAW` = one part of raw bytes |
+| note | at most 200 characters, no control characters | `remote.MAX_NOTE` |
+| request body | 1 MiB | `call_raw_cap` (step 3) |
+
 MCP: modern era `2026-07-28` (`MCP-Protocol-Version`, `Mcp-Method: tools/call`, `Mcp-Name: <tool>`, and the same
 version in `params._meta["io.modelcontextprotocol/protocolVersion"]`), JSON answers only. An answer must carry the
 request's JSON-RPC `id` (an error may carry `null`), else exit 4. A 502, 503 or 504 (the gateway's busy answers,

@@ -27,7 +27,7 @@
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
     python -m fidune_agents login [--env dev]       # device code approved on the owner's iPhone (SBA-04, SBA-08)
-    python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit]   # a hosted bundle as a draft; never publishes
+    python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit] [--resume DRAFT]   # a hosted bundle as a draft; never publishes
     python -m fidune_agents drafts [<draft>]        # the Space's drafts, or one draft's checks and review notes
     python -m fidune_agents logout                  # revoke the grant and delete the stored token
 """
@@ -623,7 +623,8 @@ def cmd_logout(args) -> int:
 
 
 def cmd_push(args) -> int:
-    return _remote(args, lambda b, r: (b.push(args.bundle, note=args.note, submit=args.submit, space=args.space), 0)[1])
+    return _remote(args, lambda b, r: (b.push(args.bundle, note=args.note, submit=args.submit, space=args.space,
+                                                       resume=args.resume), 0)[1])
 
 
 def cmd_drafts(args) -> int:
@@ -755,6 +756,8 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("--note", help="a short note for the owner (at most 200 characters)")
     s.add_argument("--submit", action="store_true", help="also put the checked draft in the owner's list for review "
                    "(submit_draft; still not a publish)")
+    s.add_argument("--resume", metavar="DRAFT", help="finish a stopped upload of this folder into that draft: only the "
+                   "files the server still needs are sent, then the same digest check")
     s.set_defaults(fn=cmd_push)
     s = sub.add_parser("drafts", help="the Space's drafts, or one draft's state, check problems and review notes")
     s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default="dev")
