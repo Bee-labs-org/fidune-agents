@@ -121,6 +121,22 @@ class Rules(unittest.TestCase):
             self.assertEqual(hosted.scan(d).rules, ["SPC-08.path"])
 
 
+class BoundedWork(unittest.TestCase):
+    def test_adversarial_files_scan_in_linear_time(self):
+        """A server scan must not be a denial of service: openers that never close (`image-set(`, `<a href=`,
+        `url("`) repeated over a 4 MiB file finish in a few seconds (each pattern scans the text a bounded number of
+        times; spec/hosted.md "Port notes")."""
+        import time
+        n = 4 * 1024 * 1024 - 64
+        for chunk, ext in [(b"image-set(", "css"), (b"<a href=", "html"), (b'url("', "css"), (b"+eyJAAAAAAAA.", "js"),
+                           (b"<!--", "html"), (b'from "\\', "js")]:
+            f = dict(BASE)
+            f["x." + ext] = (chunk * (n // len(chunk) + 1))[:n]
+            t = time.monotonic()
+            hosted.scan(f)
+            self.assertLess(time.monotonic() - t, 15, chunk)
+
+
 class Vectors(unittest.TestCase):
     def test_vectors_replay(self):
         doc = json.loads(VEC.read_text())

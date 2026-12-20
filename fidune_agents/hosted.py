@@ -385,7 +385,7 @@ def _sdk_problems(t: str, where: str) -> list[str]:
 _CSS_ESC = re.compile(r"\\([0-9A-Fa-f]{1,6})[ \t\r\n\f]?|\\([^0-9A-Fa-f\r\n\f])")
 CSS_URL = re.compile(f"(?<![A-Za-z0-9_-])url{WS}*\\({WS}*(?:\"([^\"]*)\"|'([^']*)'|([^)]*))", re.I)
 CSS_IMPORT = re.compile(f"@import{WS}*(?:\"([^\"]*)\"|'([^']*)')", re.I)
-CSS_IMAGE_SET = re.compile(r"image-set\(([^)]*)\)", re.I)
+CSS_IMAGE_SET = re.compile(r"image-set\(([^)]*)", re.I)  # no closing ")" needed: never a failing long scan
 _CSS_STR = re.compile("\"([^\"]*)\"|'([^']*)'")
 
 
