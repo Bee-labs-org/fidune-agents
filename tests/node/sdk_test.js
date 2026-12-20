@@ -24,6 +24,19 @@ for (const c of doc.cases) {
   if (JSON.stringify(got) !== JSON.stringify(c.expect)) failures.push(`${c.name}: ${JSON.stringify(got)}`);
 }
 
+// What a structured clone can carry but JSON cannot: refused as bad_args, like the Python twin's non-JSON values.
+{
+  const cfg = doc.cases.find((c) => c.name === "save-12000-bytes").host;
+  const sparse = [1, 2]; sparse[5] = 3;
+  for (const [name, data] of [["date", new Date(0)], ["map", new Map()], ["typed-array", new Uint8Array(2)],
+                              ["sparse-array", sparse], ["class-instance", new (class P {})()]]) {
+    const r = makeHost(cfg).handle({ fidune: "1", id: 1, op: "save", args: { data } });
+    if (!r || r.ok || r.err !== "bad_args") failures.push(`non-JSON ${name}: ${JSON.stringify(r)}`);
+  }
+  const ok = makeHost(cfg).handle({ fidune: "1", id: 1, op: "save", args: { data: Object.assign(Object.create(null), { a: 1 }) } });
+  if (!ok || !ok.ok) failures.push(`null-prototype object: ${JSON.stringify(ok)}`);
+}
+
 // A fake frame: parent.postMessage goes to the mock host; replies come back as message events from the parent.
 function frame(cfg, answer = true) {
   const listeners = [];

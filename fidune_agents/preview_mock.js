@@ -20,13 +20,21 @@
   var RULE = { budget: "SPC-11.profile", unsupported: "SPC-10.services", paused: "SPC-09.pause",
                not_joined: "SPC-10.checkin", bad_args: "SPC-10.args" };
 
-  function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
+  // Only what JSON can hold: a structured clone also delivers Date, Map, typed arrays and sparse arrays.
+  function isObj(v) {
+    if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+    var proto = Object.getPrototypeOf(v);
+    return proto === Object.prototype || proto === null;
+  }
 
   function plain(v, depth) {
     if (depth > MAX_DEPTH) return false;
     if (v === null || typeof v === "boolean" || typeof v === "string" && !LONE.test(v)) return true;
     if (typeof v === "number") return isFinite(v);
-    if (Array.isArray(v)) return v.every(function (x) { return plain(x, depth + 1); });
+    if (Array.isArray(v)) {
+      for (var i = 0; i < v.length; i++) if (!(i in v) || !plain(v[i], depth + 1)) return false;
+      return true;
+    }
     if (isObj(v)) return Object.keys(v).every(function (k) { return !LONE.test(k) && plain(v[k], depth + 1); });
     return false;
   }

@@ -94,17 +94,25 @@ def digest_of(manifest: dict) -> str:
 
 def read_dir(root: str | Path) -> dict[str, bytes]:
     """Every regular file under `root` as {POSIX relative path: bytes}, OS litter left out. A symbolic link is never
-    followed: it is kept as a path with no bytes (None) so `scan` refuses it."""
+    followed: it is kept as a path with no bytes (None) so `scan` refuses it. Memory is bounded: past the limits
+    (a file over MAX_FILE, more than MAX_TOTAL_HOUSE in all, more than MAX_FILES + 1 files) only enough is read for
+    `scan` to refuse with SPC-08.size, so a folder holding a dependency tree or a video is never read whole."""
     root = Path(root)
     out: dict[str, Any] = {}
+    total = 0
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root).as_posix()
         if p.name in OS_LITTER:
             continue
+        if len(out) > MAX_FILES + 1:
+            break
         if p.is_symlink():
             out[rel] = None
         elif p.is_file():
-            out[rel] = p.read_bytes()
+            budget = max(0, min(MAX_FILE + 1, MAX_TOTAL_HOUSE + 1 - total))
+            with p.open("rb") as f:
+                out[rel] = f.read(budget)
+            total += len(out[rel])
     return out
 
 
@@ -265,12 +273,19 @@ def secret_hit(t: str) -> str | None:
     return None
 
 
-_JS_ESCAPES = re.compile(r"\\u([0-9A-Fa-f]{4})|\\u\{0*([0-9A-Fa-f]{1,6})\}|\\x([0-9A-Fa-f]{2})")
+# One left-to-right pass, each backslash taking what follows it: \uXXXX, \u{0…X} (≤ 6 digits after leading zeros),
+# \xXX, the short escapes \b \t \n \v \f \r \0, and any other character as itself (`\/`, `htt\ps`, `\\`).
+_JS_ESCAPES = re.compile(r"\\(?:u([0-9A-Fa-f]{4})|u\{0*([0-9A-Fa-f]{1,6})\}|x([0-9A-Fa-f]{2})|([^\r\n]))")
+_JS_SHORT = {"b": "\b", "t": "\t", "n": "\n", "v": "\v", "f": "\f", "r": "\r", "0": "\x00"}
 
 
 def js_unescape(t: str) -> str:
-    """JS escapes that spell an ASCII character (`f\\u0065tch`, `"\\x66etch"`) as that character, for scanning only."""
+    """JS escapes that spell an ASCII character (`f\\u0065tch`, `"\\x66etch"`, `"\\/\\/host"`) as that character, for
+    scanning only. An escape of a non-ASCII code point stays as written."""
     def sub(m: re.Match) -> str:
+        if m.group(4) is not None:
+            c = m.group(4)
+            return _JS_SHORT.get(c, c)
         n = int(m.group(1) or m.group(2) or m.group(3), 16)
         return chr(n) if n < 0x80 else m.group(0)
     return _JS_ESCAPES.sub(sub, t)
@@ -299,7 +314,7 @@ JS_URL = re.compile(f"[\"'`]{WS}*(?:(?:https?|wss?|ftp):|[/\\\\]{{2}}[A-Za-z0-9]
 JS_URL_OK = re.compile(r"[\"'`]http://www\.w3\.org/(?:1999/xhtml|2000/svg|1998/Math/MathML|1999/xlink|"
                        r"XML/1998/namespace|2000/xmlns/)[\"'`]")
 SDK_CALL = re.compile(f"(?<![{ID}])Fidune{WS}*\\.{WS}*([A-Za-z_$][{ID}]*)")
-SDK_OP = re.compile(f"[\"']?op[\"']?{WS}*:{WS}*[\"']([a-z_]+)[\"']")
+SDK_OP = re.compile(f"(?<![{ID}])[\"']?op[\"']?{WS}*:{WS}*[\"']([a-z_]+)[\"']")
 
 _SCHEME = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*):")
 
@@ -398,13 +413,38 @@ def css_unescape(t: str) -> str:
     return _CSS_ESC.sub(sub, t)
 
 
+def css_strip_comments(t: str) -> str:
+    """`/* … */` replaced by one space; an unclosed `/*` drops the rest. A linear loop (no lazy regex)."""
+    out, i = [], 0
+    while True:
+        j = t.find("/*", i)
+        if j < 0:
+            out.append(t[i:])
+            return "".join(out)
+        out.append(t[i:j])
+        k = t.find("*/", j + 2)
+        if k < 0:
+            return "".join(out)
+        out.append(" ")
+        i = k + 2
+
+
 def css_problems(t: str, where: str) -> list[str]:
+    """Read twice, as written and without comments: `@import/**/"//host"` hides behind a comment, and a string such
+    as `content: "/*"` would hide a URL from the comment-free view only."""
     t = css_unescape(t)
+    return _css_values(t, where) or _css_values(css_strip_comments(t), where)
+
+
+def _css_values(t: str, where: str) -> list[str]:
     values = [next(g for g in m.groups() if g is not None).strip(" \t\r\n\f") for m in CSS_URL.finditer(t)]
-    values += [next(g for g in m.groups() if g is not None) for m in CSS_IMPORT.finditer(t)]
+    imports = [next(g for g in m.groups() if g is not None) for m in CSS_IMPORT.finditer(t)]
     for m in CSS_IMAGE_SET.finditer(t):
         values += [next(g for g in s.groups() if g is not None) for s in _CSS_STR.finditer(m.group(1))]
-    for v in values:
+    for v in imports:
+        if url_kind(v) == "data":
+            return [f"[SPC-09.inline] {where}: @import of a data: stylesheet (import bundle files)"]
+    for v in values + imports:
         k = url_kind(v)
         if k == "remote":
             return [f"[SPC-08.remote] {where}: CSS loads '{v[:60]}' (every file comes from the bundle)"]
@@ -415,6 +455,11 @@ def css_problems(t: str, where: str) -> list[str]:
 
 # ---------------------------------------------------------------- HTML (a tolerant tokeniser, a review aid)
 
+# Where a data: or blob: URL is only media (an image, a sound, a video frame); anywhere else it carries a script, a
+# stylesheet or a document inline (SPC-09.inline).
+DATA_OK = {("img", "src"), ("img", "srcset"), ("source", "src"), ("source", "srcset"), ("audio", "src"),
+           ("video", "src"), ("video", "poster"), ("track", "src"), ("input", "src"), ("image", "href"),
+           ("image", "xlink:href")}
 URL_ATTRS = {"src", "href", "poster", "action", "formaction", "data", "background", "manifest", "xlink:href",
              "cite", "longdesc", "codebase", "archive", "icon", "lowsrc", "dynsrc", "profile", "ping",
              "srcset", "imagesrcset"}
@@ -436,13 +481,14 @@ def script_runs(type_attr: str) -> bool:
     return t in _RUNS or any(w in t for w in _RUNS_IN)
 CREDENTIAL_AUTOCOMPLETE = re.compile(r"(?<![A-Za-z0-9-])(?:username|current-password|new-password|one-time-code|"
                                      r"cc-[a-z-]+|webauthn)(?![A-Za-z0-9-])", re.I)
-_ENTITY = re.compile(r"&#([0-9]+);?|&#[xX]([0-9A-Fa-f]+);?|&(colon|sol|period|Tab|NewLine|amp|quot|apos|lt|gt);")
+_ENTITY = re.compile(r"&#0*([0-9]+);?|&#[xX]0*([0-9A-Fa-f]+);?|&(colon|sol|period|Tab|NewLine|amp|quot|apos|lt|gt);")
 _NAMED = {"colon": ":", "sol": "/", "period": ".", "Tab": "\t", "NewLine": "\n", "amp": "&", "quot": '"',
           "apos": "'", "lt": "<", "gt": ">"}
 
 
 def html_unescape(v: str) -> str:
-    """Character references that spell an ASCII character (`&#104;`, `&#x68`, `&colon;`) as that character."""
+    """Character references that spell an ASCII character (`&#104;`, `&#x68`, `&#0000000116;`, `&colon;`) as that
+    character. Leading zeros are dropped before the 8-digit cap, as browsers read any number of them."""
     def sub(m: re.Match) -> str:
         if m.group(3):
             return _NAMED[m.group(3)]
@@ -459,6 +505,7 @@ _TAG_NAME = re.compile(r"[A-Za-z][A-Za-z0-9:-]*")
 _ATTR_NAME = re.compile(r"[^\t\n\f\r />][^\t\n\f\r /=>]*")
 _SPACE = "\t\n\f\r /"
 _UNQUOTED = re.compile(r"[^\t\n\f\r >]*")
+_COMMENT_END = re.compile("--!?>")
 
 
 def tags(t: str) -> list[tuple[str, list[tuple[str, str]], str | None]]:
@@ -475,11 +522,10 @@ def tags(t: str) -> list[tuple[str, list[tuple[str, str]], str | None]]:
             if t.startswith(">", j) or t.startswith("->", j):
                 i = t.find(">", j) + 1
                 continue
-            ends = [e for e in (t.find("-->", j), t.find("--!>", j)) if e >= 0]
-            if not ends:
+            e = _COMMENT_END.search(t, j)  # the first "-->" or "--!>", one scan (never one search per end form)
+            if not e:
                 return out
-            e = min(ends)
-            i = e + (3 if t.startswith("-->", e) else 4)
+            i = e.end()
             continue
         c = t[i + 1]
         if c in "!?" or (c == "/" and i + 2 < n and t[i + 2].isascii() and t[i + 2].isalpha()):
@@ -576,6 +622,9 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
                 kind = url_kind(u)
                 if kind == "script":
                     add(f"[SPC-09.inline] {where}: <{name} {k}=\"javascript:…\">")
+                elif kind == "data" and (name, k) not in DATA_OK:
+                    add(f"[SPC-09.inline] {where}: <{name} {k}=\"data:…\"> carries code or a document inline "
+                        "(data: URLs are for images and sounds)")
                 elif kind == "remote" and not (name == "a" and k == "href" and "rel" in a):
                     add(f"[SPC-08.remote] {where}: <{name} {k}=\"{u[:60]}\"> (every file comes from the bundle; "
                         "an outside link is <a href rel=…>)")

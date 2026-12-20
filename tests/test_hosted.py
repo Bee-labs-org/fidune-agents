@@ -129,7 +129,8 @@ class BoundedWork(unittest.TestCase):
         import time
         n = 4 * 1024 * 1024 - 64
         for chunk, ext in [(b"image-set(", "css"), (b"<a href=", "html"), (b'url("', "css"), (b"+eyJAAAAAAAA.", "js"),
-                           (b"<!--", "html"), (b'from "\\', "js")]:
+                           (b"<!--", "html"), (b'from "\\', "js"), (b"<!--x--!>", "html"), (b"/*", "css"),
+                           (b'"/*"', "css"), (b"\\u{0000", "js"), (b"&#000", "html")]:
             f = dict(BASE)
             f["x." + ext] = (chunk * (n // len(chunk) + 1))[:n]
             t = time.monotonic()

@@ -39,12 +39,18 @@ DEFAULT_SERVICES = {"local": ["share", "progress", "checkin"],
                     "friend_challenge": ["attempts", "rankings", "share", "progress", "checkin"]}
 
 
+def _safe(v, limit: int) -> str:
+    """A value for the terminal: printable ASCII only (no escape sequences), cut to `limit`."""
+    return "".join(c if " " <= c <= "~" else "?" for c in str(v))[:limit]
+
+
 def player_csp(host_origin: str) -> str:
     return PLAYER_CSP.replace("<host>", host_origin)
 
 
 def csp_rule(report: dict) -> str:
     r = report.get("csp-report", report) if isinstance(report, dict) else {}
+    r = r if isinstance(r, dict) else {}
     directive = str(r.get("effective-directive") or r.get("violated-directive") or "").split(" ")[0]
     blocked = str(r.get("blocked-uri", ""))
     if directive.startswith("script-src") and blocked in ("inline", "eval"):
@@ -86,7 +92,8 @@ class Preview:
         self.cfg = cfg
         self.host_server = ThreadingHTTPServer(("127.0.0.1", port), self._host_handler())
         self.host_origin = f"http://127.0.0.1:{self.host_server.server_address[1]}"
-        fport = frame_port if frame_port is not None else (self.host_server.server_address[1] + 1 if port else 0)
+        hport = self.host_server.server_address[1]
+        fport = frame_port if frame_port is not None else (hport + 1 if port and hport < 65535 else 0)
         self.frame_server = ThreadingHTTPServer(("127.0.0.1", fport), self._frame_handler())
         self.frame_origin = f"http://127.0.0.1:{self.frame_server.server_address[1]}"
         cfg["frameOrigin"] = self.frame_origin
@@ -103,6 +110,8 @@ class Preview:
                 pass
 
             def _serve(self, body: bool) -> None:
+                if not preview.host_ok(self.headers.get("Host"), preview.frame_origin):
+                    return self._plain(421, b"wrong host\n", body)
                 path = self.path.split("?", 1)[0].split("#", 1)[0].lstrip("/")
                 hit = preview.files.get(path)
                 if hit is None:
@@ -117,6 +126,14 @@ class Preview:
                 self.send_header("Content-Security-Policy", preview.csp)
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if body:
+                    self.wfile.write(data)
+
+            def _plain(self, code: int, data: bytes, body: bool) -> None:
+                self.send_response(code)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 if body:
@@ -156,6 +173,8 @@ class Preview:
                 self.wfile.write(data)
 
             def do_GET(self):
+                if not preview.host_ok(self.headers.get("Host"), preview.host_origin):
+                    return self._send(421, b"wrong host\n", "text/plain; charset=utf-8")
                 path = self.path.split("?", 1)[0]
                 if path == "/":
                     return self._send(200, preview._host_page(), "text/html; charset=utf-8")
@@ -164,25 +183,45 @@ class Preview:
                 self._send(404, b"not found\n", "text/plain; charset=utf-8")
 
             def do_POST(self):
-                n = int(self.headers.get("Content-Length") or 0)
-                if n > MAX_POST:
+                if not preview.host_ok(self.headers.get("Host"), preview.host_origin):
+                    return self._send(421, b"wrong host\n", "text/plain; charset=utf-8")
+                origin = self.headers.get("Origin")
+                allowed = {preview.host_origin} if self.path == "/__log" else {None, "null", preview.host_origin,
+                                                                             preview.frame_origin}
+                if origin not in allowed:
+                    return self._send(403, b"wrong origin\n", "text/plain; charset=utf-8")
+                if self.headers.get("Transfer-Encoding"):
+                    return self._send(411, b"length required\n", "text/plain; charset=utf-8")
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    n = -1
+                if not 0 <= n <= MAX_POST:
                     return self._send(413, b"too large\n", "text/plain; charset=utf-8")
                 try:
                     body = json.loads(self.rfile.read(n) or b"{}")
                 except ValueError:
                     return self._send(400, b"not JSON\n", "text/plain; charset=utf-8")
                 if self.path == "/__log" and isinstance(body, dict):
-                    preview.out(f"REFUSED  {str(body.get('op'))[:40]}  {str(body.get('err'))[:20]}  "
-                                f"{str(body.get('rule') or '')[:30]}")
+                    preview.out(f"REFUSED  {_safe(body.get('op'), 40)}  {_safe(body.get('err'), 20)}  "
+                                f"{_safe(body.get('rule') or '', 30)}")
                 elif self.path == "/__csp":
                     r = body.get("csp-report", body) if isinstance(body, dict) else {}
-                    directive = str(r.get("effective-directive") or r.get("violated-directive") or "?")[:40]
-                    preview.out(f"BLOCKED  {csp_rule(body)}  {directive}  {str(r.get('blocked-uri', ''))[:80]}")
+                    r = r if isinstance(r, dict) else {}
+                    directive = _safe(r.get("effective-directive") or r.get("violated-directive") or "?", 40)
+                    preview.out(f"BLOCKED  {csp_rule(body)}  {directive}  {_safe(r.get('blocked-uri', ''), 80)}")
                 else:
                     return self._send(404, b"not found\n", "text/plain; charset=utf-8")
                 self._send(204, b"", "text/plain; charset=utf-8")
 
         return Host
+
+    @staticmethod
+    def host_ok(host: str | None, origin: str) -> bool:
+        """The Host header names this server (127.0.0.1 or localhost and its port): a page elsewhere cannot reach
+        it by DNS rebinding."""
+        port = origin.rsplit(":", 1)[1]
+        return host in (f"127.0.0.1:{port}", f"localhost:{port}")
 
     def start(self) -> None:
         for server in (self.host_server, self.frame_server):

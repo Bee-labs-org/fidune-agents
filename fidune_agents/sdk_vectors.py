@@ -113,6 +113,11 @@ def cases_src() -> list[tuple[str, dict, list, list]]:
         ("share-without-share", host(services=["attempts", "rankings"]), [m("share")], [E("unsupported")]),
         ("save-12000-bytes", GAME, [m("save", {"data": "x" * 11998})], [OK]),
         ("save-12001-bytes", GAME, [m("save", {"data": "x" * 11999})], [E("bad_args")]),
+        # Length is JSON.stringify's: 1.0 is "1", 1e-7 is "1e-7" (spec/space-sdk.md "Argument size").
+        ("save-floats-11999-bytes", GAME, [m("save", {"data": [1.0] * 5999})], [OK]),
+        ("save-floats-12001-bytes", GAME, [m("save", {"data": [1.0] * 6000})], [E("bad_args")]),
+        ("save-exponents-11996-bytes", GAME, [m("save", {"data": [1e-7] * 2399})], [OK]),
+        ("save-exponents-12001-bytes", GAME, [m("save", {"data": [1e-7] * 2400})], [E("bad_args")]),
         ("save-extra-key", GAME, [m("save", {"data": 1, "key": "best"})], [E("bad_args")]),
         ("checkin-before-join", GAME, [m("checkin"), m("join"), m("checkin")], [E("not_joined"), OK, OK]),
         ("vote", POLL, [m("vote", {"option": 0}), m("vote", {"option": 2})], [OK, OK]),

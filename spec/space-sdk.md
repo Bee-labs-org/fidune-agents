@@ -48,8 +48,11 @@ The host checks, in this order (`sdk_check.Host.handle`; the vectors decide):
 6. `op` not in the table → `unsupported`.
 7. Paused (after a `pause` event, until `resume`) and `op` ≠ `ready` → `paused`.
 8. A house (`kind: house`) and `op` not `ready` / `open_experience` → `unsupported` (SPC-24).
-9. `args` not plain JSON (a non-finite number, a lone surrogate, nested deeper than 32) or over 16 KiB as compact
-   JSON in UTF-8 → `bad_args`.
+9. `args` not plain JSON (a non-finite number, a lone surrogate, nested deeper than 32; in the browser also anything a
+   structured clone carries that JSON does not: a `Date`, `Map`, typed array, class instance or sparse array; only
+   plain objects, with `Object.prototype` or a null prototype) or over 16 KiB as compact JSON in UTF-8 → `bad_args`.
+   Sizes are `JSON.stringify`'s: a number is written as JS `Number.prototype.toString` writes it (`1.0` → `1`,
+   `1e-7` → `1e-7`, `1e21` → `1e+21`); `sdk_check.js_number` is the Python twin and the vectors pin it.
 10. The operation is outside the profile's budget → `budget` (below).
 11. The experience entry lacks the service the operation needs → `unsupported`.
 12. The operation's arguments are wrong → `bad_args`; `checkin` before `join` → `not_joined`.

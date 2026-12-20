@@ -85,7 +85,8 @@ defaults (the founder confirms); vectors carry them under `limits`.
 and HTML prose too ("Play fetch with the dog" is `SPC-27.network`; write it another way); a minified library that
 mentions `XMLHttpRequest` in dead code is refused (remove it or use a smaller one); an identifier next to a non-ASCII
 letter (`éfetch`) is read as `fetch`. **Known misses** (the runtime CSP is the guarantee): names built at run time
-(`window["fe" + "tch"]`), URLs built at run time, markup a browser parses differently from the tokeniser.
+(`window["fe" + "tch"]`), URLs built at run time, the `Function` constructor reached through an object
+(`x.constructor.constructor("code")`), markup a browser parses differently from the tokeniser.
 
 ## The experience entry
 
@@ -140,13 +141,27 @@ short comment `<!-->` (refused), character references and tabs in a scheme, CSS 
   and no `.`; case-insensitive flags only where the table says. Patterns are in `hosted.py` (`SECRET_PATTERNS`,
   `NETWORK`, `EVAL`, `STORAGE`, `SERVICE_WORKER`, `WORKER`, `IMPORT_FROM`, `IMPORT_CALL`, `JS_URL`, `JS_URL_OK`,
   `SDK_CALL`, `SDK_OP`, `CSS_URL`, `CSS_IMPORT`, `CSS_IMAGE_SET`); JS lookbehind `(?<!…)` is ES2018.
-- Before the JS patterns, `\uXXXX`, `\u{…}` and `\xXX` escapes that spell an ASCII character become that character;
-  before the CSS patterns, CSS escapes `\HHHHHH ` and `\c` do the same. In HTML attribute values, `&#N;`, `&#xH;`
-  (the `;` optional, ≤ 8 digits, result < 0x80) and `&colon; &sol; &period; &Tab; &NewLine; &amp; &quot; &apos; &lt; &gt;`
-  are decoded first.
+- Before the JS patterns, one left-to-right pass where each backslash takes what follows it: `\uXXXX`, `\u{…}`
+  (leading zeros dropped, then 1–6 hex digits) and `\xXX` that spell an ASCII character become that character (a
+  non-ASCII one stays as written); `\b \t \n \v \f \r \0` become their control character; any other character
+  after a backslash (except CR and LF) is itself (`"\/\/host"`, `"htt\ps:"`, `\\`). Before the CSS patterns, CSS
+  escapes `\HHHHHH ` and `\c` do the same. In HTML attribute values, `&#N;`, `&#xH;` (leading zeros dropped, then
+  ≤ 8 digits, the `;` optional, result < 0x80) and `&colon; &sol; &period; &Tab; &NewLine; &amp; &quot; &apos; &lt;
+  &gt;` are decoded first.
+- CSS is read twice: as written, and with every `/* … */` replaced by one space (a linear scan; an unclosed `/*` drops
+  the rest). A problem in either reading counts, so `@import/**/"//host"` and a URL after `content: "/*"` are both
+  caught. An `@import` of a `data:` URL is `SPC-09.inline`.
 - A URL's kind: drop every tab, LF and CR, then leading characters `0x00..0x20`; `//` or `\\` (any mix) at the start
-  is remote; a scheme `[A-Za-z][A-Za-z0-9+.-]*:` is `data`/`blob` (fine), `javascript`/`vbscript` (`SPC-09.inline`)
-  or remote; anything else is relative.
+  is remote; a scheme `[A-Za-z][A-Za-z0-9+.-]*:` is `data`/`blob`, `javascript`/`vbscript` (`SPC-09.inline`) or
+  remote; anything else is relative. A `data:` or `blob:` URL is fine only as media, the `(tag, attribute)` pairs in
+  `hosted.DATA_OK` (`img src/srcset`, `source src/srcset`, `audio src`, `video src/poster`, `track src`, `input src`,
+  SVG `image href/xlink:href`) and CSS `url()`; anywhere else (`script src`, `iframe src`, `link href`, `object
+  data`, …) it is `SPC-09.inline`.
+- Manifest JSON: a duplicate key anywhere is `SPC-08.manifest` (a parser hook, not the last-wins default). Lengths
+  (`title` ≤ 60, `summary`) count Unicode code points, as JSON Schema does (JS: `[...s].length`, not `s.length`);
+  a schema `pattern`'s final `$` means the end of the string (`schema.py` rewrites it to Python `\Z`; JS `$` without
+  the `m` flag already means that), so `"basic\n"` fails `^basic$`.
+  `SECRET_ASSIGN` is the one case-insensitive pattern (`i` flag in JS).
 - HTML tokeniser (`hosted.tags`): `<!--` ends at `-->` or `--!>`, and `<!-->`, `<!--->` are whole comments; `<!…>`,
   `<?…>` and end tags are skipped to `>`; a start tag is `<` + a letter, lowercase name, attributes as the HTML
   spec reads them (first of a repeated attribute wins); `script style textarea title xmp noembed noframes iframe

@@ -51,7 +51,10 @@ def _plain(v: Any, depth: int = 0) -> bool:
     if v is None or isinstance(v, bool):
         return True
     if isinstance(v, (int, float)):
-        return isinstance(v, int) or math.isfinite(v)
+        try:
+            return math.isfinite(float(v))  # an integer beyond the double range is Infinity in a browser
+        except OverflowError:
+            return False
     if isinstance(v, str):
         return not any(0xD800 <= ord(c) <= 0xDFFF for c in v)
     if isinstance(v, list):
@@ -61,9 +64,45 @@ def _plain(v: Any, depth: int = 0) -> bool:
     return False
 
 
+def js_number(x: int | float) -> str:
+    """A number as JavaScript's JSON.stringify writes it (Number::toString): 1.0 -> "1", 1e-7 -> "1e-7",
+    1e21 -> "1e+21", -0.0 -> "0", 2**60 -> "1152921504606846976" (the double nearest). Python's repr gives the same
+    shortest round-trip digits; only the layout differs."""
+    f = float(x)
+    if f == 0:
+        return "0"
+    sign = "-" if f < 0 else ""
+    r = repr(abs(f))
+    mant, _, exp = r.partition("e")
+    whole, _, frac = mant.partition(".")
+    digits = (whole + frac.rstrip("0")).lstrip("0") if frac != "0" else whole.lstrip("0")
+    point = len(whole) + (int(exp) if exp else 0)          # value = 0.<digits> x 10^n with n = point - leading zeros
+    lead = len(whole + frac) - len((whole + frac).lstrip("0"))
+    n = point - lead
+    k = len(digits)
+    if k <= n <= 21:
+        out = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        out = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        out = "0." + "0" * (-n) + digits
+    else:
+        e = n - 1
+        out = digits[0] + ("." + digits[1:] if k > 1 else "") + "e" + ("+" if e >= 0 else "-") + str(abs(e))
+    return sign + out
+
+
 def json_bytes(v: Any) -> int:
-    """Compact JSON length in UTF-8 bytes (JSON.stringify in a browser gives the same count for these values)."""
-    return len(json.dumps(v, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    """UTF-8 bytes of `JSON.stringify(v)` as a browser writes it (numbers by js_number); v is plain JSON (_plain)."""
+    if isinstance(v, bool) or v is None:
+        return {True: 4, False: 5, None: 4}[v]
+    if isinstance(v, (int, float)):
+        return len(js_number(v))
+    if isinstance(v, str):
+        return len(json.dumps(v, ensure_ascii=False).encode("utf-8"))
+    if isinstance(v, list):
+        return 2 + sum(json_bytes(x) for x in v) + max(len(v) - 1, 0)
+    return 2 + sum(json_bytes(k) + 1 + json_bytes(x) for k, x in v.items()) + max(len(v) - 1, 0)
 
 
 def _is_int(v: Any) -> bool:

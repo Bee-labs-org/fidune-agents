@@ -33,11 +33,18 @@ def get(url: str):
             return e.code, dict(e.headers), e.read()
 
 
-def post(url: str, body: dict) -> int:
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=5) as r:
-        return r.status
+def post(url: str, body: dict, origin: str | None = "", **headers) -> int:
+    """POST as the host page would (Origin = the URL's own origin) unless `origin` says otherwise (None: no Origin)."""
+    h = {"Content-Type": "application/json", **headers}
+    if origin is not None:
+        h["Origin"] = origin or url.split("/__", 1)[0]
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        with e:
+            return e.code
 
 
 class Served(unittest.TestCase):
@@ -102,6 +109,46 @@ class Served(unittest.TestCase):
             "blocked-uri": "https://x.example/level.json"}}), 204)
         self.assertIn("REFUSED  start  budget  SPC-11.profile", self.lines)
         self.assertIn("BLOCKED  SPC-27.network  connect-src  https://x.example/level.json", self.lines)
+
+    def test_other_hosts_and_origins_are_refused(self):
+        # DNS rebinding: a page on another name that resolves to 127.0.0.1 sends its own Host header.
+        req = urllib.request.Request(self.p.frame_origin + "/index.html", headers={"Host": "evil.example"})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                code = r.status
+        except urllib.error.HTTPError as e:
+            with e:
+                code = e.code
+        self.assertEqual(code, 421)
+        port = self.p.host_origin.rsplit(":", 1)[1]
+        self.assertEqual(get(f"http://localhost:{port}/")[0], 200)
+        # Only the host page may write the refusal log; CSP reports come with no Origin, "null" or either origin.
+        self.assertEqual(post(self.p.host_origin + "/__log", {"op": "x"}, origin=self.p.frame_origin), 403)
+        self.assertEqual(post(self.p.host_origin + "/__log", {"op": "x"}, origin="http://evil.example"), 403)
+        self.assertEqual(post(self.p.host_origin + "/__log", {"op": "x"}, origin=None), 403)
+        for origin in (None, "null", self.p.frame_origin):
+            self.assertEqual(post(self.p.host_origin + "/__csp", {"csp-report": "x"}, origin=origin), 204, origin)
+        self.assertEqual(post(self.p.host_origin + "/__csp", {}, origin="http://evil.example"), 403)
+
+    def test_bad_lengths_are_refused(self):
+        import http.client
+        port = int(self.p.host_origin.rsplit(":", 1)[1])
+        for headers, code in [({"Content-Length": "abc"}, 413), ({"Content-Length": "-1"}, 413),
+                              ({"Content-Length": str(preview.MAX_POST + 1)}, 413),
+                              ({"Transfer-Encoding": "chunked"}, 411)]:
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                c.putrequest("POST", "/__csp", skip_accept_encoding=True)
+                for k, v in headers.items():
+                    c.putheader(k, v)
+                c.endheaders()
+                self.assertEqual(c.getresponse().status, code, headers)
+            finally:
+                c.close()
+
+    def test_log_output_is_printable_ascii(self):
+        self.assertEqual(post(self.p.host_origin + "/__log", {"op": "\x1b]0;pwn\x07", "err": "b\u00e9"}), 204)
+        self.assertIn("REFUSED  ?]0;pwn?  b?  ", self.lines)
 
     def test_csp_rule(self):
         for directive, blocked, rule in [("connect-src", "https://x", "SPC-27.network"),
