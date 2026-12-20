@@ -1,0 +1,305 @@
+"""TEST ONLY: a builder door on 127.0.0.1 built from the examples of the cloud's docs/api/builder-wire.md v1.1 (RFC 8414
+metadata, the RFC 8628 device grant, rotating refresh tokens, RFC 7009 revocation, the MCP endpoint in the modern
+era with its six tools) and space-wire.md §10 (the hosted pipeline behind `upload_draft`: declare, parts of 736 KiB,
+sha checks, the check at the end). The check is `hosted.scan`, as the deployed door runs its TypeScript twin. Never
+reaches anything but the loopback interface; no person's data.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import math
+import secrets
+import threading
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from fidune_agents import hosted
+
+STAGE = "/dev"
+PART = 753_664
+MAX_BODY = 1024 * 1024
+TOOLS = ("list_space", "check_bundle", "upload_draft", "get_preview_link", "get_review_status", "submit_draft")
+
+
+def tok(prefix: str) -> str:
+    return prefix + base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")
+
+
+class Builder:
+    """State and knobs. `device_script` is what successive device polls answer ("approved" mints the grant)."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.log: list[dict] = []
+        self.device_script = ["authorization_pending", "approved"]
+        self.device_codes: dict[str, dict] = {}
+        self.grants: dict[str, dict] = {}
+        self.access: dict[str, str] = {}      # access token -> grant
+        self.refresh: dict[str, dict] = {}    # refresh token -> {grant, used}
+        self.space = {"id": "u-3f2a9c1b7d", "name": "Morning picks"}
+        self.drafts: dict[str, dict] = {}
+        self.blobs: dict[str, bytes] = {}
+        self.max_body = 0
+        self.metadata_over: dict = {}
+        self.metadata_status = 200
+        self.unauthorized_next = 0            # MCP 401s to answer before serving (an expired access token)
+        self.tool_error: dict[str, dict] = {}  # tool -> structuredContent of a refusal
+        self.rate_limited = False
+        self.digest_mode = "hosted"            # "stub": the pre-merge memory port's digest (a different definition)
+        self.extra_problem: dict | None = None
+        self.need_everything = False           # ignore the dedupe store (a fresh owner)
+        self.revoked_tokens: list[str] = []
+        self.unicode_name = None
+
+    # ------------------------------------------------------------ OAuth
+
+    def mint(self) -> tuple[str, str]:
+        grant = secrets.token_hex(8)
+        self.grants[grant] = {"live": True}
+        a, r = tok("fba_"), tok("fbr_")
+        self.access[a] = grant
+        self.refresh[r] = {"grant": grant, "used": False}
+        return a, r
+
+    def token_answer(self, a: str, r: str) -> dict:
+        return {"access_token": a, "token_type": "Bearer", "expires_in": 3600, "refresh_token": r, "scope": "drafts"}
+
+    def revoke_grant(self, grant: str) -> None:
+        self.grants[grant]["live"] = False
+
+    def grant_of(self, header: str | None) -> str | None:
+        if not header or not header.startswith("Bearer "):
+            return None
+        g = self.access.get(header[7:])
+        return g if g and self.grants[g]["live"] else None
+
+    # ------------------------------------------------------------ the hosted pipeline (space-wire §10)
+
+    def digest_of(self, d: dict) -> tuple[str | None, list[dict]]:
+        files = {p: self.blobs[f["sha"]] for p, f in d["files"].items()}
+        if self.digest_mode == "stub":
+            canon = json.dumps({"files": {p: f["sha"] for p, f in d["files"].items()}}, sort_keys=True,
+                               separators=(",", ":")).encode()
+            return hashlib.sha256(canon).hexdigest(), []
+        r = hosted.scan(files)
+        problems = [{"rule": p[1:p.index("]")], "path": p[p.index("]") + 2:].split(":", 1)[0]} for p in r.problems]
+        if self.extra_problem:
+            problems.append(self.extra_problem)
+        return (r.digest if not problems else None), problems
+
+    def view(self, d: dict) -> dict:
+        need = [p for p, f in d["files"].items() if not f["have"]]
+        return {"draft": d["draft"], "state": d["state"], "need": sorted(need), "digest": d["digest"],
+                "problems": d["problems"]}
+
+    def finish_if_complete(self, d: dict) -> None:
+        if d["state"] == "open" and all(f["have"] for f in d["files"].values()):
+            d["digest"], d["problems"] = self.digest_of(d)
+            d["state"] = "failed" if d["problems"] else "ready"
+
+    def upload(self, grant: str, a: dict) -> dict:
+        if not isinstance(a.get("files"), list) or not 1 <= len(a["files"]) <= 201:
+            return {"err": "bad_files"}
+        if "draft" not in a:
+            files = {}
+            for f in a["files"]:
+                if set(f) != {"path", "sha", "bytes"} or f["path"] in files:
+                    return {"err": "bad_files"}
+                have = (not self.need_everything) and f["sha"] in self.blobs
+                files[f["path"]] = {"sha": f["sha"], "bytes": f["bytes"], "have": have, "parts": {}}
+            draft = secrets.token_hex(16)
+            d = {"draft": draft, "grant": grant, "state": "open", "files": files, "digest": None, "problems": [],
+                 "note": a.get("note"), "review_notes": None, "way": "cli"}
+            self.drafts[draft] = d
+        else:
+            d = self.drafts.get(a["draft"])
+            if d is None:
+                return {"err": "not_found"}
+            if d["grant"] != grant:
+                return {"err": "not_yours"}
+            if d["state"] != "open":
+                return {"err": "draft_state"}
+            for f in a["files"]:
+                if set(f) != {"path", "b64", "part", "parts"} or f["path"] not in d["files"]:
+                    return {"err": "bad_files"}
+                decl = d["files"][f["path"]]
+                parts = max(1, math.ceil(decl["bytes"] / PART))
+                raw = base64.b64decode(f["b64"], validate=True)
+                last = f["part"] == parts - 1
+                if f["parts"] != parts or not 0 <= f["part"] < parts or \
+                        (not last and len(raw) != PART) or len(raw) > PART:
+                    return {"err": "bad_request"}
+                decl["parts"][f["part"]] = raw
+                if len(decl["parts"]) == parts:
+                    whole = b"".join(decl["parts"][i] for i in range(parts))
+                    decl["parts"] = {}
+                    if hashlib.sha256(whole).hexdigest() != decl["sha"] or len(whole) != decl["bytes"]:
+                        return {"err": "bad_files"}
+                    self.blobs[decl["sha"]] = whole
+                    decl["have"] = True
+        self.finish_if_complete(d)
+        return self.view(d)
+
+    def call_tool(self, grant: str, name: str, a: dict) -> tuple[dict, bool]:
+        if name in self.tool_error:
+            return self.tool_error[name], True
+        if name == "list_space":
+            ds = [{"draft": d["draft"], "state": d["state"], "digest": d["digest"], "way": d["way"],
+                   "updated_at": 1797411603000} for d in self.drafts.values()]
+            return {"id": self.space["id"], "name": self.unicode_name or self.space["name"],
+                    "experiences": [], "drafts": ds}, False
+        if name == "upload_draft":
+            out = self.upload(grant, a)
+            return out, "err" in out
+        d = self.drafts.get(a.get("draft", ""))
+        if d is None:
+            return {"err": "not_found"}, True
+        if name == "get_review_status":
+            return {"draft": d["draft"], "state": d["state"], "digest": d["digest"], "problems": d["problems"],
+                    "review_notes": d["review_notes"]}, False
+        if name == "submit_draft":
+            if d["state"] not in ("ready", "submitted"):
+                return {"err": "draft_state"}, True
+            d["state"] = "submitted"
+            return {"draft": d["draft"], "state": "submitted"}, False
+        return {"err": "bad_request"}, True
+
+
+def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, status: int, body, headers: dict | None = None):
+            data = b"" if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode())
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _record(self, body: bytes) -> dict:
+            u = urllib.parse.urlsplit(self.path)
+            entry = {"method": self.command, "path": u.path, "query": u.query, "headers": dict(self.headers.items()),
+                     "body": body}
+            state.log.append(entry)
+            return entry
+
+        def do_GET(self):
+            e = self._record(b"")
+            issuer = f"http://{self.headers['Host']}{STAGE}/v1/builder"
+            with state.lock:
+                if e["path"] == f"{STAGE}/v1/builder/.well-known/oauth-authorization-server":
+                    if state.metadata_status == 302:
+                        return self._send(302, None, {"Location": f"http://{self.headers['Host']}/elsewhere"})
+                    doc = {"issuer": issuer, "authorization_endpoint": f"{issuer}/oauth/authorize",
+                           "token_endpoint": f"{issuer}/oauth/token",
+                           "device_authorization_endpoint": f"{issuer}/oauth/device_authorization",
+                           "revocation_endpoint": f"{issuer}/oauth/revoke", "response_types_supported": ["code"],
+                           "grant_types_supported": ["authorization_code", "refresh_token",
+                                                     "urn:ietf:params:oauth:grant-type:device_code"],
+                           "code_challenge_methods_supported": ["S256"],
+                           "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["drafts"],
+                           "client_id_metadata_document_supported": False,
+                           "authorization_response_iss_parameter_supported": True, **state.metadata_over}
+                    return self._send(state.metadata_status, doc)
+            return self._send(404, {"err": "not_found"})
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(n)
+            e = self._record(body)
+            host = self.headers["Host"]
+            issuer = f"http://{host}{STAGE}/v1/builder"
+            resource = f"{issuer}/mcp"
+            with state.lock:
+                state.max_body = max(state.max_body, n)
+                p = e["path"]
+                if p.startswith(f"{STAGE}/v1/builder/oauth/"):
+                    form = {k: v[0] for k, v in urllib.parse.parse_qs(body.decode(), keep_blank_values=True).items()}
+                    op = p.rsplit("/", 1)[1]
+                    if op == "device_authorization":
+                        if form.get("client_id") != "fidune-agents":
+                            return self._send(401, {"error": "invalid_client"})
+                        if form.get("resource") != resource:
+                            return self._send(400, {"error": "invalid_target"})
+                        dc = tok("fbd_")
+                        state.device_codes[dc] = {"script": list(state.device_script), "done": False}
+                        return self._send(200, {"device_code": dc, "user_code": "ABCD-EFGH",
+                                                "verification_uri": f"{issuer}/oauth/device", "expires_in": 600,
+                                                "interval": 5})
+                    if op == "token":
+                        gt = form.get("grant_type")
+                        if form.get("client_id") != "fidune-agents":
+                            return self._send(401, {"error": "invalid_client"})
+                        if gt == "urn:ietf:params:oauth:grant-type:device_code":
+                            d = state.device_codes.get(form.get("device_code", ""))
+                            if d is None or d["done"] or form.get("resource", resource) != resource:
+                                return self._send(400, {"error": "invalid_grant"})
+                            step = d["script"].pop(0) if d["script"] else "expired_token"
+                            if step != "approved":
+                                return self._send(400, {"error": step})
+                            d["done"] = True
+                            return self._send(200, state.token_answer(*state.mint()))
+                        if gt == "refresh_token":
+                            r = state.refresh.get(form.get("refresh_token", ""))
+                            if r is None:
+                                return self._send(400, {"error": "invalid_grant"})
+                            if r["used"]:
+                                state.revoke_grant(r["grant"])
+                                return self._send(400, {"error": "invalid_grant"})
+                            if not state.grants[r["grant"]]["live"]:
+                                return self._send(400, {"error": "invalid_grant"})
+                            r["used"] = True
+                            a, nr = tok("fba_"), tok("fbr_")
+                            state.access[a] = r["grant"]
+                            state.refresh[nr] = {"grant": r["grant"], "used": False}
+                            return self._send(200, state.token_answer(a, nr))
+                        return self._send(400, {"error": "unsupported_grant_type"})
+                    if op == "revoke":
+                        t = form.get("token", "")
+                        state.revoked_tokens.append(t)
+                        g = state.refresh.get(t, {}).get("grant") or state.access.get(t)
+                        if g:
+                            state.revoke_grant(g)
+                        return self._send(200, None)
+                    return self._send(404, {"err": "not_found"})
+                if p == f"{STAGE}/v1/builder/mcp":
+                    if n > MAX_BODY:
+                        return self._send(413, {"err": "too_large"})
+                    wa = {"WWW-Authenticate": f'Bearer resource_metadata="{issuer}/.well-known/oauth-protected-'
+                                              f'resource", scope="drafts"'}
+                    grant = state.grant_of(self.headers.get("Authorization"))
+                    if grant is None or state.unauthorized_next > 0:
+                        state.unauthorized_next = max(0, state.unauthorized_next - 1)
+                        return self._send(401, {"err": "unauthorized"}, wa)
+                    if state.rate_limited:
+                        return self._send(429, {"jsonrpc": "2.0", "id": None,
+                                                "error": {"code": -32029, "message": "rate_limited"}},
+                                          {"Retry-After": "60"})
+                    msg = json.loads(body)
+                    ver = self.headers.get("MCP-Protocol-Version")
+                    params = msg.get("params", {})
+                    if ver != "2026-07-28" or params.get("_meta", {}).get("io.modelcontextprotocol/protocolVersion") != ver \
+                            or self.headers.get("Mcp-Method") != msg.get("method") \
+                            or self.headers.get("Mcp-Name") != params.get("name"):
+                        return self._send(400, {"jsonrpc": "2.0", "id": msg.get("id"),
+                                                "error": {"code": -32020, "message": "Header mismatch"}})
+                    if msg.get("method") != "tools/call" or params.get("name") not in TOOLS:
+                        return self._send(200, {"jsonrpc": "2.0", "id": msg.get("id"),
+                                                "error": {"code": -32602, "message": "Unknown tool or bad arguments"}})
+                    sc, is_error = state.call_tool(grant, params["name"], params.get("arguments", {}))
+                    return self._send(200, {"jsonrpc": "2.0", "id": msg["id"], "result": {
+                        "resultType": "complete", "content": [{"type": "text", "text": json.dumps(sc)}],
+                        "structuredContent": sc, "isError": is_error}})
+            return self._send(404, {"err": "not_found"})
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}{STAGE}"
