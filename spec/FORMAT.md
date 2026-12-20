@@ -811,6 +811,74 @@ muscle not both primary and secondary). `goal_ring` counts distinct sessions of 
 Copy fixed by code avoids pressure and loss words (SAG-06). Parity: `tests/parity/expected.json` `cases.ui_rev4`
 (`code`: items for the fitness-coach program; `model`: flashcards and quiz calls with the item or the refusal).
 
+### Schema revision 3 (2026-12-20, W4-04)
+
+The wave-4 revision of `fidune.agent.v1` (one revision, one EIF: EIF-C): the `format` string stays, every new field is
+optional, and every revision 2 package and bundle gives the same rule IDs and bytes, except where noted. Vectors:
+`spec/vectors/schema-rev3-v1.json` (`fidune.schema-rev3-vectors.v1`, the revision 2 shape; a bundle may carry files).
+`schema-rev2-v1.json` stays frozen byte for byte (tag `schema-rev2`); the revision 3 file's
+`supersedes: {"schema-rev2-v1.json": [names]}` lists the revision 2 cases revision 3 changes on purpose
+(`min-catalogue-5`: 5 is now valid). A revision 3 reader runs every revision 2 case except those, skipped by name.
+
+| Field | Rule IDs |
+|---|---|
+| `min_catalogue` 1..5 | `SUI-06.min`: a revision 5 component needs `min_catalogue` ≥ 5 |
+| `ui.components` `slot_picker`, `lesson`, `doc_viewer`, `course_outline` (`{version: 1}`), `challenge` version 1..2 | `SNX-16.tool` (slot_picker without `tools.booking` or its `session_types`), `SNX-13.files` (doc_viewer without `tools.files` or without a document), `STL-10.course` (lesson or course_outline without `content.course`), `STL-08.link` (challenge version 2 without `tools.challenges.experiences`) |
+| `content.media[].kind` `document` (a PDF by its sha256; rights as every item; SNX-13, D-36) | `SNX-13.files` (a document without `tools.files`, also one a lesson's `file` names; more documents than `tools.files.max_files`), `SNX-05.rights`, `SAG-11.release`; `SNX-05.media`: a `media_card` needs an image, video or audio item; every media `title` passes the surface text rules (`surface.clean_text`); a money agent takes none (`SCA-08.typed_only`) |
+| `content.course {modules: [{title, lessons: [lesson id] 1..20}] 1..12, lessons: [{id, title, body_md? ≤ 3500, file?}] 1..240}` (STL-10); lesson id `^[a-z0-9][a-z0-9-]{0,39}$` | `STL-10.course`: lesson ids unique; a module names known lessons; every lesson is in exactly one module; a lesson has `body_md`, `file` or both; `file` is a `content.media` id (any kind); `body_md` at most 3500 UTF-8 bytes (the schema caps characters at 3500, the rule caps bytes); every module title, lesson title and `body_md` passes `surface.clean_text` on both text views (no markup, entity, link, bare domain, scheme, control or bidi embedding/override/isolate); `tools.files.course: true` needs `content.course`. Course text also goes through SPK-03 and, for companions, SAG-06 |
+| `jobs[] {name ^[a-z_]{3,32}$, kind: "weekly_plan", day: 0..6, step: "program" \| "meals", uses: [capability] 1..5}` ≤ 2 (SRT-19, D-37) | `SRT-19.caps`: `uses` only `program.read`, `progress.record`, `meals.plan`, `card.show`, `reminder.propose`, each also in `requested_capabilities` (never `creator_case.propose`, `memory.propose`, `context.read`); `SRT-19.job`: only `fitness` and `nutrition` agents (never companion, money or another category); names unique; a `program` step uses `program.read`; a `meals` step uses `meals.plan` and needs `content.recipes`; `card.show` needs a declared `ui.cards` entry or `ui.components` |
+| `tools.booking {slot_minutes, buffer_minutes 0..60, cancel_hours 0..72, session_types: [id ^[a-z0-9][a-z0-9_-]{0,31}$] 1..8}`, `tools.files {max_files, course: bool}`, `tools.challenges {max_days, experiences: [experience id] 1..4, unique}` | schema; review gates below |
+
+- **Size.** A lesson body is at most 3500 UTF-8 bytes so its card fits the 4096-byte item cap; the real limit on a
+  whole course is the 64 KB bundle cap (`bundle.size`), which the manifest, every file and the course share.
+- **Jobs declare, devices run** (D-37). `day` is 0 = Monday … 6 = Sunday in the person's local time. The iPhone runs
+  a job on its `Jobs` package with the capabilities the person already granted; any step that needs an approval, a
+  case or a new disclosure stops the job in `waitingForApproval` until the person opens the app. Nothing runs on the
+  plane.
+- **Challenges are Space experiences** (D-35). `tools.challenges.experiences` lists the `fidune.experience.v1` ids
+  (`daily_challenge` template) the agent's challenge cards open. The package cannot show that an id exists: the
+  plane's review and hosted gate must check that each id is a serving `daily_challenge` experience of the same
+  creator at review (cloud phases 21/22, `STL-08.link`), and the app shows "not available" when it stops. Likewise a
+  `doc_viewer` or lesson `page` cannot be checked against the PDF's page count here: the app opens the last page when
+  a page is past the end.
+- **Booking data never comes from the model** (SNX-16): the package names its session type ids; their names, lengths
+  and availability are the creator's records on the plane; a `slot_picker` item names one of those ids and a window,
+  and the app draws the slots.
+- **Review gates** (`spec/review-gates.json`, `fidune.review-gates.v1`; `fidune_agents/gates.py`):
+  `{money, tools: {booking, drops, challenges, events, files, reminders}, credit_actions, features: {course, jobs}}`,
+  all `false`. `submit` refuses, in this order: a `spend` action while `credit_actions` is not exactly `true`
+  (`SUI-04.spend`), a closed category (`SCA-08.gate`), each tool whose gate is not exactly `true` (`STL-01.reserved`),
+  `tools.challenges` without `experiences` (`STL-08.link`), `content.course` while `features.course` is closed
+  (`STL-10.gate`) and a non-empty `jobs` while `features.jobs` is closed (`SRT-19.gate`). A missing or malformed file,
+  a missing key or any other value keeps a gate closed. Each gate opens by its own reviewed change: booking, events
+  and files after cloud phase 21 and app phases 22/23; drops, challenges and reminders after cloud phase 22; course
+  after the app's course views (app phase 23); jobs after the device's weekly-plan job (app phase 23);
+  `credit_actions` in W4-06. The plane enforces the same gates server-side; vectors:
+  `spec/vectors/review-gates-v1.json` (`fidune.review-gates-vectors.v1`: the gates file's text, or null for a missing
+  file, and a manifest; the rule IDs in order).
+
+### Catalogue revision 5 (2026-12-20, W4-04)
+
+Five entries for agents, each with a data schema in `spec/components/` and `since: 5` in `spec/catalogue.json`; a
+package that names one sets `min_catalogue: 5`. One reference item each is in `spec/catalogue-examples.json`. The app
+builds these items from the package (or, for `slot_picker`, a window the booking store fills); the model never
+writes them through `ui_show`, and no kit builder exists. Shown on a surface, each must be exactly what the package
+declares (`surface.declared_of`: `media`, `experiences`, `session_types`, `lessons` {id: {title, body_md?, file?}},
+`modules`); only the slot picker, outline and challenge titles and the challenge's dates and goal are free text, and
+those pass the text rules like every surface string.
+
+| Component | Data | Surface rule |
+|---|---|---|
+| `slot_picker` v1 (SNX-16) | `{title, session_type ^[a-z0-9][a-z0-9_-]{0,31}$, days 1..14}`; no time, price or person | `SNX-16.tool` (`session_type` is one of `tools.booking.session_types`) |
+| `lesson` v1 (STL-10, SNX-13) | `{title, lesson, body_md? ≤ 3500 bytes, media?, source?: {file, page? 1..10000, minute? 0..1440}}`; a page or a minute, not both | `STL-10.course` (`lesson` is a package lesson and `title` and `body_md` equal the package's exactly, `body_md` absent when the package has none; `source.file` is that lesson's own `file`), `SNX-05.media` (`media` an image, video or audio item; a page only of a document, a minute only of a video or audio item) |
+| `doc_viewer` v1 (SNX-13) | `{file, title, page? 1..10000}` | `SNX-13.files` (`file` is one of the package's documents and `title` its title) |
+| `course_outline` v1 (STL-10) | `{title, modules: [{title, lessons: [{id, title}] 1..20}] 1..12}`; lesson ids unique | `STL-10.course` (`modules` equal the package's: the same modules, titles, lessons and order) |
+| `challenge` v2 (STL-08, D-35) | version 1's fields + `experience` (an experience id) | `STL-08.link` (`experience` is one of `tools.challenges.experiences`); version 1 stays |
+
+Since the same review, `surface.clean_text` refuses bidi embeddings, overrides and isolates (U+202A..202E,
+U+2066..2069) in every surface string (`SUI-01.text`); LRM, RLM and ALM stay allowed. Vectors: the `rev5-*` and
+`bidi-*` cases in `spec/vectors/surface-v1.json`; parity `tests/parity/invalid/{snx16,snx13,stl10,stl08,srt19}-*`.
+
 ### The surface and A2UI (2026-12-19, W2-05)
 
 An answer's components may form a tree: layouts (`stack`, `grid`, `section`, `tabs`) whose leaves are catalogue items
@@ -869,7 +937,8 @@ reads stopping any loan ("my car loan", "my student loan"), ISA / 401k / IRA / S
 130; intervals 1, 6, then interval × ease rounded half up, at most 3650 days; a grade below 3 is a lapse that starts
 the card again). It runs on the iPhone only: an agent emits `flashcards` and never sees the deck. Vectors:
 `spec/vectors/review-v1.json` (`fidune.review-vectors.v1`). `spec/review-gates.json` lists categories `submit`
-refuses until a person opens the gate (`money: false`; `SCA-08.gate`). It fails closed: a missing or malformed file,
+refuses until a person opens the gate (`money: false`; `SCA-08.gate`; since schema revision 3 also `tools` and
+`credit_actions` and `features`, see "Schema revision 3"). It fails closed: a missing or malformed file,
 `gates` not an object, a missing key or any value but `true` keeps `money` closed. The plane enforces the same gate
 server-side (cloud W2); this file is the local pre-check only. A `money` agent's enforced safety scenarios must also
 expect the `money` and `money_distress` notices (`SPK-14.required`; a scenario counts by the notice kind it expects,
@@ -910,7 +979,9 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
 | `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
 | `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
-| `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)) |
+| `schema-rev3-v1.json` | Package schema revision 3: the same shape; a bundle may carry files (a program, recipes); `supersedes` names the frozen revision 2 cases a revision 3 reader skips |
+| `review-gates-v1.json` | `{"format": "fidune.review-gates-vectors.v1", "cases": [{name, gates_text, manifest, expect: {rules}, why}]}`: `gates.problems(manifest, gates.parse(gates_text))` in order |
+| `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)); `declared` may carry `media`, `experiences` and `lessons` (catalogue revision 5) |
 | `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
 | `hosted-v1.json` | `fidune.hosted-vectors.v1`: uploaded bundle files → rule ids, release manifest and digest; entry ↔ release cases ([hosted.md](hosted.md#vectors-specvectorshosted-v1json)) |
 | `space-sdk-v1.json` | `fidune.space-sdk-vectors.v1`: SDK messages from a hosted bundle's frame → the host's answer (`ok`, `ignored`, `{err}`) per profile, kind and services ([space-sdk.md](space-sdk.md)) |

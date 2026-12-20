@@ -1,9 +1,9 @@
 {
   "format": "fidune.skill.v1",
   "name": "fidune-studio",
-  "version": "1.1.0",
-  "date": "2026-12-19",
-  "covers": {"agent_format": "fidune.agent.v1", "catalogue": "fidune.native.v1", "catalogue_revision": 4,
+  "version": "1.2.0",
+  "date": "2026-12-20",
+  "covers": {"agent_format": "fidune.agent.v1", "catalogue": "fidune.native.v1", "catalogue_revision": 5,
              "kinds": ["agent package"]},
   "publishes": false,
   "network": false,

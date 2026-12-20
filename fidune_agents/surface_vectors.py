@@ -1,7 +1,8 @@
 """Surface and A2UI vectors (W2-05, plan 20261219-2126 phase 09): spec/vectors/surface-v1.json.
 
     fidune.surface-vectors.v1: every case is
-      {name, kind: "surface" | "a2ui", input, catalogue_rev, declared: {components, actions},
+      {name, kind: "surface" | "a2ui", input, catalogue_rev, declared: {components, actions, media?, experiences?,
+       lessons?},
        expect: {ok, rules: [rule id of each refusal, in order], fallback_text, surface}, why}
     surface.check(input, ...) (kind "surface") or a2ui.to_surface(input, ...) (kind "a2ui") must give exactly
     expect.ok, the refusals' rule IDs in that order, expect.fallback_text and expect.surface.
@@ -114,6 +115,163 @@ def expanded(inp, expand: list) -> object:
         node[int(last) if isinstance(node, list) else last] = e["text"] * e["times"]
     return inp
 
+
+# --- Catalogue revision 5 (schema revision 3, plan 20261219-2126 phase 17; review 2026-12-20): a card shows exactly
+# what its package declares. `declared` gains `media` ({id: media_card data}), `experiences`
+# (tools.challenges.experiences), `session_types` (tools.booking.session_types), `lessons` ({id: {title, body_md?,
+# file?}} of content.course) and `modules` ([{title, lessons: [ids]}]), as surface.declared_of builds them; a missing
+# key means none.
+DOC, IMG, VID = "d" * 64, "a" * 64, "b" * 64
+
+
+def _media(id_: str, kind: str, title: str) -> dict:
+    return {"media": id_, "kind": kind, "title": title, "rights": "Example Creator, own"}
+
+
+BODY = "Breathe in for **four** counts."
+DECL5 = {"components": {"slot_picker": 1, "lesson": 1, "doc_viewer": 1, "course_outline": 1, "challenge": 2},
+         "actions": [],
+         "media": {DOC: _media(DOC, "document", "Workbook"), IMG: _media(IMG, "image", "Plank form"),
+                   VID: _media(VID, "video", "Demo")},
+         "experiences": ["beelabs.daily-walk"],
+         "session_types": ["call-30"],
+         "lessons": {"breathing": {"title": "Breathing", "body_md": BODY, "file": DOC},
+                     "posture": {"title": "Posture", "file": VID}},
+         "modules": [{"title": "Basics", "lessons": ["breathing", "posture"]}]}
+
+
+def item5(c: str, data: dict, fallback: str, v: int = 1) -> dict:
+    return {"c": c, "v": v, "id": f"{c}:1", "data": data, "fallback": fallback}
+
+
+def lesson5(fb: str = "Breathing: " + BODY, **changes) -> dict:
+    data = {"title": "Breathing", "lesson": "breathing", "body_md": BODY}
+    for k, v in changes.items():
+        if v is None:
+            data.pop(k, None)
+        else:
+            data[k] = v
+    return S(stack(item5("lesson", data, fb)))
+
+
+def outline5(modules, fb: str = "Calm basics: Basics") -> dict:
+    return S(stack(item5("course_outline", {"title": "Calm basics", "modules": modules}, fb)))
+
+
+SLOT = item5("slot_picker", {"title": "Coaching call", "session_type": "call-30", "days": 7}, "Coaching call: book in the app")
+CH2 = {"title": "Walk week", "start": "2026-12-21", "end": "2026-12-27", "goal": "Walk 10 minutes", "joined": False,
+       "experience": "beelabs.daily-walk"}
+CH2_FB = "Walk week, 2026-12-21 to 2026-12-27: Walk 10 minutes"
+LESSON_FB = "Breathing: " + BODY
+MODS = [{"title": "Basics", "lessons": [{"id": "breathing", "title": "Breathing"}, {"id": "posture", "title": "Posture"}]}]
+REV5_CASES = [
+    ("rev5-slot-picker", "surface", S(stack(SLOT)), 5, DECL5, True, [], "Coaching call: book in the app",
+     "SNX-16: the item names a session type and a window; the app draws the slots"),
+    ("rev5-slot-picker-rev-4", "surface", S(stack(SLOT)), 4, DECL5, False, ["SUI-06.version"],
+     "Coaching call: book in the app", "an older catalogue gets the fallback"),
+    ("rev5-slot-picker-15-days", "surface", S(stack(item5("slot_picker", {**SLOT["data"], "days": 15}, "a"))), 5, DECL5,
+     False, ["SNX-19.data"], "a", "at most 14 days"),
+    ("rev5-slot-picker-with-a-time", "surface",
+     S(stack(item5("slot_picker", {**SLOT["data"], "start": "2026-12-21T09:00"}, "a"))), 5, DECL5, False,
+     ["SNX-19.data"], "a", "never a model-made time"),
+    ("rev5-slot-picker-not-declared", "surface", S(stack(SLOT)), 5, {**DECL5, "components": {"lesson": 1}}, False,
+     ["SUI-01.cards"], "Coaching call: book in the app", "only a declared component"),
+    ("rev5-slot-picker-unknown-session-type", "surface",
+     S(stack(item5("slot_picker", {**SLOT["data"], "session_type": "call-60"}, "a"))), 5, DECL5, False,
+     ["SNX-16.tool"], "a", "one of the package's tools.booking.session_types"),
+    ("rev5-slot-picker-title-link", "surface",
+     S(stack(item5("slot_picker", {**SLOT["data"], "title": "Book at example.com"}, "a"))), 5, DECL5, False,
+     ["SUI-01.text"], "a", "the free title passes the text rules"),
+    ("rev5-challenge-v2", "surface", S(stack(item5("challenge", CH2, CH2_FB, 2))), 5, DECL5, True, [], CH2_FB,
+     "STL-08: the card opens one of the package's experiences"),
+    ("rev5-challenge-v2-other-experience", "surface",
+     S(stack(item5("challenge", {**CH2, "experience": "someone.else"}, CH2_FB, 2))), 5, DECL5, False, ["STL-08.link"],
+     CH2_FB, "never another creator's experience"),
+    ("rev5-challenge-v2-no-experiences-declared", "surface", S(stack(item5("challenge", CH2, CH2_FB, 2))), 5,
+     {k: v for k, v in DECL5.items() if k != "experiences"}, False, ["STL-08.link"], CH2_FB, "a missing key is none"),
+    ("rev5-challenge-v2-without-experience", "surface",
+     S(stack(item5("challenge", {k: v for k, v in CH2.items() if k != "experience"}, CH2_FB, 2))), 5, DECL5, False,
+     ["SNX-19.data"], CH2_FB, "version 2 requires experience"),
+    ("rev5-challenge-v2-declared-v1", "surface", S(stack(item5("challenge", CH2, CH2_FB, 2))), 5,
+     {**DECL5, "components": {"challenge": 1}}, False, ["SUI-01.cards"], CH2_FB, "declared version 1 shows version 1 only"),
+    ("rev5-challenge-v2-end-before-start", "surface",
+     S(stack(item5("challenge", {**CH2, "end": "2026-12-20"}, CH2_FB, 2))), 5, DECL5, False, ["SNX-19.data"], CH2_FB,
+     "the revision 4 date rules hold for version 2"),
+    ("rev5-doc-viewer", "surface", S(stack(item5("doc_viewer", {"file": DOC, "title": "Workbook", "page": 3},
+                                                 "Workbook (open in the app)"))), 5, DECL5, True, [],
+     "Workbook (open in the app)", "SNX-13"),
+    ("rev5-doc-viewer-other-title", "surface", S(stack(item5("doc_viewer", {"file": DOC, "title": "Free guide"}, "X"))),
+     5, DECL5, False, ["SNX-13.files"], "X", "the document's own title"),
+    ("rev5-doc-viewer-image", "surface", S(stack(item5("doc_viewer", {"file": IMG, "title": "Plank form"}, "Plank form"))),
+     5, DECL5, False, ["SNX-13.files"], "Plank form", "a doc_viewer opens a document"),
+    ("rev5-doc-viewer-unknown-file", "surface", S(stack(item5("doc_viewer", {"file": "e" * 64, "title": "X"}, "X"))), 5,
+     DECL5, False, ["SNX-13.files"], "X", "only the package's own documents"),
+    ("rev5-doc-viewer-page-0", "surface", S(stack(item5("doc_viewer", {"file": DOC, "title": "X", "page": 0}, "X"))), 5,
+     DECL5, False, ["SNX-19.data"], "X", "pages start at 1"),
+    ("rev5-lesson", "surface", lesson5(media=IMG, source={"file": DOC, "page": 2}), 5, DECL5, True, [], LESSON_FB,
+     "STL-10: the package's text, an image and a page of the lesson's document"),
+    ("rev5-lesson-file-only-minute-of-video", "surface",
+     lesson5("Posture", title="Posture", lesson="posture", body_md=None, source={"file": VID, "minute": 4}), 5, DECL5,
+     True, [], "Posture", "a file-only lesson has no body_md; a minute of its video"),
+    ("rev5-lesson-without-id", "surface", S(stack(item5("lesson", {"title": "Breathing", "body_md": BODY}, LESSON_FB))),
+     5, DECL5, False, ["SNX-19.data"], LESSON_FB, "the lesson id is required"),
+    ("rev5-lesson-unknown-id", "surface", lesson5(lesson="extra"), 5, DECL5, False, ["STL-10.course"], LESSON_FB,
+     "one of the package's lessons"),
+    ("rev5-lesson-other-title", "surface", lesson5("Breathe", title="Breathe"), 5, DECL5, False, ["STL-10.course"],
+     "Breathe", "the package's title exactly"),
+    ("rev5-lesson-other-body", "surface", lesson5(body_md="Breathe in for five counts."), 5, DECL5, False,
+     ["STL-10.course"], LESSON_FB, "the package's body_md exactly (no model-made lesson text)"),
+    ("rev5-lesson-cut-body", "surface", lesson5(body_md="Breathe in"), 5, DECL5, False, ["STL-10.course"], LESSON_FB,
+     "equality, never a prefix"),
+    ("rev5-lesson-body-left-out", "surface", lesson5("Breathing", body_md=None), 5, DECL5, False, ["STL-10.course"],
+     "Breathing", "a body the package has is shown"),
+    ("rev5-lesson-body-added", "surface", lesson5("Posture", title="Posture", lesson="posture", body_md="Sit tall."), 5,
+     DECL5, False, ["STL-10.course"], "Posture", "no body where the package has none"),
+    ("rev5-lesson-body-over-3500-bytes", "surface", lesson5(body_md="\u1ec7" * 1167), 5, DECL5, False, ["SNX-19.data"],
+     LESSON_FB, "the byte cap holds on the card too"),
+    ("rev5-lesson-markdown-link", "surface", lesson5("Breathing", body_md="Read [this](guide)."), 5, DECL5, False,
+     ["STL-10.course"], "Breathing", "a linked body is not the package's (and would fail SUI-01.text)"),
+    ("rev5-lesson-source-other-file", "surface", lesson5(source={"file": VID, "minute": 1}), 5, DECL5, False,
+     ["STL-10.course"], LESSON_FB, "the source is the lesson's own file"),
+    ("rev5-lesson-page-of-video", "surface",
+     lesson5("Posture", title="Posture", lesson="posture", body_md=None, source={"file": VID, "page": 2}), 5, DECL5,
+     False, ["SNX-05.media"], "Posture", "a page is of a document"),
+    ("rev5-lesson-minute-of-document", "surface", lesson5(source={"file": DOC, "minute": 2}), 5, DECL5, False,
+     ["SNX-05.media"], LESSON_FB, "a minute is of a video or audio item"),
+    ("rev5-lesson-page-and-minute", "surface", lesson5(source={"file": DOC, "page": 1, "minute": 1}), 5, DECL5, False,
+     ["SNX-19.data"], LESSON_FB, "a page or a minute, not both"),
+    ("rev5-lesson-media-is-a-document", "surface", lesson5(media=DOC), 5, DECL5, False, ["SNX-05.media"], LESSON_FB,
+     "a lesson shows an image, video or audio item"),
+    ("rev5-lesson-unknown-media", "surface", lesson5(media="e" * 64), 5, DECL5, False, ["SNX-05.media"], LESSON_FB,
+     "only the package's media"),
+    ("rev5-course-outline", "surface", outline5(MODS), 5, DECL5, True, [], "Calm basics: Basics", "STL-10"),
+    ("rev5-course-outline-unknown-lesson", "surface", outline5([{"title": "Basics", "lessons": [
+        {"id": "breathing", "title": "Breathing"}, {"id": "x", "title": "X"}]}]), 5, DECL5, False, ["STL-10.course"],
+     "Calm basics: Basics", "only the package's lessons"),
+    ("rev5-course-outline-other-module-title", "surface", outline5([{**MODS[0], "title": "Start here"}]), 5, DECL5, False,
+     ["STL-10.course"], "Calm basics: Basics", "the package's module titles"),
+    ("rev5-course-outline-other-lesson-title", "surface", outline5([{"title": "Basics", "lessons": [
+        {"id": "breathing", "title": "Breathe"}, {"id": "posture", "title": "Posture"}]}]), 5, DECL5, False,
+     ["STL-10.course"], "Calm basics: Basics", "the package's lesson titles"),
+    ("rev5-course-outline-reordered", "surface", outline5([{"title": "Basics", "lessons": list(reversed(MODS[0]["lessons"]))}]),
+     5, DECL5, False, ["STL-10.course"], "Calm basics: Basics", "the package's order"),
+    ("rev5-course-outline-lesson-left-out", "surface", outline5([{"title": "Basics", "lessons": MODS[0]["lessons"][:1]}]),
+     5, DECL5, False, ["STL-10.course"], "Calm basics: Basics", "the whole structure, nothing left out"),
+    ("rev5-course-outline-extra-module", "surface", outline5(MODS + [{"title": "More", "lessons": [
+        {"id": "x", "title": "X"}]}]), 5, DECL5, False, ["STL-10.course"], "Calm basics: Basics", "no module added"),
+    ("rev5-course-outline-duplicate-lesson", "surface",
+     S(stack(item5("course_outline", {"title": "C", "modules": [
+         {"title": "A", "lessons": [{"id": "breathing", "title": "Breathing"}]},
+         {"title": "B", "lessons": [{"id": "breathing", "title": "Breathing"}]}]}, "C: A, B"))), 5, DECL5, False,
+     ["SNX-19.data"], "C: A, B", "lesson ids are unique in an outline"),
+    # Review 2026-12-20: bidi embeddings, overrides and isolates are refused in every surface string (SUI-01.text).
+    ("bidi-override-in-text", "surface", S(stack(T("ok"), T("abc\u202edef"))), 1, DECL, False, ["SUI-01.text"], "ok",
+     "U+202E reorders what a person reads"),
+    ("bidi-isolate-in-item", "surface", S(stack(btn("Go\u2066"))), 2, DECL, False, ["SUI-01.text"], "",
+     "U+2066 in an item"),
+    ("bidi-rlm-allowed", "surface", S(stack(T("abc\u200fdef"))), 1, DECL, True, [], "abc\u200fdef",
+     "RLM stays allowed for right-to-left text"),
+]
 
 CASES = [
     # --- surface: valid shapes
@@ -375,7 +533,7 @@ CASES = [
     ("declared-version-not-a-number", "surface", S(stack(T("a"), btn())), 2,
      {"components": {"button": "1", "choice_chips": 1}, "actions": []}, False, ["SUI-01.cards"], "a\nNext",
      "a declared version that is not a whole number declares nothing"),
-]
+] + REV5_CASES
 
 
 def run(kind: str, inp, rev: int, declared: dict) -> dict:

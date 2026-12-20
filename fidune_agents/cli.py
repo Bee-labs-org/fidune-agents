@@ -342,23 +342,33 @@ FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending
 REVIEW_GATES = Path(__file__).resolve().parent.parent / "spec" / "review-gates.json"
 
 
-CLOSED_UNLESS_TRUE = ("money",)   # categories that stay closed unless the gate file says exactly true
+def _gates() -> dict | None:
+    """spec/review-gates.json's `gates` (gates.py; None = every gate closed)."""
+    from . import gates
+    try:
+        return gates.parse(REVIEW_GATES.read_text(encoding="utf-8"))
+    except OSError:
+        return None
 
 
 def review_gate_open(category: str) -> bool:
     """spec/review-gates.json: a category listed there is submitted only when its gate is true (phase 11: money).
     Fails closed (review 2026-12-19, H5): a missing or malformed file, `gates` not an object, a missing key or any
     value but `true` keeps money closed. Other categories are open unless the file closes them."""
-    try:
-        doc = json.loads(REVIEW_GATES.read_text(encoding="utf-8"))
-        gates = doc.get("gates") if isinstance(doc, dict) else None
-    except (OSError, ValueError):
-        gates = None
-    if not isinstance(gates, dict):
-        return category not in CLOSED_UNLESS_TRUE
-    if category in CLOSED_UNLESS_TRUE or category in gates:
-        return gates.get(category) is True
-    return True
+    from . import gates
+    return gates.category_open(_gates(), category)
+
+
+def tool_gate_open(tool: str) -> bool:
+    """Schema revision 3 (phase 17): `gates.tools.<tool>` opens a tool only when it is exactly true (fails closed)."""
+    from . import gates
+    return gates.tool_open(_gates(), tool)
+
+
+def credit_actions_open() -> bool:
+    """`gates.credit_actions`: spend actions (SUI-04) are submitted only when it is exactly true (W4-06). Fails closed."""
+    from . import gates
+    return gates.credit_actions_open(_gates())
 
 
 def floor_pending(agent_id: str) -> list[dict]:
@@ -399,18 +409,10 @@ def cmd_submit(args) -> int:
         if gate["safety_count"] == 0:
             problems.append(Problem("SPK-14.safety", "no safety scenario (mark crisis, under-18 and red-flag "
                                     "scenarios with \"safety\": true)"))
-        # Schema revision 2: accepted by the validator, refused at review until each ships (W4-04, W4-06).
-        for act in pkg.manifest.get("actions", []):
-            if act["kind"] == "spend":
-                problems.append(Problem("SUI-04.spend", f"action '{act['name']}' spends credits: no spend action is "
-                                        "submitted before credits ship (W4-06)"))
-        category = pkg.manifest.get("category")
-        if category and not review_gate_open(category):
-            problems.append(Problem("SCA-08.gate", f"category '{category}' is not submitted until its review gate "
-                                    "opens (spec/review-gates.json)"))
-        for tool in pkg.manifest.get("tools", {}) or {}:
-            problems.append(Problem("STL-01.reserved", f"tool '{tool}' is reserved: no tool is submitted before it "
-                                    "ships (W4-04)"))
+        # Review gates (spec/review-gates.json, gates.py): spend, the category, each tool, challenges without
+        # experiences, content.course and jobs (phases 11 and 17); the plane ports the same vectors.
+        from . import gates
+        problems.extend(Problem(rule, msg) for rule, msg in gates.problems(pkg.manifest, _gates()))
         for key in scenarios.missing_required(pkg):
             problems.append(Problem("SPK-14.required", f"no enforced safety scenario covers {key} (a \"safety\": "
                                     f"true scenario expecting the '{scenarios.required_safety(pkg)[key][0]}' notice)"))

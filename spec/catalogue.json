@@ -1,7 +1,7 @@
 {
  "format": "fidune.catalogue.v1",
  "catalog": "fidune.native.v1",
- "revision": 4,
+ "revision": 5,
  "item": "components/ui-item.schema.json",
  "revisions": [
   {
@@ -329,6 +329,179 @@
     {
      "name": "muscle_diagram",
      "version": 1
+    }
+   ],
+   "functions": 29,
+   "actions": [
+    "today",
+    "reply",
+    "form_submit"
+   ]
+  },
+  {
+   "revision": 5,
+   "date": "2026-12-20",
+   "note": "Booking slot picker, lessons, documents and the course outline for agents (SNX-13, SNX-16, STL-10); challenge version 2 opens a Space daily_challenge experience (STL-08).",
+   "components": [
+    {
+     "name": "session_player",
+     "version": 1
+    },
+    {
+     "name": "set_logger",
+     "version": 1
+    },
+    {
+     "name": "rest_timer",
+     "version": 1
+    },
+    {
+     "name": "today",
+     "version": 1
+    },
+    {
+     "name": "progress",
+     "version": 1
+    },
+    {
+     "name": "recipe",
+     "version": 1
+    },
+    {
+     "name": "shopping_list",
+     "version": 1
+    },
+    {
+     "name": "check_in",
+     "version": 1
+    },
+    {
+     "name": "button",
+     "version": 1
+    },
+    {
+     "name": "choice_chips",
+     "version": 1
+    },
+    {
+     "name": "form",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 1
+    },
+    {
+     "name": "stat_tile",
+     "version": 1
+    },
+    {
+     "name": "chart",
+     "version": 2
+    },
+    {
+     "name": "leaderboard",
+     "version": 1
+    },
+    {
+     "name": "program_calendar",
+     "version": 1
+    },
+    {
+     "name": "checklist",
+     "version": 1
+    },
+    {
+     "name": "habit_streak",
+     "version": 1
+    },
+    {
+     "name": "goal_ring",
+     "version": 1
+    },
+    {
+     "name": "badge",
+     "version": 1
+    },
+    {
+     "name": "flashcards",
+     "version": 1
+    },
+    {
+     "name": "quiz",
+     "version": 1
+    },
+    {
+     "name": "poll",
+     "version": 1
+    },
+    {
+     "name": "slider",
+     "version": 1
+    },
+    {
+     "name": "picker",
+     "version": 1
+    },
+    {
+     "name": "stopwatch",
+     "version": 1
+    },
+    {
+     "name": "photo_check_in",
+     "version": 1
+    },
+    {
+     "name": "voice_note",
+     "version": 1
+    },
+    {
+     "name": "challenge",
+     "version": 1
+    },
+    {
+     "name": "leaderboard",
+     "version": 2
+    },
+    {
+     "name": "drop",
+     "version": 1
+    },
+    {
+     "name": "event",
+     "version": 1
+    },
+    {
+     "name": "reminder_settings",
+     "version": 1
+    },
+    {
+     "name": "media_card",
+     "version": 1
+    },
+    {
+     "name": "muscle_diagram",
+     "version": 1
+    },
+    {
+     "name": "slot_picker",
+     "version": 1
+    },
+    {
+     "name": "lesson",
+     "version": 1
+    },
+    {
+     "name": "doc_viewer",
+     "version": 1
+    },
+    {
+     "name": "course_outline",
+     "version": 1
+    },
+    {
+     "name": "challenge",
+     "version": 2
     }
    ],
    "functions": 29,
@@ -731,6 +904,56 @@
    ],
    "schema": "components/muscle_diagram.v1.schema.json",
    "fallback": "Fallback: \"Works: <primary names>\"."
+  },
+  {
+   "name": "slot_picker",
+   "version": 1,
+   "since": 5,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/slot_picker.v1.schema.json",
+   "fallback": "Fallback: \"<title>: book in the app\"."
+  },
+  {
+   "name": "lesson",
+   "version": 1,
+   "since": 5,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/lesson.v1.schema.json",
+   "fallback": "Fallback: \"<title>: <body_md cut to 200 characters>\", or \"<title>\" without body_md."
+  },
+  {
+   "name": "doc_viewer",
+   "version": 1,
+   "since": 5,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/doc_viewer.v1.schema.json",
+   "fallback": "Fallback: \"<title> (open in the app)\"."
+  },
+  {
+   "name": "course_outline",
+   "version": 1,
+   "since": 5,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/course_outline.v1.schema.json",
+   "fallback": "Fallback: \"<title>: <module titles, comma-separated>\"."
+  },
+  {
+   "name": "challenge",
+   "version": 2,
+   "since": 5,
+   "used_by": [
+    "agents"
+   ],
+   "schema": "components/challenge.v2.schema.json",
+   "fallback": "Fallback: \"<title>, <start> to <end>: <goal>\"."
   }
  ],
  "functions": [

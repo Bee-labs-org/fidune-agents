@@ -206,14 +206,24 @@ def got_rules(doc: dict) -> list[str]:
         return _rules(e.errors)
 
 
+def superseded() -> tuple[str, ...]:
+    """Revision 2 case names a later revision changed on purpose (frozen here byte for byte; the later file says so in
+    its `supersedes`). A reader of the current revision skips exactly these, by name, never silently."""
+    from .schema_rev3_vectors import SUPERSEDES
+    return SUPERSEDES
+
+
 def cases() -> list[dict]:
+    """The revision 2 file, frozen: written as it was tagged (`schema-rev2`); expectations are checked against
+    package.py for every case except `superseded()`."""
     out, names = [], set()
+    skip = superseded()
     for name, manifest, want, why in CASES:
         if name in names:
             raise AssertionError(f"duplicate schema vector {name}")
         names.add(name)
         doc = bundle_doc(manifest)
-        got = got_rules(doc)
+        got = sorted(want) if name in skip else got_rules(doc)
         if got != sorted(want):
             raise AssertionError(f"schema vector {name}: package.py gives {got}, the vector says {sorted(want)}")
         out.append({"name": name, "bundle": doc, "expect": {"rules": sorted(want)}, "why": why})

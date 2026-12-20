@@ -103,13 +103,40 @@
         "exercises": {"type": "string"},
         "recipes": {"type": "string"},
         "forms": {"type": "string", "description": "A fidune.form.v1 file (fidune_agents/fidune-form-v1.schema.json): the intake forms the form component shows (revision 2, STL-07)."},
+        "course": {
+          "type": "object", "required": ["modules", "lessons"], "additionalProperties": false,
+          "description": "Revision 3 (STL-10, SNX-13). A course outline: modules of lessons, each lesson Markdown text, a content.media file, or both. Read by the lesson and course_outline components; progress stays on the device.",
+          "properties": {
+            "modules": {"type": "array", "minItems": 1, "maxItems": 12,
+              "items": {
+                "type": "object", "required": ["title", "lessons"], "additionalProperties": false,
+                "properties": {
+                  "title": {"type": "string", "minLength": 1, "maxLength": 80},
+                  "lessons": {"type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true,
+                    "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"}}
+                }
+              }},
+            "lessons": {"type": "array", "minItems": 1, "maxItems": 240,
+              "items": {
+                "type": "object", "required": ["id", "title"], "additionalProperties": false,
+                "properties": {
+                  "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+                  "title": {"type": "string", "minLength": 1, "maxLength": 80},
+                  "body_md": {"type": "string", "minLength": 1, "maxLength": 3500,
+                    "description": "Markdown text without links or markup (the surface text rules, STL-10.course); at most 3500 UTF-8 bytes (STL-10.course)."},
+                  "file": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "A content.media id: the lesson's source file."}
+                }
+              }}
+          }
+        },
         "media": {"type": "array", "maxItems": 50,
           "description": "Revision 2 (SNX-05, SAG-11). Media the creator owns or may use, named by the sha256 of the file (never a URL); the file is uploaded separately. Each item needs rights; a real person's likeness needs a release.",
           "items": {
             "type": "object", "required": ["id", "kind", "title"], "additionalProperties": false,
             "properties": {
               "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-              "kind": {"type": "string", "enum": ["image", "video", "audio"]},
+              "kind": {"type": "string", "enum": ["image", "video", "audio", "document"],
+                "description": "Revision 3 adds document (a PDF, SNX-13, D-36): it needs tools.files."},
               "title": {"type": "string", "minLength": 1, "maxLength": 80},
               "likeness": {"type": "boolean", "description": "Shows or sounds like a real, identifiable person."},
               "rights": {
@@ -328,8 +355,8 @@
             },
             "challenge": {
               "type": "object", "required": ["version"], "additionalProperties": false,
-              "description": "Revision 4. An opt-in challenge with a start, an end and a daily goal; no money, no ranking by time spent (SNX-17).",
-              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+              "description": "Revision 4. An opt-in challenge with a start, an end and a daily goal; no money, no ranking by time spent (SNX-17). Version 2 (revision 5, STL-08) names the Space daily_challenge experience it opens, one of tools.challenges.experiences.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 2}}
             },
             "drop": {
               "type": "object", "required": ["version"], "additionalProperties": false,
@@ -360,6 +387,26 @@
               "type": "object", "required": ["version"], "additionalProperties": false,
               "description": "Revision 4. An agent leaderboard among people who opted in; never money, never time spent (SNX-17). Version 2 (version 1 is for experiences).",
               "properties": {"version": {"type": "integer", "minimum": 2, "maximum": 2}}
+            },
+            "slot_picker": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 5 (SNX-16, STL-02). Free slots of one of the creator's session types, drawn by the app from the booking store, never by the model. Needs tools.booking.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "lesson": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 5 (STL-10, SNX-13). One lesson of content.course: its text, a media item and a link to its source passage. Needs content.course.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "doc_viewer": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 5 (SNX-13). A document of content.media (kind document) opened at a page. Needs tools.files.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "course_outline": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Revision 5 (STL-10). The modules and lessons of content.course; progress stays on the device. Needs content.course.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
             }
           }
         },
@@ -412,8 +459,8 @@
       }
     },
     "tests": {"type": "string"},
-    "min_catalogue": {"type": "integer", "minimum": 1, "maximum": 4,
-      "description": "Revision 2 (SUI-06). The oldest fidune.native.v1 catalogue revision the package works with (spec/catalogue.json); a declared component newer than it is refused."},
+    "min_catalogue": {"type": "integer", "minimum": 1, "maximum": 5,
+      "description": "Revision 2 (SUI-06; revision 3 allows 5). The oldest fidune.native.v1 catalogue revision the package works with (spec/catalogue.json); a declared component newer than it is refused."},
     "actions": {"type": "array", "maxItems": 8,
       "description": "Revision 2 (SUI-04). Named actions a component may start; each needs the person's tap and an approval. A component action not listed here is refused.",
       "items": {
@@ -429,15 +476,40 @@
       }},
     "tools": {
       "type": "object", "additionalProperties": false,
-      "description": "Revision 2 (STL-01). Fidune modules the agent uses, each with typed settings. Reserved: accepted by the validator, refused at submit until each module ships (W4-04).",
+      "description": "Revision 2 (STL-01). Fidune modules the agent uses, each with typed settings. submit refuses a tool until its review gate opens (spec/review-gates.json `tools`, revision 3). Revision 3 adds booking buffer_minutes and cancel_hours, files course and challenges experiences.",
       "properties": {
-        "booking": {"type": "object", "additionalProperties": false, "properties": {"slot_minutes": {"type": "integer", "minimum": 15, "maximum": 240}}},
+        "booking": {"type": "object", "additionalProperties": false, "properties": {
+          "slot_minutes": {"type": "integer", "minimum": 15, "maximum": 240},
+          "buffer_minutes": {"type": "integer", "minimum": 0, "maximum": 60, "description": "Revision 3. Free minutes kept after each session."},
+          "cancel_hours": {"type": "integer", "minimum": 0, "maximum": 72, "description": "Revision 3. A person may cancel up to this many hours before the start."},
+          "session_types": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true,
+            "description": "Revision 3 (SNX-16). The creator's session type ids a slot_picker may show; their names, lengths and availability are the creator's records on the plane.",
+            "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"}}}},
         "drops": {"type": "object", "additionalProperties": false, "properties": {"max_per_month": {"type": "integer", "minimum": 1, "maximum": 8}}},
-        "challenges": {"type": "object", "additionalProperties": false, "properties": {"max_days": {"type": "integer", "minimum": 1, "maximum": 90}}},
+        "challenges": {"type": "object", "additionalProperties": false, "properties": {
+          "max_days": {"type": "integer", "minimum": 1, "maximum": 90},
+          "experiences": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+            "description": "Revision 3 (STL-08, D-35). The Space daily_challenge experiences (fidune.experience.v1 ids) the agent's challenge cards open; the plane checks each is serving at review.",
+            "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"}}}},
         "events": {"type": "object", "additionalProperties": false, "properties": {"max_per_month": {"type": "integer", "minimum": 1, "maximum": 8}}},
-        "files": {"type": "object", "additionalProperties": false, "properties": {"max_files": {"type": "integer", "minimum": 1, "maximum": 20}}},
+        "files": {"type": "object", "additionalProperties": false, "properties": {
+          "max_files": {"type": "integer", "minimum": 1, "maximum": 20},
+          "course": {"type": "boolean", "description": "Revision 3. The agent offers content.course as a course."}}},
         "reminders": {"type": "object", "additionalProperties": false, "properties": {"max_per_week": {"type": "integer", "minimum": 1, "maximum": 14}}}
       }
-    }
+    },
+    "jobs": {"type": "array", "maxItems": 2,
+      "description": "Revision 3 (SRT-19, D-37). Work the device runs while the app is away, on its Jobs package: a weekly plan from the program or the meals. A job uses only capabilities the package requests and the person granted; anything needing an approval, a case or a new disclosure waits for the person.",
+      "items": {
+        "type": "object", "required": ["name", "kind", "day", "step", "uses"], "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z_]{3,32}$"},
+          "kind": {"type": "string", "enum": ["weekly_plan"]},
+          "day": {"type": "integer", "minimum": 0, "maximum": 6, "description": "0 = Monday ... 6 = Sunday, in the person's local time."},
+          "step": {"type": "string", "enum": ["program", "meals"]},
+          "uses": {"type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true,
+            "items": {"type": "string", "enum": ["memory.propose", "progress.record", "program.read", "card.show", "creator_case.propose", "reminder.propose", "meals.plan", "context.read"]}}
+        }
+      }}
   }
 }

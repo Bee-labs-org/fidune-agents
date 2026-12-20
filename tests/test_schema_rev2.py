@@ -31,7 +31,12 @@ class Vectors(unittest.TestCase):
     def test_every_vector_from_the_file(self):
         doc = json.loads(VECTORS.read_text(encoding="utf-8"))
         self.assertEqual(doc["format"], "fidune.schema-rev2-vectors.v1")
+        # Frozen at tag schema-rev2; schema-rev3-v1.json `supersedes` names the cases revision 3 changed on purpose.
+        skip = schema_vectors.superseded()
+        self.assertEqual(skip, ("min-catalogue-5",))
         for case in doc["cases"]:
+            if case["name"] in skip:
+                continue
             self.assertEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
 
     def test_each_new_rule_has_an_invalid_vector(self):
@@ -58,7 +63,7 @@ class Compatibility(unittest.TestCase):
         for name, version in REV4:
             self.assertIn(name, comps)
             v = comps[name]["properties"]["version"]
-            self.assertEqual((v["minimum"], v["maximum"]), (version, version), name)
+            self.assertTrue(v["minimum"] <= version <= v["maximum"], name)  # revision 3 adds challenge version 2
         self.assertEqual(len(REV4), 20)
 
 

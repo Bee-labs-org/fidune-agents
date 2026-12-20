@@ -432,8 +432,9 @@ TOOLS = {"booking": ("slot_minutes", 15, 240), "drops": ("max_per_month", 1, 8),
 
 
 def _tools(field: dict, value: Any) -> dict:
-    """STL-01: switches over schema revision 2's `tools{}`, each with its one typed setting. Reserved until W4-04:
-    `submit` refuses any tool (STL-01.reserved), so the portal shows them off."""
+    """STL-01: switches over schema revision 2's `tools{}`, each with its one typed setting (revision 3's extra settings
+    are set in the package, not through a template; templates-v1 is unchanged). `submit` refuses a tool until its review
+    gate opens (spec/review-gates.json `tools`, STL-01.reserved), so the portal shows closed ones off."""
     if not isinstance(value, dict):
         raise _Refuse("type", "expected an object of tools")
     allowed = field.get("options_tools", list(TOOLS))

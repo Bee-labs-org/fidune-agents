@@ -8,8 +8,7 @@ components with their versions, the JSON Schema of each component's `data` (`spe
 the text fallback rule, who may use it (agents, experiences) and an experience's bind slots, the expression
 functions and the actions. It is built here from the code that emits the data (kit.py, experience.py, expr.py), so the
 list cannot drift from the reference. The app vendors it and checks its own component list against it (app phase 06).
-These are new files, not a change to the package schema: no EIF impact. A package's `min_catalogue` waits for package
-schema revision 2 (W2-04).
+A package's `min_catalogue` (package schema revision 2; 1..5 since revision 3) names the oldest revision it works with.
 """
 
 from __future__ import annotations
@@ -46,11 +45,18 @@ REV4 = [("program_calendar", 1), ("checklist", 1), ("habit_streak", 1), ("goal_r
         ("reminder_settings", 1), ("media_card", 1), ("muscle_diagram", 1)]
 # Revision 4 (W2-06, plan 20261219-2126 phase 10): every name above, for agents.
 ENTRIES += [(n, v, 4, ["agents"]) for n, v in REV4]
+# Revision 5 (W4-04, plan 20261219-2126 phase 17; names frozen with package schema revision 3): the booking slot
+# picker, lessons, documents and the course outline (SNX-13, SNX-16, STL-10), and challenge version 2, which names the
+# Space daily_challenge experience it opens (STL-08, D-35).
+REV5 = [("slot_picker", 1), ("lesson", 1), ("doc_viewer", 1), ("course_outline", 1), ("challenge", 2)]
+ENTRIES += [(n, v, 5, ["agents"]) for n, v in REV5]
+LESSON_BODY_BYTES = 3500  # a lesson's body_md, in the package and on the card (review 2026-12-20: fits a 4096-byte item)
 REVISIONS = [
     {"revision": 1, "date": "2026-12-08", "note": "Native components for program and meal agents (SNX-01..04)."},
     {"revision": 2, "date": "2026-12-14", "note": "Buttons, choice chips, intake forms, charts and stat tiles (contract 2026-12-14 §F, §G)."},
     {"revision": 3, "date": "2026-12-16", "note": "Fidune Space experiences: chart version 2, leaderboard, bind slots and the expression functions."},
     {"revision": 4, "date": "2026-12-19", "note": "Plans and progress, interaction, social, system and media components for agents (SNX-02, SNX-14, SNX-15, SNX-17, SNX-18); leaderboard version 2 for agents."},
+    {"revision": 5, "date": "2026-12-20", "note": "Booking slot picker, lessons, documents and the course outline for agents (SNX-13, SNX-16, STL-10); challenge version 2 opens a Space daily_challenge experience (STL-08)."},
 ]
 ACTIONS = [
     {"name": "today", "since": 1, "what": "Open this week's session (the `today` op)."},
@@ -146,7 +152,9 @@ def _real_date(s: str) -> bool:
 def semantic_errors(item: dict) -> list[str]:
     """Review 2026-12-19 (M1), after the schema passed: ids unique where a list carries ids, a quiz answer is one of
     its options, goal_ring done <= goal, slider min < max, every date a real calendar day and a challenge's start not
-    after its end, a muscle not both primary and secondary. Ports run the same rules (same order, first error wins)."""
+    after its end (both versions), a muscle not both primary and secondary; revision 5: a lesson source has a page or a
+    minute, not both, a lesson body is at most 3500 UTF-8 bytes, and an outline's lesson ids are unique. Ports run
+    the same rules (same order, first error wins)."""
     c, d = item["c"], item["data"]
     errs: list[str] = []
     if c in ("choice_chips", "poll", "picker") and _dup(o["id"] for o in d.get("options", [])):
@@ -181,4 +189,11 @@ def semantic_errors(item: dict) -> list[str]:
             errs.append(f"$.data.{key}: a real calendar date")
     if c == "challenge" and not errs and d["start"] > d["end"]:
         errs.append("$.data: start is not after end")
+    # Revision 5 (phase 17): a lesson's source is a page or a minute, not both; an outline's lesson ids are unique.
+    if c == "lesson" and "page" in d.get("source", {}) and "minute" in d.get("source", {}):
+        errs.append("$.data.source: a page or a minute, not both")
+    if c == "lesson" and len(d.get("body_md", "").encode("utf-8")) > LESSON_BODY_BYTES:
+        errs.append(f"$.data.body_md: at most {LESSON_BODY_BYTES} UTF-8 bytes")
+    if c == "course_outline" and _dup(x["id"] for mod in d["modules"] for x in mod["lessons"]):
+        errs.append("$.data.modules: lesson ids are unique")
     return errs

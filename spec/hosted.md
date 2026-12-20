@@ -43,7 +43,7 @@ upload never carries them; if one is uploaded it fails `SPC-08.path`). A symboli
 | `level` | `basic`; `advanced` is refused (`SBA-10.level`, D-24: Basic only in W4) |
 | `profile` | `local` \| `ranked` \| `friend_challenge` (SPC-11); a tool or a house is `local` (`SPC-11.profile`) |
 | `age` | `4` \| `9` \| `12` \| `17`: the content's age band (SPC-19 labels), checked by review |
-| `title` | 1..60 characters, no control character |
+| `title` | 1..60 characters, no control character, no bidi embedding, override or isolate (U+202A..202E, U+2066..2069; LRM, RLM and ALM are fine) |
 | `sdk` | `"1"`: the [space-sdk.md](space-sdk.md) version |
 | `perf` | house only, optional: `{fps_min 15..120, memory_mb 8..256}`, checked on the device (STV-30) |
 
@@ -63,7 +63,7 @@ defaults (the founder confirms); vectors carry them under `limits`.
 
 | ID | Refused |
 |---|---|
-| `SPC-08.manifest` | `hosted.json` missing, over 16 KiB, not UTF-8, a BOM, not JSON, a duplicate key, deeper than 8, not an object, `files` given, a schema error (unknown field, enum, bounds, `entry` not `.html`), a title with a lone surrogate or control character, `perf` on a game or tool |
+| `SPC-08.manifest` | `hosted.json` missing, over 16 KiB, not UTF-8, a BOM, not JSON, a duplicate key, deeper than 8, not an object, `files` given, a schema error (unknown field, enum, bounds, `entry` not `.html`), a title with a lone surrogate, a control or a bidi embedding, override or isolate character, `perf` on a game or tool |
 | `SBA-10.level` | `level` other than `basic` |
 | `SPC-11.profile` | a tool or a house not `local` |
 | `SPC-08.path` | a path that is not 1..160 of `A-Z a-z 0-9 . _ - /`; an empty segment (leading `/`, `//`, trailing `/`); a segment starting with `.` (`..`, `.env`, `.git/`, `.DS_Store`); more than 8 segments; two paths equal ignoring case (including `hosted.json`); a symbolic link |

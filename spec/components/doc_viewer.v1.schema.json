@@ -1,0 +1,28 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/doc_viewer.v1.schema.json",
+ "title": "fidune.native.v1 `doc_viewer` version 1 (catalogue revision 5)",
+ "description": "A document of the package's content.media (kind document, a PDF by its sha256) opened at a page (SNX-13); the app fetches the file from Fidune and checks its digest. Needs tools.files. Fallback: \"<title> (open in the app)\". Source: spec/FORMAT.md 'Catalogue revision 5' (data built by the app from the package or the server, never by the model; no kit builder).",
+ "type": "object",
+ "required": [
+  "file",
+  "title"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "file": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "page": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 10000
+  }
+ }
+}

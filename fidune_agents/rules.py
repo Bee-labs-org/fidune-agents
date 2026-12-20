@@ -220,8 +220,8 @@ def is_companion(m: dict) -> bool:
 def pressure_texts(m: dict) -> list[tuple[str, str]]:
     """Every piece of creator-written text in the manifest that SAG-06 reads, in this order: listing (name, summary),
     disclosure, persona, inline instructions, knowledge (title, text), memory field descriptions, updates (summary,
-    text), ui.starters, safety.rules. Named files (instructions_file, knowledge[].file, updates[].file) go through
-    text_rules() when they are read."""
+    text), ui.starters, safety.rules, then (schema revision 3) content.course module titles, lesson titles and bodies.
+    Named files (instructions_file, knowledge[].file, updates[].file) go through text_rules() when they are read."""
     out = []
 
     def add(path, v):
@@ -247,6 +247,12 @@ def pressure_texts(m: dict) -> list[tuple[str, str]]:
         add(f"manifest.ui.starters[{i}]", r)
     for i, r in enumerate(m.get("safety", {}).get("rules", [])):
         add(f"manifest.safety.rules[{i}]", r)
+    course = (m.get("content", {}) or {}).get("course") or {}
+    for i, mod in enumerate(course.get("modules", []) or []):
+        add(f"manifest.content.course.modules[{i}].title", mod.get("title"))
+    for i, lesson in enumerate(course.get("lessons", []) or []):
+        add(f"manifest.content.course.lessons[{i}].title", lesson.get("title"))
+        add(f"manifest.content.course.lessons[{i}].body_md", lesson.get("body_md"))
     return out
 
 

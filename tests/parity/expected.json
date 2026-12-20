@@ -38940,6 +38940,12 @@
   "snx06-accent": [
    "SPK-02.schema"
   ],
+  "snx13-doc-viewer-no-files": [
+   "SNX-13.files"
+  ],
+  "snx16-slot-picker-no-booking": [
+   "SNX-16.tool"
+  ],
   "spk02-float-file": [
    "SPK-02.number"
   ],
@@ -39014,6 +39020,21 @@
   ],
   "spk05-outside": [
    "SPK-05.file"
+  ],
+  "srt19-job-creator-case": [
+   "SRT-19.caps"
+  ],
+  "srt19-job-meals-step": [
+   "SRT-19.job"
+  ],
+  "stl08-challenge-v2-no-experiences": [
+   "STL-08.link"
+  ],
+  "stl10-course-unknown-lesson": [
+   "STL-10.course"
+  ],
+  "stl10-lesson-no-course": [
+   "STL-10.course"
   ],
   "sui08-chart-source": [
    "SUI-08.source"

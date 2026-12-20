@@ -28,6 +28,7 @@ from typing import Any
 
 from . import expr, rules
 from .schema import validate as schema_validate
+from .surface import BIDI as _BIDI
 
 FORMAT = "fidune.hosted.v1"
 SPEC_VERSION = "hosted-v1"
@@ -175,8 +176,10 @@ def _read_manifest(raw: bytes, problems: list[str]) -> dict | None:
         return None
     if m["level"] != "basic":
         problems.append(f"[SBA-10.level] {MANIFEST}: level '{m['level']}' is not open; upload at level 'basic' (D-24)")
-    if not expr.text_ok(m["title"]) or re.search(rules.CONTROL, m["title"]):
-        bad("the title holds a lone surrogate or a control character")
+    # Schema revision 3 (review 2026-12-20): bidi embeddings, overrides and isolates are refused in every string Fidune
+    # shows, as surface.clean_text refuses them; the title is one (LRM, RLM and ALM stay allowed).
+    if not expr.text_ok(m["title"]) or re.search(rules.CONTROL, m["title"]) or re.search(_BIDI, m["title"]):
+        bad("the title holds a lone surrogate, a control or a bidi embedding, override or isolate character")
         return None
     if "perf" in m and m["kind"] != "house":
         bad("'perf' is for a house only")

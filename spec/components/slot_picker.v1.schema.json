@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/slot_picker.v1.schema.json",
+ "title": "fidune.native.v1 `slot_picker` version 1 (catalogue revision 5)",
+ "description": "Free slots of one of the creator's session types for the next `days` days (SNX-16, STL-02). The app draws the slots from the booking store (`booking_slots`); the item never carries a time, a price or a person. Needs tools.booking. Fallback: \"<title>: book in the app\". Source: spec/FORMAT.md 'Catalogue revision 5' (data built by the app from the package or the server, never by the model; no kit builder).",
+ "type": "object",
+ "required": [
+  "title",
+  "session_type",
+  "days"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "session_type": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+  },
+  "days": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 14
+  }
+ }
+}

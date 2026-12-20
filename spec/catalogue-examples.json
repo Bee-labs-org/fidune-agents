@@ -1,7 +1,7 @@
 {
  "format": "fidune.catalogue-examples.v1",
- "revision": 4,
- "note": "One reference item per catalogue revision 4 component, every one valid against its schema (tests/test_catalogue_rev4.py). Code-built items (program_calendar, checklist, habit_streak, goal_ring, badge) come from fidune_agents/kit.py for agents/fitness-coach on 2026-12-15; flashcards and quiz from kit.flashcards / kit.quiz; the rest are hand-written. Data for previews and the app's equality test, not content to ship.",
+ "revision": 5,
+ "note": "One reference item per catalogue revision 4 and 5 component, every one valid against its schema (tests/test_catalogue_rev4.py, tests/test_schema_rev3.py). Code-built items (program_calendar, checklist, habit_streak, goal_ring, badge) come from fidune_agents/kit.py for agents/fitness-coach on 2026-12-15; flashcards and quiz from kit.flashcards / kit.quiz; the rest are hand-written (revision 5 items are built by the app from the package or the booking store, never by the model). Data for previews and the app's equality test, not content to ship.",
  "items": [
   {
    "c": "program_calendar",
@@ -422,6 +422,90 @@
     ]
    },
    "fallback": "Works: quads, glutes"
+  },
+  {
+   "c": "slot_picker",
+   "v": 1,
+   "id": "example:slot_picker",
+   "data": {
+    "title": "Form check call",
+    "session_type": "form-check-20",
+    "days": 7
+   },
+   "fallback": "Form check call: book in the app"
+  },
+  {
+   "c": "lesson",
+   "v": 1,
+   "id": "example:lesson",
+   "data": {
+    "title": "Hinge basics",
+    "lesson": "hinge-basics",
+    "body_md": "Push your hips back and keep a long spine.\n\n- Soft knees\n- Weight in the heels",
+    "source": {
+     "file": "3f8a5c1e9b7d20463f8a5c1e9b7d20463f8a5c1e9b7d20463f8a5c1e9b7d2046",
+     "page": 4
+    }
+   },
+   "fallback": "Hinge basics: Push your hips back and keep a long spine.\n\n- Soft knees\n- Weight in the heels"
+  },
+  {
+   "c": "doc_viewer",
+   "v": 1,
+   "id": "example:doc_viewer",
+   "data": {
+    "file": "3f8a5c1e9b7d20463f8a5c1e9b7d20463f8a5c1e9b7d20463f8a5c1e9b7d2046",
+    "title": "Everyday Strength guide",
+    "page": 4
+   },
+   "fallback": "Everyday Strength guide (open in the app)"
+  },
+  {
+   "c": "course_outline",
+   "v": 1,
+   "id": "example:course_outline",
+   "data": {
+    "title": "Everyday Strength course",
+    "modules": [
+     {
+      "title": "Week 1: the moves",
+      "lessons": [
+       {
+        "id": "hinge-basics",
+        "title": "Hinge basics"
+       },
+       {
+        "id": "squat-basics",
+        "title": "Squat basics"
+       }
+      ]
+     },
+     {
+      "title": "Week 2: building up",
+      "lessons": [
+       {
+        "id": "adding-sets",
+        "title": "Adding a set"
+       }
+      ]
+     }
+    ]
+   },
+   "fallback": "Everyday Strength course: Week 1: the moves, Week 2: building up"
+  },
+  {
+   "c": "challenge",
+   "v": 2,
+   "id": "example:challenge.v2",
+   "data": {
+    "title": "Ten-minute walk week",
+    "start": "2026-12-21",
+    "end": "2026-12-27",
+    "goal": "Walk 10 minutes a day",
+    "joined": false,
+    "experience": "beelabs.daily-walk"
+   },
+   "fallback": "Ten-minute walk week, 2026-12-21 to 2026-12-27: Walk 10 minutes a day"
   }
  ]
 }
