@@ -1,0 +1,9 @@
+:root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; }
+body { margin: 0; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); text-align: center; }
+h1 { font-size: 1.6rem; }
+.pad { width: 60vw; max-width: 260px; aspect-ratio: 1; border-radius: 50%; border: 0; font-size: 1.2rem; color: #fff; }
+.wait { background: #8e8e93; }
+.ready { background: #c62828; }
+.go { background: #2e7d32; }
+.score { font-size: 1.2rem; min-height: 1.5em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

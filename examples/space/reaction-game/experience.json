@@ -1,0 +1,144 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "beelabs.reaction-tap",
+  "version": "1.0.0",
+  "name": "Reaction tap",
+  "summary": "Tap the circle as soon as it turns green, five rounds. Faster taps score higher, ranked just for fun.",
+  "creator": {
+    "name": "BeeLabs"
+  },
+  "license": {
+    "code": "Apache-2.0",
+    "content": "CC-BY-4.0",
+    "notes": "Synthetic example content written by BeeLabs."
+  },
+  "audience": {
+    "min_age": 18
+  },
+  "accent": "green",
+  "template": "browser_game",
+  "hosted": {
+    "manifest": "6be821dc2c8e0896bb743e2ec1225098c3e72d1fe54fd41f460e3de376aeb46e",
+    "profile": "ranked",
+    "level": "basic"
+  },
+  "services": [
+    "attempts",
+    "rankings",
+    "share"
+  ],
+  "ranked": true,
+  "scoring": {
+    "score": "score",
+    "label": "For fun"
+  },
+  "data": [
+    {
+      "id": "r1",
+      "type": "number",
+      "scope": "session",
+      "label": "Round 1 (ms)",
+      "min": 100,
+      "max": 2000,
+      "input": true
+    },
+    {
+      "id": "r2",
+      "type": "number",
+      "scope": "session",
+      "label": "Round 2 (ms)",
+      "min": 100,
+      "max": 2000,
+      "input": true
+    },
+    {
+      "id": "r3",
+      "type": "number",
+      "scope": "session",
+      "label": "Round 3 (ms)",
+      "min": 100,
+      "max": 2000,
+      "input": true
+    },
+    {
+      "id": "r4",
+      "type": "number",
+      "scope": "session",
+      "label": "Round 4 (ms)",
+      "min": 100,
+      "max": 2000,
+      "input": true
+    },
+    {
+      "id": "r5",
+      "type": "number",
+      "scope": "session",
+      "label": "Round 5 (ms)",
+      "min": 100,
+      "max": 2000,
+      "input": true
+    }
+  ],
+  "formulas": [
+    {
+      "id": "total",
+      "expr": {
+        "+": [
+          {
+            "var": [
+              "/data/r1",
+              2000
+            ]
+          },
+          {
+            "var": [
+              "/data/r2",
+              2000
+            ]
+          },
+          {
+            "var": [
+              "/data/r3",
+              2000
+            ]
+          },
+          {
+            "var": [
+              "/data/r4",
+              2000
+            ]
+          },
+          {
+            "var": [
+              "/data/r5",
+              2000
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "score",
+      "expr": {
+        "round": [
+          {
+            "/": [
+              {
+                "-": [
+                  10000,
+                  {
+                    "var": [
+                      "/formulas/total"
+                    ]
+                  }
+                ]
+              },
+              10
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

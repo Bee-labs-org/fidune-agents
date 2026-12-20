@@ -1,0 +1,7 @@
+:root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; }
+body { margin: 0; }
+.room { position: relative; height: 100vh; background: linear-gradient(#f3e9dc 70%, #c8a97e 70%); }
+.item { position: absolute; padding: 12px 16px; border-radius: 12px; border: 0; font-size: 1rem; background: #fff; }
+.lamp { left: 8%; top: 18%; }
+.shelf { right: 8%; top: 30%; }
+.desk { left: 30%; bottom: 14%; }

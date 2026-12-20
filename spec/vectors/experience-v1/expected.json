@@ -10,6 +10,9 @@
   "sag-04-min-age-16.bundle.json": [
    "SAG-04.min_age"
   ],
+  "sag-06-pressure-browser-game.bundle.json": [
+   "SAG-06.pressure"
+  ],
   "sag-06-pressure-calculator.bundle.json": [
    "SAG-06.pressure"
   ],
@@ -49,6 +52,9 @@
   "sag-11-release-fidune-likeness.bundle.json": [
    "SAG-11.release"
   ],
+  "sba-10-level-advanced.bundle.json": [
+   "SBA-10.level"
+  ],
   "snx-01-catalog.bundle.json": [
    "SNX-01.catalog"
   ],
@@ -77,7 +83,16 @@
   "spc-04-kind-control-field-not-input.bundle.json": [
    "SPC-04.kind"
   ],
+  "spc-04-kind-game-without-hosted.bundle.json": [
+   "SPC-04.kind"
+  ],
   "spc-04-kind-goto-unknown-step.bundle.json": [
+   "SPC-04.kind"
+  ],
+  "spc-04-kind-hosted-on-a-quiz.bundle.json": [
+   "SPC-04.kind"
+  ],
+  "spc-04-kind-hosted-with-steps.bundle.json": [
    "SPC-04.kind"
   ],
   "spc-04-kind-space-with-template.bundle.json": [
@@ -157,6 +172,12 @@
   "spc-07-scope-write-shared.bundle.json": [
    "SPC-07.scope"
   ],
+  "spc-10-scoring-friend-challenge-unscored.bundle.json": [
+   "SPC-10.scoring"
+  ],
+  "spc-10-services-hosted-vote-one-option.bundle.json": [
+   "SPC-10.services"
+  ],
   "spc-10-services-progress-without-personal.bundle.json": [
    "SPC-10.services"
   ],
@@ -165,6 +186,12 @@
   ],
   "spc-10-services-vote-outside-poll.bundle.json": [
    "SPC-10.services"
+  ],
+  "spc-11-profile-local-but-ranked.bundle.json": [
+   "SPC-11.profile"
+  ],
+  "spc-11-profile-tool-ranked.bundle.json": [
+   "SPC-11.profile"
   ],
   "spc-12-ranked-personal-input.bundle.json": [
    "SPC-12.ranked"
@@ -207,6 +234,9 @@
   ],
   "spc-15-today-deadline-not-a-date.bundle.json": [
    "SPC-15.today"
+  ],
+  "spc-24-house-not-indexed.bundle.json": [
+   "SPC-24.house"
   ],
   "spk-02-schema-duplicate-key.bundle.json": [
    "SPK-02.schema"
@@ -293,6 +323,13 @@
    "id": "beelabs.quick-quiz",
    "kind": "experience",
    "template": "quiz",
+   "version": "1.0.0"
+  },
+  "reaction-game.bundle.json": {
+   "digest": "da36750891c36c7e59868ec88aadc0d4882121f2f76a15a98a782ce62a4fa147",
+   "id": "beelabs.reaction-tap",
+   "kind": "experience",
+   "template": "browser_game",
    "version": "1.0.0"
   },
   "research-chart.bundle.json": {

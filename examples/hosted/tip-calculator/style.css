@@ -1,0 +1,5 @@
+:root { color-scheme: light dark; font-family: -apple-system, system-ui, sans-serif; }
+body { margin: 0; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+label { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-size: 1.1rem; }
+input { width: 8em; font-size: 1.1rem; padding: 6px; }
+.out { font-size: 1.4rem; }

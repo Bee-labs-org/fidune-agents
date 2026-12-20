@@ -1,2 +1,7 @@
 # Conformance vectors are compared byte for byte (SHA256SUMS): never convert line endings or re-encode them.
 spec/vectors/** -text
+# Hosted bundles are named by the sha256 of their bytes (spec/hosted.md): the examples' and house templates' digests
+# are pinned in experience entries and vectors, so their bytes never change on checkout either.
+examples/hosted/** -text
+houses/** -text
+sdk/** -text

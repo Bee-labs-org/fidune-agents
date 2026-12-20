@@ -26,6 +26,8 @@ TEMPLATES = {"daily-challenge": "daily_challenge", "calculator": "calculator", "
 # W2-09 (SPC-06): the six later templates; the BeeLabs Space still indexes the first five only.
 W2_TEMPLATES = {"routine": "routine", "planner": "planner", "lesson": "lesson", "poll": "poll",
                 "media-collection": "media_collection", "workbook": "workbook"}
+# W4 (spec/hosted.md): a hosted browser game; its bundle is examples/hosted/reaction-game.
+W4_TEMPLATES = {"reaction-game": "browser_game"}
 # Every rule ID of plan phase 03 (plus SAG-06, SPK-06.pii and the bundle cap) has at least one invalid fixture
 # (spec/FORMAT.md "at least one per rule above"; SPK-06.pii and bundle.size added by the 2026-12-19 audit).
 RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-05.pointer", "SPC-05.cycle",
@@ -34,7 +36,9 @@ RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-0
          "SPC-01.space", "SAG-06.pressure", "bundle.files", "bundle.size", "SPK-06.pii",
          # W2-09
          "SPC-06.routine", "SPC-06.planner", "SPC-06.lesson", "SPC-06.poll", "SPC-06.media_collection",
-         "SPC-06.workbook", "SNX-05.rights", "SAG-11.release"}
+         "SPC-06.workbook", "SNX-05.rights", "SAG-11.release",
+         # W4 hosted entries
+         "SBA-10.level", "SPC-10.scoring", "SPC-11.profile", "SPC-24.house"}
 
 
 def load(name: str) -> Experience:
@@ -130,7 +134,7 @@ class Vectors(unittest.TestCase):
     def test_valid_bundles_are_the_examples(self):
         expected = json.loads((VEC / "experience-v1" / "expected.json").read_text())
         self.assertEqual(set(expected["valid"]),
-                         {f"{n}.bundle.json" for n in [*TEMPLATES, *W2_TEMPLATES, "beelabs-space"]})
+                         {f"{n}.bundle.json" for n in [*TEMPLATES, *W2_TEMPLATES, *W4_TEMPLATES, "beelabs-space"]})
         for name, want in expected["valid"].items():
             data = (VEC / "experience-v1" / "valid" / name).read_bytes()
             self.assertEqual(data, make_bundle(load(name[:-len(".bundle.json")])))
@@ -148,7 +152,7 @@ class Vectors(unittest.TestCase):
         # SAG-06 has a vector for every template and the Space, not only daily challenge and tracker.
         sources = {json.loads((VEC / "experience-v1" / "invalid" / n).read_bytes())["manifest"].get("template")
                    or "space" for n, want in expected["invalid"].items() if want == ["SAG-06.pressure"]}
-        self.assertEqual(sources, {*TEMPLATES.values(), *W2_TEMPLATES.values(), "space"})
+        self.assertEqual(sources, {*TEMPLATES.values(), *W2_TEMPLATES.values(), *W4_TEMPLATES.values(), "space"})
         # SPK-06.pii needs the personal-data scan; without it the same bundle is accepted.
         load_bundle((VEC / "experience-v1" / "invalid" / "spk-06-pii-email.bundle.json").read_bytes(),
                     today=date(2026, 12, 16))
@@ -167,7 +171,7 @@ class Vectors(unittest.TestCase):
             else:
                 self.assertEqual(play(pkg, case["moves"], **case["env"]), case["expect"], case["name"])
         templates = {k: n for k, n in per_template.items() if k.startswith("experience-v1/valid/")}
-        self.assertEqual(len(templates), 11)
+        self.assertEqual(len(templates), 12)
         first_five = {f"experience-v1/valid/{n}.bundle.json" for n in TEMPLATES}
         self.assertTrue(all(n >= 3 for k, n in templates.items() if k in first_five), per_template)
         self.assertEqual(set(per_template) - set(templates), {"play-v1/budget.bundle.json", "play-v1/rules.bundle.json"})

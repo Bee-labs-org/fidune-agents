@@ -1,0 +1,10 @@
+{
+  "format": "fidune.hosted.v1",
+  "kind": "game",
+  "entry": "index.html",
+  "level": "basic",
+  "profile": "ranked",
+  "age": 4,
+  "title": "Reaction tap",
+  "sdk": "1"
+}

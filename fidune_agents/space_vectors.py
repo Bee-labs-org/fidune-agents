@@ -34,7 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples" / "space"
 SOURCES = ["daily-challenge", "calculator", "quiz-ranked", "tracker", "research-chart", "beelabs-space",
            # W2-09 (SPC-06): the six templates after the first five
-           "routine", "planner", "lesson", "poll", "media-collection", "workbook"]
+           "routine", "planner", "lesson", "poll", "media-collection", "workbook",
+           # W4 (spec/hosted.md): a ranked browser game whose bundle is examples/hosted/reaction-game
+           "reaction-game"]
 TODAY = "2026-12-16"
 NOW = "2026-12-16T09:30:00Z"
 PLAY_FORMAT = "fidune.play-vectors.v1"
@@ -111,6 +113,43 @@ def _lesson_one_content_step(m: dict) -> None:
     m["ui"]["components"]["form"] = {"version": 1}
     for i in (0, 1, 2):
         m["steps"][i]["show"][1] = {"c": "form", "fields": [f"/data/read{i + 1}"], "bind": []}
+
+
+def _hosted(**h) -> Any:
+    def change(m: dict) -> None:
+        m["hosted"].update(h)
+    return change
+
+
+def _hosted_local_ranked(m: dict) -> None:
+    m["hosted"]["profile"] = "local"
+
+
+def _hosted_tool(m: dict) -> None:
+    m["template"] = "browser_tool"
+
+
+def _hosted_friend_unscored(m: dict) -> None:
+    m["hosted"]["profile"] = "friend_challenge"
+    del m["scoring"], m["ranked"]
+    m["services"] = ["attempts", "share"]
+
+
+def _hosted_with_steps(m: dict) -> None:
+    m["steps"] = [{"id": "s", "show": [{"c": "button", "bind": []}]}]
+
+
+def _hosted_bad_vote(m: dict) -> None:
+    m["services"] = ["attempts", "rankings", "vote"]
+    m["content"] = {"options": ["only one"]}
+
+
+def _game_without_hosted(m: dict) -> None:
+    del m["hosted"]
+
+
+def _space_house(m: dict) -> None:
+    m["house"] = "beelabs.reading-room"
 
 
 def _seven_options(m: dict) -> None:
@@ -226,6 +265,19 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("sag-06-pressure-media-collection", "media-collection",
      _set(["content", "intro"], "Don't let yourself down: watch them all today."), ["SAG-06.pressure"]),
     ("sag-06-pressure-workbook", "workbook", _set(["content", "why_intro"], "Feeling guilty about last week? Write it here."),
+     ["SAG-06.pressure"]),
+    # W4 hosted entries (spec/hosted.md): level, profile, scoring, kind fields, the Space's house
+    ("sba-10-level-advanced", "reaction-game", _hosted(level="advanced"), ["SBA-10.level"]),
+    ("spc-11-profile-local-but-ranked", "reaction-game", _hosted_local_ranked, ["SPC-11.profile"]),
+    ("spc-11-profile-tool-ranked", "reaction-game", _hosted_tool, ["SPC-11.profile"]),
+    ("spc-10-scoring-friend-challenge-unscored", "reaction-game", _hosted_friend_unscored, ["SPC-10.scoring"]),
+    ("spc-04-kind-hosted-with-steps", "reaction-game", _hosted_with_steps, ["SPC-04.kind"]),
+    ("spc-04-kind-game-without-hosted", "reaction-game", _game_without_hosted, ["SPC-04.kind"]),
+    ("spc-04-kind-hosted-on-a-quiz", "quiz-ranked", _set(["hosted"], {"manifest": "0" * 64, "profile": "ranked",
+                                                                        "level": "basic"}), ["SPC-04.kind"]),
+    ("spc-10-services-hosted-vote-one-option", "reaction-game", _hosted_bad_vote, ["SPC-10.services"]),
+    ("spc-24-house-not-indexed", "beelabs-space", _space_house, ["SPC-24.house"]),
+    ("sag-06-pressure-browser-game", "reaction-game", _set(["summary"], "You missed yesterday's round: tap now."),
      ["SAG-06.pressure"]),
     # SPK-06.pii: only with the personal-data scan on (`validate --pii`, staff, before submit).
     ("spk-06-pii-email", "calculator", _set(["content", "note"], "Questions? Write to jane.doe@example.org."),
@@ -560,6 +612,16 @@ PLAY: list[tuple[str, str, dict, list, dict]] = [
          {"available": None, "progress": None, "next_step": "2026-12-20", "deadline": None},
          [ign_rule(0, "type"), ign_rule(1, "range"), ign_rule(3, "type"), ign_rule(0, "type"), ign_rule(3, "type")])),
     # budget.bundle.json: 8,000 evaluations a pass; open + 24 moves = 200,000 (allowed), + 1 more move refused.
+    # reaction-game (W4, a hosted browser_game): no steps, so /step is null; the server replays the game's moves with
+    # the scoring formula (D-27). round((10000 - total) / 10), an unanswered round counts 2000 ms; 50 ms is out of range.
+    ("hosted-reaction-five-rounds", "reaction-game", {},
+     M(("r1", 250), ("r2", 300), ("r3", 280), ("r4", 310), ("r5", 260)),
+     out({"r1": 250, "r2": 300, "r3": 280, "r4": 310, "r5": 260}, {"total": 1400, "score": 860}, None, [], False,
+         860, None, [])),
+    ("hosted-reaction-early-tap-and-forged-score", "reaction-game", {},
+     M(("r1", 250), ("r2", 50), ("/formulas/score", 1000), ("score", 1000)),
+     out({"r1": 250, "r2": None, "r3": None, "r4": None, "r5": None}, {"total": 8250, "score": 175}, None, [],
+         False, 175, None, [ign(1, "range"), ign(2, "not_input"), ign(3, "not_input")])),
     ("budget-at-limit", "play-v1/budget.bundle.json", {}, M(*([("x", 1)] * 24)), BUDGET_DONE),
     ("budget-exceeded", "play-v1/budget.bundle.json", {}, M(*([("x", 1)] * 25)), {"refused": "budget"}),
 ]

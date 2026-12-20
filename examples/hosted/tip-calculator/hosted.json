@@ -1,0 +1,10 @@
+{
+  "format": "fidune.hosted.v1",
+  "kind": "tool",
+  "entry": "index.html",
+  "level": "basic",
+  "profile": "local",
+  "age": 4,
+  "title": "Tip splitter",
+  "sdk": "1"
+}

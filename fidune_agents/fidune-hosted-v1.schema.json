@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-hosted-v1.schema.json",
+  "title": "Fidune hosted bundle manifest (fidune.hosted.v1)",
+  "description": "An uploaded, finished browser bundle: a game, a tool or a house scene (spec/hosted.md, BRD-STU SPC-08, SPC-24, SPC-27). The creator writes hosted.json without 'files'; the checker (fidune_agents/hosted.py, the cloud's hosted-check.ts twin) adds 'files' from the bundle itself and never trusts a list from the upload. The release digest is the sha256 of the canonical release manifest. Uses only the keywords fidune_agents/schema.py supports; unknown fields are refused.",
+  "type": "object",
+  "required": [
+    "format",
+    "kind",
+    "entry",
+    "level",
+    "profile",
+    "age",
+    "title",
+    "sdk"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "fidune.hosted.v1"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "game",
+        "tool",
+        "house"
+      ],
+      "description": "game -> experience.v1 template browser_game, tool -> browser_tool, house -> house."
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._/-]{0,154}\\.html$",
+      "description": "The HTML file the player opens, a bundle path (normally index.html)."
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "advanced"
+      ],
+      "description": "SBA-10: only basic is open in W4 (D-24); advanced is refused by rule SBA-10.level, not by this schema."
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "local",
+        "ranked",
+        "friend_challenge"
+      ],
+      "description": "SPC-11: local makes no gameplay request; ranked starts and finishes attempts; friend_challenge also makes challenge links. A tool or a house is local (SPC-11.profile)."
+    },
+    "age": {
+      "type": "integer",
+      "enum": [
+        4,
+        9,
+        12,
+        17
+      ],
+      "description": "The content's age band (SPC-19 labels), written by the creator, checked by review."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "sdk": {
+      "type": "string",
+      "enum": [
+        "1"
+      ],
+      "description": "The spec/space-sdk.md version the bundle speaks."
+    },
+    "perf": {
+      "type": "object",
+      "description": "House only: what the scene needs, checked on the device (STV-30).",
+      "required": [
+        "fps_min",
+        "memory_mb"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fps_min": {
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 120
+        },
+        "memory_mb": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 256
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "Release manifest only (computed): every bundle file but hosted.json, sorted by path (bytewise).",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "bytes",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._/-]{1,160}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4194304
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text/html",
+              "text/css",
+              "text/javascript",
+              "application/json",
+              "text/plain",
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif",
+              "font/woff2",
+              "audio/mp4",
+              "audio/mpeg"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

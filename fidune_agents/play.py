@@ -205,7 +205,7 @@ class _Attempt:
             if v is not None:  # a personal null keeps the field's default
                 self.data[fid] = _norm(copy.deepcopy(v))
         self.formulas: dict[str, Any] = {fid: None for fid in self.order}
-        self.step = m["steps"][0]["id"]
+        self.step = m["steps"][0]["id"] if m.get("steps") else None  # a hosted experience has no steps
         self.revealed: list[str] = []
         self.finished = False
         self.finish_fired = False

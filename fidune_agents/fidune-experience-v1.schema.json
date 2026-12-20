@@ -241,9 +241,12 @@
         "lesson",
         "poll",
         "media_collection",
-        "workbook"
+        "workbook",
+        "browser_game",
+        "browser_tool",
+        "house"
       ],
-      "description": "SPC-06: the first five (SP-1) and six more (W2-09: routine, planner, lesson, poll, media_collection, workbook); each template's needs are rule SPC-04.kind (first five) or SPC-06.<template>."
+      "description": "SPC-06: the first five (SP-1) and six more (W2-09: routine, planner, lesson, poll, media_collection, workbook); each template's needs are rule SPC-04.kind (first five) or SPC-06.<template>. W4 (SP-2): browser_game, browser_tool and house point at an uploaded fidune.hosted.v1 release through 'hosted' (spec/hosted.md) and have no ui, steps, rules, today or dataset."
     },
     "ui": {
       "type": "object",
@@ -768,6 +771,37 @@
         }
       }
     },
+    "hosted": {
+      "type": "object",
+      "description": "W4 (SP-2, spec/hosted.md): the uploaded bundle a browser_game, browser_tool or house template shows. manifest = the release digest (sha256 of the canonical fidune.hosted.v1 manifest); profile and level must equal the bundle's (SPC-08.release, checked where both are at hand); level advanced is refused (SBA-10.level, D-24).",
+      "required": [
+        "manifest",
+        "profile",
+        "level"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "local",
+            "ranked",
+            "friend_challenge"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "basic",
+            "advanced"
+          ]
+        }
+      }
+    },
     "cover": {
       "type": "object",
       "description": "Space only: an SF Symbol from a fixed list (no image in SP-1).",
@@ -828,6 +862,12 @@
         "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
         "maxLength": 120
       }
+    },
+    "house": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "maxLength": 64,
+      "description": "Space only (W4, SPC-24): the one experience (template house) the Space opens as its home scene; it is in experiences (SPC-24.house)."
     }
   }
 }

@@ -450,7 +450,7 @@ No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind
 
 | Field | Values |
 |---|---|
-| `template` | `daily_challenge`, `calculator`, `quiz`, `tracker`, `chart` (the `chart` template is not the `chart` component); since W2-09 `routine`, `planner`, `lesson`, `poll`, `media_collection`, `workbook` ("Templates", below) |
+| `template` | `daily_challenge`, `calculator`, `quiz`, `tracker`, `chart` (the `chart` template is not the `chart` component); since W2-09 `routine`, `planner`, `lesson`, `poll`, `media_collection`, `workbook` ("Templates", below); since W4 `browser_game`, `browser_tool`, `house` (a hosted bundle: `hosted` instead of `ui`, `steps`, `rules`, `today`, `dataset`; [hosted.md](hosted.md#the-experience-entry)) |
 | `ui` | `{catalog: fidune.native.v1, components: {<component>: {version}}, fallback: update}`. Components: `button`, `choice_chips`, `form`, `stat_tile`, `progress`, `check_in` at version 1, and (catalogue revision 3, below) `chart` at version 2 and `leaderboard` at version 1; `{version}` only (agent-only settings such as `series` or `stats` are refused) |
 | `data[]` | ≤ 64 `{id, type: number \| string \| bool \| date \| list, scope: session \| personal, label?, default?, min?, max?, input?}` (SPC-07). `input: true` = the person sets it. `min`/`max` bound a number, or a list's item count (0..500); they are refused on other types. A `string` is ≤ 280 characters; a `list` item is a scalar or a flat object of ≤ 8 scalars (a tracker entry `{x, value}`); a `default` must fit the field |
 | `formulas[]` | ≤ 64 `{id, expr}`, read at `/formulas/<id>` |
@@ -461,6 +461,7 @@ No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind
 | `services[]` | ≤ 4 of `attempts`, `rankings`, `checkin`, `share`, and since W2-09 `vote`, `progress`, `booking` (SPC-10; "Templates", below). `checkin` covers join and check-in. Anonymous start/complete counts are implicit for every experience and never declared |
 | `ranked`, `scoring` | `ranked: true` puts attempts on a board; `scoring {score: <formula id>, label: "For fun"}` (SPC-12, any template). The score formula must give an integer 0…1e9; the server recomputes it from the moves |
 | `today` | `{available, progress, next_step, deadline}`, each an expression (SPC-15, below) |
+| `hosted` | W4, hosted templates only: `{manifest: <release digest, 64 hex>, profile: local \| ranked \| friend_challenge, level: basic}` ([hosted.md](hosted.md#the-experience-entry)) |
 
 ### Space fields (`kind: space`)
 
@@ -470,6 +471,7 @@ No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind
 | `experiences[]` (required) | 1..64 experience ids: the Space's index |
 | `pinned[]` | ≤ 6, a subset of `experiences` |
 | `agents[]` | ≤ 12 agent package ids |
+| `house` | W4, optional: the id of the Space's one house experience (template `house`), in `experiences` (`SPC-24.house`) |
 
 ### Templates (SPC-06; six more since W2-09, 2026-12-20)
 
@@ -477,7 +479,8 @@ A template is a job (STD-28) with fixed needs over the same blocks: steps, show 
 services. The app draws every template from the package's steps, as for the first five; a template's own view (a
 routine's timers, a planner's list by date, a poll's results) only adds to that. The first five keep their needs
 under `SPC-04.kind`; the six below report `SPC-06.<template>` (`SPC-06.media_collection` for the media collection).
-Browser games wait for SP-2 (W4-02).
+Uploaded browser games, tools and houses (W4, SP-2) are the templates `browser_game`, `browser_tool` and `house`:
+their view is a `fidune.hosted.v1` bundle named by its release digest in `hosted` ([hosted.md](hosted.md#the-experience-entry)).
 
 | Template | Needs (`SPC-06.<template>`) |
 |---|---|
@@ -489,7 +492,7 @@ Browser games wait for SP-2 (W4-02).
 | `workbook` | the `progress` service; a step with an input control that writes an input field; every input field personal; no `checkin` |
 
 `routine`, `planner`, `poll`, `media_collection` and `workbook` are **not scored**: no `ranked`, no `scoring`, no
-`attempts` or `rankings` service (`SPC-06.<template>`). `SAG-06.pressure` reads the copy of all eleven templates.
+`attempts` or `rankings` service (`SPC-06.<template>`). `SAG-06.pressure` reads the copy of all eleven templates (and the entry copy of the three hosted ones).
 
 **Services** (SPC-10; the operations and their wire shapes are the cloud's `space-wire.md` v1.2, which conforms to
 the names here). A package may declare a service; the app calls the operation:
@@ -754,7 +757,8 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SPC-14.links` | `links[].url` and `creator.url` follow the link URL rules ("Media and links"); ≤ 16 links; no expression reads `/links…` or `/media…`, and no step, rule or content text contains a link's URL |
 | `SPC-15.today` | Each `today` expression is valid and, where its type is known statically, gives `available` bool, `progress` a number (a literal within 0..1), `next_step` a string, `deadline` a date (each may be null) |
 | `SPC-01.space` | `pinned` ⊆ `experiences`; `experiences`, `pinned`, `agents` without duplicates; agent ids valid |
-| `SAG-06.pressure` | Copy of every experience (all eleven templates, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
+| `SBA-10.level`, `SPC-11.profile`, `SPC-10.scoring`, `SPC-24.house` | W4 hosted entries ([hosted.md](hosted.md#the-experience-entry)): `hosted.level` is `basic`; a tool or house is `local`, `local` has no `ranked`/`scoring`/`attempts`/`rankings`, `ranked` has `ranked: true`, `friend_challenge` the `attempts` service; a ranked or friend-challenge game has `scoring`; a Space's `house` is in its `experiences`. `SPC-04.kind` also covers `hosted` (needed by, and only on, the three hosted templates, which have no `ui`, `steps`, `rules`, `today` or `dataset`); `SPC-10.services` a hosted `vote` without 2..6 `content.options` |
+| `SAG-06.pressure` | Copy of every experience (all eleven templates and hosted entries, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SPK-03.control`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
@@ -899,7 +903,7 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | File | Shape |
 |---|---|
 | `expr-v1.json` | Expression cases ([EXPRESSIONS.md](EXPRESSIONS.md#vectors)) |
-| `experience-v1/valid/<name>.bundle.json` | The `examples/space/<name>` packages as canonical bundles: the one copy of the eleven templates and the Space (the six W2-09 ones are new files; the first six bundles are unchanged) |
+| `experience-v1/valid/<name>.bundle.json` | The `examples/space/<name>` packages as canonical bundles: the one copy of the eleven templates, the hosted `browser_game` entry `reaction-game` (W4) and the Space (the six W2-09 ones and `reaction-game` are new files; the earlier bundles are unchanged) |
 | `experience-v1/invalid/<name>.bundle.json` | One broken manifest per rule ID (at least one per rule above, `SPK-06.pii` and `bundle.size` included; `SAG-06.pressure` once per template and once for a Space), plus JSON-text cases (a duplicate key, a lone surrogate escape, a 3,000-deep expression) and a bundle over 64 KB |
 | `experience-v1/expected.json` | `{"format": "fidune.experience-vectors.v1", "today", "valid": {file: {id, version, kind, template, digest}}, "invalid": {file: [rule IDs, sorted]}}`; validate with `today` as the date (no case depends on it) and the personal-data scan on (`--pii`; only `spk-06-pii-*` needs it, and a port without that scan accepts those) |
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal}, moves, expect}` or `{…, refused: "moves" \| "env" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
@@ -908,4 +912,5 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
 | `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)) |
 | `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
+| `hosted-v1.json` | `fidune.hosted-vectors.v1`: uploaded bundle files → rule ids, release manifest and digest; entry ↔ release cases ([hosted.md](hosted.md#vectors-specvectorshosted-v1json)) |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |

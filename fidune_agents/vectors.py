@@ -24,6 +24,8 @@ Writes:
                               (refusals by rule), edge/*.report.json (accepted edge cases), cross/*.report.json with
                               bundles/*.bundle.json (the plane's cross-check against the bundle's scenarios) and
                               expected.json (accept | refuse:<rule>, xfailAllow; report_vectors.py)
+  spec/vectors/hosted-v1.json fidune.hosted-vectors.v1: uploaded bundle files -> rule IDs, release digest and manifest
+                              (hosted_vectors.py, spec/hosted.md; the cloud's hosted-check.ts twin replays it)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -510,6 +512,8 @@ def build() -> dict[str, bytes]:
     files["template-lint-v1.json"] = _dump(tv.lint_doc(), ascii_only=True)
     files["domain-parse-v1.json"] = _dump(tv.domain_doc(), ascii_only=True)
     files["csv-import-v1.json"] = _dump(tv.csv_doc(), ascii_only=True)
+    from . import hosted_vectors
+    files["hosted-v1.json"] = _dump(hosted_vectors.doc(), ascii_only=True)
     files["SHA256SUMS"] = sha256sums(files)
     return files
 

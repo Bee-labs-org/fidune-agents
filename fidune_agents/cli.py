@@ -147,6 +147,8 @@ def cmd_validate(args) -> int:
 
 def _validate_one(path: str, args, label: bool) -> int:
     from .experience import Experience
+    if (Path(path) / "hosted.json").is_file():
+        return _validate_hosted(path, label)
     try:
         pkg = pkgmod.load(path, pii=args.pii, today=_day(args.today))
     except pkgmod.PackageError as e:
@@ -166,6 +168,21 @@ def _validate_one(path: str, args, label: bool) -> int:
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    return 0
+
+
+def _validate_hosted(path: str, label: bool) -> int:
+    """A folder with hosted.json: the fidune.hosted.v1 checks (spec/hosted.md), the same rule ids as the server."""
+    from . import hosted
+    r = hosted.scan(path)
+    if r.problems:
+        print(f"INVALID  {path}" if label else "INVALID")
+        for p in r.problems:
+            print("  - " + p)
+        return 1
+    m = r.manifest
+    print(f"OK  hosted {m['kind']}  profile={m['profile']}  level={m['level']}  age={m['age']}  "
+          f"files={len(m['files'])}  bytes={sum(f['bytes'] for f in m['files'])}  digest={r.digest}")
     return 0
 
 
@@ -217,6 +234,23 @@ def cmd_play(args) -> int:
 
 
 def cmd_bundle(args) -> int:
+    if args.hosted:
+        from . import hosted
+        r = hosted.scan(args.package)
+        if r.problems:
+            for p in r.problems:
+                print("  - " + p, file=sys.stderr)
+            return 1
+        data = hosted.canonical(r.manifest)
+        if args.out:
+            Path(args.out).write_bytes(data)
+        else:
+            print(data.decode("utf-8"))
+        print(f"{r.digest}  {len(r.manifest['files'])} files  {args.package}")
+        return 0
+    if not args.out:
+        print("bundle needs --out (or --hosted for a hosted bundle folder)", file=sys.stderr)
+        return 2
     from .bundle import digest, make_bundle
     data = make_bundle(pkgmod.load(args.package))
     Path(args.out).write_bytes(data)
@@ -587,7 +621,9 @@ def main(argv=None) -> int:
     s.add_argument("--now", help="ISO UTC date-time (default: now)")
     s.add_argument("--joined", action="store_true", help="the person joined (daily challenge)")
     s.set_defaults(fn=cmd_play)
-    s = sub.add_parser("bundle"); s.add_argument("package"); s.add_argument("--out", required=True)
+    s = sub.add_parser("bundle"); s.add_argument("package"); s.add_argument("--out")
+    s.add_argument("--hosted", action="store_true", help="a hosted bundle folder (spec/hosted.md): print the release "
+                   "manifest (or write it to --out) and its digest")
     s.set_defaults(fn=cmd_bundle)
     s = sub.add_parser("parity"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")

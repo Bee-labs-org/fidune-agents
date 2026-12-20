@@ -177,7 +177,10 @@ class ExperienceSchema(unittest.TestCase):
             "link-http": lambda d: d.update(links=[{"title": "Site", "url": "http://example.com"}]),
             # `progress` and `vote` are services since W2-09; a creator-run store is still no service
             "service-storage": lambda d: d.update(services=["storage"]),
-            "template-game": lambda d: d.update(template="browser_game"),  # waits for SP-2 (W4-02)
+            # browser_game is a template since W4 (spec/hosted.md, tests/test_hosted.py); other names stay refused
+            "template-flash": lambda d: d.update(template="flash_game"),
+            "hosted-level": lambda d: d.update(hosted={"manifest": "0" * 64, "profile": "local", "level": "expert"}),
+            "hosted-digest-upper": lambda d: d.update(hosted={"manifest": "A" * 64, "profile": "local", "level": "basic"}),
             "step-timer-zero": lambda d: d["steps"][0].update(timer=0),
             "media-fidune-url": lambda d: d.update(media=[{"provider": "fidune", "kind": "image",
                                                           "id": "https://cdn.example/x.png", "title": "t"}]),

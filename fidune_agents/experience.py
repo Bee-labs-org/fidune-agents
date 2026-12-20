@@ -29,8 +29,15 @@ SPEC = Path(__file__).resolve().parent / "fidune-experience-v1.schema.json"
 MANIFESTS = {"experience.json": "experience", "space.json": "space"}
 
 EXPERIENCE_FIELDS = ("template", "ui", "data", "formulas", "rules", "steps", "content", "dataset", "services",
-                     "ranked", "scoring", "today")
-SPACE_FIELDS = ("cover", "experiences", "pinned", "agents")
+                     "ranked", "scoring", "today", "hosted")
+SPACE_FIELDS = ("cover", "experiences", "pinned", "agents", "house")
+# W4 (SP-2, spec/hosted.md): templates whose view is an uploaded fidune.hosted.v1 bundle. The bundle draws itself, so
+# such an entry has no ui, steps, rules, today or dataset; data, formulas, scoring and content stay (the server replays
+# a ranked game's moves with the scoring formula, D-27).
+HOSTED_TEMPLATES = ("browser_game", "browser_tool", "house")
+HOSTED_REFUSES = ("ui", "steps", "rules", "today", "dataset")
+HOSTED_PROFILES = {"browser_game": ("local", "ranked", "friend_challenge"), "browser_tool": ("local",),
+                   "house": ("local",)}
 # `/shared/<name>` -> the service that provides it (FORMAT.md "Model pointers", frozen).
 SHARED_SERVICE = {"best": "attempts", "rank": "rankings", "board": "rankings", "checkins": "checkin", "votes": "vote"}
 # Components that need a service (SPC-10).
@@ -75,6 +82,7 @@ SCHEMA_RULES = [
     (re.compile(r"\$\.services\[\d+\]:"), "SPC-10.services"),
     (re.compile(r"\$\.dataset[\[.:]"), "SPC-04.dataset"),
     (re.compile(r"\$\.(experiences|pinned|agents)[\[.:]"), "SPC-01.space"),
+    (re.compile(r"\$\.house:"), "SPC-24.house"),
 ]
 
 
@@ -528,9 +536,18 @@ def _kind_checks(m: dict, errors: list[str]) -> None:
         errors.append(f"[SPC-04.kind] {msg}")
     kind = m["kind"]
     if kind == "experience":
-        for f in ("template", "ui", "steps"):
+        hosted = m.get("template") in HOSTED_TEMPLATES
+        for f in ("template",) if hosted else ("template", "ui", "steps"):
             if f not in m:
                 err(f"an experience needs '{f}'")
+        if hosted:
+            if "hosted" not in m:
+                err(f"a {m['template']} needs 'hosted' (the release digest, profile and level of its bundle)")
+            for f in HOSTED_REFUSES:
+                if f in m:
+                    err(f"a {m['template']} draws itself from its bundle; it has no '{f}'")
+        elif "hosted" in m:
+            err("'hosted' is for the browser_game, browser_tool and house templates")
         for f in SPACE_FIELDS:
             if f in m:
                 err(f"'{f}' is a Space field; an experience cannot have it")
@@ -638,7 +655,11 @@ def _option_id(o: Any) -> str | None:
 
 
 def poll_options(m: dict) -> list | None:
-    """The fixed options of a valid poll (the list the vote's `choice` indexes), else None."""
+    """The fixed options of a valid poll (the list the vote's `choice` indexes), else None. A hosted experience with
+    the `vote` service keeps its options at `content.options` (the SDK's `vote {option}` indexes them)."""
+    if m.get("template") in HOSTED_TEMPLATES:
+        options = m.get("content", {}).get("options")
+        return options if "vote" in m.get("services", []) and isinstance(options, list) else None
     if m.get("template") != "poll":
         return None
     for s in m.get("steps", []):
@@ -883,9 +904,18 @@ def _expression_checks(m: dict, errors: list[str]) -> None:
 
 def _service_checks(m: dict, errors: list[str]) -> None:
     services = set(m.get("services", []))
-    if "vote" in services and m.get("template") != "poll":
-        errors.append("[SPC-10.services] the 'vote' service is the poll template's")
-    if "progress" in services and not any(d["scope"] == "personal" for d in m.get("data", [])):
+    hosted = m.get("template") in HOSTED_TEMPLATES
+    if "vote" in services and m.get("template") != "poll" and not hosted:
+        errors.append("[SPC-10.services] the 'vote' service is the poll template's (or a hosted experience's)")
+    if "vote" in services and hosted:
+        options = m.get("content", {}).get("options")
+        lo, hi = POLL_OPTIONS
+        ids = [_option_id(o) for o in options] if isinstance(options, list) else []
+        if not isinstance(options, list) or not lo <= len(options) <= hi or None in ids or len(set(ids)) != len(ids):
+            errors.append(f"[SPC-10.services] a hosted experience's 'vote' needs content.options: {lo} to {hi} "
+                          f"unique options, each a string or {{id, label}}, labels 1..{POLL_LABEL}")
+    # A hosted experience saves the frame's own JSON (the SDK's save/load), not experience.v1 personal fields.
+    if "progress" in services and not hosted and not any(d["scope"] == "personal" for d in m.get("data", [])):
         errors.append("[SPC-10.services] the 'progress' service saves personal fields; this experience has none")
     for c, need in COMPONENT_SERVICE.items():
         if c in m.get("ui", {}).get("components", {}) and need not in services:
@@ -1036,6 +1066,42 @@ def _space_checks(m: dict, errors: list[str]) -> None:
     missing = [p for p in m.get("pinned", []) if p not in m.get("experiences", [])]
     if missing:
         errors.append(f"[SPC-01.space] pinned names experiences not in the index: {missing}")
+    if "house" in m and m["house"] not in m.get("experiences", []):
+        errors.append(f"[SPC-24.house] house '{m['house']}' is not in the Space's experiences")
+
+
+def _hosted_checks(m: dict, errors: list[str]) -> None:
+    """W4 (spec/hosted.md): a hosted entry's level and profile. SBA-10.level: only basic is open (D-24).
+    SPC-11.profile: a tool or a house is local; local makes no gameplay request (no ranked, scoring, attempts or
+    rankings); ranked is on a board (ranked: true); a friend challenge plays attempts. SPC-10.scoring: a ranked or
+    friend-challenge game has `scoring`, so the server replays the moves (D-27; the SPC-12 rules then apply)."""
+    template = m.get("template")
+    h = m.get("hosted")
+    if template not in HOSTED_TEMPLATES or not h:
+        return
+    if h["level"] != "basic":
+        errors.append(f"[SBA-10.level] hosted.level '{h['level']}' is not open; level 'basic' only (D-24)")
+    profile = h["profile"]
+    services = set(m.get("services", []))
+
+    def err(msg: str) -> None:
+        errors.append(f"[SPC-11.profile] {msg}")
+    if profile not in HOSTED_PROFILES[template]:
+        err(f"a {template} is profile 'local' (only a browser_game ranks)")
+    if profile == "local":
+        if m.get("ranked") or "scoring" in m:
+            err("a local profile makes no gameplay request: no ranked, no scoring")
+        for svc in ("attempts", "rankings"):
+            if svc in services:
+                err(f"a local profile makes no gameplay request: no '{svc}' service")
+        return
+    if "scoring" not in m:
+        errors.append(f"[SPC-10.scoring] profile '{profile}' needs scoring {{score, label: 'For fun'}} over session "
+                      "input fields: the game posts moves and the server computes the score")
+    if profile == "ranked" and not m.get("ranked"):
+        err("profile 'ranked' needs ranked: true (attempts go on the board)")
+    if profile == "friend_challenge" and "attempts" not in services:
+        err("profile 'friend_challenge' needs the 'attempts' service (each side plays an attempt)")
 
 
 def _text_checks(m: dict, errors: list[str], pii: bool) -> None:
@@ -1084,6 +1150,7 @@ def build_experience(manifest: dict, root: Path | None = None, pii: bool = False
     _link_checks(manifest, errors)
     _today_checks(manifest, errors)
     _space_checks(manifest, errors)
+    _hosted_checks(manifest, errors)
     rules.declarative(manifest, "manifest", errors, links=True)
     _text_checks(manifest, errors, pii)
     data = canonical_bundle(manifest)
