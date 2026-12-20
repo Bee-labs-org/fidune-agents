@@ -46,6 +46,9 @@ LINKS = (r"(?i)(?<![A-Za-z0-9_])(?:mailto|tel|sms|javascript|data|file|blob|inte
 # C0 controls other than TAB, LF, CR, DEL and C1 are refused in every surface string (EIF-B review 2026-12-20, M1:
 # U+001C..U+001F are white space to Python and not to Rust or Swift, so they are refused rather than read either way).
 CONTROLS = rules.CONTROL
+# Bidi embeddings, overrides and isolates (U+202A..202E, U+2066..2069) are refused in every surface string (review
+# 2026-12-20, phase 17): they reorder what a person reads. LRM, RLM and ALM stay allowed (right-to-left text needs them).
+BIDI = "[\u202a-\u202e\u2066-\u2069]"
 
 
 def canonical(value) -> bytes:
@@ -53,9 +56,9 @@ def canonical(value) -> bytes:
 
 
 def clean_text(s) -> bool:
-    """A string a surface may carry (SUI-01.text): no control character (CONTROLS), and no markup, URL or other link
-    in either rules.views of it."""
-    if not isinstance(s, str) or re.search(CONTROLS, s):
+    """A string a surface may carry (SUI-01.text): no control character (CONTROLS), no bidi embedding, override or
+    isolate (BIDI), and no markup, URL or other link in either rules.views of it."""
+    if not isinstance(s, str) or re.search(CONTROLS, s) or re.search(BIDI, s):
         return False
     return not any(re.search(MARKUP, t) or re.search(rules.URL, t) or re.search(LINKS, t) for t in rules.views(s))
 
@@ -79,16 +82,22 @@ def catalogue_since() -> dict:
 
 def declared_of(manifest: dict) -> dict:
     """What a package declares: {components: {name: version}, actions: [names], media: {id: media_card data}} (built-in
-    actions are always there); schema revision 3 adds experiences (tools.challenges.experiences) and lessons
-    ({id: title} of content.course). A key a caller leaves out means none."""
+    actions are always there); schema revision 3 adds experiences (tools.challenges.experiences), session_types
+    (tools.booking.session_types), lessons ({id: {title, body_md?, file?}} of content.course) and modules
+    ([{title, lessons: [ids]}] of content.course). A key a caller leaves out means none."""
     comps = (manifest.get("ui", {}) or {}).get("components", {}) or {}
     content = manifest.get("content", {}) or {}
+    tools = manifest.get("tools", {}) or {}
+    course = content.get("course") or {}
     from .kit import media_card_data
     return {"components": {k: v["version"] for k, v in comps.items()},
             "actions": sorted({a["name"] for a in manifest.get("actions", []) or []}),
             "media": {m["id"]: media_card_data(m) for m in content.get("media", []) or []},
-            "experiences": sorted(((manifest.get("tools", {}) or {}).get("challenges") or {}).get("experiences", [])),
-            "lessons": {x["id"]: x["title"] for x in (content.get("course") or {}).get("lessons", [])}}
+            "experiences": sorted((tools.get("challenges") or {}).get("experiences", [])),
+            "session_types": sorted((tools.get("booking") or {}).get("session_types", [])),
+            "lessons": {x["id"]: {k: x[k] for k in ("title", "body_md", "file") if k in x}
+                        for x in course.get("lessons", [])},
+            "modules": [{"title": mod["title"], "lessons": list(mod["lessons"])} for mod in course.get("modules", [])]}
 
 
 class _Checker:
@@ -144,31 +153,42 @@ class _Checker:
         return None
 
     def rev5_rule(self, c: str, v: int, d: dict) -> tuple[str, str] | None:
-        """Catalogue revision 5 (phase 17): a card names only what its package declares."""
+        """Catalogue revision 5 (phase 17, review 2026-12-20): a card shows exactly what its package declares; only
+        the challenge, slot picker and outline titles and the challenge dates are free text (checked as all text)."""
         media = self.declared.get("media") or {}
         lessons = self.declared.get("lessons") or {}
         if c == "challenge" and v == 2 and d["experience"] not in (self.declared.get("experiences") or []):
             return "STL-08.link", "a challenge opens one of the package's tools.challenges.experiences"
-        if c == "doc_viewer" and (media.get(d["file"]) or {}).get("kind") != "document":
-            return "SNX-13.files", "a doc_viewer opens one of the package's documents (content.media, kind document)"
+        if c == "slot_picker" and d["session_type"] not in (self.declared.get("session_types") or []):
+            return "SNX-16.tool", "a slot picker shows one of the package's tools.booking.session_types"
+        if c == "doc_viewer":
+            item = media.get(d["file"]) or {}
+            if item.get("kind") != "document" or item.get("title") != d["title"]:
+                return "SNX-13.files", ("a doc_viewer opens one of the package's documents (content.media, kind "
+                                        "document), with its title")
         if c == "lesson":
-            if "lesson" in d and lessons.get(d["lesson"]) != d["title"]:
-                return "STL-10.course", "a lesson is one of the package's content.course lessons, as the package names it"
+            own = lessons.get(d["lesson"])
+            if own is None or own["title"] != d["title"] or own.get("body_md") != d.get("body_md"):
+                return "STL-10.course", ("a lesson is one of the package's content.course lessons, with its title and "
+                                         "body_md exactly")
             if "media" in d and (media.get(d["media"]) or {}).get("kind") not in ("image", "video", "audio"):
                 return "SNX-05.media", "a lesson's media is one of the package's image, video or audio items"
             src = d.get("source")
             if src is not None:
+                if src["file"] != own.get("file"):
+                    return "STL-10.course", "a lesson's source is the package lesson's own file"
                 kind = (media.get(src["file"]) or {}).get("kind")
                 if (kind is None or ("page" in src and kind != "document")
                         or ("minute" in src and kind not in ("video", "audio"))):
                     return "SNX-05.media", ("a lesson's source is one of the package's content.media items (a page of a "
                                             "document, a minute of a video or audio item)")
         if c == "course_outline":
-            for mod in d["modules"]:
-                for x in mod["lessons"]:
-                    if lessons.get(x["id"]) != x["title"]:
-                        return "STL-10.course", ("an outline lists the package's content.course lessons, as the "
-                                                 "package names them")
+            want = [{"title": mod["title"],
+                     "lessons": [{"id": i, "title": (lessons.get(i) or {}).get("title")} for i in mod["lessons"]]}
+                    for mod in self.declared.get("modules") or []]
+            if d["modules"] != want:
+                return "STL-10.course", ("an outline is the package's content.course: the same modules, titles and "
+                                         "lessons in the same order")
         return None
 
     def leaf_fallbacks(self, node, depth: int = 1) -> list[str]:

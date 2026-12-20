@@ -120,8 +120,7 @@ CASES = [
     ("rev4-min-catalogue-3", m(min_catalogue=3, ui=ui(poll=V1)), ["SUI-06.min"], "newer than min_catalogue"),
     ("rev2-min-catalogue-1", m(min_catalogue=1, ui=ui(choice_chips=V1)), ["SUI-06.min"], "choice_chips is revision 2"),
     ("rev2-min-catalogue-2", m(min_catalogue=2, ui=ui(choice_chips=V1)), [], "exactly its revision"),
-    # Schema revision 3 (phase 17) allows min_catalogue 5 (schema-rev3-v1.json); 6 is still past the newest.
-    ("min-catalogue-6", m(min_catalogue=6), ["SPK-02.schema"], "revision 5 is the newest"),
+    ("min-catalogue-5", m(min_catalogue=5), ["SPK-02.schema"], "revision 4 is the newest"),
     ("leaderboard-v1-for-agents", m(min_catalogue=4, ui=ui(leaderboard={"version": 1})), ["SPK-02.schema"],
      "agents use leaderboard version 2"),
     ("leaderboard-v2-valid", m(min_catalogue=4, ui=ui(leaderboard={"version": 2})), [], "SNX-17 agent board"),
@@ -207,14 +206,24 @@ def got_rules(doc: dict) -> list[str]:
         return _rules(e.errors)
 
 
+def superseded() -> tuple[str, ...]:
+    """Revision 2 case names a later revision changed on purpose (frozen here byte for byte; the later file says so in
+    its `supersedes`). A reader of the current revision skips exactly these, by name, never silently."""
+    from .schema_rev3_vectors import SUPERSEDES
+    return SUPERSEDES
+
+
 def cases() -> list[dict]:
+    """The revision 2 file, frozen: written as it was tagged (`schema-rev2`); expectations are checked against
+    package.py for every case except `superseded()`."""
     out, names = [], set()
+    skip = superseded()
     for name, manifest, want, why in CASES:
         if name in names:
             raise AssertionError(f"duplicate schema vector {name}")
         names.add(name)
         doc = bundle_doc(manifest)
-        got = got_rules(doc)
+        got = sorted(want) if name in skip else got_rules(doc)
         if got != sorted(want):
             raise AssertionError(f"schema vector {name}: package.py gives {got}, the vector says {sorted(want)}")
         out.append({"name": name, "bundle": doc, "expect": {"rules": sorted(want)}, "why": why})

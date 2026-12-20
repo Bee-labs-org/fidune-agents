@@ -255,6 +255,7 @@ def _rev2_checks(m: dict, caps: set, errors: list[str]) -> None:
 # may use only these capabilities, and only those the package requests (never a case or a new disclosure, D-37).
 JOB_CAPS = ("program.read", "progress.record", "meals.plan", "card.show", "reminder.propose")
 JOB_STEP_CAP = {"program": "program.read", "meals": "meals.plan"}
+JOB_CATEGORIES = ("fitness", "nutrition")  # review 2026-12-20: never companion, money or any other category
 
 
 def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
@@ -262,9 +263,17 @@ def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
     content = m.get("content", {}) or {}
     tools = m.get("tools", {}) or {}
     media_items = content.get("media", []) or []
-    # SNX-16: the slot picker shows the creator's booking slots.
+    from .catalogue import LESSON_BODY_BYTES
+    from .surface import clean_text
+    # SNX-16: the slot picker shows the creator's booking slots, of a session type the package names.
     if "slot_picker" in comps and "booking" not in tools:
         errors.append("[SNX-16.tool] 'slot_picker' needs tools.booking")
+    elif "slot_picker" in comps and not tools["booking"].get("session_types"):
+        errors.append("[SNX-16.tool] 'slot_picker' needs tools.booking.session_types")
+    # SNX-05 (review 2026-12-20): a media title is shown on cards, so it passes the surface text rules.
+    for i, x in enumerate(media_items):
+        if not clean_text(x["title"]):
+            errors.append(f"[SNX-05.media] content.media[{i}].title: no markup, link, control or bidi character")
     # SNX-13, D-36: documents are creator files; the files tool holds them.
     docs = [x for x in media_items if x["kind"] == "document"]
     if "doc_viewer" in comps:
@@ -285,6 +294,18 @@ def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
     if (tools.get("files") or {}).get("course") is True and course is None:
         errors.append("[STL-10.course] tools.files.course needs content.course")
     if course is not None:
+        # Review 2026-12-20: course text is shown on cards, so it passes the surface text rules (both views).
+        texts = [(f"content.course.modules[{i}].title", mod["title"]) for i, mod in enumerate(course["modules"])]
+        for i, x in enumerate(course["lessons"]):
+            texts += [(f"content.course.lessons[{i}].{k}", x[k]) for k in ("title", "body_md") if k in x]
+        for where, text in texts:
+            if not clean_text(text):
+                errors.append(f"[STL-10.course] {where}: no markup, link, control or bidi character")
+        for i, x in enumerate(course["lessons"]):
+            n = len(x.get("body_md", "").encode("utf-8"))
+            if n > LESSON_BODY_BYTES:
+                errors.append(f"[STL-10.course] content.course.lessons[{i}].body_md: {n} UTF-8 bytes, at most "
+                              f"{LESSON_BODY_BYTES}")
         ids = [x["id"] for x in course["lessons"]]
         if len(ids) != len(set(ids)):
             errors.append("[STL-10.course] content.course lesson ids are unique")
@@ -303,6 +324,9 @@ def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
                 elif lid in placed:
                     errors.append(f"[STL-10.course] content.course.modules[{i}]: lesson '{lid}' is in two modules")
                 placed.add(lid)
+        for lid in ids:
+            if lid not in placed:
+                errors.append(f"[STL-10.course] content.course: lesson '{lid}' is in no module")
     # STL-08, D-35: a version 2 challenge card opens one of the package's Space daily_challenge experiences.
     if (comps.get("challenge") or {}).get("version") == 2 and not (tools.get("challenges") or {}).get("experiences"):
         errors.append("[STL-08.link] 'challenge' version 2 needs tools.challenges.experiences")
@@ -323,6 +347,13 @@ def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
         need = JOB_STEP_CAP[job["step"]]
         if need not in job["uses"]:
             errors.append(f"[SRT-19.job] {where}: a {job['step']} step uses '{need}'")
+        if m["category"] not in JOB_CATEGORIES:
+            errors.append(f"[SRT-19.job] {where}: jobs are for {list(JOB_CATEGORIES)} agents (a program or meals plan)")
+        if job["step"] == "meals" and "recipes" not in content:
+            errors.append(f"[SRT-19.job] {where}: a meals step needs content.recipes")
+        ui = m.get("ui", {}) or {}
+        if "card.show" in job["uses"] and not (ui.get("cards") or ui.get("components")):
+            errors.append(f"[SRT-19.job] {where}: 'card.show' needs a declared ui.cards entry or ui.components")
 
 
 def _component_checks(m: dict, caps: set, errors: list[str]) -> None:

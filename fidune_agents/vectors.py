@@ -14,7 +14,10 @@ Writes:
   spec/vectors/review-v1.json  fidune.review-vectors.v1: the device's spaced review scheduler (review.py, SM-2 in whole numbers)
   spec/vectors/floor-es-v1.json  the same format: the crisis, age and "are you human?" rules in Spanish (phase 11)
   spec/vectors/schema-rev2-v1.json  fidune.schema-rev2-vectors.v1: bundle -> rule IDs ([] = valid) (schema_vectors.py)
-  spec/vectors/schema-rev3-v1.json  fidune.schema-rev3-vectors.v1: the same shape for revision 3 (schema_rev3_vectors.py)
+  spec/vectors/schema-rev3-v1.json  fidune.schema-rev3-vectors.v1: the same shape for revision 3, plus `supersedes`
+                                    (revision 2 case names a revision 3 reader skips) (schema_rev3_vectors.py)
+  spec/vectors/review-gates-v1.json fidune.review-gates-vectors.v1: gates file text + manifest -> rule IDs in order
+                                    (review_gate_vectors.py)
   spec/vectors/surface-v1.json fidune.surface-vectors.v1: surface or A2UI messages -> checked surface (surface_vectors.py)
   spec/vectors/experience-v1/ valid/*.bundle.json (the examples/space packages), invalid/*.bundle.json and
                               expected.json (digests of the valid ones, rule IDs of the invalid ones)
@@ -505,7 +508,11 @@ def build() -> dict[str, bytes]:
                                           "cases": schema_vectors.cases()})
     from . import schema_rev3_vectors
     files["schema-rev3-v1.json"] = _dump({"format": schema_rev3_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-3",
+                                          "supersedes": {"schema-rev2-v1.json": list(schema_rev3_vectors.SUPERSEDES)},
                                           "cases": schema_rev3_vectors.cases()})
+    from . import review_gate_vectors
+    files["review-gates-v1.json"] = _dump({"format": review_gate_vectors.FORMAT, "spec": "fidune_agents/gates.py",
+                                           "cases": review_gate_vectors.cases()})
     from . import report_vectors
     files.update(report_vectors.build())
     from . import template_vectors as tv

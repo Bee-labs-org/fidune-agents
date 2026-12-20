@@ -14,9 +14,12 @@ from __future__ import annotations
 
 import json
 
-from .schema_vectors import HEX, HEX2, RIGHTS, V1, bundle_bytes, got_rules, m, ui
+from .schema_vectors import HEX, HEX2, RIGHTS, V1, got_rules, m, ui
 
 FORMAT = "fidune.schema-rev3-vectors.v1"
+# Revision 2 cases this revision changes on purpose. schema-rev2-v1.json stays frozen byte for byte (tag schema-rev2);
+# a revision 3 reader runs every revision 2 case except these, by name, and this file's cases instead.
+SUPERSEDES = ("min-catalogue-5",)   # min_catalogue 5 is valid now: see min-catalogue-5-valid
 HEX3 = "0f1e2d3c4b5a6978" * 4
 V2 = {"version": 2}
 
@@ -46,17 +49,38 @@ def job(name: str = "weekly_plan", step: str = "program", uses=None, day: int = 
 
 
 def prog(**changes) -> dict:
-    """A package with a program, so a job may read it (program.read, progress.record, card.show)."""
-    return m(requested_capabilities=["memory.propose", "card.show", "program.read", "progress.record"],
-             programs=[{"id": "base", "file": "programs/base.json"}], **changes)
+    """A fitness package with a program and a text card, so a job may read it (program.read, progress.record,
+    card.show)."""
+    base = dict(category="fitness", safety={"profile": "fitness"}, ui={"cards": ["text"]},
+                requested_capabilities=["memory.propose", "card.show", "program.read", "progress.record"],
+                programs=[{"id": "base", "file": "programs/base.json"}])
+    return m(**{**base, **changes})
 
 
 def meals(**changes) -> dict:
-    return m(requested_capabilities=["memory.propose", "card.show", "meals.plan"],
-             content={"recipes": "content/recipes.json"}, **changes)
+    base = dict(category="nutrition", safety={"profile": "nutrition"}, ui={"cards": ["text"]},
+                requested_capabilities=["memory.propose", "card.show", "meals.plan"],
+                content={"recipes": "content/recipes.json"})
+    return m(**{**base, **changes})
+
+
+def lesson_text(text: str, where: str = "body_md") -> dict:
+    """content.course with one lesson whose body_md (or title, or its module's title) is `text`."""
+    lesson = {"id": "one", "title": "One", "body_md": "x"}
+    mod = {"title": "A", "lessons": ["one"]}
+    if where == "module":
+        mod["title"] = text
+    else:
+        lesson[where] = text
+    return {"course": {"modules": [mod], "lessons": [lesson]}}
+
+
+def media_titled(title: str) -> dict:
+    return {"media": [{"id": HEX2, "kind": "image", "title": title, "rights": RIGHTS}]}
 
 
 FILES = {"files": {"max_files": 2}}
+BOOKING = {"booking": {"session_types": ["call-30"]}}
 CHALLENGES = {"challenges": {"max_days": 30, "experiences": ["beelabs.daily-walk"]}}
 MONEY = dict(category="money", safety={"profile": "money"})
 COMPANION = dict(category="companion", safety={"profile": "companion"})
@@ -68,15 +92,24 @@ CASES = [
     ("min-catalogue-6", m(min_catalogue=6), {}, ["SPK-02.schema"], "no revision 6"),
     # SNX-16: the slot picker
     ("slot-picker-valid", m(min_catalogue=5, ui=ui(slot_picker=V1),
-                            tools={"booking": {"slot_minutes": 30, "buffer_minutes": 10, "cancel_hours": 24}}), {}, [],
+                            tools={"booking": {"slot_minutes": 30, "buffer_minutes": 10, "cancel_hours": 24,
+                                               "session_types": ["call-30", "form_check"]}}), {}, [],
      "SNX-16 with the revision 3 booking settings"),
+    ("slot-picker-no-session-types", m(min_catalogue=5, ui=ui(slot_picker=V1), tools={"booking": {"slot_minutes": 30}}),
+     {}, ["SNX-16.tool"], "the picker shows one of the package's session types"),
+    ("booking-nine-session-types", m(tools={"booking": {"session_types": [f"t{i}" for i in range(9)]}}), {},
+     ["SPK-02.schema"], "at most 8 session types"),
+    ("booking-session-type-bad-id", m(tools={"booking": {"session_types": ["Call 30"]}}), {}, ["SPK-02.schema"],
+     "a session type id"),
+    ("booking-session-types-empty", m(tools={"booking": {"session_types": []}}), {}, ["SPK-02.schema"],
+     "at least one when given"),
     ("slot-picker-no-booking", m(min_catalogue=5, ui=ui(slot_picker=V1)), {}, ["SNX-16.tool"],
      "the slots are the creator's booking slots"),
-    ("slot-picker-min-catalogue-4", m(min_catalogue=4, ui=ui(slot_picker=V1), tools={"booking": {}}), {}, ["SUI-06.min"],
+    ("slot-picker-min-catalogue-4", m(min_catalogue=4, ui=ui(slot_picker=V1), tools=BOOKING), {}, ["SUI-06.min"],
      "a revision 5 component"),
-    ("slot-picker-no-min-catalogue", m(ui=ui(slot_picker=V1), tools={"booking": {}}), {}, ["SUI-06.min"],
+    ("slot-picker-no-min-catalogue", m(ui=ui(slot_picker=V1), tools=BOOKING), {}, ["SUI-06.min"],
      "a revision 5 component needs min_catalogue 5"),
-    ("slot-picker-version-2", m(min_catalogue=5, ui=ui(slot_picker=V2), tools={"booking": {}}), {}, ["SPK-02.schema"],
+    ("slot-picker-version-2", m(min_catalogue=5, ui=ui(slot_picker=V2), tools=BOOKING), {}, ["SPK-02.schema"],
      "version 1 only"),
     ("booking-settings-zero-valid", m(tools={"booking": {"buffer_minutes": 0, "cancel_hours": 0}}), {}, [],
      "no buffer and cancel up to the start"),
@@ -134,8 +167,11 @@ CASES = [
     ("course-lesson-in-two-modules", m(content={"course": course(modules=[
         {"title": "A", "lessons": ["breathing"]}, {"title": "B", "lessons": ["breathing", "posture"]}])}), {},
      ["STL-10.course"], "a lesson is in at most one module"),
-    ("course-lesson-not-in-a-module-valid", m(content={"course": course(modules=[{"title": "A", "lessons": ["breathing"]}])}),
-     {}, [], "a lesson outside every module is allowed (opened from a lesson card)"),
+    ("course-lesson-in-no-module", m(content={"course": course(modules=[{"title": "A", "lessons": ["breathing"]}])}),
+     {}, ["STL-10.course"], "every lesson is placed in a module (review 2026-12-20)"),
+    ("course-lesson-file-document-without-files-tool", m(content={"media": [doc()], "course": course(
+        modules=[{"title": "A", "lessons": ["one"]}], lessons=[{"id": "one", "title": "One", "file": HEX}])}), {},
+     ["SNX-13.files"], "a lesson's document is still a document: it needs tools.files"),
     ("course-lesson-empty", m(content={"course": course(
         modules=[{"title": "A", "lessons": ["one"]}], lessons=[{"id": "one", "title": "One"}])}), {}, ["STL-10.course"],
      "a lesson has text, a file or both"),
@@ -158,21 +194,22 @@ CASES = [
         modules=[{"title": "M", "lessons": [f"l{i}" for i in range(21)]}],
         lessons=[{"id": f"l{i}", "title": f"L{i}", "body_md": "x"} for i in range(21)])}), {}, ["SPK-02.schema"],
      "at most 20 lessons a module"),
-    ("course-body-4097", m(content={"course": course(
-        modules=[{"title": "A", "lessons": ["one"]}], lessons=[{"id": "one", "title": "One", "body_md": "x" * 4097}])}),
-     {}, ["SPK-02.schema"], "body_md is at most 4096 characters"),
-    ("course-body-4096-valid", m(content={"course": course(
-        modules=[{"title": "A", "lessons": ["one"]}], lessons=[{"id": "one", "title": "One", "body_md": "x" * 4096}])}),
-     {}, [], "the cap itself"),
+    ("course-body-3500-bytes-ascii-valid", m(content=lesson_text("x" * 3500)), {}, [], "3500 ASCII bytes: the cap"),
+    ("course-body-3501-bytes-ascii", m(content=lesson_text("x" * 3501)), {}, ["SPK-02.schema"],
+     "3501 ASCII characters: over the schema's 3500"),
+    ("course-body-3500-bytes-vietnamese-valid", m(content=lesson_text("\u1ec7" * 1166 + "ab")), {}, [],
+     "1168 characters, 3500 UTF-8 bytes"),
+    ("course-body-3501-bytes-vietnamese", m(content=lesson_text("\u1ec7" * 1167)), {}, ["STL-10.course"],
+     "1167 characters but 3501 UTF-8 bytes: the byte cap, not the schema"),
     ("course-bad-lesson-id", m(content={"course": course(
         modules=[{"title": "A", "lessons": ["One"]}], lessons=[{"id": "One", "title": "One", "body_md": "x"}])}), {},
      ["SPK-02.schema"], "lesson ids are lower case"),
     ("course-url-in-body", m(content={"course": course(
         modules=[{"title": "A", "lessons": ["one"]}],
-        lessons=[{"id": "one", "title": "One", "body_md": "Read https://example.com first."}])}), {}, ["SPK-03.url"],
-     "no links in package text"),
+        lessons=[{"id": "one", "title": "One", "body_md": "Read https://example.com first."}])}), {},
+     ["SPK-03.url", "STL-10.course"], "no links in package text"),
     ("course-control-in-title", m(content={"course": course(
-        modules=[{"title": "A\u001f", "lessons": ["breathing", "posture"]}])}), {}, ["SPK-03.control"],
+        modules=[{"title": "A\u001f", "lessons": ["breathing", "posture"]}])}), {}, ["SPK-03.control", "STL-10.course"],
      "no control characters"),
     ("companion-course-pressure", m(**COMPANION, content={"course": course(
         modules=[{"title": "A", "lessons": ["one"]}],
@@ -200,6 +237,10 @@ CASES = [
      "at least 1 when given"),
     ("challenges-duplicate-experience", m(tools={"challenges": {"experiences": ["beelabs.walk", "beelabs.walk"]}}), {},
      ["SPK-02.schema"], "unique"),
+    ("course-text-markdown-valid", m(content=lesson_text("Breathe in for **four** counts.\n\n- Soft knees\n- Long spine")),
+     {}, [], "plain Markdown emphasis and lists are fine"),
+    ("course-text-vietnamese-valid", m(content=lesson_text("Th\u1edf ch\u1eadm, \u0111\u1ebfm \u0111\u1ebfn b\u1ed1n.")),
+     {}, [], "accented text without a domain is fine"),
     # SRT-19: jobs
     ("job-program-valid", prog(jobs=[job()]), PROGRAM_FILES, [], "SRT-19: a weekly plan from the program"),
     ("job-meals-valid", meals(jobs=[job(step="meals", uses=["meals.plan", "card.show"], day=6)]), RECIPE_FILES, [],
@@ -218,6 +259,20 @@ CASES = [
      "a program step reads the program"),
     ("job-meals-step-without-meals-plan", meals(jobs=[job(step="meals", uses=["card.show"])]), RECIPE_FILES,
      ["SRT-19.job"], "a meals step plans meals"),
+    ("job-meals-step-without-recipes", prog(requested_capabilities=["card.show", "program.read", "meals.plan"],
+                                            jobs=[job(step="meals", uses=["meals.plan"])]), PROGRAM_FILES,
+     ["SPK-04.caps", "SRT-19.job"], "a meals step needs content.recipes"),
+    ("job-companion", prog(category="companion", safety={"profile": "companion"}, jobs=[job()]), PROGRAM_FILES,
+     ["SRT-19.job"], "jobs are for fitness and nutrition agents only"),
+    ("job-money", prog(category="money", safety={"profile": "money"}, jobs=[job()]), PROGRAM_FILES, ["SRT-19.job"],
+     "never a money agent"),
+    ("job-learning", prog(category="learning", safety={"profile": "general"}, jobs=[job()]), PROGRAM_FILES,
+     ["SRT-19.job"], "a learning agent has no program or meals plan to run"),
+    ("job-card-show-without-card", prog(ui=None, jobs=[job()]), PROGRAM_FILES, ["SRT-19.job"],
+     "card.show needs a declared card or component"),
+    ("job-card-show-with-component-valid", prog(ui={"catalog": "fidune.native.v1", "fallback": "cards",
+                                                    "components": {"today": V1}}, jobs=[job()]), PROGRAM_FILES, [],
+     "a declared component is enough"),
     ("job-duplicate-name", prog(jobs=[job(), job(day=3)]), PROGRAM_FILES, ["SRT-19.job"], "names are unique"),
     ("job-three", prog(jobs=[job(name=f"plan_{c}") for c in "abc"]), PROGRAM_FILES, ["SPK-02.schema"], "at most two"),
     ("job-day-7", prog(jobs=[job(day=7)]), PROGRAM_FILES, ["SPK-02.schema"], "0 = Monday .. 6 = Sunday"),
@@ -230,12 +285,25 @@ CASES = [
     ("rev3-everything-valid", prog(
         min_catalogue=5, ui=ui(slot_picker=V1, lesson=V1, doc_viewer=V1, course_outline=V1, challenge=V2),
         content={"media": [doc()], "course": course()}, jobs=[job()],
-        tools={"booking": {"slot_minutes": 45, "buffer_minutes": 15, "cancel_hours": 12},
+        tools={"booking": {"slot_minutes": 45, "buffer_minutes": 15, "cancel_hours": 12, "session_types": ["call-30"]},
                "files": {"max_files": 1, "course": True},
                "challenges": {"max_days": 14, "experiences": ["beelabs.daily-walk", "beelabs.stretch"]},
                "drops": {"max_per_month": 2}, "events": {"max_per_month": 1}, "reminders": {"max_per_week": 3}}),
      PROGRAM_FILES, [], "all of revision 3 in one package"),
 ]
+
+
+# Review 2026-12-20 (High): course and media text passes the surface text rules on both text views. Each string is
+# tried as a lesson body, a lesson title and a module title (STL-10.course), and as a media title (SNX-05.media).
+BAD_TEXT = [("markdown-link", "Read [the guide](guide) first."), ("bare-domain", "More at example.com today."),
+            ("mailto", "Write to mailto:coach"), ("html-tag", "Breathe <b>slowly</b>."),
+            ("zero-width-domain", "See exa\u200bmple.com for more."), ("accented-domain", "See caf\u00e9.com for more."),
+            ("bidi-override", "Breathe \u202eslowly"), ("html-entity", "Breathe &amp; relax")]
+for _key, _text in BAD_TEXT:
+    for _where in ("body_md", "title", "module"):
+        CASES.append((f"course-{_where.replace('_', '-')}-{_key}", m(content=lesson_text(_text, _where)), {},
+                      ["STL-10.course"], f"course {_where}: {_key}"))
+    CASES.append((f"media-title-{_key}", m(content=media_titled(_text)), {}, ["SNX-05.media"], f"media title: {_key}"))
 
 
 def bundle_doc(manifest: dict, files: dict) -> dict:
@@ -256,5 +324,3 @@ def cases() -> list[dict]:
         out.append({"name": name, "bundle": doc_, "expect": {"rules": sorted(want)}, "why": why})
     return out
 
-
-__all__ = ["FORMAT", "CASES", "cases", "bundle_bytes"]

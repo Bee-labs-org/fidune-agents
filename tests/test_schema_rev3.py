@@ -13,7 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fidune_agents import catalogue, cli, package, parity, schema_rev3_vectors, schema_vectors, surface, surface_vectors
+from fidune_agents import (catalogue, cli, gates, package, parity, review_gate_vectors, schema_rev3_vectors,
+                           schema_vectors, surface, surface_vectors)
 from fidune_agents.bundle import load_bundle, make_bundle
 from fidune_agents.cli import main
 
@@ -60,14 +61,25 @@ class Vectors(unittest.TestCase):
 
 class Compatibility(unittest.TestCase):
     def test_revision_2_vectors_still_give_the_same_rules(self):
-        """Revision 3 is a superset: every revision 2 case keeps its rules. The one case that named revision 5 as
-        too new now names revision 6 (min-catalogue-6)."""
+        """Revision 3 is a superset: the revision 2 file is frozen byte for byte (tag schema-rev2) and every case
+        keeps its rules except the ones schema-rev3-v1.json `supersedes`, skipped by name."""
+        import hashlib
+        self.assertEqual(hashlib.sha256(REV2_VECTORS.read_bytes()).hexdigest(),
+                         "ae27d6a00d357f9e41fd27a96e7e73161c9b91483894fa230b08a2fcc36d9ef3")
+        rev3 = json.loads(VECTORS.read_text(encoding="utf-8"))
+        self.assertEqual(rev3["supersedes"], {"schema-rev2-v1.json": ["min-catalogue-5"]})
         doc = json.loads(REV2_VECTORS.read_text(encoding="utf-8"))
         names = {c["name"] for c in doc["cases"]}
-        self.assertIn("min-catalogue-6", names)
-        self.assertNotIn("min-catalogue-5", names)
+        skipped = []
         for case in doc["cases"]:
+            if case["name"] in rev3["supersedes"]["schema-rev2-v1.json"]:
+                skipped.append(case["name"])
+                self.assertNotEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
+                continue
             self.assertEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
+        self.assertEqual(skipped, ["min-catalogue-5"])
+        self.assertIn("min-catalogue-5", names)
+        self.assertIn("min-catalogue-5-valid", {c["name"] for c in rev3["cases"]})
 
     def test_reference_bundles_are_unchanged(self):
         self.assertEqual(parity.check(), [])
@@ -124,7 +136,7 @@ class Catalogue(unittest.TestCase):
 
     def test_semantic_rules(self):
         lesson = {"c": "lesson", "v": 1, "id": "l", "fallback": "x",
-                  "data": {"title": "A", "body_md": "b", "source": {"file": "a" * 64, "page": 1, "minute": 1}}}
+                  "data": {"title": "A", "lesson": "a", "body_md": "b", "source": {"file": "a" * 64, "page": 1, "minute": 1}}}
         self.assertEqual(catalogue.validate_item(lesson), ["$.data.source: a page or a minute, not both"])
         ch = {"c": "challenge", "v": 2, "id": "c", "fallback": "x",
               "data": {"title": "A", "start": "2026-02-30", "end": "2026-03-01", "goal": "g", "joined": True,
@@ -146,7 +158,10 @@ class Surface(unittest.TestCase):
         man = schema_rev3_vectors.CASES[[c[0] for c in schema_rev3_vectors.CASES].index("rev3-everything-valid")][1]
         d = surface.declared_of(man)
         self.assertEqual(d["experiences"], ["beelabs.daily-walk", "beelabs.stretch"])
-        self.assertEqual(d["lessons"], {"breathing": "Breathing", "posture": "Posture"})
+        self.assertEqual(d["lessons"], {"breathing": {"title": "Breathing", "body_md": "Breathe in for four counts and out for six."},
+                                        "posture": {"title": "Posture", "body_md": "Sit tall with your feet flat."}})
+        self.assertEqual(d["modules"], [{"title": "Basics", "lessons": ["breathing", "posture"]}])
+        self.assertEqual(d["session_types"], ["call-30"])
         self.assertEqual(d["components"]["challenge"], 2)
         self.assertEqual(surface.declared_of(schema_vectors.m())["experiences"], [])
 
@@ -160,6 +175,40 @@ class Surface(unittest.TestCase):
                       "experience": "beelabs.stretch"}}]}}
         got = surface.check(s, 5, surface.declared_of(man))
         self.assertTrue(got["ok"], got["refusals"])
+
+
+class GateVectors(unittest.TestCase):
+    def test_every_case_from_the_file(self):
+        doc = json.loads((ROOT / "spec" / "vectors" / "review-gates-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["format"], "fidune.review-gates-vectors.v1")
+        self.assertGreaterEqual(len(doc["cases"]), 30)
+        for case in doc["cases"]:
+            got = [r for r, _ in gates.problems(case["manifest"], gates.parse(case["gates_text"]))]
+            self.assertEqual(got, case["expect"]["rules"], case["name"])
+        rules = {r for c in doc["cases"] for r in c["expect"]["rules"]}
+        self.assertEqual(rules, {"SUI-04.spend", "SCA-08.gate", "STL-01.reserved", "STL-08.link", "STL-10.gate",
+                                 "SRT-19.gate"})
+
+    def test_the_shipped_file_is_a_case(self):
+        names = {c[0] for c in review_gate_vectors.CASES if c[1] == cli.REVIEW_GATES.read_text(encoding="utf-8")}
+        self.assertIn("shipped-plain-agent", names)
+
+
+class TextGuard(unittest.TestCase):
+    def test_every_bad_string_is_refused_in_every_place(self):
+        by = {c["name"]: c["expect"]["rules"] for c in schema_rev3_vectors.cases()}
+        for key, _ in schema_rev3_vectors.BAD_TEXT:
+            for where in ("body-md", "title", "module"):
+                self.assertIn("STL-10.course", by[f"course-{where}-{key}"], (key, where))
+            self.assertIn("SNX-05.media", by[f"media-title-{key}"], key)
+
+    def test_byte_cap_boundaries(self):
+        by = {c["name"]: c for c in schema_rev3_vectors.cases()}
+        for name, nbytes, nchars in (("course-body-3500-bytes-vietnamese-valid", 3500, 1168),
+                                     ("course-body-3501-bytes-vietnamese", 3501, 1167),
+                                     ("course-body-3500-bytes-ascii-valid", 3500, 3500)):
+            body = by[name]["bundle"]["manifest"]["content"]["course"]["lessons"][0]["body_md"]
+            self.assertEqual((len(body.encode("utf-8")), len(body)), (nbytes, nchars), name)
 
 
 class Submit(unittest.TestCase):
@@ -186,8 +235,9 @@ class Submit(unittest.TestCase):
 
     def test_the_shipped_gates_are_all_closed(self):
         doc = json.loads(cli.REVIEW_GATES.read_text(encoding="utf-8"))
-        self.assertEqual(doc["gates"], {"money": False, "credit_actions": False, "tools": {
-            "booking": False, "drops": False, "challenges": False, "events": False, "files": False, "reminders": False}})
+        self.assertEqual(doc["gates"], {"money": False, "credit_actions": False, "features": {"course": False, "jobs": False},
+                                        "tools": {"booking": False, "drops": False, "challenges": False, "events": False,
+                                                  "files": False, "reminders": False}})
         for tool in ("booking", "drops", "challenges", "events", "files", "reminders"):
             self.assertFalse(cli.tool_gate_open(tool))
         self.assertFalse(cli.credit_actions_open())
@@ -237,6 +287,18 @@ class Submit(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("[STL-08.link]", out)
         dst = self.copy_with(tools={"challenges": {"max_days": 30, "experiences": ["beelabs.daily-walk"]}})
+        code, out = run_cli("submit", str(dst))
+        self.assertEqual(code, 0, out)
+
+    def test_course_waits_for_its_feature_gate(self):
+        course = {"modules": [{"title": "Basics", "lessons": ["one"]}],
+                  "lessons": [{"id": "one", "title": "One", "body_md": "Answer with a short story."}]}
+        m = json.loads((ROOT / "agents" / "interview-coach" / "agent.json").read_text(encoding="utf-8"))
+        dst = self.copy_with(content={**m.get("content", {}), "course": course})
+        code, out = run_cli("submit", str(dst))
+        self.assertEqual(code, 1, out)
+        self.assertIn("[STL-10.gate]", out)
+        self.gates({"features": {"course": True}})
         code, out = run_cli("submit", str(dst))
         self.assertEqual(code, 0, out)
 

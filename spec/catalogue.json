@@ -923,7 +923,7 @@
     "agents"
    ],
    "schema": "components/lesson.v1.schema.json",
-   "fallback": "Fallback: \"<title>: <body_md cut to 200 characters>\"."
+   "fallback": "Fallback: \"<title>: <body_md cut to 200 characters>\", or \"<title>\" without body_md."
   },
   {
    "name": "doc_viewer",

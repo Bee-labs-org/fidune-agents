@@ -50,6 +50,7 @@ ENTRIES += [(n, v, 4, ["agents"]) for n, v in REV4]
 # Space daily_challenge experience it opens (STL-08, D-35).
 REV5 = [("slot_picker", 1), ("lesson", 1), ("doc_viewer", 1), ("course_outline", 1), ("challenge", 2)]
 ENTRIES += [(n, v, 5, ["agents"]) for n, v in REV5]
+LESSON_BODY_BYTES = 3500  # a lesson's body_md, in the package and on the card (review 2026-12-20: fits a 4096-byte item)
 REVISIONS = [
     {"revision": 1, "date": "2026-12-08", "note": "Native components for program and meal agents (SNX-01..04)."},
     {"revision": 2, "date": "2026-12-14", "note": "Buttons, choice chips, intake forms, charts and stat tiles (contract 2026-12-14 §F, §G)."},
@@ -152,7 +153,8 @@ def semantic_errors(item: dict) -> list[str]:
     """Review 2026-12-19 (M1), after the schema passed: ids unique where a list carries ids, a quiz answer is one of
     its options, goal_ring done <= goal, slider min < max, every date a real calendar day and a challenge's start not
     after its end (both versions), a muscle not both primary and secondary; revision 5: a lesson source has a page or a
-    minute, not both, and an outline's lesson ids are unique. Ports run the same rules (same order, first error wins)."""
+    minute, not both, a lesson body is at most 3500 UTF-8 bytes, and an outline's lesson ids are unique. Ports run
+    the same rules (same order, first error wins)."""
     c, d = item["c"], item["data"]
     errs: list[str] = []
     if c in ("choice_chips", "poll", "picker") and _dup(o["id"] for o in d.get("options", [])):
@@ -190,6 +192,8 @@ def semantic_errors(item: dict) -> list[str]:
     # Revision 5 (phase 17): a lesson's source is a page or a minute, not both; an outline's lesson ids are unique.
     if c == "lesson" and "page" in d.get("source", {}) and "minute" in d.get("source", {}):
         errs.append("$.data.source: a page or a minute, not both")
+    if c == "lesson" and len(d.get("body_md", "").encode("utf-8")) > LESSON_BODY_BYTES:
+        errs.append(f"$.data.body_md: at most {LESSON_BODY_BYTES} UTF-8 bytes")
     if c == "course_outline" and _dup(x["id"] for mod in d["modules"] for x in mod["lessons"]):
         errs.append("$.data.modules: lesson ids are unique")
     return errs
