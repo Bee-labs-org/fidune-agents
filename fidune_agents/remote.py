@@ -5,7 +5,8 @@ notes: [spec/push.md](../spec/push.md).
 
     login    device code (RFC 8628) typed into the owner's iPhone; the refresh token is kept in a 0600 file
     push     a hosted bundle folder -> local checks -> upload_draft (declare, then parts) -> a draft; never publishes
-             (`--resume <draft>`: get_review_status `need`, then only those files' parts, the same digest check)
+             (`--resume <draft>`: get_review_status `need`, then only the parts it names, the same digest check;
+             builder-wire v1.4 `parts: true` names parts `path#<n>`, a v1.3 server whole files)
     drafts   list_space / get_review_status
     logout   RFC 7009 revocation of the grant, then the stored token is deleted
 
@@ -75,6 +76,12 @@ DEADLINE = 120                       # one whole request: connect, send, every r
 POLL_TRANSIENT = 3                   # device poll: consecutive network / 5xx failures tolerated
 POLL_MAX_INTERVAL = 60
 ROUNDS = 3                           # upload rounds while the server still names files it needs
+RPC_BAD_ARGUMENTS = -32602           # builder-wire §7.2: unknown tool or bad arguments (a v1.3 door and `parts`)
+_PART_NO = re.compile(r"0|[1-9][0-9]{0,2}")  # builder-wire v1.4 `path#<part>`: decimal, no leading zeros
+# need_parts refusals (exit 4); push-v2 vectors name them `malformed`, `undeclared`, `no_part`
+NEED_MALFORMED = "the server's list of needed files is malformed"
+NEED_UNDECLARED = "the server asked for a file that was not declared (resume from the folder the draft was pushed from)"
+NEED_NO_PART = "the server asked for a part that does not exist"
 ACCESS = re.compile(r"fba_[A-Za-z0-9_-]{43}")   # = the WAF rule `builder-mcp-bearer` (builder-wire §10)
 REFRESH = re.compile(r"fbr_[A-Za-z0-9_-]{43}")
 DEVICE_CODE = re.compile(r"fbd_[A-Za-z0-9_-]{43}")
@@ -105,9 +112,11 @@ class RemoteError(Exception):
     """A refusal with its exit code (0 ok, 1 checks failed, 2 usage/IO, 3 auth, 4 server refused). `transient` marks
     a failure to reach the server (network, TLS, a broken or slow answer) that may pass when tried again."""
 
-    def __init__(self, code: int, message: str, lines: list[str] | None = None, transient: bool = False):
+    def __init__(self, code: int, message: str, lines: list[str] | None = None, transient: bool = False,
+                 rpc: int | None = None):
         super().__init__(message)
         self.code, self.message, self.lines, self.transient = code, message, list(lines or []), transient
+        self.rpc = rpc  # the JSON-RPC error code of a protocol refusal, else None
 
 
 def shown(v: Any, limit: int = 120) -> str:
@@ -456,10 +465,11 @@ def rpc_body(rpc_id: int, name: str, args: dict) -> bytes:
 
 def call_raw_cap(max_body: int = MAX_BODY, files: int = MAX_CALL_FILES) -> int:
     """The most raw part bytes one continue call may carry so its body stays <= `max_body` in the worst case: the
-    envelope with a 64-character draft id and a 13-digit request id, `files` entries each with a MAX_PATH path and
+    envelope with a 64-character draft id, a 13-digit request id and `parts: true` (builder-wire v1.4), `files`
+    entries each with a MAX_PATH path and
     two-digit part numbers (paths are ASCII, hosted.py `_PATH`: no JSON escaping), and base64 padding on every entry
     (b64(n) = 4 * ceil(n / 3) <= (4n + 8) / 3)."""
-    envelope = len(rpc_body(10 ** 12, "upload_draft", {"draft": "d" * 64, "files": []}))
+    envelope = len(rpc_body(10 ** 12, "upload_draft", {"draft": "d" * 64, "files": [], "parts": True}))
     entry = len(json.dumps({"path": "p" * hosted.MAX_PATH, "b64": "", "part": 10, "parts": 10},
                            separators=(",", ":"))) + 1  # + the comma between entries
     return (3 * (max_body - envelope - files * entry) - 8 * files) // 4
@@ -470,15 +480,41 @@ def call_raw_cap(max_body: int = MAX_BODY, files: int = MAX_CALL_FILES) -> int:
 CALL_RAW = min(PART, call_raw_cap())
 
 
+def need_parts(parts: dict[str, list[bytes]], need: Any) -> dict[str, list[int]]:
+    """The server's `need` as {path: [part, ...]}, paths sorted bytewise, parts ascending, duplicates dropped.
+    builder-wire v1.4 §7.1: an entry is a declared `path` (every part of that file) or `path#<part>` (one 0-based
+    part, decimal without leading zeros; bundle paths never hold `#`, so the last `#` splits it). A bare path and
+    parts of the same file mean the whole file. An entry naming no declared file, or a part outside the file's
+    `0 <= part < len(parts[path])`, is RemoteError 4: nothing outside the planned folder is read or sent."""
+    if not isinstance(need, list):
+        raise RemoteError(EXIT_REFUSED, NEED_MALFORMED)
+    want: dict[str, set[int]] = {}
+    for e in need:
+        if not isinstance(e, str):
+            raise RemoteError(EXIT_REFUSED, NEED_MALFORMED)
+        if e in parts:
+            want.setdefault(e, set()).update(range(len(parts[e])))
+            continue
+        path, hash_, no = e.rpartition("#")
+        if not hash_ or path not in parts:
+            raise RemoteError(EXIT_REFUSED, NEED_UNDECLARED)
+        if not _PART_NO.fullmatch(no) or int(no) >= len(parts[path]):
+            raise RemoteError(EXIT_REFUSED, f"{NEED_NO_PART} ({shown(e, 180)}: {len(parts[path])} part(s))")
+        want.setdefault(path, set()).add(int(no))
+    return {p: sorted(want[p]) for p in sorted(want, key=lambda s: s.encode("utf-8"))}
+
+
 def batches(parts: dict[str, list[bytes]], need: list[str]) -> list[list[dict]]:
-    """The continue calls for the files the server still needs: whole parts, in path then part order, packed so one
-    call carries at most CALL_RAW raw bytes (one body <= 1 MiB, `call_raw_cap`) and at most MAX_CALL_FILES entries."""
+    """The continue calls for what the server still needs (`need_parts`: whole files and, builder-wire v1.4, single
+    parts): in path then part order, packed so one call carries at most CALL_RAW raw bytes (one body <= 1 MiB,
+    `call_raw_cap`) and at most MAX_CALL_FILES entries."""
     out: list[list[dict]] = []
     cur: list[dict] = []
     size = 0
-    for path in sorted(need, key=lambda s: s.encode("utf-8")):
+    for path, wanted in need_parts(parts, need).items():
         chunks = parts[path]
-        for i, c in enumerate(chunks):
+        for i in wanted:
+            c = chunks[i]
             if cur and (size + len(c) > CALL_RAW or len(cur) >= MAX_CALL_FILES):
                 out.append(cur)
                 cur, size = [], 0
@@ -509,6 +545,9 @@ class Builder:
         self.access: str | None = None
         self._refresh_mem: str | None = None  # a rotated refresh token the file would not take (see refresh)
         self._rpc_id = 0
+        # builder-wire v1.4 per-part `need` (`parts: true`): None until a door answers a call that carried it, then
+        # True; False once a v1.3 door refused the argument (JSON-RPC -32602), so whole files are needed and sent.
+        self.per_part: bool | None = None
 
     # ------------------------------------------------------------ OAuth
 
@@ -743,8 +782,10 @@ class Builder:
             raise RemoteError(EXIT_REFUSED, f"the builder endpoint answered {status} without JSON")
         if "error" in doc:
             err = doc["error"] if isinstance(doc["error"], dict) else {}
-            raise RemoteError(EXIT_REFUSED, f"{name} refused: JSON-RPC {shown(err.get('code'), 12)} "
-                                            f"{shown(err.get('message', ''), 80)}")
+            code = err.get("code")
+            raise RemoteError(EXIT_REFUSED, f"{name} refused: JSON-RPC {shown(code, 12)} "
+                                            f"{shown(err.get('message', ''), 80)}",
+                              rpc=code if type(code) is int else None)
         res = doc.get("result")
         if status != 200 or not isinstance(res, dict) or not isinstance(res.get("structuredContent"), dict):
             raise RemoteError(EXIT_REFUSED, f"{name}: unexpected answer ({status})")
@@ -756,6 +797,23 @@ class Builder:
                 msg += f" until {shown(_when(sc['until']), 40)}"
             raise RemoteError(EXIT_REFUSED, f"{name} refused: {shown(code, 40)} ({msg})")
         return sc
+
+    def tool_parts(self, name: str, args: dict) -> dict:
+        """`upload_draft` / `get_review_status` with `parts: true` (builder-wire v1.4: `need` per part). A door that
+        refuses the argument as bad arguments (JSON-RPC -32602, a v1.3 door's `additionalProperties: false`) before
+        it ever took it is asked again without it, and this session stays on whole files (v1.3 answers, byte for
+        byte); such a refusal does nothing (builder-wire §7.2), so the call is not done twice."""
+        if self.per_part is not False:
+            try:
+                r = self.tool(name, {**args, "parts": True})
+            except RemoteError as e:
+                if e.rpc != RPC_BAD_ARGUMENTS or self.per_part is True:
+                    raise
+                self.per_part = False
+            else:
+                self.per_part = True
+                return r
+        return self.tool(name, args)
 
     def _post_tool(self, name: str, args: dict) -> tuple[int, dict, Any]:
         """One tools/call. A JSON-RPC answer must carry this request's `id` (an error about an unparsable request
@@ -803,11 +861,13 @@ class Builder:
             self.space(space)
         if resume is not None:
             draft = resume
-            r = self.tool("get_review_status", {"draft": draft})
+            r = self.tool_parts("get_review_status", {"draft": draft})
             if r.get("draft") != draft:
                 raise RemoteError(EXIT_REFUSED, "get_review_status answered another draft")
             state = r.get("state")
-            self.out(f"Draft {draft}: {shown(state, 20)}, the server still needs {len(r.get('need') or [])} file(s)")
+            want = need_parts(plan["parts"], r.get("need") or [])  # bounds-checked before anything is sent
+            self.out(f"Draft {draft}: {shown(state, 20)}, the server still needs {len(want)} file(s), "
+                     f"{sum(len(v) for v in want.values())} part(s)")
             if state == "discarded":
                 raise RemoteError(EXIT_REFUSED, f"the draft {draft} was discarded; run `fidune-agents push {shlex.quote(str(folder))}` "
                                                 "for a new draft")
@@ -826,7 +886,7 @@ class Builder:
             begin: dict = {"files": plan["declare"]}
             if note:
                 begin["note"] = note
-            r = self.tool("upload_draft", begin)
+            r = self.tool_parts("upload_draft", begin)
             draft = r.get("draft")
             if not isinstance(draft, str) or not DRAFT.fullmatch(draft):
                 raise RemoteError(EXIT_REFUSED, "upload_draft answered without a draft id")
@@ -836,29 +896,27 @@ class Builder:
         return self._conclude(draft, plan, r, sent, submit, resumed=resume is not None)
 
     def _upload_needed(self, draft: str, plan: dict, r: dict, folder: str | Path) -> tuple[dict, int]:
-        """Continue calls for what the server `need`s, up to ROUNDS rounds. `need` names whole files (builder-wire
-        §7.1): a file's parts sent before a stop are not listed, so every part of a needed file is sent again (the
-        store keeps the last copy of each part). Every packed call is sent, even when an earlier one made the draft
-        whole (files of the same bytes, held once by sha): such a call writes nothing and answers the draft."""
-        declared = {f["path"] for f in plan["declare"]}
+        """Continue calls for what the server `need`s, up to ROUNDS rounds. A v1.4 door (`parts: true`) names the
+        parts of a partly held file (`path#<n>`, always with its last part, which assembles it), so only those are
+        sent; a bare path, and every entry of a v1.3 door, is the whole file (the store keeps the last copy of each
+        part). Every packed call is sent, even when an earlier one made the draft whole (files of the same bytes,
+        held once by sha): such a call writes nothing and answers the draft."""
         sent = 0
         try:
             for _ in range(ROUNDS):
                 need = r.get("need") or []
                 if not need:
                     break
-                if not isinstance(need, list) or any(not isinstance(p, str) or p not in declared for p in need):
-                    raise RemoteError(EXIT_REFUSED, "the server asked for a file that was not declared (resume from "
-                                                    "the folder the draft was pushed from)")
-                for batch in batches(plan["parts"], need):
-                    r = self.tool("upload_draft", {"draft": draft, "files": batch})
+                for batch in batches(plan["parts"], need):  # need_parts: declared files and existing parts only
+                    r = self.tool_parts("upload_draft", {"draft": draft, "files": batch})
                     if r.get("draft") != draft:
                         raise RemoteError(EXIT_REFUSED, "upload_draft answered another draft")
                     sent += len(batch)
                 if r.get("state") not in UPLOADING:
                     break
             if r.get("need"):
-                raise RemoteError(EXIT_REFUSED, f"the server still needs {len(r['need'])} file(s) after {ROUNDS} rounds")
+                raise RemoteError(EXIT_REFUSED, f"the server still needs {len(r['need'])} file(s) or part(s) after "
+                                                f"{ROUNDS} rounds")
         except (RemoteError, KeyboardInterrupt) as e:
             base = e if isinstance(e, RemoteError) else RemoteError(EXIT_USAGE, "stopped")
             raise RemoteError(base.code, f"{base.message}. The upload stopped: {stopped_draft(draft, folder)}",
@@ -933,7 +991,7 @@ class Builder:
 def stopped_draft(draft: str, folder: str | Path = "<folder>") -> str:
     """What to say about a draft left open by a stopped upload (the builder door never deletes, SBA-03)."""
     return (f"the draft {draft} stays open and counts toward the open-draft limit. Finish it with "
-            f"`fidune-agents push {shlex.quote(str(folder))} --resume {draft}` (only the files the server still needs are sent), or "
+            f"`fidune-agents push {shlex.quote(str(folder))} --resume {draft}` (only the files, or parts of files, the server still needs are sent), or "
             f"push again for a new draft. To remove {draft}, discard it in "
             "Fidune on your iPhone; else it is deleted after 30 days")
 

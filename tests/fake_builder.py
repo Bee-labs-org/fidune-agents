@@ -7,6 +7,15 @@ draft that is no longer open writes nothing and answers the draft, except a disc
 part of a file whose earlier parts are missing is `incomplete`; `get_review_status` answers `need`. The check is
 `hosted.scan`, as the deployed door runs its TypeScript twin. Never reaches anything but the loopback interface; no
 person's data.
+
+builder-wire v1.4 (W5 phase 31, D-63), the default here (`wire = "1.3"` turns it off): `parts: true` on
+`upload_draft` or `get_review_status` answers `need` per part. For a file the store does not hold: `path` when it is
+one part or no part of it is held for this draft, else `path#<part>` (0-based) for every part not held plus always
+the last part; sorted by path bytes, then part. Held parts are the draft's marks (the first declared file with that
+sha; a part older than 23 h is not held, the sweep drops part bytes after 24 h); a last part that finds an earlier
+part gone answers `incomplete` and clears that part's mark; an assembled file drops its marks. `parts` with any other
+value is `bad_request`; a v1.3 door refuses the argument as bad arguments (JSON-RPC -32602, `additionalProperties:
+false`), as it refuses any argument a tool's input schema does not list.
 """
 
 from __future__ import annotations
@@ -27,6 +36,17 @@ STAGE = "/dev"
 PART = 753_664
 MAX_BODY = 1024 * 1024
 TOOLS = ("list_space", "check_bundle", "upload_draft", "get_preview_link", "get_review_status", "submit_draft")
+# builder-wire §7.1: every input schema has `additionalProperties: false`; v1.4 adds `parts` to two tools.
+ARGS_V13 = {"list_space": set(), "check_bundle": {"files"}, "upload_draft": {"draft", "files", "note"},
+            "get_preview_link": {"draft"}, "get_review_status": {"draft"}, "submit_draft": {"draft"}}
+PARTS_TOOLS = ("upload_draft", "get_review_status")
+HOUR = 3600.0
+PART_HELD_S = 23 * HOUR                  # a part mark older than this is not held (v1.4)
+PART_KEEP_S = 24 * HOUR                  # hosted-sweep.ts PART_KEEP_MS: part bytes older than this are removed
+
+
+class BadArguments(Exception):
+    """JSON-RPC -32602: unknown tool or bad arguments (builder-wire §7.2); the tool is not run."""
 
 
 def tok(prefix: str) -> str:
@@ -68,6 +88,8 @@ class Builder:
         self.rpc_id_shift = 0                  # answer MCP calls with another id
         self.device_interval = 5
         self.grace = True                      # builder-wire §3: the previous refresh token's 30 s grace
+        self.wire = "1.4"                      # "1.3": no `parts` argument (refused as bad arguments)
+        self.skew = 0.0                        # seconds added to the clock (`later`): part marks and the sweep
 
     # ------------------------------------------------------------ OAuth
 
@@ -110,15 +132,57 @@ class Builder:
         it; `need_everything` hides what was stored before this draft began (`stale`) until this draft stores it."""
         return f["sha"] in self.blobs and f["sha"] not in d["stale"]
 
-    def need(self, d: dict) -> list[str]:
-        """builder-hosted.ts `get`: the paths an open (or checking) draft still needs, sorted; [] otherwise."""
+    def now(self) -> float:
+        return time.time() + self.skew
+
+    def later(self, hours: float) -> None:
+        """Move the door's clock on (part marks age; `sweep` then removes old part bytes)."""
+        self.skew += hours * HOUR
+
+    def sweep(self) -> None:
+        """hosted-sweep.ts: part bytes stored more than 24 h ago are removed; the marks stay (the builder role may not
+        list the bucket, so the draft row still says the part was stored)."""
+        t = self.now()
+        for d in self.drafts.values():
+            for f in d["files"].values():
+                for i, at in f["marks"].items():
+                    if t - at > PART_KEEP_S:
+                        f["parts"].pop(i, None)
+
+    def need(self, d: dict, parts: bool = False) -> list[str]:
+        """builder-hosted.ts `get`: what an open (or checking) draft still needs; [] otherwise. v1.3: the paths,
+        sorted. v1.4 with `parts`: a partly held multi-part file as `path#<part>` entries (every part not held, plus
+        always the last), sorted by path bytes, then part number."""
         if d["state"] not in ("open", "checking"):
             return []
-        return sorted(p for p, f in d["files"].items() if not self.held(d, f))
+        out: list[str] = []
+        t = self.now()
+        for p in sorted(d["files"], key=lambda x: x.encode()):
+            f = d["files"][p]
+            if self.held(d, f):
+                continue
+            n = max(1, math.ceil(f["bytes"] / PART))
+            held = {i for i, at in f["marks"].items() if t - at <= PART_HELD_S}
+            if not parts or n == 1 or not held:
+                out.append(p)
+            else:
+                out.extend(f"{p}#{i}" for i in range(n) if i not in held or i == n - 1)
+        return out
 
-    def view(self, d: dict) -> dict:
-        return {"draft": d["draft"], "state": d["state"], "need": self.need(d), "digest": d["digest"],
+    def view(self, d: dict, parts: bool = False) -> dict:
+        return {"draft": d["draft"], "state": d["state"], "need": self.need(d, parts), "digest": d["digest"],
                 "problems": d["problems"]}
+
+    def check_args(self, name: str, a: dict) -> bool:
+        """The tool's input schema (`additionalProperties: false`); answers whether `parts: true` was sent. Raises
+        BadArguments for an argument the schema does not list, or a v1.4 `parts` that is not `true` (`bad_request`,
+        as ValueError)."""
+        allowed = ARGS_V13[name] | ({"parts"} if self.wire == "1.4" and name in PARTS_TOOLS else set())
+        if not isinstance(a, dict) or set(a) - allowed:
+            raise BadArguments(name)
+        if "parts" in a and a["parts"] is not True:
+            raise ValueError("bad_request")
+        return "parts" in a
 
     def discard(self, draft: str) -> None:
         """The owner discards the draft in the app (space-wire §10; the builder door itself never deletes)."""
@@ -129,15 +193,17 @@ class Builder:
             d["digest"], d["problems"] = self.digest_of(d)
             d["state"] = "failed" if d["problems"] else "ready"
 
-    def upload(self, grant: str, a: dict) -> dict:
+    def upload(self, grant: str, a: dict, per_part: bool = False) -> dict:
         if not isinstance(a.get("files"), list) or not 1 <= len(a["files"]) <= 201:
             return {"err": "bad_files"}
         if "draft" not in a:
             files = {}
+            by_sha: dict[str, tuple[dict, dict]] = {}  # the parts and marks of the first declared file with a sha
             for f in a["files"]:
                 if set(f) != {"path", "sha", "bytes"} or f["path"] in files:
                     return {"err": "bad_files"}
-                files[f["path"]] = {"sha": f["sha"], "bytes": f["bytes"], "parts": {}}
+                held, marks = by_sha.setdefault(f["sha"], ({}, {}))
+                files[f["path"]] = {"sha": f["sha"], "bytes": f["bytes"], "parts": held, "marks": marks}
             draft = secrets.token_hex(16)
             d = {"draft": draft, "grant": grant, "state": "open", "files": files, "digest": None, "problems": [],
                  "note": a.get("note"), "review_notes": None, "way": "cli",
@@ -169,38 +235,48 @@ class Builder:
                 if self.held(d, decl):
                     continue  # hosted.ts put: a stored sha answers `have` and keeps nothing
                 decl["parts"][f["part"]] = raw  # the last copy of a part wins (a part sent again after a stop)
+                decl["marks"][f["part"]] = self.now()  # v1.4: the draft row's `hp<i>x<part>`
                 if not last:
                     continue
                 missing = [i for i in range(parts - 1) if i not in decl["parts"]]
                 if missing:
+                    for i in missing:  # v1.4: a part found gone loses its mark, so the next `need` lists it
+                        decl["marks"].pop(i, None)
                     return {"err": "incomplete"}  # hosted.ts keeps this part too; the file assembles on a last part
                 whole = b"".join(decl["parts"][i] for i in range(parts))
-                decl["parts"] = {}
+                decl["parts"].clear()
+                decl["marks"].clear()  # v1.4: an assembled file drops its marks
                 if hashlib.sha256(whole).hexdigest() != decl["sha"] or len(whole) != decl["bytes"]:
                     return {"err": "bad_files"}
                 self.blobs[decl["sha"]] = whole
                 d["stale"].discard(decl["sha"])
         self.finish_if_complete(d)
-        return self.view(d)
+        return self.view(d, per_part)
 
     def call_tool(self, grant: str, name: str, a: dict) -> tuple[dict, bool]:
         if self.before_tool:
             self.before_tool(name, a)
         if name in self.tool_error:
             return self.tool_error[name], True
+        if name not in ARGS_V13:
+            raise BadArguments(name)
+        try:
+            parts = self.check_args(name, a)
+        except ValueError:
+            return {"err": "bad_request"}, True
         if name == "list_space":
             ds = [{"draft": d["draft"], "state": d["state"], "digest": d["digest"], "way": d["way"],
                    "updated_at": 1797411603000} for d in self.drafts.values() if d["state"] != "discarded"]
             return {"id": self.space["id"], "name": self.unicode_name or self.space["name"],
                     "experiences": [], "drafts": ds}, False
         if name == "upload_draft":
-            out = self.upload(grant, a)
+            out = self.upload(grant, a, parts)
             return out, "err" in out
         d = self.drafts.get(a.get("draft", ""))
         if d is None:
             return {"err": "not_found"}, True
         if name == "get_review_status":
-            return {"draft": d["draft"], "state": d["state"], "digest": d["digest"], "need": self.need(d),
+            return {"draft": d["draft"], "state": d["state"], "digest": d["digest"], "need": self.need(d, parts),
                     "problems": d["problems"], "review_notes": d["review_notes"]}, False
         if name == "submit_draft":
             if d["state"] not in ("ready", "submitted"):
@@ -370,7 +446,11 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                     if msg.get("method") != "tools/call" or params.get("name") not in TOOLS:
                         return self._send(200, {"jsonrpc": "2.0", "id": msg.get("id"),
                                                 "error": {"code": -32602, "message": "Unknown tool or bad arguments"}})
-                    sc, is_error = state.call_tool(grant, params["name"], params.get("arguments", {}))
+                    try:
+                        sc, is_error = state.call_tool(grant, params["name"], params.get("arguments", {}))
+                    except BadArguments:
+                        return self._send(200, {"jsonrpc": "2.0", "id": msg.get("id"),
+                                                "error": {"code": -32602, "message": "Unknown tool or bad arguments"}})
                     if fault == "lost":  # the call was done; its answer never arrives
                         return self._fault("drop")
                     return self._send(200, {"jsonrpc": "2.0", "id": msg["id"] + state.rpc_id_shift, "result": {
