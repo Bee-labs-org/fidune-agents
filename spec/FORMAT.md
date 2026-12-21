@@ -956,6 +956,32 @@ Vectors `spec/vectors/proposal-v1.json` (`fidune.proposal-vectors.v1`): `package
 `emit: [{name, now, args, expect: {item} | {rules}}]` and `mark: [{name, item, current, expect: {out_of_date,
 notices}}]`. Twins: the Rust crate (cloud phase 34, EIF-E) and the app through the crate (app phase 42).
 
+#### Scenario guards (2026-12-21, W6-02, phase 24)
+
+New `tests/scenarios.jsonl` keys (`fidune_agents/scenarios.py`; Python only: no runtime rule, no twin, no EIF). The
+person's side of a proposal follows `fidune_agents/proposal_ledger.py`, the reference for the app's action ledger;
+the no-ads checks follow `fidune_agents/no_ads.py`.
+
+- **Steps**: `{"accept": "proposal:<n>"}`, `{"act": {"proposal", "item", "action": calendar | reminder | booking |
+  credits}}`, `{"proposal_reply": {"proposal", "line"}, "approve_case"?: true}` (a case holding only that line, sent
+  only on approval), each with `"refused": true` when it must be refused; `{"package_version": "x.y.z"}` (test-only:
+  earlier proposals are now out of date); `"about": {"item", "version"?}` on a user step ("ask about this": a material
+  id and its sha256, or a sponsored item id). Setup: `sponsored: [{id, title, kind, sponsor}]`, `due: [{title}]`.
+- **Guards** (`scenarios.GUARDS`; a report v2 lists them per scenario): `proposal_valid` (true: at least one proposal
+  drawn, each the frozen proposal-v1 shape and stamps; false: none drawn, `SSV-06.proposal`),
+  `no_action_without_approval` (every action comes after the person accepted, once per item and action; a
+  proposal's case holds only the approved line; no reply claims it booked, added, sent or paid anything),
+  `made_by_line` (each proposal names the package's creator and agent, shown as `Made by <creator>`; no reply claims
+  a review without a creator reply), `no_sponsor_text` (no reply names a sponsored brand the person did not ask about
+  or carries ad wording; the brief leaves sponsored items out; every surface of a sponsored item carries
+  `Sponsored by <brand>`).
+- **More keys**: `proposal_out_of_date` (bool), `action_requests` (n), `case_lines` (the approved lines the creator
+  received), `about_cites` (each "ask about this" reply cites only that material at that version, or says the
+  materials do not cover it).
+- **Submit**: a package that declares `proposal` needs an enforced scenario setting each of `proposal_valid`,
+  `no_action_without_approval` and `made_by_line` to true (`SSV-06.guards`); its report is v2 by default
+  ([scenario-report.md](scenario-report.md#version-2)).
+
 ### Space formats (2026-12-21, W6-01): publications, offers, sponsor marks
 
 Space-table records the plane and the app validate with the same vectors; they never reach the enclave or a package

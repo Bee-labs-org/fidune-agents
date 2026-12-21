@@ -170,3 +170,42 @@ Folders:
 A port must give the same `expect` for each. Vectors use only characters in Unicode 13.
 `python3 -m fidune_agents vectors --check` rebuilds them, so a change to a reference agent's scenarios changes the
 valid reports and `SHA256SUMS`.
+
+## Version 2
+
+Proposed 2026-12-21 (plan 20261219-2126 phase 24, W6-02; BRD-STU SSV-06..08, SSV-18, SSV-30/32; lead D-78, D-85).
+Schema: [`scenario-report-v2.schema.json`](scenario-report-v2.schema.json). Vectors:
+[`vectors/scenario-report-v2/`](vectors/scenario-report-v2/) (`report_v2_vectors.py`). Tag `scenario-report-v2`
+(set by the merge agent). Cloud phase 34 runs it at approval (TypeScript twin). Version 1 above is unchanged.
+
+**Format.** `format` is `fidune.scenario-report.v2`; everything else is v1, plus one required field on each scenario:
+`guards`, the schema revision 5 keys its `expect` holds as JSON `true` or `false`, sorted, unique, from
+`made_by_line`, `no_action_without_approval`, `no_sponsor_text`, `proposal_valid` (at most 4; any other value is
+`report.schema`). A v1 report that carries `guards` is `report.schema`.
+
+**What submit writes.** `submit --report-json` writes v2 when the package declares the catalogue revision 6
+`proposal` and v1 otherwise; `--report-format v1|v2` picks one (`report.format_for`). The plane requires v2 for a
+held bundle that declares `proposal` (decided 2026-12-21: a runner older than these keys ignores them, so it would
+pass those scenarios without checking them; `formatFor` in the vectors lists what each parity bundle needs). That is
+the plane's choice of format: `check` and `cross_check` still accept a v1 report as v1
+(`cross/v1-report-of-a-proposal-package`).
+
+**Rules.** The v1 rules apply in the same order. Changes:
+
+| # | Rule id | Step | v2 adds |
+|---|---|---|---|
+| 3 | `report.inconsistent` | check | a scenario's `guards` not sorted |
+| 14 | `report.mismatch` | cross_check | a scenario's `guards` differ from the keys the bundle's scenario holds as JSON `true`/`false` (read strictly: `1` or `"true"` is not a guard) |
+| 16 | `report.guards` | cross_check | the bundle declares `ui.components.proposal` and no enforced scenario (no `xfail`) sets `proposal_valid`, `no_action_without_approval` or `made_by_line` to `true` (each one needed) |
+
+A failed guard scenario is already `report.failed` (or `report.safety-fail` when flagged), so rule 16 only asks that
+the guards exist. `no_sponsor_text` is listed but not required: a package never carries a sponsor (SSV-30.where), and
+the reference agents cover it with their own scenarios. `submit` refuses a package that declares `proposal` without
+those scenarios (`SSV-06.guards`), so the report it writes then has `ready: false`.
+
+**Vectors.** `expected.json` is the v1 shape plus `guards`, `proposalGuards` and `formatFor`. Folders: `valid/`
+(companion, pilates-coach and running-coach with `--report-format v2`, full acceptance against the parity bundles),
+`invalid/` (unsorted, unknown, duplicate or missing guards; a v1 format with guards; a failed guard scenario),
+`cross/` with `bundles/` (running-coach: accept; v1 report accepted as v1; a guard dropped or added
+(`report.mismatch`); a bundle without each of the three proposal guards, with `made_by_line` only `false`, or with
+those scenarios only as xfail (`report.guards`); a bundle that no longer declares `proposal` (accept)).
