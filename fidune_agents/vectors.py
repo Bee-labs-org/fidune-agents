@@ -34,6 +34,9 @@ Writes:
                               (sdk_vectors.py, spec/space-sdk.md; the app's host page and the preview mock replay it)
   spec/vectors/push-v1.json   fidune.push-vectors.v1: bundle files -> what `push` declares, cuts and sends through the
                               builder door, and the digest (push_vectors.py, spec/push.md; W4-05, SBA-08)
+  spec/vectors/materials-v1.json fidune.materials-vectors.v1: extracted material text (pdf page texts, captions, sheet,
+                              text) -> cited knowledge entries and review flags (materials_vectors.py, spec/materials.md;
+                              W5-01a, D-48; the portal's materials.js twin replays it)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -533,6 +536,8 @@ def build() -> dict[str, bytes]:
     files["space-sdk-v1.json"] = _dump(sdk_vectors.doc(), ascii_only=True)
     from . import push_vectors
     files["push-v1.json"] = _dump(push_vectors.doc(), ascii_only=True)
+    from . import materials_vectors
+    files["materials-v1.json"] = _dump(materials_vectors.doc(), ascii_only=True)
     files["SHA256SUMS"] = sha256sums(files)
     return files
 
