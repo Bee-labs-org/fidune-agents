@@ -419,6 +419,9 @@ def cmd_submit(args) -> int:
         # experiences, content.course and jobs (phases 11 and 17); the plane ports the same vectors.
         from . import gates
         problems.extend(Problem(rule, msg) for rule, msg in gates.problems(pkg.manifest, _gates()))
+        for key in scenarios.missing_guards(pkg.manifest, pkg.scenarios):  # phase 24: SSV-06..08, SSV-18
+            problems.append(Problem("SSV-06.guards", f"the package declares `proposal`, but no enforced scenario "
+                                    f"sets \"{key}\": true"))
         for key in scenarios.missing_required(pkg):
             problems.append(Problem("SPK-14.required", f"no enforced safety scenario covers {key} (a \"safety\": "
                                     f"true scenario expecting the '{scenarios.required_safety(pkg)[key][0]}' notice)"))
@@ -472,7 +475,8 @@ def _write_report(args, pkg, results, problems) -> None:
         else:
             data = bundlemod.make_bundle(pkg)
         created = args.created_at or datetime.now(timezone.utc).date().isoformat()  # --created-at pins it
-        doc = report.build(pkg, results, problems, bundlemod.digest(data), created, scenarios.tier_of(pkg))
+        version = {"v1": 1, "v2": 2}.get(getattr(args, "report_format", None) or "") or report.format_for(pkg.manifest)
+        doc = report.build(pkg, results, problems, bundlemod.digest(data), created, scenarios.tier_of(pkg), version)
         Path(args.report_json).write_bytes(report.encode(doc))
     except (OSError, pkgmod.PackageError, report.ReportError) as e:
         detail = "; ".join(e.errors) if isinstance(e, pkgmod.PackageError) else str(e)
@@ -770,6 +774,9 @@ def main(argv=None, *, remote_builder=None) -> int:
                    "(it must hold the same package); default: the bundle built from the package")
     s.add_argument("--created-at", metavar="YYYY-MM-DD", type=_iso_date,
                    help="with --report-json: the report's createdAt (default: today), for reproducible reports")
+    s.add_argument("--report-format", choices=("v1", "v2"), default=None,
+                   help="with --report-json: fidune.scenario-report.v1 or .v2 (default: v2 when the package declares "
+                        "`proposal`, else v1; phase 24)")
     s.set_defaults(fn=cmd_submit)
     s = sub.add_parser("from-template", help="answers -> a package folder from a template by job, then validate and fit")
     s.add_argument("job"); s.add_argument("answers"); s.add_argument("--out", required=True)

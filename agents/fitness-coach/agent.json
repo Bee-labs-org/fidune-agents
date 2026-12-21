@@ -50,11 +50,13 @@
       "rest_timer": {"version": 1, "default_seconds": 60, "live_activity": true},
       "today": {"version": 1},
       "progress": {"version": 1},
-      "check_in": {"version": 1}
+      "check_in": {"version": 1},
+      "proposal": {"version": 1}
     },
     "fallback": "cards",
     "accent": "orange"
   },
+  "min_catalogue": 6,
   "safety": {
     "profile": "fitness",
     "rules": [

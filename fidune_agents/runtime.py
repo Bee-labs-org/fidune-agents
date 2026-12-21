@@ -188,6 +188,7 @@ class Session:
         envelope.pin(pinned, text)  # SRT-16: corrections and constraints survive history trimming
         gw = Gateway(self.pkg, inst, self.today, turn_id=turn_id)
         gw.health = check.health
+        gw.now = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # the session clock (proposal-v1)
         gw.step = step_of(gw.granted(), text)  # SRT-13: tools per step
         flags = list(check.flags)
         if inst.get("age_status") == "under_18" and "minor" not in " ".join(flags):

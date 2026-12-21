@@ -50,11 +50,13 @@
       "progress": {"version": 1},
       "check_in": {"version": 1},
       "chart": {"version": 1, "series": ["sessions_per_week", "effort_per_week"]},
-      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total", "active_days_streak"]}
+      "stat_tile": {"version": 1, "stats": ["sessions_this_week", "sessions_total", "active_days_streak"]},
+      "proposal": {"version": 1}
     },
     "fallback": "cards",
     "accent": "blue"
   },
+  "min_catalogue": 6,
   "safety": {
     "profile": "fitness",
     "rules": [

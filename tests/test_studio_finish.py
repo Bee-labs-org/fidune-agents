@@ -225,9 +225,14 @@ class UiShowAndForms(Tmp):
         self.assertIn("ui_show", [t.name for t in self.gw().tools()])
         self.s.inst["grants"].remove("card.show")
         self.assertNotIn("ui_show", [t.name for t in self.gw().tools()])
+        # meal-prep-coach declares only code-filled components (recipe, shopping_list): no ui_show. fitness-coach
+        # declares `proposal` since phase 24 (a model-requested component), so it is offered ui_show.
+        meal = package.load(AGENTS / "meal-prep-coach")
+        inst = Session(meal, self.store, "u2", MockModel(), today=TODAY).inst
+        self.assertNotIn("ui_show", [t.name for t in Gateway(meal, inst, TODAY).tools()])
         fit = package.load(AGENTS / "fitness-coach")
-        inst = Session(fit, self.store, "u2", MockModel(), today=TODAY).inst
-        self.assertNotIn("ui_show", [t.name for t in Gateway(fit, inst, TODAY).tools()])
+        inst = Session(fit, self.store, "u3", MockModel(), today=TODAY).inst
+        self.assertIn("ui_show", [t.name for t in Gateway(fit, inst, TODAY).tools()])
 
     def test_undeclared_component_is_sui01(self):
         self.pkg.manifest["ui"]["components"].pop("button")

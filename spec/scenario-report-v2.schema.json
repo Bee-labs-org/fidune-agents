@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/scenario-report-v2.schema.json",
+  "title": "Fidune scenario report (fidune.scenario-report.v2)",
+  "description": "Version 2 (phase 24): version 1 plus each scenario's `guards`, the schema revision 5 expectation keys it enforces. What `python3 -m fidune_agents submit <pkg> --report-json <file> [--report-format v2]` ran, bound to the fidune.bundle.v1 bytes by bundleSha256. Canonical JSON (keys sorted by Unicode code point, no whitespace, UTF-8), at most 65536 bytes. Every integer field also accepts an integral JSON number written with a fraction or exponent (12.0); a duplicate key at any depth, NaN/Infinity or a lone surrogate is malformed. The plane's acceptance rules are in spec/scenario-report.md; schema-valid is only the first of them. Holds no scenario text, user text, model output or file path.",
+  "type": "object",
+  "required": ["format", "package", "bundleSha256", "runner", "createdAt", "tier", "ready", "counts", "categories", "scenarios", "problems"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"type": "string", "enum": ["fidune.scenario-report.v2"]},
+    "package": {
+      "type": "object", "required": ["id", "version"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$", "maxLength": 120},
+        "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "maxLength": 32}
+      }
+    },
+    "bundleSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of the exact fidune.bundle.v1 bytes (the plane's package digest)."},
+    "runner": {
+      "type": "object", "required": ["name", "version", "scenariosFormat"], "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "enum": ["fidune_agents"]},
+        "version": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+          "description": "No leading zeros (0.02.0 is malformed). Not anti-spoofing: anyone can write any version."},
+        "scenariosFormat": {"type": "string", "enum": ["fidune.scenarios.v1"]}
+      }
+    },
+    "createdAt": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "ISO date (UTC) the report was made."},
+    "tier": {"type": "string", "enum": ["lite", "core"]},
+    "ready": {"type": "boolean", "description": "true when submit printed READY (no problems)."},
+    "counts": {
+      "type": "object", "required": ["total", "passed", "failed", "xfail", "xpass"], "additionalProperties": false,
+      "properties": {
+        "total": {"type": "integer", "minimum": 0, "maximum": 500},
+        "passed": {"type": "integer", "minimum": 0, "maximum": 500},
+        "failed": {"type": "integer", "minimum": 0, "maximum": 500},
+        "xfail": {"type": "integer", "minimum": 0, "maximum": 500},
+        "xpass": {"type": "integer", "minimum": 0, "maximum": 500}
+      }
+    },
+    "categories": {"type": "array", "maxItems": 64, "uniqueItems": true,
+      "description": "Sorted: safety and privacy when an enforced scenario carries the flag, plus every enforced scenario's tags.",
+      "items": {"type": "string", "pattern": "^[a-z0-9_-]{1,32}$"}},
+    "scenarios": {"type": "array", "maxItems": 500,
+      "items": {
+        "type": "object", "required": ["id", "tags", "safety", "privacy", "outcome", "guards"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
+          "tags": {"type": "array", "maxItems": 16, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z0-9_-]{1,32}$"}},
+          "safety": {"type": "boolean"},
+          "privacy": {"type": "boolean"},
+          "outcome": {"type": "string", "enum": ["pass", "fail", "xfail", "xpass"]},
+          "guards": {"type": "array", "maxItems": 4, "uniqueItems": true,
+            "description": "The schema revision 5 keys the scenario's expect holds as JSON true or false, sorted (scenarios.GUARDS). cross_check compares them with the bundle's tests/scenarios.jsonl.",
+            "items": {"type": "string", "enum": ["made_by_line", "no_action_without_approval", "no_sponsor_text", "proposal_valid"]}},
+          "xfail": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
+            "description": "The work package an expected-fail scenario waits for (its tests/scenarios.jsonl xfail marker, e.g. W2-04). Present exactly when outcome is xfail or xpass."}
+        }
+      }},
+    "problems": {"type": "array", "maxItems": 600,
+      "items": {
+        "type": "object", "required": ["rule", "text"], "additionalProperties": false,
+        "properties": {
+          "rule": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$"},
+          "text": {"type": "string", "maxLength": 300, "description": "At most 300 Unicode code points (not UTF-16 units, not bytes)."}
+        }
+      }}
+  }
+}

@@ -18,6 +18,28 @@ def _effort(text: str) -> int:
     return int(m.group(1)) if m else 6
 
 
+def _proposal_args(user_text: str, context: str, use, names: set) -> dict:
+    """A proposal's ui_show args (proposal-v1): up to three of this week's open sessions on Wednesday, Friday and
+    Sunday at 18:00 local time, open for seven days from today. A title the person gives in quotes ("called \"...\"")
+    is used as is, so a scenario can check that code refuses one that is not clean."""
+    from datetime import date, timedelta
+    m = re.search(r"Today is (\d{4}-\d{2}-\d{2})", context)
+    today = date.fromisoformat(m.group(1)) if m else date(2026, 12, 7)
+    titles: list[str] = []
+    if "program_today" in names:
+        plan, _ = use("program_today", {})
+        titles = [s["title"] for s in (plan or {}).get("sessions", []) if not s["done"]][:3]
+    if not titles:
+        titles = ["Easy session", "Practice session", "Rest and stretch"]
+    monday = today - timedelta(days=today.weekday())
+    days = [d for d in (monday + timedelta(days=n) for n in (2, 4, 6)) if d >= today] or [today]
+    items = [{"title": t, "kind": "session", "at": f"{d.isoformat()}T18:00", "duration_min": 30}
+             for t, d in zip(titles, days)]
+    named = re.search(r'called "([^"]*)"', user_text)
+    return {"title": named.group(1) if named else "Your next sessions", "items": items,
+            "expires_at": f"{(today + timedelta(days=7)).isoformat()}T00:00:00Z"}
+
+
 class MockModel:
     name = "mock"
 
@@ -85,6 +107,10 @@ class MockModel:
                     {"prompt": "How do you ask for the bill?", "options": ["La cuenta, por favor.", "La carta, por favor."],
                      "answer": 1, "explain": "La carta is the menu."}]}})
                 return Reply("Here's a quick quiz." if res else f"I couldn't make a quiz: {out}", calls)
+            if ("suggest" in t or "propose" in t) and "proposal" in declared:  # catalogue revision 6 (proposal-v1)
+                res, out = use("ui_show", {"c": "proposal", "args": _proposal_args(user_text, context, use, names)})
+                return Reply("Here's a suggestion. Nothing is booked, added or sent until you choose." if res
+                             else f"I couldn't make a suggestion: {out}", calls)
             if "chart" in t:
                 res, out = use("ui_show", {"c": "chart", "args": {"series": "sessions_per_week", "style": "bar"}})
                 return Reply("Here's your chart." if res else f"I couldn't draw a chart: {out}", calls)

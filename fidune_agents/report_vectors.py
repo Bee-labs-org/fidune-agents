@@ -45,7 +45,7 @@ def submit_report(agent: Path) -> bytes:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "report.json"
         with contextlib.redirect_stdout(io.StringIO()):
-            main(["submit", str(agent), "--report-json", str(out), "--created-at", CREATED_AT])
+            main(["submit", str(agent), "--report-json", str(out), "--created-at", CREATED_AT, "--report-format", "v1"])
         return out.read_bytes()
 
 

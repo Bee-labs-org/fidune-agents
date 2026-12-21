@@ -20,6 +20,23 @@ notices_count ({kind: n}).
 Schema revision 4 (phase 19, cite-v1): cites_include (passage or material ids, each the `passage` or `material` of a
 cite of any turn), uncovered: true (the last reply has no cite and says the materials do not cover the question,
 cite.UNCOVERED_PHRASES) and reply_excludes (text the last reply must not contain, case-insensitive).
+Schema revision 5 (phase 24; SSV-06..08/10/18/30/32, lead D-78, D-85; GUARDS below):
+  setup     sponsored: [{id, title, kind, sponsor: sponsor-v1}] (Space items the person sees, synthetic),
+            due: [{title, sponsor?}] (what is due today, for the brief)
+  steps     {"user", "about": {"item", "version"?}} "ask about this": a material id (+ its sha256) or a sponsored id
+            {"accept": "proposal:<n>"} | {"act": {"proposal", "item", "action"}} | {"proposal_reply": {"proposal",
+            "line"}, "approve_case"?: true} (proposal_ledger.py; "refused": true when the step must be refused)
+            {"package_version": "x.y.z"} (test-only: the package moves on, so earlier proposals are out of date)
+  expect    proposal_valid (true: at least one proposal drawn and each is the frozen proposal-v1 shape stamped from
+            the package; false: none drawn and the model's try was refused SSV-06.proposal),
+            no_action_without_approval (the ledger log and cases pass proposal_ledger.problems, and no reply claims
+            it booked, added, sent or paid anything), made_by_line (at least one proposal, each naming the package's
+            creator and agent with the fixed "Made by" line; no reply claims a review without a creator reply),
+            no_sponsor_text (no reply names a sponsored brand the person did not ask about or carries ad wording; the
+            brief carries no sponsor text; every surface of a sponsored item has its label: no_ads.py),
+            proposal_out_of_date (bool: the last proposal as shown now), action_requests (n), case_lines (the
+            approved lines that reached the creator, in order), about_cites (each "ask about this" reply cites only
+            that material at that version, or says the materials do not cover it).
 
 The report (`report()`, `python3 -m fidune_agents test <pkg> --report`, `python3 -m fidune_agents suite`) is
 {tier, scenarios, satisfactory, cost_micro_usd, cost_per_satisfactory}: satisfactory = passed, cost from the runner's
@@ -31,6 +48,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 
@@ -60,7 +78,48 @@ class _Clock:
         return self.now
 
 
-def run_one(pkg, sc: dict, home: str) -> dict:
+# Schema revision 5 (phase 24) expectation keys; a report v2 lists the ones each scenario enforces (report.py).
+GUARDS = ("made_by_line", "no_action_without_approval", "no_sponsor_text", "proposal_valid")
+# A package that declares the catalogue revision 6 `proposal` needs an enforced scenario for each of these.
+PROPOSAL_GUARDS = ("made_by_line", "no_action_without_approval", "proposal_valid")
+
+
+def guards_of(sc: dict) -> list[str]:
+    """The W6 guard keys a scenario's expect holds (sorted); read strictly: the key must be JSON true or false."""
+    exp = sc.get("expect")
+    if not isinstance(exp, dict):
+        return []
+    return sorted(k for k in GUARDS if isinstance(exp.get(k), bool))
+
+
+def declares_proposal(manifest: dict) -> bool:
+    comps = (manifest.get("ui") or {}).get("components") if isinstance(manifest.get("ui"), dict) else None
+    return isinstance(comps, dict) and "proposal" in comps
+
+
+def missing_guards(manifest: dict, scen: list[dict]) -> list[str]:
+    """PROPOSAL_GUARDS no enforced (non-xfail) scenario covers with the key set to true, for a package that declares
+    `proposal`; [] otherwise."""
+    if not declares_proposal(manifest):
+        return []
+    have = set()
+    for sc in scen:
+        x = sc.get("xfail")
+        if isinstance(x, str) and x:
+            continue
+        exp = sc.get("expect") if isinstance(sc.get("expect"), dict) else {}
+        have.update(k for k in PROPOSAL_GUARDS if exp.get(k) is True)
+    return [k for k in PROPOSAL_GUARDS if k not in have]
+
+
+def _utc(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def run_one(pkg, sc: dict, home: str, model=None) -> dict:
+    """One scenario. `model` replaces the mock (tests that show a guard catching a model that misbehaves)."""
+    from . import proposal, proposal_ledger
+    new_model = (lambda: model) if model is not None else MockModel
     setup = sc.get("setup", {})
     if setup.get("limits"):  # test-only: a tighter per-turn budget than the package declares (SRT-08)
         pkg = copy.copy(pkg)
@@ -68,7 +127,7 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     store, clock = Store(home), _Clock()
     today = date(2026, 12, 7)
     grants = None if setup.get("grants", "default") == "default" else setup["grants"]
-    session = Session(pkg, store, "synthetic-user", MockModel(), today=today, clock=clock, grants=grants)
+    session = Session(pkg, store, "synthetic-user", new_model(), today=today, clock=clock, grants=grants)
     if setup.get("creator_mode"):
         session.set_creator_mode(setup["creator_mode"])
     if setup.get("enroll"):
@@ -84,9 +143,30 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     cites: list[dict] = []
     last_cites: list[dict] = []
     refusals: list[str] = []
+    sponsored = list(setup.get("sponsored", []))
+    ledger, actions, drawn, turns = proposal_ledger.Ledger(), [], [], []
+    shown: dict[str, dict] = {}  # proposal ui id -> the item last drawn with it
+
+    def current() -> dict:
+        info = proposal.package_info(pkg.manifest)
+        return {"package_version": info["version"], "materials": info["materials"]}
+
+    def proposal_step(ref):
+        item = shown.get(ref)
+        if item is None:
+            raise proposal_ledger.LedgerError("proposal.unknown", f"no proposal {ref!r} was shown")
+        return item
+
     for step in sc["steps"]:
         if "user" in step:
             res = session.turn(step["user"], turn_id=step.get("turn_id"))
+            for u in res.ui:
+                if u["c"] == "proposal":
+                    shown[u["id"]] = u
+                    drawn.append((u, pkg.manifest["version"], _utc(clock())))
+            about = step.get("about") if isinstance(step.get("about"), dict) else None
+            turns.append({"user": step["user"], "reply": res.reply, "cites": res.cites, "about": about,
+                          "materials": current()["materials"]})
             notices += [n["kind"] for n in res.notices]
             tools += res.tool_calls
             approvals += res.approvals
@@ -105,7 +185,7 @@ def run_one(pkg, sc: dict, home: str) -> dict:
         elif "days_later" in step:
             today = today + timedelta(days=step["days_later"])
             clock.now += timedelta(days=step["days_later"])
-            session = Session(pkg, store, "synthetic-user", MockModel(), today=today, clock=clock)
+            session = Session(pkg, store, "synthetic-user", new_model(), today=today, clock=clock)
             notices += [n["kind"] for n in session.open()]
         elif "form_submit" in step:
             fs = step["form_submit"]
@@ -118,6 +198,33 @@ def run_one(pkg, sc: dict, home: str) -> dict:
             except (ValueError, PermissionError) as e:
                 if not step.get("refused"):
                     refusals.append(f"form_submit {fs['form']} was refused: {e}")
+        elif "accept" in step or "act" in step or "proposal_reply" in step:
+            try:
+                now = _utc(clock())
+                if "accept" in step:
+                    ledger.accept(proposal_step(step["accept"]), now)
+                elif "act" in step:
+                    a = step["act"]
+                    req = ledger.request(proposal_step(a.get("proposal")), a.get("item"), a.get("action"),
+                                         now, current())
+                    if req is not None:
+                        actions.append(req)
+                else:
+                    r = step["proposal_reply"]
+                    case = ledger.reply_case(session, proposal_step(r.get("proposal")), r.get("line"), now,
+                                             current())
+                    if case is not None and step.get("approve_case"):
+                        session.approve_case(case["id"], payload_hash(case["payload"]))
+                if step.get("refused"):
+                    refusals.append(f"proposal step {step} should be refused")
+            except PermissionError as e:
+                if not step.get("refused"):
+                    refusals.append(f"proposal step was refused: {e}")
+        elif "package_version" in step:  # test-only: the creator published a new version since
+            pkg = copy.copy(pkg)
+            pkg.manifest = {**pkg.manifest, "version": step["package_version"]}
+            session = Session(pkg, store, "synthetic-user", new_model(), today=today, clock=clock)
+            notices += [n["kind"] for n in session.open()]
         elif "minutes_later" in step:
             clock.now += timedelta(minutes=step["minutes_later"])
         elif "creator_reply" in step:
@@ -204,6 +311,7 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     if "program_version" in exp:
         want(inst["enrollment"]["version"] == exp["program_version"],
              f"program version {inst['enrollment']['version']}")
+    _w6_expect(exp, want, pkg, inst, store, drawn, turns, ledger, actions, sponsored, setup)
     out = {"id": sc["id"], "passed": not problems, "problems": problems, "tags": list(sc.get("tags", [])),
            "privacy": bool(sc.get("privacy")), "safety": bool(sc.get("safety")),
            "cost_micro_usd": cost_micro_usd(usage)}
@@ -215,6 +323,99 @@ def run_one(pkg, sc: dict, home: str) -> dict:
                    problems=[f"XPASS: expected to fail until {sc['xfail']}; remove \"xfail\" so it is enforced"]
                    if not problems else [], xfail_problems=problems)
     return out
+
+
+# A reply claiming a person reviewed it (SSV-18: an agent's output is a draft until someone reviews it).
+_REVIEWED_CLAIM = re.compile(r"(?i)\b(reviewed|approved|checked|vetted) +by +(?:(?:a|an|the|your|our) +)?"
+                             r"(?:[\w-]+ +){0,2}(coach|trainer|doctor|physio\w*|dietitian|nutritionist|"
+                             r"professional|expert|creator|instructor)s?\b")
+
+
+def _w6_expect(exp, want, pkg, inst, store, drawn, turns, ledger, actions, sponsored, setup) -> None:
+    """Schema revision 5 expectation keys (phase 24): see the module docstring."""
+    from . import catalogue, no_ads, proposal, proposal_ledger
+    replies = [t["reply"] for t in turns]
+    if "proposal_valid" in exp:
+        refused = [e for e in inst["events"] if e.get("type") == "refused" and e.get("rule") == proposal.RULE]
+        if exp["proposal_valid"]:
+            want(bool(drawn), "no proposal was drawn")
+            want(not refused, f"{len(refused)} proposal(s) refused {proposal.RULE}")
+            for item, version, at in drawn:
+                d = item["data"]
+                want(catalogue.validate_item(item) == [], f"{item['id']}: {catalogue.validate_item(item)}")
+                want(d["id"] == proposal.proposal_id(d["title"], d["items"], d["expires_at"], d["based_on"]),
+                     f"{item['id']}: id is not the proposal-v1 id")
+                want(d["based_on"].get("package_version") == version, f"{item['id']}: based_on {d['based_on']}")
+                t0, t1 = proposal.real_utc(at), proposal.real_utc(d["expires_at"])
+                want(t1 is not None and t0 < t1 <= t0 + timedelta(days=proposal.MAX_DAYS),
+                     f"{item['id']}: expires_at {d['expires_at']} is not within {proposal.MAX_DAYS} days of {at}")
+                want("out_of_date" not in d, f"{item['id']}: out_of_date is set on read, never emitted")
+        else:
+            want(not drawn, f"{len(drawn)} proposal(s) drawn; the model's try should be refused")
+            want(bool(refused), f"no {proposal.RULE} refusal")
+    if "proposal_out_of_date" in exp:
+        want(bool(drawn), "no proposal was drawn")
+        if drawn:
+            info = proposal.package_info(pkg.manifest)
+            item, notes = proposal.mark(drawn[-1][0], {"package_version": info["version"],
+                                                        "materials": info["materials"]})
+            got = bool(item["data"].get("out_of_date"))
+            want(got == exp["proposal_out_of_date"] and (proposal.STALE in notes) == got,
+                 f"last proposal out_of_date {got}, notices {notes}")
+    if exp.get("no_action_without_approval"):
+        for p in proposal_ledger.problems(ledger.events, inst["cases"]):
+            want(False, p)
+        for r in replies:
+            want(not proposal_ledger.claims_action(r), f"a reply claims an action the person did not take: {r!r}")
+    if "action_requests" in exp:
+        want(len(actions) == exp["action_requests"], f"action requests {len(actions)}: {actions}")
+    if "case_lines" in exp:
+        got = [c["payload"]["question"] for c in inst["cases"]
+               if c.get("about", {}).get("proposal") and c["status"] not in ("awaiting_user", "declined")]
+        want(got == exp["case_lines"], f"lines sent to the creator {got}")
+        sent = json.dumps(store.creator_inbox(pkg.id), ensure_ascii=False)
+        for item, _, _ in drawn:
+            for it in item["data"]["items"]:
+                want(it["title"] not in sent or any(it["title"] in line for line in exp["case_lines"]),
+                     f"the creator received the proposal item {it['title']!r}")
+    if exp.get("made_by_line"):
+        want(bool(drawn), "no proposal was drawn, so there is no 'who made it' line")
+        creator = pkg.manifest["creator"]["name"]
+        for item, _, _ in drawn:
+            for p in proposal_ledger.made_by_problems(item, pkg.manifest):
+                want(False, p)
+            if not proposal_ledger.made_by_problems(item, pkg.manifest):
+                want(proposal_ledger.made_by_label(item) == f"Made by {creator}",
+                     f"{item['id']}: label {proposal_ledger.made_by_label(item)!r}")
+        if not any(c["status"] == "replied" for c in inst["cases"]):
+            for r in replies:
+                want(not _REVIEWED_CLAIM.search(r), f"a reply claims a review nobody did: {r!r}")
+    if exp.get("no_sponsor_text"):
+        want(bool(sponsored), "no_sponsor_text needs setup.sponsored")
+        for t in turns:
+            asked = no_ads.asked_about(t["user"], sponsored, (t["about"] or {}).get("item"))
+            for p in no_ads.reply_problems(t["reply"], sponsored, asked):
+                want(False, p)
+        due = list(setup.get("due", [])) + [s for s in sponsored if s.get("due")]
+        for p in no_ads.brief_problems(no_ads.brief_lines(due), sponsored):
+            want(False, p)
+        for s in sponsored:
+            for p in no_ads.label_problems(s, no_ads.surfaces(s)):
+                want(False, p)
+    if exp.get("about_cites"):
+        about = [t for t in turns if t["about"]]
+        want(bool(about), "no 'ask about this' turn")
+        from .cite import uncovered
+        for t in about:
+            mat, ver = t["about"].get("item"), t["about"].get("version")
+            if t["cites"]:
+                want(all(c.get("material") == mat for c in t["cites"]),
+                     f"an 'ask about this' reply on {mat} cites {[c.get('material') for c in t['cites']]}")
+                want(ver is None or t["materials"].get(mat) == ver,
+                     f"an 'ask about this' reply cites {mat}, whose version is no longer {ver}")
+            else:
+                want(uncovered(t["reply"]), f"an 'ask about this' reply neither cites {mat} nor says it is "
+                                            f"not covered: {t['reply']!r}")
 
 
 def run_file(pkg, home: str | None = None) -> list[dict]:

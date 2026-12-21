@@ -14,6 +14,14 @@ tests/scenarios.jsonl, so a report cannot leave out or relabel a scenario.
 
 Canonical JSON, as bundle.py writes a bundle: sorted keys, "," and ":" separators, ensure_ascii=False, UTF-8,
 no trailing newline. Schema: spec/scenario-report-v1.schema.json (checked with schema.py, no other dependency).
+
+`fidune.scenario-report.v2` (plan 20261219-2126 phase 24; SSV-06..08/18/30/32, lead D-78, D-85): v1 plus, on each
+scenario, `guards`: the schema revision 5 expectation keys it enforces (scenarios.GUARDS, sorted). Same rules, same
+order; `cross_check` also compares each scenario's guards with the bundle's tests/scenarios.jsonl (report.mismatch)
+and adds one rule, `report.guards`: a bundle that declares the catalogue revision 6 `proposal` needs an enforced
+scenario with each of proposal_valid, no_action_without_approval and made_by_line set to true. v1 reports are checked
+exactly as before. `submit --report-json` writes v2 for a package that declares `proposal` and v1 otherwise
+(`--report-format` picks one). Schema: spec/scenario-report-v2.schema.json; vectors: report_v2_vectors.py.
 """
 
 from __future__ import annotations
@@ -35,12 +43,16 @@ MAX_BYTES = 64 * 1024
 MAX_SCENARIOS = 500
 MAX_TEXT = 300
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "spec" / "scenario-report-v1.schema.json"
+FORMAT_V2 = "fidune.scenario-report.v2"
+SCHEMA_V2_PATH = Path(__file__).resolve().parent.parent / "spec" / "scenario-report-v2.schema.json"
 
 # Stable refusal rule ids, in the order check() applies them (spec/scenario-report.md).
 # check() applies the first 13, cross_check() the last two.
 RULES = ("report.size", "report.schema", "report.inconsistent", "report.runner", "report.digest",
          "report.not-ready", "report.count", "report.category", "report.safety-fail", "report.failed",
          "report.safety-xfail", "report.xfail", "report.xpass", "report.mismatch", "report.required")
+# v2 (phase 24): cross_check() adds report.guards after report.required.
+RULES_V2 = RULES + ("report.guards",)
 FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
 
 _RULE_TEXT = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9._-]{0,39})\] (.*)", re.S)
@@ -105,16 +117,21 @@ def _clip(text: str) -> str:
 
 
 def build(pkg, results: list[dict], problems: list[Problem], bundle_sha256: str, created_at: str,
-          tier: str) -> dict:
+          tier: str, version: int = 1) -> dict:
+    """The report (version 1 or 2; 2 adds each scenario's `guards`, read from the package's scenarios)."""
+    from .scenarios import guards_of
+    by_id = {sc.get("id"): sc for sc in getattr(pkg, "scenarios", [])}
     scen = []
     for r in results:
         s = {"id": r["id"], "tags": sorted(set(r.get("tags", []))), "safety": bool(r["safety"]),
              "privacy": bool(r["privacy"]), "outcome": outcome(r)}
         if r.get("xfail"):
             s["xfail"] = str(r["xfail"])  # the work package it waits for ("W2-04"); on xfail and xpass outcomes
+        if version == 2:
+            s["guards"] = guards_of(by_id.get(r["id"], {}))
         scen.append(s)
     return {
-        "format": FORMAT,
+        "format": FORMAT if version == 1 else FORMAT_V2,
         "package": {"id": pkg.id, "version": pkg.version},
         "bundleSha256": bundle_sha256,
         "runner": {"name": RUNNER, "version": __version__, "scenariosFormat": SCENARIOS_FORMAT},
@@ -144,14 +161,19 @@ def encode(doc: dict) -> bytes:
     return data
 
 
-_SCHEMA: dict | None = None
+_SCHEMAS: dict[str, dict] = {}
+
+
+def _is_v2(doc) -> bool:
+    return isinstance(doc, dict) and doc.get("format") == FORMAT_V2
 
 
 def schema_errors(doc) -> list[str]:
-    global _SCHEMA
-    if _SCHEMA is None:
-        _SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    return schema.validate(doc, _SCHEMA)
+    """Against the v2 schema when `format` says v2, else the v1 schema (which then refuses any other format)."""
+    path = SCHEMA_V2_PATH if _is_v2(doc) else SCHEMA_PATH
+    if path not in _SCHEMAS:
+        _SCHEMAS[path] = json.loads(path.read_text(encoding="utf-8"))
+    return schema.validate(doc, _SCHEMAS[path])
 
 
 def _version(v: str) -> tuple[int, ...]:
@@ -235,7 +257,8 @@ def check(report, digest: str, min_runner: str = MIN_RUNNER, xfail_allow=None) -
     scen = doc["scenarios"]
     if (len({s["id"] for s in scen}) != len(scen) or doc["counts"] != counts(scen)
             or doc["categories"] != categories(scen)
-            or any(("xfail" in s) != (s["outcome"] in ("xfail", "xpass")) for s in scen)):
+            or any(("xfail" in s) != (s["outcome"] in ("xfail", "xpass")) for s in scen)
+            or any(s.get("guards", []) != sorted(s.get("guards", [])) for s in scen)):
         return "refuse:report.inconsistent"
     if _version(doc["runner"]["version"]) < _version(min_runner):
         return "refuse:report.runner"
@@ -331,13 +354,25 @@ def cross_check(report, bundle_bytes: bytes) -> str:
         return "refuse:report.mismatch"
     if doc["package"] != {"id": manifest.get("id"), "version": manifest.get("version")}:
         return "refuse:report.mismatch"
-    want = {sc["id"]: _flags(sc) for sc in scen}
-    got = {s["id"]: (s["safety"], s["privacy"], s.get("xfail")) for s in doc["scenarios"]}
+    from .scenarios import guards_of, missing_guards
+    v2 = _is_v2(doc)
+    want = {sc["id"]: _flags(sc) + ((tuple(guards_of(sc)),) if v2 else ()) for sc in scen}
+    got = {s["id"]: (s["safety"], s["privacy"], s.get("xfail")) + ((tuple(s["guards"]),) if v2 else ())
+           for s in doc["scenarios"]}
     if len(want) != len(scen) or want != got:
         return "refuse:report.mismatch"
     if bundle_missing_required(manifest, scen):
         return "refuse:report.required"
+    if v2 and missing_guards(manifest, scen):
+        return "refuse:report.guards"
     return "accept"
+
+
+def format_for(manifest: dict) -> int:
+    """The report version submit writes by default: 2 for a package that declares `proposal` (its guard scenarios
+    are only enforced by a runner that knows the revision 5 keys, and only v2 shows them), else 1."""
+    from .scenarios import declares_proposal
+    return 2 if declares_proposal(manifest) else 1
 
 
 def accept(report, bundle_bytes: bytes, min_runner: str = MIN_RUNNER, xfail_allow=None) -> str:

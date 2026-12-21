@@ -34,6 +34,8 @@ Writes:
                               (refusals by rule), edge/*.report.json (accepted edge cases), cross/*.report.json with
                               bundles/*.bundle.json (the plane's cross-check against the bundle's scenarios) and
                               expected.json (accept | refuse:<rule>, xfailAllow; report_vectors.py)
+  spec/vectors/scenario-report-v2/ the same layout for fidune.scenario-report.v2 (each scenario's guards; rule
+                              report.guards; formatFor; report_v2_vectors.py; W6-02 phase 24)
   spec/vectors/hosted-v1.json fidune.hosted-vectors.v1: uploaded bundle files -> rule IDs, release digest and manifest
                               (hosted_vectors.py, spec/hosted.md; the cloud's hosted-check.ts twin replays it)
   spec/vectors/space-sdk-v1.json fidune.space-sdk-vectors.v1: frame -> host messages -> ok | ignored | {err}
@@ -550,6 +552,8 @@ def build() -> dict[str, bytes]:
                                            "cases": review_gate_vectors.cases()})
     from . import report_vectors
     files.update(report_vectors.build())
+    from . import report_v2_vectors
+    files.update(report_v2_vectors.build())
     from . import template_vectors as tv
     files["templates-v1.json"] = _dump(tv.templates_doc(), ascii_only=True)
     files["unicode-v1.json"] = _dump(tv.unicode_doc(), ascii_only=True)

@@ -95,6 +95,7 @@ class Gateway:
         self.ui: list[dict] = []           # items ui_show drew this turn (contract §G6)
         self.ui_failed = 0
         self.seen_calls: set[str] = set()  # SRT-17.repeat: name + canonical args already called this turn
+        self.now: str | None = None        # the turn's UTC time (YYYY-MM-DDTHH:MM:SSZ), set by the runner
 
     def charge(self, kind: str, n: int = 1) -> None:
         """Count `n` against this turn's budget; raises BudgetExceeded past the limit."""
@@ -259,7 +260,7 @@ class Gateway:
             raise ValueError("ui_show is used up for this turn")
         try:
             item = kit.ui_show(self.pkg, self.inst, self.today, c, args, len(self.ui) + 1, self.granted(),
-                               now=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+                               now=self.now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
         except kit.UIError as e:
             self.ui_failed += 1
             if e.rule:

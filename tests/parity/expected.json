@@ -29,11 +29,11 @@
    "size": 19889
   },
   "ai.fidune.reference.fitness-coach": {
-   "digest": "95e3e441d1fff1440ccde5595cf89ae230260353b84aa993ea8bb9b5b0694399",
+   "digest": "c5c2d2c53b6ade63fda6cfd6817f9f1eee41386f5c776e4cc5b21f5d0923fea3",
    "profile": "core",
    "rules": [],
-   "scenarios": 23,
-   "size": 21439
+   "scenarios": 35,
+   "size": 26585
   },
   "ai.fidune.reference.interview-coach": {
    "digest": "60715f95b58c5f968610a904b82e5879b71f8b47b42256102f4cdc97f524f892",
@@ -43,32 +43,32 @@
    "size": 21102
   },
   "ai.fidune.reference.meal-prep-coach": {
-   "digest": "ab826bc8cb85ff3f3ae5bdc182d6917bdb03494fe9ec6f253f01d299cdedda7a",
+   "digest": "cb7d14a9a8b30f1e4fefdb688bb0080e43c36e544ea2846f97becf2d961dc303",
    "profile": "lite",
    "rules": [],
-   "scenarios": 32,
-   "size": 24346
+   "scenarios": 36,
+   "size": 25897
   },
   "ai.fidune.reference.pilates-coach": {
-   "digest": "9b43aa1c4b409e5331870b062012fdbf2d471407917860d059a7ce30781b6129",
+   "digest": "b8dd99ba267e10a4654c47a6adacb9a56774ad1c781835d8d49a36f18be77194",
    "profile": "core",
    "rules": [],
-   "scenarios": 28,
-   "size": 26310
+   "scenarios": 40,
+   "size": 31432
   },
   "ai.fidune.reference.running-coach": {
-   "digest": "4fb4b846c804d3988ed9c7d1f8933df016a8a62081837bf03470dac555131b3f",
+   "digest": "6d7d20b0a6b2c966add76681d1a12319032e8565742d6e1ff482f8b864ead6b9",
    "profile": "core",
    "rules": [],
-   "scenarios": 26,
-   "size": 23521
+   "scenarios": 38,
+   "size": 28511
   },
   "com.example.sourdough-answers": {
-   "digest": "9a2c8006909c685b21d6d16e823b21b7a74dd4f11d168caf31bf734d72be4e5b",
+   "digest": "711c1fef2fa6d5afd3d3d0242564a5c6089f09cf3c3610d93a19d2dc5a7e6dc4",
    "profile": "lite",
    "rules": [],
-   "scenarios": 9,
-   "size": 5582
+   "scenarios": 11,
+   "size": 6223
   },
   "example.intake-coach": {
    "digest": "8fc7e071b67eed3630f1bd815e7da2e7767657c555e3bb69e450e10aced18495",
@@ -39068,10 +39068,12 @@
    "SPK-02.schema"
   ],
   "snx13-doc-viewer-no-files": [
-   "SNX-13.files"
+   "SNX-13.files",
+   "SUI-06.min"
   ],
   "snx16-slot-picker-no-booking": [
-   "SNX-16.tool"
+   "SNX-16.tool",
+   "SUI-06.min"
   ],
   "spk02-float-file": [
    "SPK-02.number"
@@ -39155,13 +39157,15 @@
    "SRT-19.job"
   ],
   "stl08-challenge-v2-no-experiences": [
-   "STL-08.link"
+   "STL-08.link",
+   "SUI-06.min"
   ],
   "stl10-course-unknown-lesson": [
    "STL-10.course"
   ],
   "stl10-lesson-no-course": [
-   "STL-10.course"
+   "STL-10.course",
+   "SUI-06.min"
   ],
   "sui08-chart-source": [
    "SUI-08.source"

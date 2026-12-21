@@ -245,7 +245,7 @@
    "parityBundle": "ai.fidune.reference.diet-coach"
   },
   "valid/running-coach.report.json": {
-   "digest": "4fb4b846c804d3988ed9c7d1f8933df016a8a62081837bf03470dac555131b3f",
+   "digest": "6d7d20b0a6b2c966add76681d1a12319032e8565742d6e1ff482f8b864ead6b9",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.running-coach"
   }
