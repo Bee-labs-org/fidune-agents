@@ -9,7 +9,7 @@
  },
  "agents/conversation-coach-es": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.0  digest=6dd287cf96916a8f  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.1  digest=5d39f520b0fe7757  (local checks only; staff submit it on the plane)\n"
  },
  "agents/diet-coach": {
   "code": 0,
