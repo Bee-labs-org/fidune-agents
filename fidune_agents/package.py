@@ -117,6 +117,7 @@ def _semantic_checks(m: dict, errors: list[str]) -> None:
     _rev2_checks(m, caps, errors)
     _rev3_checks(m, caps, errors)
     _rev4_checks(m, errors)
+    _rev5_checks(m, errors)
     if "program.read" in caps and not m.get("programs"):
         errors.append("[SPK-04.caps] 'program.read' needs at least one program")
     if "progress.record" in caps and "program.read" not in caps:
@@ -402,6 +403,25 @@ def _rev4_checks(m: dict, errors: list[str]) -> None:
         elif len(given) == 1 and given[0] != MATERIAL_LOCATOR[kind]:
             errors.append(f"[SPK-12.material] {where}.source: a {kind} material is cited by "
                           f"'{MATERIAL_LOCATOR[kind]}', not '{given[0]}'")
+
+
+# Schema revision 5 (W6-01, plan 20261219-2126 phase 23; spec/frozen-names-w6.md): the catalogue sample (SDS-15).
+# Shape and bounds are the schema's (SPK-02.schema); SDS-15.sample is what a schema cannot say.
+def _rev5_checks(m: dict, errors: list[str]) -> None:
+    sample = m.get("sample")
+    if sample is None:
+        return
+    if not sample:
+        errors.append("[SDS-15.sample] sample: name at least one of questions, days or levels")
+    if "days" in sample and not m.get("programs"):
+        errors.append("[SDS-15.sample] sample.days: a sample of days needs a program")
+    if "levels" in sample:
+        course = (m.get("content") or {}).get("course")
+        if course is None:
+            errors.append("[SDS-15.sample] sample.levels: a sample of levels needs content.course")
+        elif sample["levels"] > len(course["modules"]):
+            errors.append(f"[SDS-15.sample] sample.levels: {sample['levels']} levels, the course has "
+                          f"{len(course['modules'])} modules")
 
 
 def unused_materials(m: dict) -> list[str]:

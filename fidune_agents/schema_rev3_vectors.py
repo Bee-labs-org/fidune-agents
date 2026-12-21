@@ -311,14 +311,24 @@ def bundle_doc(manifest: dict, files: dict) -> dict:
     return {"files": dict(files), "format": BUNDLE_FORMAT, "manifest": manifest}
 
 
+def superseded() -> tuple:
+    """Revision 3 case names a later revision changed on purpose (this file stays frozen byte for byte, tag
+    schema-rev3; the later file says so in its `supersedes`). Revision 5: min-catalogue-6."""
+    from .schema_rev5_vectors import superseded as rev5
+    return rev5("schema-rev3-v1.json")
+
+
 def cases() -> list[dict]:
+    """The revision 3 file, frozen: written as it was tagged (`schema-rev3`); expectations are checked against
+    package.py for every case except `superseded()`."""
     out, names = [], set()
+    skip = superseded()
     for name, manifest, files, want, why in CASES:
         if name in names:
             raise AssertionError(f"duplicate schema rev 3 vector {name}")
         names.add(name)
         doc_ = bundle_doc(manifest, files)
-        got = got_rules(doc_)
+        got = sorted(want) if name in skip else got_rules(doc_)
         if got != sorted(want):
             raise AssertionError(f"schema rev 3 vector {name}: package.py gives {got}, the vector says {sorted(want)}")
         out.append({"name": name, "bundle": doc_, "expect": {"rules": sorted(want)}, "why": why})

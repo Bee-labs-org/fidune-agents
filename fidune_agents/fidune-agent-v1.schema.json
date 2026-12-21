@@ -440,6 +440,11 @@
               "type": "object", "required": ["version"], "additionalProperties": false,
               "description": "Revision 5 (STL-10). The modules and lessons of content.course; progress stays on the device. Needs content.course.",
               "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
+            },
+            "proposal": {
+              "type": "object", "required": ["version"], "additionalProperties": false,
+              "description": "Schema revision 5, catalogue revision 6 (SSV-06, D-78). A typed proposal the model asks for (ui_show) and code checks and stamps (rule proposal-v1): items with optional times, the package version and material it is based on, an expiry and who made it. Accepting it changes nothing; each action is separate. Needs min_catalogue 6.",
+              "properties": {"version": {"type": "integer", "minimum": 1, "maximum": 1}}
             }
           }
         },
@@ -492,8 +497,8 @@
       }
     },
     "tests": {"type": "string"},
-    "min_catalogue": {"type": "integer", "minimum": 1, "maximum": 5,
-      "description": "Revision 2 (SUI-06; revision 3 allows 5). The oldest fidune.native.v1 catalogue revision the package works with (spec/catalogue.json); a declared component newer than it is refused."},
+    "min_catalogue": {"type": "integer", "minimum": 1, "maximum": 6,
+      "description": "Revision 2 (SUI-06; revision 3 allows 5, revision 5 allows 6). The oldest fidune.native.v1 catalogue revision the package works with (spec/catalogue.json); a declared component newer than it is refused."},
     "actions": {"type": "array", "maxItems": 8,
       "description": "Revision 2 (SUI-04). Named actions a component may start; each needs the person's tap and an approval. A component action not listed here is refused.",
       "items": {
@@ -531,6 +536,13 @@
         "reminders": {"type": "object", "additionalProperties": false, "properties": {"max_per_week": {"type": "integer", "minimum": 1, "maximum": 14}}}
       }
     },
+    "sample": {"type": "object", "additionalProperties": false,
+      "description": "Revision 5 (SDS-15). What a person may try before joining, shown on the catalogue entry: questions to the agent, days of a program, levels (course modules). At least one key; days needs a program; levels needs content.course and is at most its module count (SDS-15.sample).",
+      "properties": {
+        "questions": {"type": "integer", "minimum": 1, "maximum": 5},
+        "days": {"type": "integer", "minimum": 1, "maximum": 7},
+        "levels": {"type": "integer", "minimum": 1, "maximum": 3}
+      }},
     "jobs": {"type": "array", "maxItems": 2,
       "description": "Revision 3 (SRT-19, D-37). Work the device runs while the app is away, on its Jobs package: a weekly plan from the program or the meals. A job uses only capabilities the package requests and the person granted; anything needing an approval, a case or a new disclosure waits for the person.",
       "items": {

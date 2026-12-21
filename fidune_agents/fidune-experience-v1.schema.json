@@ -868,6 +868,10 @@
       "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
       "maxLength": 64,
       "description": "Space only (W4, SPC-24): the one experience (template house) the Space opens as its home scene; it is in experiences (SPC-24.house)."
+    },
+    "sponsor": {
+      "type": "object",
+      "description": "W6 (SSV-30, D-85; spec/frozen-names-w6.md): a sponsor-v1 mark {brand, category} (fidune-sponsor-v1.schema.json), on kind experience only. Checked by sponsor.py so each refusal names its rule: SSV-30.schema, SSV-30.text, SSV-30.regulated, SSV-30.where (on a Space). The label is the fixed 'Sponsored by <brand>'."
     }
   }
 }

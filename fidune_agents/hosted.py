@@ -975,3 +975,58 @@ def entry_problems(entry: dict, release: dict, digest: str) -> list[str]:
         if h.get(k) != release.get(k):
             out.append(f"[SPC-08.release] hosted.{k} '{h.get(k)}' is not the bundle's '{release.get(k)}'")
     return out
+
+
+# ---------------------------------------------------------------- where a release was tested (W6, SSV-05)
+
+# A release record's `surfaces_tested` (plan 20261219-2126 phase 23, spec/frozen-names-w6.md; lead D-70): the plane
+# keeps it next to the release digest; "Works in Fidune" is shown only when it is non-empty. The fidune.hosted.v1
+# bundle, its manifest and its digest are unchanged.
+SURFACES = ("phone", "tablet", "mac")
+SURFACE_BY = ("staff", "creator")
+MAX_SURFACES = 8
+
+
+def surfaces_problems(surfaces) -> list[str]:
+    """Each problem is SSV-05.surfaces: a list of at most 8 {surface, app_build 1..40, tested_on: date,
+    by: staff|creator}, closed, surfaces unique, app_build clean visible text (surface.clean_text)."""
+    from datetime import date as _date
+    where = "surfaces_tested"
+    if not isinstance(surfaces, list) or len(surfaces) > MAX_SURFACES:
+        return [f"[SSV-05.surfaces] {where}: a list of at most {MAX_SURFACES} records"]
+    out, seen = [], set()
+    for i, r in enumerate(surfaces):
+        w = f"{where}[{i}]"
+        if not isinstance(r, dict) or set(r) != {"surface", "app_build", "tested_on", "by"}:
+            out.append(f"[SSV-05.surfaces] {w}: exactly {{surface, app_build, tested_on, by}}")
+            continue
+        if r["surface"] not in SURFACES:
+            out.append(f"[SSV-05.surfaces] {w}.surface: one of {list(SURFACES)}")
+        elif r["surface"] in seen:
+            out.append(f"[SSV-05.surfaces] {w}.surface: '{r['surface']}' is listed twice")
+        seen.add(r["surface"] if isinstance(r["surface"], str) else None)
+        b = r["app_build"]
+        if not isinstance(b, str) or not 1 <= len(b) <= 40 or not rules.visible(b) or not _clean(b):
+            out.append(f"[SSV-05.surfaces] {w}.app_build: 1 to 40 characters of clean, visible text")
+        d = r["tested_on"]
+        ok = isinstance(d, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d) is not None
+        if ok:
+            try:
+                _date.fromisoformat(d)
+            except ValueError:
+                ok = False
+        if not ok:
+            out.append(f"[SSV-05.surfaces] {w}.tested_on: a real date YYYY-MM-DD")
+        if r["by"] not in SURFACE_BY:
+            out.append(f"[SSV-05.surfaces] {w}.by: one of {list(SURFACE_BY)}")
+    return out
+
+
+def _clean(s: str) -> bool:
+    from .surface import clean_text
+    return clean_text(s)
+
+
+def works_in_fidune(surfaces) -> bool:
+    """SSV-05: the "Works in Fidune" mark needs at least one valid device test record."""
+    return isinstance(surfaces, list) and bool(surfaces) and not surfaces_problems(surfaces)

@@ -36,7 +36,13 @@ class Vectors(unittest.TestCase):
         doc = json.loads(VECTORS.read_text(encoding="utf-8"))
         self.assertEqual(doc["format"], "fidune.schema-rev3-vectors.v1")
         self.assertGreaterEqual(len(doc["cases"]), 40)
+        # Frozen at tag schema-rev3; schema-rev5-v1.json `supersedes` names the cases revision 5 changed on purpose.
+        skip = schema_rev3_vectors.superseded()
+        self.assertEqual(skip, ("min-catalogue-6",))
         for case in doc["cases"]:
+            if case["name"] in skip:
+                self.assertNotEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
+                continue
             self.assertEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
 
     def test_each_new_rule_has_a_valid_and_an_invalid_vector(self):
@@ -93,14 +99,14 @@ class Compatibility(unittest.TestCase):
         for name, version in catalogue.REV5:
             v = comps[name]["properties"]["version"]
             self.assertTrue(v["minimum"] <= version <= v["maximum"], name)
-        self.assertEqual(schema["properties"]["min_catalogue"]["maximum"], 5)
+        self.assertGreaterEqual(schema["properties"]["min_catalogue"]["maximum"], 5)  # revision 5 (phase 23) allows 6
         self.assertEqual(len(catalogue.REV5), 5)
 
 
 class Catalogue(unittest.TestCase):
     def test_revision_5_lists_the_new_entries(self):
         cat = json.loads(catalogue.OUT.read_text(encoding="utf-8"))
-        self.assertEqual(cat["revision"], 5)
+        self.assertGreaterEqual(cat["revision"], 5)  # catalogue revision 6 (phase 23) only adds
         new = [(c["name"], c["version"]) for c in cat["components"] if c["since"] == 5]
         self.assertEqual(new, catalogue.REV5)
         rev5 = next(r for r in cat["revisions"] if r["revision"] == 5)

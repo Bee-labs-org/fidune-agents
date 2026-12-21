@@ -104,8 +104,11 @@ class Compatibility(unittest.TestCase):
             path = ROOT / "spec" / "vectors" / name
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), sha, name)
         rev3 = json.loads((ROOT / "spec" / "vectors" / "schema-rev3-v1.json").read_text(encoding="utf-8"))
+        rev5 = json.loads((ROOT / "spec" / "vectors" / "schema-rev5-v1.json").read_text(encoding="utf-8"))
+        skip3 = set(rev5["supersedes"]["schema-rev3-v1.json"])  # revision 5 (phase 23): min_catalogue 6 is valid
         for case in rev3["cases"]:
-            self.assertEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
+            if case["name"] not in skip3:
+                self.assertEqual(schema_vectors.got_rules(case["bundle"]), case["expect"]["rules"], case["name"])
         rev2 = json.loads((ROOT / "spec" / "vectors" / "schema-rev2-v1.json").read_text(encoding="utf-8"))
         skip = set(rev3["supersedes"]["schema-rev2-v1.json"])
         for case in rev2["cases"]:

@@ -222,17 +222,20 @@ REVISION_2 = ("button", "choice_chips", "form", "chart", "stat_tile")
 # Catalogue revision 4 (plan 20261219-2126 phase 10): code-built from the enrollment and progress, and model-requested.
 REV4_CODE = ("program_calendar", "checklist", "goal_ring", "habit_streak", "badge")
 REV4_MODEL = ("flashcards", "quiz")
-UI_SHOW = REVISION_2 + REV4_MODEL                       # what ui_show may draw, when declared
+REV6_MODEL = ("proposal",)  # catalogue revision 6 (phase 23): checked and stamped by proposal.py (proposal-v1)
+UI_SHOW = REVISION_2 + REV4_MODEL + REV6_MODEL          # what ui_show may draw, when declared
 UI_SHOW_SHAPES = {   # appended to the ui_show description only when declared, so older agents' tool text is unchanged
     "flashcards": "flashcards {deck: short id, cards: [{front, back, hint?}] 1 to 20}",
     "quiz": "quiz {title, questions: [{prompt, options: [label] 2 to 4, answer: the right option's number, explain?}] 1 to 10}",
+    "proposal": "proposal {title, items: [{title, kind: session|task|meal|reminder, at?: YYYY-MM-DD or YYYY-MM-DDTHH:MM, "
+                "duration_min?}] 1 to 20, expires_at: YYYY-MM-DDTHH:MM:SSZ within 90 days, material?: a material id}",
 }
 
 
 def ui_show_extra(comps: dict) -> str:
-    shapes = [UI_SHOW_SHAPES[c] for c in REV4_MODEL if c in comps]
+    shapes = [UI_SHOW_SHAPES[c] for c in REV4_MODEL + REV6_MODEL if c in comps]
     return (" Also: " + "; ".join(shapes) + ".") if shapes else ""
-MODEL_REQUESTED = ("button", "choice_chips", "form") + REV4_MODEL   # ui_show is offered only when one of these is declared
+MODEL_REQUESTED = ("button", "choice_chips", "form") + REV4_MODEL + REV6_MODEL   # ui_show is offered only when one of these is declared
 BUTTON_ACTIONS = ("reply", "today")
 CHART_STYLES = ("bar", "line")
 CHART_WEEKS = 12
@@ -598,11 +601,18 @@ def answered(inst: dict, form_id: str) -> bool:
     return any(a["form"] == form_id for a in inst.get("forms", []))
 
 
-def ui_show(pkg, inst: dict, today: date, c, args, n: int, granted: set) -> dict:
-    """One ui_show call (contract §G6): the item, or UIError (the call draws nothing)."""
+def ui_show(pkg, inst: dict, today: date, c, args, n: int, granted: set, now: str | None = None) -> dict:
+    """One ui_show call (contract §G6): the item, or UIError (the call draws nothing). `now` (UTC,
+    YYYY-MM-DDTHH:MM:SSZ) is the turn's time, needed only by a proposal (proposal-v1)."""
     comps = components(pkg)
     if c not in UI_SHOW or c not in comps:
         raise UIError(f"'{c}' is not a component this agent declares", "SUI-01.cards")
+    if c == "proposal":
+        from . import proposal
+        try:
+            return proposal.emit(args, pkg.manifest, now or f"{today.isoformat()}T00:00:00Z", n)
+        except proposal.ProposalError as e:
+            raise UIError(str(e).split("] ", 1)[1], e.rule) from None
     if not isinstance(args, dict):
         raise UIError("args is an object")
     if c == "flashcards":

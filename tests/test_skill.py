@@ -149,14 +149,15 @@ class SkillV2Files(unittest.TestCase):
         self.text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
     def test_skill_json_v3(self):
-        """Phase 21: skill v3 = v2's kinds plus materials and edit tasks, agent schema rev 4, edit-ops-v1."""
+        """Phase 21: skill v3 = v2's kinds plus materials and edit tasks, agent schema rev 4, edit-ops-v1. Phase 23:
+        3.1.0 adds schema rev 5 (sample, the proposal component, no members-only content), same kinds and tasks."""
         m = self.meta
-        self.assertEqual(m["version"], "3.0.0")
+        self.assertEqual(m["version"], "3.1.0")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
                                                 "showcase links"])
-        self.assertEqual(m["formats"], {"agent": "rev4", "experience": "v1", "hosted": "v1", "sdk": "1",
+        self.assertEqual(m["formats"], {"agent": "rev5", "experience": "v1", "hosted": "v1", "sdk": "1",
                                         "edit_ops": "v1"})
         from fidune_agents import edit_ops
         self.assertEqual(edit_ops.VERSION, "edit-ops-" + m["formats"]["edit_ops"])

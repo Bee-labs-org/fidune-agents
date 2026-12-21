@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-sponsor-v1.schema.json",
+  "title": "A sponsor mark (sponsor-v1)",
+  "description": "SSV-30, D-85 (plan 20261219-2126 phase 23, spec/frozen-names-w6.md). The brand and its category on an experience, a challenge (a daily_challenge experience), a publication or a series; never on a Space, an offer or a package. The shown label is the fixed template 'Sponsored by <brand>', never creator text; ranking never reads it. Regulated categories (alcohol, gambling, tobacco, medicines, financial) are refused until counsel STV-45 (SSV-30.regulated). A Space-side record: the plane and the app validate it; it never reaches the enclave.",
+  "type": "object",
+  "required": ["brand", "category"],
+  "additionalProperties": false,
+  "properties": {
+    "brand": {"type": "string", "minLength": 1, "maxLength": 60},
+    "category": {"type": "string", "enum": ["apparel", "books", "education", "equipment", "food", "drink", "home", "media", "outdoors", "software", "sports", "travel", "other", "alcohol", "gambling", "tobacco", "medicines", "financial"]}
+  }
+}

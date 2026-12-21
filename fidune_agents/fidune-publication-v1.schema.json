@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-publication-v1.schema.json",
+  "title": "A Space publication (fidune.publication.v1)",
+  "description": "SSV-01/02/05/13/18/25, lead D-70 (plan 20261219-2126 phase 23, spec/frozen-names-w6.md). An article or analysis a Space publishes: text, headings, charts (catalogue chart version 2), dataset tables and links to experiences; dated datasets with source and rights, at most 5000 rows each; a version with its corrections; who made it. A dated snapshot published once and content-addressed; a correction is a new version with its date and nature. At most 1 MiB of canonical JSON. A Space-table record: the plane and the app validate it (fidune_agents/publication.py, spec/vectors/publication-v1.json); it never reaches the enclave or a package. Block fields by type: text {text}, heading {text}, chart_v2 {chart}, dataset_table {dataset}, open_experience {experience, label}.",
+  "type": "object",
+  "required": [
+    "format",
+    "id",
+    "space",
+    "title",
+    "kind",
+    "issue",
+    "version",
+    "blocks",
+    "datasets",
+    "corrections",
+    "made_by"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "fidune.publication.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "space": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "description": "The Space's experience.v1 id."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "article",
+        "analysis"
+      ]
+    },
+    "issue": {
+      "type": "boolean",
+      "description": "SSV-25: this publication is an issue (followers get an update, D-71)."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "heading",
+              "chart_v2",
+              "dataset_table",
+              "open_experience"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "chart": {
+            "type": "object",
+            "description": "chart version 2 data (spec/components/chart.v2.schema.json)."
+          },
+          "dataset": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "experience": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "datasets": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "source",
+          "as_of",
+          "sha256",
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "rights": {
+            "type": "object",
+            "required": [
+              "owner",
+              "licence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "licence": {
+                "type": "string",
+                "enum": [
+                  "own",
+                  "cc-by",
+                  "cc-by-sa",
+                  "cc0",
+                  "licensed"
+                ]
+              },
+              "release_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            }
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "sha256 of canonical {columns, rows}."
+          },
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "maxLength": 200,
+                "minimum": -1000000000000000.0,
+                "maximum": 1000000000000000.0
+              }
+            }
+          }
+        },
+        "description": "Rights are required by rule SSV-01.rights (a code check, so the refusal names the rule)."
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "version",
+          "at",
+          "nature"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 1000
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+          },
+          "nature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "made_by": {
+      "type": "object",
+      "required": [
+        "creator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "creator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
+          "maxLength": 120
+        },
+        "reviewed_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      }
+    },
+    "sponsor": {
+      "type": "object",
+      "description": "SSV-30, D-85: a sponsor-v1 mark {brand, category} (fidune-sponsor-v1.schema.json), checked by sponsor.py so each refusal names its rule (SSV-30.schema, SSV-30.text, SSV-30.regulated)."
+    }
+  }
+}

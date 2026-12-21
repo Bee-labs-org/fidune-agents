@@ -1,0 +1,118 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://fidune.ai/schemas/components/proposal.v1.schema.json",
+ "title": "fidune.native.v1 `proposal` version 1 (catalogue revision 6)",
+ "description": "A typed proposal (SSV-06, D-78): up to 20 items (a session, task, meal or reminder, each with an optional date or local date-time and length) the model asks for (ui_show) and code checks and stamps (rule proposal-v1): `id` is \"p\" + the first 12 hex of sha256(canonical {title, items, expires_at, based_on}); `based_on` (the package version, and the material and its sha256 when one is named) and `made_by` (the creator's name and the agent id) come from the package, never the model; `expires_at` is a UTC time after the moment it was made and at most 90 days later; `out_of_date` is set only when read against a newer package or material (SSV-06.stale), never emitted. Accepting it changes nothing; every action it leads to is separate and once only. Refused over 4096 bytes of canonical JSON. Fallback: \"<title>: <n> items, until <YYYY-MM-DD>\" (cut at 280). Source: fidune_agents/proposal.py (the reference; Rust and Swift twins run spec/vectors/proposal-v1.json).",
+ "type": "object",
+ "required": [
+  "id",
+  "title",
+  "items",
+  "based_on",
+  "expires_at",
+  "made_by"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^p[0-9a-f]{12}$"
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 80
+  },
+  "items": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "required": [
+     "title",
+     "kind"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "session",
+       "task",
+       "meal",
+       "reminder"
+      ]
+     },
+     "at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$"
+     },
+     "duration_min": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+     }
+    }
+   }
+  },
+  "based_on": {
+   "type": "object",
+   "required": [
+    "package_version"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "package_version": {
+     "type": "string",
+     "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+     "maxLength": 40
+    },
+    "material": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]*$",
+     "maxLength": 40
+    },
+    "material_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "expires_at": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+  },
+  "made_by": {
+   "type": "object",
+   "required": [
+    "creator",
+    "agent"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "creator": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "agent": {
+     "type": "string",
+     "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
+     "maxLength": 120
+    }
+   }
+  },
+  "out_of_date": {
+   "type": "boolean",
+   "enum": [
+    true
+   ]
+  }
+ }
+}

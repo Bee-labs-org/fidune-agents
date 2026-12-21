@@ -8,7 +8,7 @@ components with their versions, the JSON Schema of each component's `data` (`spe
 the text fallback rule, who may use it (agents, experiences) and an experience's bind slots, the expression
 functions and the actions. It is built here from the code that emits the data (kit.py, experience.py, expr.py), so the
 list cannot drift from the reference. The app vendors it and checks its own component list against it (app phase 06).
-A package's `min_catalogue` (package schema revision 2; 1..5 since revision 3) names the oldest revision it works with.
+A package's `min_catalogue` (package schema revision 2; 1..5 since revision 3, 1..6 since revision 5) names the oldest revision it works with.
 """
 
 from __future__ import annotations
@@ -50,6 +50,10 @@ ENTRIES += [(n, v, 4, ["agents"]) for n, v in REV4]
 # Space daily_challenge experience it opens (STL-08, D-35).
 REV5 = [("slot_picker", 1), ("lesson", 1), ("doc_viewer", 1), ("course_outline", 1), ("challenge", 2)]
 ENTRIES += [(n, v, 5, ["agents"]) for n, v in REV5]
+# Revision 6 (W6-01, plan 20261219-2126 phase 23; names frozen with package schema revision 5, spec/frozen-names-w6.md):
+# the typed proposal (SSV-06, D-78), asked for by the model and checked and stamped by code (proposal.py, proposal-v1).
+REV6 = [("proposal", 1)]
+ENTRIES += [(n, v, 6, ["agents"]) for n, v in REV6]
 LESSON_BODY_BYTES = 3500  # a lesson's body_md, in the package and on the card (review 2026-12-20: fits a 4096-byte item)
 REVISIONS = [
     {"revision": 1, "date": "2026-12-08", "note": "Native components for program and meal agents (SNX-01..04)."},
@@ -57,6 +61,7 @@ REVISIONS = [
     {"revision": 3, "date": "2026-12-16", "note": "Fidune Space experiences: chart version 2, leaderboard, bind slots and the expression functions."},
     {"revision": 4, "date": "2026-12-19", "note": "Plans and progress, interaction, social, system and media components for agents (SNX-02, SNX-14, SNX-15, SNX-17, SNX-18); leaderboard version 2 for agents."},
     {"revision": 5, "date": "2026-12-20", "note": "Booking slot picker, lessons, documents and the course outline for agents (SNX-13, SNX-16, STL-10); challenge version 2 opens a Space daily_challenge experience (STL-08)."},
+    {"revision": 6, "date": "2026-12-21", "note": "Typed proposals for agents (SSV-06): items with optional times, the package version and material they are based on, an expiry and who made them (rule proposal-v1)."},
 ]
 ACTIONS = [
     {"name": "today", "since": 1, "what": "Open this week's session (the `today` op)."},
@@ -196,4 +201,15 @@ def semantic_errors(item: dict) -> list[str]:
         errs.append(f"$.data.body_md: at most {LESSON_BODY_BYTES} UTF-8 bytes")
     if c == "course_outline" and _dup(x["id"] for mod in d["modules"] for x in mod["lessons"]):
         errs.append("$.data.modules: lesson ids are unique")
+    # Revision 6 (phase 23): a proposal's times are real, its material comes with its sha256, and the rest of
+    # proposal-v1 (text, expiry window, stamps) is proposal.py's.
+    if c == "proposal":
+        from .proposal import real_at, real_utc
+        for i, x in enumerate(d["items"]):
+            if "at" in x and not real_at(x["at"]):
+                errs.append(f"$.data.items[{i}].at: a real date or local date-time")
+        if not real_utc(d["expires_at"]):
+            errs.append("$.data.expires_at: a real UTC time")
+        if ("material" in d["based_on"]) != ("material_sha256" in d["based_on"]):
+            errs.append("$.data.based_on: material and material_sha256 go together")
     return errs

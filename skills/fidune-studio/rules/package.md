@@ -40,6 +40,7 @@ tests/scenarios.jsonl synthetic scenarios
 | `limits` | `{model_calls: 4, tool_calls: 6, tokens: 6000}` |
 | `model` | `{effort: "low" or "medium", tested_with: ["mock"]}` |
 | `tests` | `tests/scenarios.jsonl` |
+| `sample` | Optional (schema revision 5): what a person may try before joining, `{questions? 1..5, days? 1..7, levels? 1..3}`, at least one; `days` needs a program, `levels` a `content.course` with that many modules |
 
 ## Capabilities and what each needs
 
@@ -68,3 +69,6 @@ tests/scenarios.jsonl synthetic scenarios
 - Decimal numbers (whole numbers only; write "2.5" as text where a field says so).
 - Personal data: real names of private people, emails, phone numbers, street addresses. Use synthetic examples.
 - Secrets: the whole package is downloaded to people's phones.
+- Members-only items: never mark anything in `content` as `members_only` (or `access`/`visibility: "members"`);
+  members-only items live in the creator's Space behind membership, and `validate --strict` refuses them
+  (`STD-43.no_members_only`).

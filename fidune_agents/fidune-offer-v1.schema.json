@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-offer-v1.schema.json",
+  "title": "A Space service offer (fidune.offer.v1)",
+  "description": "SSV-16/17, lead D-80 (plan 20261219-2126 phase 23, spec/frozen-names-w6.md). The terms of a recurring service a Space offers, kept as bought (a new version never changes an enrolment's terms): level, cadence, who delivers, what it is personalised from, the runs allowed, any human review or reply, what happens when information is missing, on cancel and on a missed period, the price and places. A basic offer promises no time: its delivery line is the fixed 'Ready when you next open Fidune' (SSV-16.basic_time, STV-37). backup_reviewer is false until SCP-08. A Space-table record: the plane and the app validate it (fidune_agents/offer.py, spec/vectors/offer-v1.json); it never reaches the enclave or a package.",
+  "type": "object",
+  "required": [
+    "format",
+    "id",
+    "space",
+    "title",
+    "version",
+    "level",
+    "recurs",
+    "delivers",
+    "personalised_from",
+    "allowance",
+    "missing_info",
+    "on_cancel",
+    "on_missed",
+    "price",
+    "backup_reviewer"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "fidune.offer.v1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "space": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$",
+      "description": "The Space's experience.v1 id."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "pro"
+      ]
+    },
+    "recurs": {
+      "type": "object",
+      "required": [
+        "every",
+        "first_on"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "every": {
+          "type": "string",
+          "enum": [
+            "week",
+            "month"
+          ]
+        },
+        "weekday": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "Week only; 0 = Monday."
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28,
+          "description": "Month only."
+        },
+        "first_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    },
+    "delivers": {
+      "type": "string",
+      "enum": [
+        "creator",
+        "agent",
+        "both"
+      ]
+    },
+    "personalised_from": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_.]{0,39}$"
+      }
+    },
+    "allowance": {
+      "type": "object",
+      "required": [
+        "runs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "human": {
+      "type": "object",
+      "required": [
+        "kind",
+        "within_hours"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "review",
+            "reply"
+          ]
+        },
+        "within_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 336
+        }
+      }
+    },
+    "missing_info": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "on_cancel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "on_missed": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "price": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "free",
+            "credits",
+            "membership",
+            "iap"
+          ]
+        },
+        "credits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "product": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"
+        }
+      }
+    },
+    "places": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "backup_reviewer": {
+      "type": "boolean",
+      "enum": [
+        false
+      ],
+      "description": "Backup reviewers wait for SCP-08 (ST-E)."
+    }
+  }
+}

@@ -18,6 +18,8 @@ Writes:
                                     (revision 2 case names a revision 3 reader skips) (schema_rev3_vectors.py)
   spec/vectors/schema-rev4-v1.json  fidune.schema-rev4-vectors.v1: the same shape for revision 4 (materials, knowledge
                                     sources; schema_rev4_vectors.py, phase 19)
+  spec/vectors/schema-rev5-v1.json  fidune.schema-rev5-vectors.v1: the same shape for revision 5 (sample, proposal),
+                                    plus `supersedes` {earlier file: [case names]} (schema_rev5_vectors.py, phase 23)
   spec/vectors/cite-v1.json   fidune.cite-vectors.v1: reply text + passages given -> shown text and cites, plus the
                               prompt line bytes (cite_vectors.py, cite.py; phase 19)
   spec/vectors/review-gates-v1.json fidune.review-gates-vectors.v1: gates file text + manifest -> rule IDs in order
@@ -46,6 +48,12 @@ Writes:
                               the cloud's edit-ops.ts twin replays it)
   spec/vectors/push-v2.json   fidune.push-vectors.v2: builder-wire v1.4 per-part `need` -> the parts `push --resume`
                               sends or the refusal, and the door's `need` for held parts (push_vectors.py; W5 ph22)
+  spec/vectors/proposal-v1.json fidune.proposal-vectors.v1: the model's ui_show args -> the stamped proposal item or
+                              SSV-06.proposal; an item + the package now -> out_of_date and SSV-06.stale
+                              (proposal_vectors.py, proposal.py; W6-01 phase 23; Rust and Swift twins replay it)
+  spec/vectors/publication-v1.json, offer-v1.json, sponsor-v1.json  the W6 Space formats (space_formats_vectors.py;
+                              publication.py, offer.py, sponsor.py, hosted.surfaces_problems; phase 23): a record ->
+                              rule IDs, and the fixed label or delivery line of an accepted one
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -531,6 +539,10 @@ def build() -> dict[str, bytes]:
     from . import schema_rev4_vectors
     files["schema-rev4-v1.json"] = _dump({"format": schema_rev4_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-4",
                                           "supersedes": {}, "cases": schema_rev4_vectors.cases()})
+    from . import schema_rev5_vectors
+    files["schema-rev5-v1.json"] = _dump({"format": schema_rev5_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-5",
+                                          "supersedes": {k: list(v) for k, v in schema_rev5_vectors.SUPERSEDES.items()},
+                                          "cases": schema_rev5_vectors.cases()})
     from . import cite_vectors
     files["cite-v1.json"] = _dump(cite_vectors.doc(), ascii_only=True)
     from . import review_gate_vectors
@@ -555,6 +567,12 @@ def build() -> dict[str, bytes]:
     from . import edit_ops_vectors
     files["edit-ops-v1.json"] = _dump(edit_ops_vectors.doc(), ascii_only=True)
     files["push-v2.json"] = _dump(push_vectors.doc_v2(), ascii_only=True)
+    from . import proposal_vectors
+    files["proposal-v1.json"] = _dump(proposal_vectors.doc(), ascii_only=True).replace(b'"cases": [\n', b'"emit": [\n', 1)
+    from . import space_formats_vectors as sfv
+    files["publication-v1.json"] = _dump(sfv.publication_doc(), ascii_only=True)
+    files["offer-v1.json"] = _dump(sfv.offer_doc(), ascii_only=True)
+    files["sponsor-v1.json"] = _dump(sfv.sponsor_doc(), ascii_only=True)
     files["SHA256SUMS"] = sha256sums(files)
     return files
 

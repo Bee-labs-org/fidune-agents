@@ -24,6 +24,7 @@ never ships a view. The data schemas are `spec/components/` and the list is `spe
 | `lesson`, `course_outline` (revision 5) | `{version: 1}` | `content.course`, `min_catalogue: 5` |
 | `doc_viewer` (revision 5) | `{version: 1}` | `tools.files` and a `content.media` item of kind `document`, `min_catalogue: 5` |
 | `challenge` version 2 (revision 5) | `{version: 2}` | `tools.challenges.experiences` (the Space daily challenges it opens), `min_catalogue: 5` |
+| `proposal` (revision 6) | `{version: 1}` | `min_catalogue: 6`; the model asks for it through `ui_show`, code checks it and stamps who made it |
 
 - Revision 4: `program_calendar`, `checklist`, `goal_ring`, `habit_streak` and `badge` are built by code from the
   enrollment and recorded progress; `flashcards` and `quiz` are asked for by the model through `ui_show` and checked by
@@ -33,6 +34,10 @@ never ships a view. The data schemas are `spec/components/` and the list is `spe
   body at most 3500 bytes; a document is a `content.media` item of kind `document` (a PDF, with rights). Tools
   (`booking`, `files`, `challenges`, …), `content.course` and `jobs` (fitness and nutrition only) are accepted in a
   draft, but `submit` refuses each until its review gate opens, so leave them out unless the creator asks.
+- Revision 6 (package schema revision 5): a `proposal` is a typed plan the person can accept item by item:
+  `{title, items: [{title, kind: session|task|meal|reminder, at?, duration_min?}] 1..20, expires_at, material?}`.
+  `at` is a date or a local `YYYY-MM-DDTHH:MM`; `expires_at` a UTC time within 90 days. Never write `made_by`,
+  `based_on` or an id: code sets them from the package. A proposal made from an older version is shown "out of date".
 - Always set `ui.fallback: "cards"` so an older app shows cards instead.
 - `ui.cards` lists the cards the agent may show: `text`, `checklist`, `plan_week`, `progress_chart`, `meal_plan`,
   `shopping_list`, `creator_case`.

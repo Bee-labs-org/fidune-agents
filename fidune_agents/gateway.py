@@ -258,7 +258,8 @@ class Gateway:
         if len(self.ui) >= kit.UI_SHOW_MAX or self.ui_failed >= kit.UI_SHOW_FAILURES:
             raise ValueError("ui_show is used up for this turn")
         try:
-            item = kit.ui_show(self.pkg, self.inst, self.today, c, args, len(self.ui) + 1, self.granted())
+            item = kit.ui_show(self.pkg, self.inst, self.today, c, args, len(self.ui) + 1, self.granted(),
+                               now=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
         except kit.UIError as e:
             self.ui_failed += 1
             if e.rule:

@@ -1060,6 +1060,14 @@ def _today_checks(m: dict, errors: list[str]) -> None:
             errors.append("[SPC-15.today] today.progress must be within 0..1")
 
 
+def _sponsor_checks(m: dict, errors: list[str]) -> None:
+    """W6 (SSV-30, D-85, phase 23): a sponsor-v1 mark, on an experience only (sponsor.py)."""
+    if "sponsor" not in m:
+        return
+    from . import sponsor
+    errors.extend(sponsor.where_problems(m["kind"]) + sponsor.problems(m["sponsor"]))
+
+
 def _space_checks(m: dict, errors: list[str]) -> None:
     if m["kind"] != "space":
         return
@@ -1174,6 +1182,7 @@ def build_experience(manifest: dict, root: Path | None = None, pii: bool = False
     _today_checks(manifest, errors)
     _space_checks(manifest, errors)
     _hosted_checks(manifest, errors)
+    _sponsor_checks(manifest, errors)
     rules.declarative(manifest, "manifest", errors, links=True)
     _text_checks(manifest, errors, pii)
     data = canonical_bundle(manifest)

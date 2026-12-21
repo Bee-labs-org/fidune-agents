@@ -21,6 +21,11 @@ These run in `validate --strict` and in the staff `submit` pre-check only. They 
                           and markers in the path or fragment ("/ref=", "#aff=") count. YouTube and Spotify share
                           ids (`si`, ...) are notices.
   SPK-12.unused (notice)  a declared material (schema revision 4) that no knowledge entry cites (phase 19).
+  STD-43.no_members_only (error)  an agent package's `content.*` holds an item marked members-only: a key
+                          `members_only` (any value but false), or `access` / `visibility` set to members, members_only
+                          or members-only. Members-only items live in the Space table behind an entitlement, so nothing
+                          secret sits in a basic package (lead D-91, #672 item 11; phase 23). Experiences are Space
+                          records and are not checked.
   lint.ranking (error)    a ranked experience's text promises rewards in kind (gift cards, vouchers, coupons) or ranks
                           by time spent (SPC-12; the validator's SPC-12.ranked already refuses cash, prizes, payouts).
 """
@@ -146,11 +151,34 @@ def lint_manifest(m: dict, files: dict | None = None) -> dict:
         from .package import unused_materials
         for mid in unused_materials(m):
             notices.append(f"[SPK-12.unused] materials '{mid}': no knowledge entry cites it; remove it or add entries")
+    if m.get("format") == "fidune.agent.v1":
+        for where in members_only(m.get("content")):
+            errors.append(f"[STD-43.no_members_only] {where}: members-only items live in the Space table behind an "
+                          "entitlement, never in a package")
     if m.get("ranked") or m.get("scoring"):
         for where, text in _all_texts({k: v for k, v in m.items() if k not in ("links", "creator")}):
             if RANKING.search(text):
                 errors.append(f"[lint.ranking] {where}: rankings are for fun; no cash, prizes or ranking by time spent")
     return {"errors": errors, "notices": notices}
+
+
+MEMBERS_VALUES = ("members", "members_only", "members-only")
+
+
+def members_only(value, path: str = "content") -> list[str]:
+    """STD-43.no_members_only: the paths under `content` of every object marked members-only, in document order."""
+    out: list[str] = []
+    if isinstance(value, dict):
+        marked = ("members_only" in value and value["members_only"] is not False) or any(
+            isinstance(value.get(k), str) and value[k].strip().lower() in MEMBERS_VALUES for k in ("access", "visibility"))
+        if marked:
+            out.append(path)
+        for k, v in value.items():
+            out += members_only(v, f"{path}.{k}")
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            out += members_only(v, f"{path}[{i}]")
+    return out
 
 
 def lint(pkg) -> dict:
