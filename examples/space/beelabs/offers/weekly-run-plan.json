@@ -1,0 +1,27 @@
+{
+  "format": "fidune.offer.v1",
+  "id": "weekly-run-plan",
+  "space": "beelabs",
+  "title": "Weekly run plan",
+  "version": 1,
+  "level": "basic",
+  "recurs": {
+    "every": "week",
+    "first_on": "2027-01-04"
+  },
+  "delivers": "agent",
+  "personalised_from": [
+    "goal",
+    "progress.summary"
+  ],
+  "allowance": {
+    "runs": 4
+  },
+  "missing_info": "If your goal is missing, the coach asks you first and waits for your answer.",
+  "on_cancel": "Nothing more is made after you cancel; your past plans stay on your device.",
+  "on_missed": "A missed week is skipped and the next plan starts from where you are.",
+  "price": {
+    "kind": "free"
+  },
+  "backup_reviewer": false
+}

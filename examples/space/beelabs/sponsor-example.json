@@ -1,0 +1,32 @@
+{
+  "format": "fidune.publication.v1",
+  "id": "winter-shoe-care",
+  "space": "beelabs",
+  "title": "Looking after running shoes in winter",
+  "kind": "article",
+  "issue": false,
+  "version": 1,
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Dry them slowly"
+    },
+    {
+      "type": "text",
+      "text": "Take out the insoles and let wet shoes dry at room temperature, away from a heater."
+    },
+    {
+      "type": "text",
+      "text": "Rotate two pairs if you run on wet days often."
+    }
+  ],
+  "datasets": [],
+  "corrections": [],
+  "made_by": {
+    "creator": "BeeLabs"
+  },
+  "sponsor": {
+    "brand": "Example Brand",
+    "category": "sports"
+  }
+}

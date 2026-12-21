@@ -10,7 +10,9 @@ Writes:
                                           (cases.forms gives the rule IDs; [] = valid)
   tests/parity/expected.json              per bundle: digest + rule IDs; classifier, health, program and
                                           meal cases with this code's answers; since 2026-12-14 (contract §K1) also
-                                          forms, passages, passage_split, tokens, pinned and ui
+                                          forms, passages, passage_split, tokens, pinned and ui; since W6 (phase 25)
+                                          pilot: every examples/space/beelabs/ file with its format, sha256 and
+                                          rule IDs ([] = valid), so cloud and app fixtures load the same bytes
 The Rust crate must give the same answers on the same bytes. Scenario parity is phase 02.
 """
 
@@ -417,7 +419,29 @@ def _cases(pkgs: dict) -> dict:
     cases["ui"] = _ui_cases(pkgs)
     cases["ui_rev4"] = _ui_rev4_cases(pkgs)
     cases["cite"] = _cite_cases(pkgs[MATERIALS_SAMPLE])
+    cases["pilot"] = pilot_cases()
     return cases
+
+
+PILOT = ROOT / "examples" / "space" / "beelabs"
+
+
+def pilot_cases() -> list[dict]:
+    """W6 pilot content (plan 20261219-2126 agents phase 25, D-94): each file under examples/space/beelabs/ with its
+    sha256 and the rule IDs its own format's checker gives (publication-v1, offer-v1; [] = valid). Files with no
+    frozen format (catalogue drafts, samples, synthetic people) carry `format: null` and `rules: []`; their checks are
+    tests/test_pilot_examples.py."""
+    import hashlib
+    from . import offer, publication
+    out = []
+    for f in sorted(p for p in PILOT.rglob("*.json")):
+        data = f.read_bytes()
+        doc = json.loads(data)
+        fmt = doc.get("format") if isinstance(doc, dict) else None
+        rules = publication.rule_ids(doc) if fmt == publication.FORMAT else offer.rule_ids(doc) if fmt == offer.FORMAT else []
+        out.append({"file": f.relative_to(ROOT).as_posix(), "format": fmt, "sha256": hashlib.sha256(data).hexdigest(),
+                    "rules": rules})
+    return out
 
 
 def _cite_cases(pkg) -> list[dict]:

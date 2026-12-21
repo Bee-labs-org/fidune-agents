@@ -2700,6 +2700,62 @@
     "text": "call +1​ 415 555 0100"
    }
   ],
+  "pilot": [
+   {
+    "file": "examples/space/beelabs/catalogue-entries.json",
+    "format": null,
+    "rules": [],
+    "sha256": "28274c672e48377f8cf21afc4eca1325b1cf31738e608eca3070a4d59361584d"
+   },
+   {
+    "file": "examples/space/beelabs/offers/reviewed-run-plan.json",
+    "format": "fidune.offer.v1",
+    "rules": [],
+    "sha256": "bb4d089bf335c0dcbdeaa0812f3dfd566d3467b8b874b67daf63489e5e5c4676"
+   },
+   {
+    "file": "examples/space/beelabs/offers/weekly-run-plan.json",
+    "format": "fidune.offer.v1",
+    "rules": [],
+    "sha256": "f032fe679dbf4ca78eb9e8ec5b16cbf22155dc6c39294f953a71f2ca6dc4c356"
+   },
+   {
+    "file": "examples/space/beelabs/publications/active-minutes-winter.v1.json",
+    "format": "fidune.publication.v1",
+    "rules": [],
+    "sha256": "e8a171427729ee255eddbcce4d7f42fe42943ab3431c3809059bb9667d755673"
+   },
+   {
+    "file": "examples/space/beelabs/publications/active-minutes-winter.v2.json",
+    "format": "fidune.publication.v1",
+    "rules": [],
+    "sha256": "2309d3c1c2f4fc71ac00df27d199c10185dac3d1030dea42b8afd527542b3d90"
+   },
+   {
+    "file": "examples/space/beelabs/publications/beelabs-weekly-52.json",
+    "format": "fidune.publication.v1",
+    "rules": [],
+    "sha256": "86e4e6f1b7fa08ea16bdc1e36e0909e0910d3351ae3cfa3335ac30fb15074686"
+   },
+   {
+    "file": "examples/space/beelabs/samples.json",
+    "format": null,
+    "rules": [],
+    "sha256": "1d9724cc4f468708975ebba799bd76816c1fdf5e6e3356ccfe68e34356dbd934"
+   },
+   {
+    "file": "examples/space/beelabs/sponsor-example.json",
+    "format": "fidune.publication.v1",
+    "rules": [],
+    "sha256": "c164b57e02a84d5e64f87426582f1e02fe09b663ce66a64147437d7ab0f64a36"
+   },
+   {
+    "file": "examples/space/beelabs/synthetic-people.json",
+    "format": null,
+    "rules": [],
+    "sha256": "81bcb715bc9404f13f02f2e794f36e066a69ce7a2bd879ce94f93439f5e6a1bd"
+   }
+  ],
   "pinned": [
    {
     "pinned": true,

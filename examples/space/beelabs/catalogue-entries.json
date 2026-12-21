@@ -1,0 +1,148 @@
+{
+  "space": "beelabs",
+  "about": "What catalogue_draft would answer for each BeeLabs offering (cloud space-wire.md 15.2, SDS-02/03). price comes from Fidune's records, never typed.",
+  "entries": [
+    {
+      "id": "cd6ad8c075c41e0c733ece9e2",
+      "kind": "space",
+      "offering": "beelabs",
+      "address": "/s/beelabs",
+      "fields": {
+        "title": "BeeLabs",
+        "summary": "Walks, a weekly chart, a quick quiz and easy running plans from BeeLabs.",
+        "category": "fitness",
+        "languages": [
+          "en"
+        ],
+        "regions": [],
+        "outcomes": [
+          "A daily walk habit",
+          "Easy weekly running plans"
+        ],
+        "data_asked": [
+          "profile",
+          "goals"
+        ]
+      },
+      "price": {
+        "kind": "free"
+      }
+    },
+    {
+      "id": "cea194297470bf37e59248994",
+      "kind": "experience",
+      "offering": "beelabs.active-minutes",
+      "address": "/s/beelabs/cea194297470bf37e59248994",
+      "fields": {
+        "title": "Weekly active minutes",
+        "summary": "A dated chart of active minutes per week that you can explore.",
+        "category": "fitness",
+        "languages": [
+          "en"
+        ],
+        "regions": [],
+        "outcomes": [
+          "See how your week compares"
+        ],
+        "data_asked": []
+      },
+      "price": {
+        "kind": "free"
+      }
+    },
+    {
+      "id": "c14873e699b2c1d87e4f522a7",
+      "kind": "publication",
+      "offering": "active-minutes-winter",
+      "address": "/s/beelabs/c14873e699b2c1d87e4f522a7",
+      "fields": {
+        "title": "Active minutes in early winter",
+        "summary": "How a synthetic pilot group's active minutes changed as the days got shorter.",
+        "category": "fitness",
+        "languages": [
+          "en"
+        ],
+        "regions": [],
+        "outcomes": [
+          "A dated dataset you can check"
+        ],
+        "data_asked": []
+      },
+      "price": {
+        "kind": "free"
+      }
+    },
+    {
+      "id": "caf68f4d93f552346091ee82a",
+      "kind": "publication",
+      "offering": "beelabs-weekly-52",
+      "address": "/s/beelabs/caf68f4d93f552346091ee82a",
+      "fields": {
+        "title": "BeeLabs weekly, week 52",
+        "summary": "Two easy runs and one walk for the shortest days of the year.",
+        "category": "fitness",
+        "languages": [
+          "en"
+        ],
+        "regions": [],
+        "outcomes": [
+          "A simple plan for the week"
+        ],
+        "data_asked": []
+      },
+      "price": {
+        "kind": "free"
+      }
+    },
+    {
+      "id": "c9ff04f306439f10eb6ec3b53",
+      "kind": "offer",
+      "offering": "weekly-run-plan",
+      "address": "/s/beelabs/c9ff04f306439f10eb6ec3b53",
+      "fields": {
+        "title": "Weekly run plan",
+        "summary": "A free running plan each week, made on your device from your goal and progress.",
+        "category": "fitness",
+        "languages": [
+          "en"
+        ],
+        "regions": [],
+        "outcomes": [
+          "Four runs planned each week",
+          "Plans that follow your progress"
+        ],
+        "data_asked": [
+          "goals"
+        ]
+      },
+      "price": {
+        "kind": "free"
+      }
+    },
+    {
+      "id": "c0a514a2337abab2e9f7c56b8",
+      "kind": "offer",
+      "offering": "reviewed-run-plan",
+      "address": "/s/beelabs/c0a514a2337abab2e9f7c56b8",
+      "fields": {
+        "title": "Reviewed weekly run plan",
+        "summary": "A weekly running plan that a BeeLabs coach reviews within three days.",
+        "category": "fitness",
+        "languages": [
+          "en"
+        ],
+        "regions": [],
+        "outcomes": [
+          "A coach reviews each plan"
+        ],
+        "data_asked": [
+          "goals"
+        ]
+      },
+      "price": {
+        "kind": "credits",
+        "credits": 400
+      }
+    }
+  ]
+}

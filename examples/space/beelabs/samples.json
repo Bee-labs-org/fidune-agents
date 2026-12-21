@@ -1,0 +1,13 @@
+{
+  "about": "The schema revision 5 sample (SDS-15) Studio would add to each BeeLabs agent's catalogue entry; the packages themselves are unchanged (frozen parity bundles).",
+  "samples": {
+    "ai.fidune.reference.running-coach": {
+      "questions": 3,
+      "days": 3
+    },
+    "ai.fidune.reference.fitness-coach": {
+      "questions": 3,
+      "days": 2
+    }
+  }
+}

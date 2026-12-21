@@ -1,0 +1,37 @@
+{
+  "format": "fidune.publication.v1",
+  "id": "beelabs-weekly-52",
+  "space": "beelabs",
+  "title": "BeeLabs weekly, week 52",
+  "kind": "article",
+  "issue": true,
+  "version": 1,
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "This week in the BeeLabs Space"
+    },
+    {
+      "type": "text",
+      "text": "Short days make long runs harder. This week we suggest two easy runs and one walk, and a look at how the pilot group's active minutes changed since November."
+    },
+    {
+      "type": "heading",
+      "text": "Keep it easy"
+    },
+    {
+      "type": "text",
+      "text": "Easy means you can still talk in full sentences. If anything hurts, stop and rest."
+    },
+    {
+      "type": "open_experience",
+      "experience": "beelabs.daily-walk",
+      "label": "Start today's walk"
+    }
+  ],
+  "datasets": [],
+  "corrections": [],
+  "made_by": {
+    "creator": "BeeLabs"
+  }
+}

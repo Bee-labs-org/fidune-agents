@@ -1,0 +1,34 @@
+{
+  "format": "fidune.offer.v1",
+  "id": "reviewed-run-plan",
+  "space": "beelabs",
+  "title": "Reviewed weekly run plan",
+  "version": 1,
+  "level": "pro",
+  "recurs": {
+    "every": "week",
+    "first_on": "2027-01-04"
+  },
+  "delivers": "both",
+  "personalised_from": [
+    "goal",
+    "progress.summary",
+    "progress.runs_per_week"
+  ],
+  "allowance": {
+    "runs": 4
+  },
+  "human": {
+    "kind": "review",
+    "within_hours": 72
+  },
+  "missing_info": "If your goal is missing, the coach asks you first; the review waits for your answer.",
+  "on_cancel": "Nothing more is made or charged after you cancel.",
+  "on_missed": "If a review is late, that week's credits come back to you.",
+  "price": {
+    "kind": "credits",
+    "credits": 400
+  },
+  "places": 10,
+  "backup_reviewer": false
+}

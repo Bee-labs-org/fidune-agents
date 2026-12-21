@@ -1,0 +1,131 @@
+{
+  "format": "fidune.publication.v1",
+  "id": "active-minutes-winter",
+  "space": "beelabs",
+  "title": "Active minutes in early winter",
+  "kind": "analysis",
+  "issue": false,
+  "version": 1,
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Fewer minutes as the days got shorter"
+    },
+    {
+      "type": "text",
+      "text": "Across seven weeks the median fell from 150 to 118 active minutes a week, then rose again in mid December.\nEvery week counts all 12 synthetic people in the pilot group, so no week falls below the group size of 10."
+    },
+    {
+      "type": "chart_v2",
+      "chart": {
+        "title": "Median active minutes per week",
+        "style": "bar",
+        "as_of": "2026-12-20",
+        "points": [
+          {
+            "x": "2026-11-02",
+            "value": 142
+          },
+          {
+            "x": "2026-11-09",
+            "value": 150
+          },
+          {
+            "x": "2026-11-16",
+            "value": 138
+          },
+          {
+            "x": "2026-11-23",
+            "value": 131
+          },
+          {
+            "x": "2026-11-30",
+            "value": 120
+          },
+          {
+            "x": "2026-12-07",
+            "value": 118
+          },
+          {
+            "x": "2026-12-14",
+            "value": 126
+          }
+        ]
+      }
+    },
+    {
+      "type": "dataset_table",
+      "dataset": "active-minutes-weekly"
+    },
+    {
+      "type": "text",
+      "text": "Try the weekly chart yourself with your own minutes."
+    },
+    {
+      "type": "open_experience",
+      "experience": "beelabs.active-minutes",
+      "label": "Open the weekly chart"
+    }
+  ],
+  "datasets": [
+    {
+      "id": "active-minutes-weekly",
+      "title": "Median active minutes per week",
+      "source": "BeeLabs pilot logs of 12 synthetic people, made up for this example; not a study",
+      "rights": {
+        "owner": "BeeLabs",
+        "licence": "own"
+      },
+      "as_of": "2026-12-20",
+      "sha256": "f4af49e91d8eced607bf80c14fd7cbea4d32132a768702747fea23bf5eecb07d",
+      "columns": [
+        "week",
+        "median_minutes",
+        "people"
+      ],
+      "rows": [
+        [
+          "2026-11-02",
+          142,
+          12
+        ],
+        [
+          "2026-11-09",
+          150,
+          12
+        ],
+        [
+          "2026-11-16",
+          138,
+          12
+        ],
+        [
+          "2026-11-23",
+          131,
+          12
+        ],
+        [
+          "2026-11-30",
+          120,
+          12
+        ],
+        [
+          "2026-12-07",
+          118,
+          12
+        ],
+        [
+          "2026-12-14",
+          126,
+          12
+        ]
+      ]
+    }
+  ],
+  "corrections": [],
+  "made_by": {
+    "creator": "BeeLabs",
+    "agent": "ai.fidune.reference.fitness-coach",
+    "reviewed_by": "BeeLabs Studio staff"
+  }
+}

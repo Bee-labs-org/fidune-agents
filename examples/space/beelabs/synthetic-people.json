@@ -1,0 +1,366 @@
+{
+  "synthetic": true,
+  "about": "Made-up followers for the ST-B2 coaching rehearsal and the discovery pilot (D-94). No real person, tester name or contact; ids and labels only.",
+  "min_group": 10,
+  "people": [
+    {
+      "id": "syn-01",
+      "label": "Synthetic person 1",
+      "languages": [
+        "en"
+      ],
+      "region": "US",
+      "plan": "free",
+      "goal": "Run 5 km without stopping",
+      "progress": {
+        "summary": "No runs yet; walks most days",
+        "runs_per_week": 0
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "easy running plan",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-02",
+      "label": "Synthetic person 2",
+      "languages": [
+        "en"
+      ],
+      "region": "US",
+      "plan": "free",
+      "goal": "Run three times a week",
+      "progress": {
+        "summary": "1 runs last week, 3 km in total",
+        "runs_per_week": 1
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "weekly run",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-03",
+      "label": "Synthetic person 3",
+      "languages": [
+        "en"
+      ],
+      "region": "GB",
+      "plan": "free",
+      "goal": "Walk every day",
+      "progress": {
+        "summary": "2 runs last week, 7 km in total",
+        "runs_per_week": 2
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [
+        "active-minutes-winter"
+      ],
+      "search": {
+        "q": "walk",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-04",
+      "label": "Synthetic person 4",
+      "languages": [
+        "en"
+      ],
+      "region": "CA",
+      "plan": "free",
+      "goal": "Get back to running after a break",
+      "progress": {
+        "summary": "2 runs last week, 6 km in total",
+        "runs_per_week": 2
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "running plan",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-05",
+      "label": "Synthetic person 5",
+      "languages": [
+        "en"
+      ],
+      "region": "AU",
+      "plan": "pro",
+      "goal": "Run 5 km in under 35 minutes",
+      "progress": {
+        "summary": "3 runs last week, 12 km in total",
+        "runs_per_week": 3
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "reviewed-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "reviewed run plan",
+        "filters": {
+          "credits_max": 500
+        }
+      }
+    },
+    {
+      "id": "syn-06",
+      "label": "Synthetic person 6",
+      "languages": [
+        "en"
+      ],
+      "region": "US",
+      "plan": "free",
+      "goal": "Build a steady habit",
+      "progress": {
+        "summary": "1 runs last week, 4 km in total",
+        "runs_per_week": 1
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [
+        "active-minutes-winter"
+      ],
+      "search": {
+        "q": "active minutes",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-07",
+      "label": "Synthetic person 7",
+      "languages": [
+        "en"
+      ],
+      "region": "IE",
+      "plan": "free",
+      "goal": "Run 5 km without stopping",
+      "progress": {
+        "summary": "No runs yet; walks most days",
+        "runs_per_week": 0
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "weekly chart",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-08",
+      "label": "Synthetic person 8",
+      "languages": [
+        "en"
+      ],
+      "region": "NZ",
+      "plan": "free",
+      "goal": "Run three times a week",
+      "progress": {
+        "summary": "2 runs last week, 8 km in total",
+        "runs_per_week": 2
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "weekly-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "running",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-09",
+      "label": "Synthetic person 9",
+      "languages": [
+        "en"
+      ],
+      "region": "US",
+      "plan": "pro",
+      "goal": "Walk every day",
+      "progress": {
+        "summary": "3 runs last week, 14 km in total",
+        "runs_per_week": 3
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "reviewed-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [
+        "active-minutes-winter"
+      ],
+      "search": {
+        "q": "walk habit",
+        "filters": {
+          "credits_max": 500
+        }
+      }
+    },
+    {
+      "id": "syn-10",
+      "label": "Synthetic person 10",
+      "languages": [
+        "en"
+      ],
+      "region": "GB",
+      "plan": "pro",
+      "goal": "Get back to running after a break",
+      "progress": {
+        "summary": "2 runs last week, 6 km in total",
+        "runs_per_week": 2
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [
+        {
+          "offer": "reviewed-run-plan",
+          "version": 1
+        }
+      ],
+      "saved": [],
+      "search": {
+        "q": "run plan",
+        "filters": {
+          "credits_max": 500
+        }
+      }
+    },
+    {
+      "id": "syn-11",
+      "label": "Synthetic person 11",
+      "languages": [
+        "en"
+      ],
+      "region": "US",
+      "plan": "free",
+      "goal": "Run 5 km in under 35 minutes",
+      "progress": {
+        "summary": "1 runs last week, 3 km in total",
+        "runs_per_week": 1
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [],
+      "saved": [],
+      "search": {
+        "q": "weekly",
+        "filters": {
+          "free_only": true
+        }
+      }
+    },
+    {
+      "id": "syn-12",
+      "label": "Synthetic person 12",
+      "languages": [
+        "es",
+        "en"
+      ],
+      "region": "ES",
+      "plan": "free",
+      "goal": "Build a steady habit",
+      "progress": {
+        "summary": "2 runs last week, 7 km in total",
+        "runs_per_week": 2
+      },
+      "follows": [
+        "beelabs"
+      ],
+      "enrolments": [],
+      "saved": [
+        "active-minutes-winter"
+      ],
+      "search": {
+        "q": "plan",
+        "filters": {
+          "free_only": true
+        }
+      }
+    }
+  ]
+}
