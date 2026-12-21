@@ -77,5 +77,11 @@ time, hiding a URL): the bundle would do nothing on the iPhone and review would 
    digest in the entry's `hosted.manifest` (else `SPC-08.release`).
 5. Run `scripts/check.sh <kit>` and fix every line until `CHECKS PASSED`.
 
+## Resuming an upload
+
+If `fidune-agents push` stops after the draft exists, run the `fidune-agents push <bundle> --resume <draft>` line it
+prints, from the same folder: only the files, or parts of files, the server still needs are sent, then the same digest
+check. Never resume from a changed folder; push again for a new draft instead.
+
 See also rules/sdk.md (what the bundle may ask Fidune), rules/house.md, rules/accessibility.md and
 rules/experiences.md (the entry).
