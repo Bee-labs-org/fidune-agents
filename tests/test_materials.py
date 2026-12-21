@@ -18,6 +18,9 @@ from fidune_agents.materials import MergeError, merge_into, structure, structure
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "spec" / "vectors" / "materials-v1.json"
 AGENT = ROOT / "agents" / "interview-coach"
+# Under rev 4, SCR-15.source: once a package has materials, every knowledge entry names its source. interview-coach's
+# written entries have none, so an import into it is refused; the import paths run against phase 19's sourced sample.
+SOURCED = ROOT / "templates" / "ask-my-expertise" / "examples" / "materials"
 SHA = "ab" * 32
 RIGHTS = {"owner": "The creator", "licence": "own"}
 REV4 = "materials" in json.loads((ROOT / "fidune_agents" / "fidune-agent-v1.schema.json").read_text())["properties"]
@@ -219,18 +222,26 @@ class Merge(unittest.TestCase):
 
     @unittest.skipUnless(REV4, "schema rev 4 (phase 19) not on this branch yet: checked at the W5 merge")
     def test_validates_under_rev4(self):
+        manifest = json.loads((SOURCED / "agent.json").read_text())
         pdf = structure("pdf", sample_pdf(), "strength", "Strength Basics")
-        out = merge_into(self.manifest, pdf, RIGHTS, SHA)
+        out = merge_into(manifest, pdf, RIGHTS, SHA)
         out = merge_into(out, self.res, RIGHTS, "cd" * 32)
-        pkg = pkgmod.build(out, lambda rel, errs: pkgmod._read_inside(AGENT, rel, errs), root=AGENT)
+        pkg = pkgmod.build(out, lambda rel, errs: pkgmod._read_inside(SOURCED, rel, errs), root=SOURCED)
         self.assertEqual(len(pkg.knowledge), len(out["knowledge"]))
+
+    @unittest.skipUnless(REV4, "schema rev 4 (phase 19) not on this branch yet: checked at the W5 merge")
+    def test_unsourced_knowledge_is_refused_under_rev4(self):
+        out = merge_into(self.manifest, self.res, RIGHTS, SHA)  # interview-coach: written entries without source
+        with self.assertRaises(pkgmod.PackageError) as cm:
+            pkgmod.build(out, lambda rel, errs: pkgmod._read_inside(AGENT, rel, errs), root=AGENT)
+        self.assertIn("[SCR-15.source] knowledge[0] 'star-method'", str(cm.exception))
 
 
 class Cli(unittest.TestCase):
-    def setUp(self):
+    def setUp(self, source: Path = AGENT):
         self.tmp = Path(tempfile.mkdtemp())
         self.pkg = self.tmp / "agent"
-        shutil.copytree(AGENT, self.pkg)
+        shutil.copytree(source, self.pkg)
         (self.tmp / "rights.json").write_text(json.dumps(RIGHTS))
         self.before = (self.pkg / "agent.json").read_bytes()
 
@@ -263,7 +274,23 @@ class Cli(unittest.TestCase):
         self.assertIn("materials.empty", out)
         self.assertEqual((self.pkg / "agent.json").read_bytes(), self.before)
 
+    def sourced(self):
+        """The copy becomes phase 19's sourced sample (every entry has a source), so rev 4 accepts an import."""
+        self.tearDown()
+        self.setUp(SOURCED)
+
+    @unittest.skipUnless(REV4, "schema rev 4 (phase 19) not on this branch yet: checked at the W5 merge")
+    def test_import_into_unsourced_knowledge_writes_nothing(self):
+        (self.tmp / "t.md").write_text("# One\nA.\n")
+        code, out, err = self.run_cli("--kind", "text", "--file", str(self.tmp / "t.md"), "--title", "My Notes")
+        self.assertEqual(code, 1)
+        self.assertIn("[SCR-15.source] knowledge[0] 'star-method'", err)
+        self.assertIn("nothing was written", err)
+        self.assertEqual((self.pkg / "agent.json").read_bytes(), self.before)
+
     def test_import_text(self):
+        if REV4:
+            self.sourced()
         (self.tmp / "t.md").write_text("# One\nA.\n# Two\nB see https://x.example\n")
         code, out, err = self.run_cli("--kind", "text", "--file", str(self.tmp / "t.md"), "--title", "My Notes")
         self.assertIn("my-notes-001  One  (2 characters)", out)
@@ -302,6 +329,7 @@ class Cli(unittest.TestCase):
 
     @unittest.skipUnless(REV4, "schema rev 4 (phase 19) not on this branch yet: checked at the W5 merge")
     def test_import_pages_json(self):
+        self.sourced()
         (self.tmp / "p.json").write_text(json.dumps(sample_pdf()))
         code, out, err = self.run_cli("--kind", "pdf", "--pages-json", str(self.tmp / "p.json"), "--title",
                                       "Strength Basics", "--sha256", SHA, "--id", "strength")

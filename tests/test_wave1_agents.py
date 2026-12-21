@@ -25,8 +25,9 @@ START = date(2026, 12, 7)
 # G-1 / D-1 (plan 20261219-2126): wave 1 adds no package-schema change, so the EIF and its PCRs stay as they are.
 # Schema rev 2 (W2-04, tag schema-rev2) changed it on purpose, once for the wave (wave 1 was 09e91747...f2b5);
 # schema rev 3 (W4-04, phase 17, tag schema-rev3; rev 2 was fdeedee9...f911; review fixes 2026-12-20 before the tag) is wave 4's one change (D-1, EIF-C);
-# any later change waits for wave 5.
-SCHEMA_SHA256 = "f085d5e883376984d104958458fada4c144dc1fecfe3d56b42980ba82ba9cf24"
+# schema rev 4 (W5-01a, phase 19, tag schema-rev4; rev 3 was f085d5e8...cf24) is wave 5's one change (D-47..D-49, EIF-D);
+# any later change waits for wave 6.
+SCHEMA_SHA256 = "c154b905ecc39fdb1baf5518b2ebc0a48eaacc4b9b91a71cc4dac82860ba4740"
 # The app's RepTarget.parse: a leading number or range, then "sec..." for a timed set, then an optional "each ...".
 REPS = re.compile(r"^[1-9][0-9]*(-[1-9][0-9]*)?( seconds)?( each (side|leg|arm))?$")
 
