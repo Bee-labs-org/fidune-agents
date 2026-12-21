@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.meal-prep-coach",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Sunday Meal Prep Coach",
   "summary": "One cooking session for the week: picks batch recipes that avoid your allergies, gives the prep order and how long each keeps in the fridge, and builds one shopping list. Everyday meal ideas, not medical nutrition advice.",
   "profile": "lite",

@@ -56,7 +56,7 @@ class EveryPackageFits(unittest.TestCase):
 
     def test_reference_levels_and_versions(self):
         want = {"companion": "1.0.1", "companion-partner": "1.0.1", "diet-coach": "1.0.2", "fitness-coach": "1.0.1",
-                **{n: "1.0.0" for n in WAVE_1}}
+                **{n: "1.0.0" for n in WAVE_1}, "meal-prep-coach": "1.0.1"}  # D-106 content change
         for name, version in want.items():
             m = package.load(AGENTS / name).manifest
             self.assertEqual(m["levels"], ["basic", "pro"], name)
