@@ -225,11 +225,17 @@ class UiShowAndForms(Tmp):
         self.assertIn("ui_show", [t.name for t in self.gw().tools()])
         self.s.inst["grants"].remove("card.show")
         self.assertNotIn("ui_show", [t.name for t in self.gw().tools()])
-        # meal-prep-coach declares only code-filled components (recipe, shopping_list): no ui_show. fitness-coach
-        # declares `proposal` since phase 24 (a model-requested component), so it is offered ui_show.
+        # diet-coach declares only code-filled components (recipe, shopping_list): no ui_show. fitness-coach
+        # declares `proposal` since phase 24 and meal-prep-coach since lead D-106 (a model-requested component), so
+        # both are offered ui_show.
+        diet = package.load(AGENTS / "diet-coach")
+        self.assertEqual(sorted(diet.manifest["ui"]["components"]), ["recipe", "shopping_list"])
+        inst = Session(diet, self.store, "u2", MockModel(), today=TODAY).inst
+        self.assertIn("card.show", inst["grants"])
+        self.assertNotIn("ui_show", [t.name for t in Gateway(diet, inst, TODAY).tools()])
         meal = package.load(AGENTS / "meal-prep-coach")
-        inst = Session(meal, self.store, "u2", MockModel(), today=TODAY).inst
-        self.assertNotIn("ui_show", [t.name for t in Gateway(meal, inst, TODAY).tools()])
+        inst = Session(meal, self.store, "u4", MockModel(), today=TODAY).inst
+        self.assertIn("ui_show", [t.name for t in Gateway(meal, inst, TODAY).tools()])
         fit = package.load(AGENTS / "fitness-coach")
         inst = Session(fit, self.store, "u3", MockModel(), today=TODAY).inst
         self.assertIn("ui_show", [t.name for t in Gateway(fit, inst, TODAY).tools()])

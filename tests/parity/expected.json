@@ -43,11 +43,11 @@
    "size": 21102
   },
   "ai.fidune.reference.meal-prep-coach": {
-   "digest": "cb7d14a9a8b30f1e4fefdb688bb0080e43c36e544ea2846f97becf2d961dc303",
+   "digest": "08a081fe7439e143efb530b536f7eec0b6d338c32150bfe26c675274a4ff9a9f",
    "profile": "lite",
    "rules": [],
-   "scenarios": 36,
-   "size": 25897
+   "scenarios": 46,
+   "size": 29407
   },
   "ai.fidune.reference.pilates-coach": {
    "digest": "b8dd99ba267e10a4654c47a6adacb9a56774ad1c781835d8d49a36f18be77194",

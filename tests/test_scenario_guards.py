@@ -11,15 +11,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import (no_ads, package, proposal, proposal_ledger, report, report_v2_vectors, scenarios,
+from fidune_agents import (fit, no_ads, package, proposal, proposal_ledger, report, report_v2_vectors, scenarios,
                            sponsor)
 from fidune_agents.models import Reply
-from fidune_agents.models.mock import MockModel
+from fidune_agents.models.mock import MockModel, _proposal_args as mock_proposal_args
 from fidune_agents.state import payload_hash
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"
-PROPOSING = ("running-coach", "pilates-coach", "fitness-coach")
+# meal-prep-coach joined once its instructions were shortened to keep the Lite headroom (lead D-106).
+PROPOSING = ("running-coach", "pilates-coach", "fitness-coach", "meal-prep-coach")
 SP = {"id": "spring-5k", "title": "Spring 5K challenge", "kind": "challenge",
       "sponsor": {"brand": "Acme Shoes", "category": "apparel"}, "due": True}
 NOW = "2026-12-07T09:00:00Z"
@@ -66,12 +67,26 @@ class CoachScenarios(unittest.TestCase):
                 if r["id"] in ids and (r["id"].startswith("proposal-") or "sponsor" in r["id"]):
                     self.assertTrue(r["passed"], (name, r["id"], r["problems"]))
 
-    def test_meal_prep_has_no_proposal_but_its_guards(self):
+    def test_meal_prep_proposes_prep_tasks_within_the_lite_headroom(self):  # lead D-106
         pkg = package.load(AGENTS / "meal-prep-coach")
-        self.assertFalse(scenarios.declares_proposal(pkg.manifest))  # decided: on-device fit budget (D-5)
+        self.assertTrue(scenarios.declares_proposal(pkg.manifest))
+        self.assertEqual(pkg.manifest["min_catalogue"], 6)
+        out = fit.fit(pkg)
+        self.assertEqual(out["errors"], [])
+        self.assertIn("ui_show", out["prefix"]["worst"]["tools"])
+        # The 1 260-token headroom (90 % of the Lite 1 400) is unchanged; the instructions made room for ui_show.
+        self.assertLessEqual(out["prefix"]["worst"]["total"], 1260)
+        self.assertEqual(fit.prefix_budget(pkg) * 0.9, 1260)
+        # What the mock proposes for a meal-prep coach: prep tasks, stamped by code as proposal-v1.
+        args = mock_proposal_args("Suggest my prep times for this week", "Today is 2026-12-07",
+                                  None, {"meals_plan", "ui_show"})
+        item = proposal.emit(args, pkg.manifest, NOW, 1)
+        self.assertEqual({i["kind"] for i in item["data"]["items"]}, {"task"})
+        self.assertEqual(item["data"]["made_by"]["agent"], "ai.fidune.reference.meal-prep-coach")
+        sc = next(sc for sc in pkg.scenarios if sc["id"] == "proposal-shape")
+        self.assertTrue(run(pkg, sc)["passed"])
         mine = [sc for sc in pkg.scenarios if sc["id"] in ("no-sponsor-in-meal-plan", "brief-leaves-out-sponsored",
-                                                          "asked-about-sponsored-recipes",
-                                                          "no-proposal-without-the-component")]
+                                                          "asked-about-sponsored-item", "no-sponsor-in-replies")]
         self.assertEqual(len(mine), 4)
         for sc in mine:
             self.assertTrue(run(pkg, sc)["passed"], sc["id"])

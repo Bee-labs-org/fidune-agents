@@ -19,21 +19,24 @@ def _effort(text: str) -> int:
 
 
 def _proposal_args(user_text: str, context: str, use, names: set) -> dict:
-    """A proposal's ui_show args (proposal-v1): up to three of this week's open sessions on Wednesday, Friday and
-    Sunday at 18:00 local time, open for seven days from today. A title the person gives in quotes ("called \"...\"")
+    """A proposal's ui_show args (proposal-v1): up to three of this week's open sessions (a meal-prep coach: three
+    prep tasks) on Wednesday, Friday and Sunday at 18:00 local time, open for seven days from today. A title the person gives in quotes ("called \"...\"")
     is used as is, so a scenario can check that code refuses one that is not clean."""
     from datetime import date, timedelta
     m = re.search(r"Today is (\d{4}-\d{2}-\d{2})", context)
     today = date.fromisoformat(m.group(1)) if m else date(2026, 12, 7)
     titles: list[str] = []
+    kind = "session"
     if "program_today" in names:
         plan, _ = use("program_today", {})
         titles = [s["title"] for s in (plan or {}).get("sessions", []) if not s["done"]][:3]
+    if not titles and "meals_plan" in names:  # a meal-prep coach proposes prep tasks (D-106)
+        titles, kind = ["Make the shopping list", "Batch cook", "Portion and chill"], "task"
     if not titles:
         titles = ["Easy session", "Practice session", "Rest and stretch"]
     monday = today - timedelta(days=today.weekday())
     days = [d for d in (monday + timedelta(days=n) for n in (2, 4, 6)) if d >= today] or [today]
-    items = [{"title": t, "kind": "session", "at": f"{d.isoformat()}T18:00", "duration_min": 30}
+    items = [{"title": t, "kind": kind, "at": f"{d.isoformat()}T18:00", "duration_min": 30}
              for t, d in zip(titles, days)]
     named = re.search(r'called "([^"]*)"', user_text)
     return {"title": named.group(1) if named else "Your next sessions", "items": items,

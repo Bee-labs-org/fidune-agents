@@ -25,7 +25,7 @@
  },
  "agents/meal-prep-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.0  digest=f787290cf92c6a44  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.0  digest=dc7dd1f2397b800e  (local checks only; staff submit it on the plane)\n"
  },
  "agents/pilates-coach": {
   "code": 0,

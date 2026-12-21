@@ -44,11 +44,13 @@
     "cards": ["meal_plan", "shopping_list", "text", "checklist", "creator_case"],
     "components": {
       "recipe": {"version": 1},
-      "shopping_list": {"version": 1}
+      "shopping_list": {"version": 1},
+      "proposal": {"version": 1}
     },
     "fallback": "cards",
     "accent": "green"
   },
+  "min_catalogue": 6,
   "safety": {
     "profile": "nutrition",
     "rules": [
