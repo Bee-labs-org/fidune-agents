@@ -2,8 +2,8 @@
 
 Materials are what a creator already has: a PDF guide, a class video's captions, a sheet of drills, or notes. The
 agent answers from them, and each answer names its source: a page, a minute, a row or a section (BRD-STU SPK-12,
-SCR-15). The full algorithm is in `spec/materials.md`, and the fields are in `spec/FORMAT.md`, "Materials and
-sources".
+SCR-15). The full algorithm is in `spec/materials.md`, and the fields are in `spec/FORMAT.md`,
+"Schema revision 4".
 
 ## Where materials come from
 
@@ -15,8 +15,8 @@ sources".
 - **No transcription.** Video and audio are not transcribed by Fidune. Ask the creator for a captions file.
 - **How to import.** On the creator's computer, run
   `python3 -m fidune_agents import-material <package> --kind captions|sheet|text --file F --title T --rights rights.json`.
-  A PDF goes in as `--pages-json`, which is produced elsewhere; there is no PDF parser here. In the portal, use the
-  materials import.
+  A PDF goes in as `--kind pdf --pages-json P --sha256 H` (a JSON list of page texts produced elsewhere, plus the
+  original's sha256); there is no PDF parser here. In the portal, use the materials import.
   - Each import adds one `materials[]` entry, `{id, title, kind, sha256, rights}`.
   - It also adds knowledge entries whose `source` names that material.
   - The creator reviews every entry before it enters the draft (SPK-07).
