@@ -16,6 +16,6 @@ here is derived from X (STV-36): the numbers are BeeLabs' own, made up for this 
 | `synthetic-people.json` | – | 12 synthetic followers for the ST-B2 coaching rehearsal and the discovery pilot (≥ `SpaceMinGroup` 10) |
 | `sponsor-example.json` | `fidune.publication.v1` + `sponsor-v1` | a sponsored article, **staff only** (`SpaceSponsored=staff`), synthetic brand "Example Brand", category `sports` |
 
-`SHA256SUMS` lists every JSON file; `tests/parity/expected.json` `cases.pilot` repeats each file's sha256 and rule IDs
+`SHA256SUMS` lists every JSON file; `tests/parity/expected.json` `pilot` (top level, not a crate case family) repeats each file's sha256 and rule IDs
 so the cloud sync script and the app demo transport can check they load the same bytes. Checks:
 `tests/test_pilot_examples.py`. No real person, tester name or contact appears anywhere.

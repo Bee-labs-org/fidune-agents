@@ -1,6 +1,6 @@
 """W6 pilot content: examples/space/beelabs/ (plan 20261219-2126 agents phase 25; lead D-94, D-67, D-80, D-85, D-91;
 BRD-STU §10 pilot order, SDS-02/03/15/24, SSV-01/13/16/18/30, STV-36). Every file validates with the phase 23 rules
-and is pinned by SHA256SUMS and tests/parity/expected.json `cases.pilot`, so cloud and app fixtures load the same bytes."""
+and is pinned by SHA256SUMS and tests/parity/expected.json `pilot`, so cloud and app fixtures load the same bytes."""
 
 from __future__ import annotations
 
@@ -88,7 +88,9 @@ class Pinned(unittest.TestCase):
 
     def test_parity_lists_every_file_valid(self):
         expected = json.loads((ROOT / "tests" / "parity" / "expected.json").read_text(encoding="utf-8"))
-        cases = expected["cases"]["pilot"]
+        # Top level, not a `cases` family: the Rust crate checks every case family and never reads Space records.
+        self.assertNotIn("pilot", expected["cases"])
+        cases = expected["pilot"]
         self.assertEqual(cases, parity.pilot_cases())
         self.assertEqual(len(cases), len(list(PILOT.rglob("*.json"))))
         self.assertTrue(all(c["rules"] == [] for c in cases), cases)

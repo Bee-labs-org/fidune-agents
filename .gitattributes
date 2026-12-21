@@ -5,5 +5,5 @@ spec/vectors/** -text
 examples/hosted/** -text
 houses/** -text
 sdk/** -text
-# W6 pilot content (agents phase 25): sha-checked by SHA256SUMS and tests/parity/expected.json cases.pilot.
+# W6 pilot content (agents phase 25): sha-checked by SHA256SUMS and tests/parity/expected.json pilot.
 examples/space/beelabs/** -text

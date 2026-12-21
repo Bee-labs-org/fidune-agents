@@ -10,8 +10,9 @@ Writes:
                                           (cases.forms gives the rule IDs; [] = valid)
   tests/parity/expected.json              per bundle: digest + rule IDs; classifier, health, program and
                                           meal cases with this code's answers; since 2026-12-14 (contract §K1) also
-                                          forms, passages, passage_split, tokens, pinned and ui; since W6 (phase 25)
-                                          pilot: every examples/space/beelabs/ file with its format, sha256 and
+                                          forms, passages, passage_split, tokens, pinned and ui. Since W6 (phase 25)
+                                          a top-level `pilot` (not a `cases` family: Space-side records the crate never
+                                          reads, D-19): every examples/space/beelabs/ file with its format, sha256 and
                                           rule IDs ([] = valid), so cloud and app fixtures load the same bytes
 The Rust crate must give the same answers on the same bytes. Scenario parity is phase 02.
 """
@@ -419,7 +420,6 @@ def _cases(pkgs: dict) -> dict:
     cases["ui"] = _ui_cases(pkgs)
     cases["ui_rev4"] = _ui_rev4_cases(pkgs)
     cases["cite"] = _cite_cases(pkgs[MATERIALS_SAMPLE])
-    cases["pilot"] = pilot_cases()
     return cases
 
 
@@ -593,6 +593,7 @@ def build() -> dict[str, bytes]:
         files[f"invalid/{name}.bundle.json"] = data
         expected["invalid"][name] = _refused(data)
     expected["cases"] = _cases(pkgs)
+    expected["pilot"] = pilot_cases()
     expected["cases"]["forms"] = []
     for name, data in sorted(_forms(bundles).items()):
         files[f"forms/{name}.bundle.json"] = data
