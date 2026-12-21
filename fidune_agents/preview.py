@@ -370,7 +370,7 @@ def run(args) -> int:
     m = p.manifest
     print(f"Preview  {m['kind']} '{m['title']}'  profile={m['profile']}  files={len(m['files'])}")
     print(f"  open {p.host_origin}/   (bundle origin {p.frame_origin}; 127.0.0.1 only; Ctrl-C stops)")
-    print("  close to, not equal to, the iPhone: same CSP string and messages, a desktop engine")
+    print("  close to, not equal to, the device: same CSP string and messages, a desktop engine")
     p.start()
     try:
         threading.Event().wait()

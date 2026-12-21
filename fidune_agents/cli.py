@@ -27,7 +27,7 @@
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
     python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
-    python -m fidune_agents login [--env dev]       # device code approved on the owner's iPhone (SBA-04, SBA-08)
+    python -m fidune_agents login [--env dev]       # device code approved on the owner's device (SBA-04, SBA-08)
     python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit] [--resume DRAFT]   # a hosted bundle as a draft; never publishes
     python -m fidune_agents drafts [<draft>]        # the Space's drafts, or one draft's checks and review notes
     python -m fidune_agents logout                  # revoke the grant and delete the stored token
@@ -678,7 +678,7 @@ def cmd_login(args) -> int:
 
 
 def cmd_logout(args) -> int:
-    """0 also when the server could not be told: the stored token is deleted (a warning says to revoke on the iPhone)."""
+    """0 also when the server could not be told: the stored token is deleted (a warning says to revoke on the device)."""
     return _remote(args, lambda b, r: (b.logout(), 0)[1])
 
 
@@ -807,7 +807,7 @@ def main(argv=None, *, remote_builder=None) -> int:
                        "(spec/space-sdk.md, SBA-02)")
     s.add_argument("bundle"); s.add_argument("--port", type=int, default=8787)
     s.add_argument("--frame-port", type=int, help="the bundle's origin (default: --port + 1)")
-    s.add_argument("--device", choices=["se", "pro-max"], default="se", help="iPhone SE 375x667 or Pro Max 440x956")
+    s.add_argument("--device", choices=["se", "pro-max"], default="se", help="small phone 375x667 (se) or large phone 440x956 (pro-max)")
     s.add_argument("--experience", help="the experience entry (its services and vote options; checked against the bundle)")
     s.add_argument("--space", help="the Space manifest (open_experience/open_agent ids must be in it)")
     s.add_argument("--anyway", action="store_true", help="serve a bundle that fails its checks (to watch the CSP)")
@@ -815,7 +815,7 @@ def main(argv=None, *, remote_builder=None) -> int:
                    "and the Space) and exit: no server, no network (the skill's check.sh)")
     s.set_defaults(fn=cmd_preview)
     envs = ["dev", "alpha", "local"]
-    s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your iPhone (drafts only)")
+    s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your device (drafts only)")
     s.add_argument("--env", choices=envs, default="dev", help="which Fidune plane (a pinned address; local = "
                    "FIDUNE_AGENTS_LOCAL_BASE on 127.0.0.1)")
     s.set_defaults(fn=cmd_login)

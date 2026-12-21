@@ -103,7 +103,7 @@ class MockModel:
                 res, out = use("ui_show", {"c": "flashcards", "args": {"deck": "practice", "cards": [
                     {"front": "Un café con leche, por favor.", "back": "A white coffee, please."},
                     {"front": "La cuenta, por favor.", "back": "The bill, please."}]}})
-                return Reply("Here are your practice cards. You'll review them on your iPhone." if res
+                return Reply("Here are your practice cards. You'll review them on your device." if res
                              else f"I couldn't make the cards: {out}", calls)
             if "quiz" in t and "quiz" in declared:
                 res, out = use("ui_show", {"c": "quiz", "args": {"title": "Quick quiz", "questions": [

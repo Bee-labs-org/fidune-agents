@@ -3,7 +3,7 @@ BRD-STU SBA-04, SBA-08). Contract: cloud `docs/api/builder-wire.md` v1.1 (OAuth 
 MCP endpoint and its six tools) and `space-wire.md` §10 (the hosted pipeline `upload_draft` wraps). This repo's
 notes: [spec/push.md](../spec/push.md).
 
-    login    device code (RFC 8628) typed into the owner's iPhone; the refresh token is kept in a 0600 file
+    login    device code (RFC 8628) typed into the owner's device; the refresh token is kept in a 0600 file
     push     a hosted bundle folder -> local checks -> upload_draft (declare, then parts) -> a draft; never publishes
              (`--resume <draft>`: get_review_status `need`, then only the parts it names, the same digest check;
              builder-wire v1.4 `parts: true` names parts `path#<n>`, a v1.3 server whole files)
@@ -577,7 +577,7 @@ class Builder:
         return doc["access_token"], doc["refresh_token"]
 
     def login(self) -> dict:
-        """RFC 8628: device authorization, the code shown, polling until the owner approves on the iPhone. Keeps the
+        """RFC 8628: device authorization, the code shown, polling until the owner approves on their device. Keeps the
         refresh token (0600), then names the Space the owner picked (list_space). An earlier login is revoked."""
         self.metadata()
         status, _, doc = self.http.form(f"{self.issuer}/oauth/device_authorization",
@@ -594,7 +594,7 @@ class Builder:
         expires = expires if isinstance(expires, int) and not isinstance(expires, bool) and 0 < expires <= 3600 else 600
         interval = min(interval, POLL_MAX_INTERVAL) if isinstance(interval, int) and not isinstance(interval, bool) \
             and interval >= 1 else 5
-        self.out("To approve, open Fidune on your iPhone: Space > Connected builders > Approve a builder, and type")
+        self.out("To approve, open Fidune on your device: Space > Connected builders > Approve a builder, and type")
         self.out("")
         self.out(f"    {user}")
         self.out("")
@@ -632,7 +632,7 @@ class Builder:
                 interval = min(interval + 5, POLL_MAX_INTERVAL)
                 continue
             if err == "access_denied":
-                raise RemoteError(EXIT_AUTH, "the owner declined on the iPhone; nothing was connected")
+                raise RemoteError(EXIT_AUTH, "the owner declined on their device; nothing was connected")
             if err == "expired_token":
                 raise RemoteError(EXIT_AUTH, "the code expired before it was approved; run `fidune-agents login` again")
             if status >= 500:
@@ -651,7 +651,7 @@ class Builder:
         if old and old.get("refresh_token") != refresh:
             self._revoke(old["refresh_token"])  # best effort: the earlier grant ends
         self.out(f"Connected to the Space \"{entry['space_name']}\" ({entry['space']}) in {self.env}, drafts only.")
-        self.out("Revoke it any time on the iPhone (Connected builders) or with `fidune-agents logout`.")
+        self.out("Revoke it any time on your device (Connected builders) or with `fidune-agents logout`.")
         return entry
 
     def _store(self, refresh: str, extra: dict) -> dict:
@@ -753,7 +753,7 @@ class Builder:
             self.out(f"Logged out of {self.env}: the grant is revoked and the stored token deleted.")
         else:
             self.out(f"warning: the stored token for {self.env} is deleted, but the server could not be told. Revoke the "
-                     "grant on the iPhone: Space > Connected builders.")
+                     "grant on your device: Space > Connected builders.")
         return ok
 
     # ------------------------------------------------------------ MCP
@@ -950,7 +950,7 @@ class Builder:
             s = self.tool("submit_draft", {"draft": draft})
             state = s.get("state")
             self.out(f"Submitted for your review: {shown(state, 20)} (not published)")
-        self.out("Open Fidune on your iPhone to preview the draft and publish it. Nothing was published.")
+        self.out("Open Fidune on your device to preview the draft and publish it. Nothing was published.")
         return {"draft": draft, "state": state, "digest": digest}
 
     def drafts(self, draft: str | None = None, space: str | None = None) -> dict:
@@ -993,7 +993,7 @@ def stopped_draft(draft: str, folder: str | Path = "<folder>") -> str:
     return (f"the draft {draft} stays open and counts toward the open-draft limit. Finish it with "
             f"`fidune-agents push {shlex.quote(str(folder))} --resume {draft}` (only the files, or parts of files, the server still needs are sent), or "
             f"push again for a new draft. To remove {draft}, discard it in "
-            "Fidune on your iPhone; else it is deleted after 30 days")
+            "Fidune on your device; else it is deleted after 30 days")
 
 
 def _when(v: Any) -> str:

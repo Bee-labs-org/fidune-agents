@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -290,7 +291,7 @@ class Push(World):
         self.assertIn("Do not publish this draft", err)
 
     def test_a_revoked_grant_fails_at_once(self):
-        """SBA-04: the owner revokes on the iPhone; the next push exits 3 before any upload and forgets the login."""
+        """SBA-04: the owner revokes on their device; the next push exits 3 before any upload and forgets the login."""
         for g in self.door.grants:
             self.door.revoke_grant(g)
         code, _, err = self.cli("push", str(GAME), "--env", "local")
@@ -720,7 +721,7 @@ class StoppedUpload(World):
         self.assertEqual(d["state"], "open")
         self.assertIn(f"the draft {d['draft']} stays open", err)
         self.assertIn(f"fidune-agents push {GAME} --resume {d['draft']}", err)
-        self.assertIn("discard it in Fidune on your iPhone", err)
+        self.assertIn("discard it in Fidune on your device", err)
         self.assertIn("30 days", err)
 
     def test_a_busy_gateway_is_tried_once_more(self):
@@ -1222,6 +1223,38 @@ class SmallFixes(unittest.TestCase):
         r = subprocess.run([sys.executable, "-m", "unittest", "tests.test_cli_push.Plan"], cwd=ROOT,
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+
+
+class DeviceNotIPhone(unittest.TestCase):
+    """STU-13, lead D-112: what the CLI prints, its help and the local preview say "device", never "iPhone"."""
+
+    FILES = ("fidune_agents/cli.py", "fidune_agents/remote.py", "fidune_agents/preview.py",
+             "fidune_agents/preview_host.html", "fidune_agents/models/mock.py")
+
+    def test_sources_name_no_iphone(self):
+        for rel in self.FILES:
+            self.assertNotIn("iphone", (ROOT / rel).read_text(encoding="utf-8").lower(), rel)
+
+    def test_every_help_text(self):
+        top = text_of(["--help"])
+        cmds = re.search(r"\{([a-z,-]+)\}", top).group(1).split(",")
+        self.assertIn("login", cmds)
+        for cmd in cmds:
+            text = text_of([cmd, "--help"])
+            self.assertIn("usage:", text, cmd)
+            self.assertNotIn("iphone", text.lower(), cmd)
+        self.assertNotIn("iphone", top.lower())
+        self.assertIn("a code you approve on your device", " ".join(top.split()))
+
+
+def text_of(argv) -> str:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        try:
+            cli.main(argv)
+        except SystemExit:
+            pass
+    return out.getvalue()
 
 
 if __name__ == "__main__":
