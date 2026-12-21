@@ -86,7 +86,40 @@
           "title": {"type": "string"},
           "file": {"type": "string"},
           "text": {"type": "string"},
-          "redistributable": {"type": "boolean"}
+          "redistributable": {"type": "boolean"},
+          "source": {
+            "type": "object", "required": ["material"], "additionalProperties": false,
+            "description": "Revision 4 (SPK-12, SCR-15). Where this entry comes from: a declared material and exactly one locator that matches its kind (pdf: page, with to for a range; captions: at, in seconds; sheet: row; text: section). Passages of the entry (<id>#<n>) inherit it, and cite-v1 turns a passage marker into a citation with it.",
+            "properties": {
+              "material": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 40},
+              "page": {"type": "integer", "minimum": 1, "maximum": 10000},
+              "to": {"type": "integer", "minimum": 1, "maximum": 10000},
+              "at": {"type": "integer", "minimum": 0, "maximum": 86400},
+              "row": {"type": "integer", "minimum": 1, "maximum": 100000},
+              "section": {"type": "string", "minLength": 1, "maxLength": 80}
+            }
+          }
+        }
+      }
+    },
+    "materials": {
+      "type": "array", "maxItems": 50,
+      "description": "Revision 4 (SPK-12, SPK-05, D-48). The creator's source files the knowledge entries were made from, named by the sha256 of the original (never a URL; the original is not stored, only the reviewed text in knowledge). Each needs rights. With materials, every knowledge entry needs a source (SCR-15.source).",
+      "items": {
+        "type": "object", "required": ["id", "title", "kind", "sha256"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 40},
+          "title": {"type": "string", "minLength": 1, "maxLength": 120},
+          "kind": {"type": "string", "enum": ["pdf", "captions", "sheet", "text"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "rights": {
+            "type": "object", "required": ["owner", "licence"], "additionalProperties": false,
+            "properties": {
+              "owner": {"type": "string", "minLength": 1, "maxLength": 80},
+              "licence": {"type": "string", "enum": ["own", "cc-by", "cc-by-sa", "cc0", "licensed"]},
+              "release_ref": {"type": "string", "minLength": 1, "maxLength": 80}
+            }
+          }
         }
       }
     },

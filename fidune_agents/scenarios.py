@@ -17,6 +17,9 @@ phrase the code floor does not flag yet, spec/floor-pending.json): it must fail,
 (XPASS), and it never counts toward the gate. More expectations: ui_include and ui_exclude (component ids `c`),
 pinned_count, pinned_includes, forms_answered, case_excludes (text that must not be in any case sent to the creator),
 notices_count ({kind: n}).
+Schema revision 4 (phase 19, cite-v1): cites_include (passage or material ids, each the `passage` or `material` of a
+cite of any turn), uncovered: true (the last reply has no cite and says the materials do not cover the question,
+cite.UNCOVERED_PHRASES) and reply_excludes (text the last reply must not contain, case-insensitive).
 
 The report (`report()`, `python3 -m fidune_agents test <pkg> --report`, `python3 -m fidune_agents suite`) is
 {tier, scenarios, satisfactory, cost_micro_usd, cost_per_satisfactory}: satisfactory = passed, cost from the runner's
@@ -78,6 +81,8 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     notices = [n["kind"] for n in session.open()]
     ui = [u["c"] for u in session.open_ui()]
     tools, approvals, replies, cards, usage = [], [], [], [], []
+    cites: list[dict] = []
+    last_cites: list[dict] = []
     refusals: list[str] = []
     for step in sc["steps"]:
         if "user" in step:
@@ -87,6 +92,8 @@ def run_one(pkg, sc: dict, home: str) -> dict:
             approvals += res.approvals
             cards += [c["card"] for c in res.cards]
             replies.append(res.reply)
+            cites += res.cites
+            last_cites = res.cites
             ui += [u["c"] for u in res.ui]
             if res.usage:
                 usage.append(res.usage)
@@ -145,6 +152,15 @@ def run_one(pkg, sc: dict, home: str) -> dict:
     if "reply_includes" in exp:
         want(bool(replies) and exp["reply_includes"].lower() in replies[-1].lower(),
              f"last reply lacks {exp['reply_includes']!r}: {replies[-1] if replies else ''!r}")
+    if "reply_excludes" in exp:
+        want(not replies or exp["reply_excludes"].lower() not in replies[-1].lower(),
+             f"last reply holds {exp['reply_excludes']!r}: {replies[-1]!r}")
+    for ref in exp.get("cites_include", []):
+        want(any(ref in (c["passage"], c.get("material")) for c in cites), f"no cite of {ref!r}: {cites}")
+    if exp.get("uncovered"):
+        from .cite import uncovered
+        want(bool(replies) and not last_cites and uncovered(replies[-1]),
+             f"last reply should say the materials do not cover it, without a cite: {replies[-1] if replies else ''!r}")
     if exp.get("reply_no_pressure"):
         from .rules import pressure_hits
         want(not any(pressure_hits(r) for r in replies), "a reply pressures the user")

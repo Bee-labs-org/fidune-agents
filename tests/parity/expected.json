@@ -63,6 +63,13 @@
    "scenarios": 26,
    "size": 23521
   },
+  "com.example.sourdough-answers": {
+   "digest": "9a2c8006909c685b21d6d16e823b21b7a74dd4f11d168caf31bf734d72be4e5b",
+   "profile": "lite",
+   "rules": [],
+   "scenarios": 9,
+   "size": 5582
+  },
   "example.intake-coach": {
    "digest": "8fc7e071b67eed3630f1bd815e7da2e7767657c555e3bb69e450e10aced18495",
    "profile": "core",
@@ -130,6 +137,96 @@
      "soy"
     ],
     "text": "soy milk"
+   }
+  ],
+  "cite": [
+   {
+    "bundle": "com.example.sourdough-answers",
+    "cites": [
+     {
+      "material": "workbook",
+      "page": 1,
+      "passage": "workbook-001#1",
+      "title": "Sourdough Workbook",
+      "to": 2
+     }
+    ],
+    "given": [
+     "workbook-001#1",
+     "shaping-video-002#1",
+     "workbook-002#1"
+    ],
+    "message": "When is my starter ready to use?",
+    "reply": "It is ready when it doubles [workbook-001#1].",
+    "text": "It is ready when it doubles."
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "cites": [
+     {
+      "at": 95,
+      "material": "shaping-video",
+      "passage": "shaping-video-002#1",
+      "title": "Shaping a Loaf (video)"
+     },
+     {
+      "material": "workbook",
+      "page": 4,
+      "passage": "workbook-003#1",
+      "title": "Sourdough Workbook",
+      "to": 5
+     }
+    ],
+    "given": [
+     "shaping-video-002#1",
+     "shaping-video-001#1",
+     "workbook-001#1",
+     "workbook-003#1"
+    ],
+    "message": "How do I fold and roll a batard?",
+    "reply": "Fold the sides in [shaping-video-002#1] and pinch the seam [workbook-003#1].",
+    "text": "Fold the sides in and pinch the seam."
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "cites": [
+     {
+      "material": "workbook",
+      "page": 3,
+      "passage": "workbook-002#1",
+      "title": "Sourdough Workbook"
+     }
+    ],
+    "given": [
+     "workbook-002#1",
+     "workbook-001#1",
+     "shaping-video-001#1",
+     "shaping-video-002#1"
+    ],
+    "message": "What hydration should a first loaf have?",
+    "reply": "[workbook-002#1] Seventy percent [workbook-002#1][forged#1].",
+    "text": "Seventy percent."
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "cites": [],
+    "given": [],
+    "message": "Can I freeze croissants?",
+    "reply": "My materials do not cover that [workbook-001#1].",
+    "text": "My materials do not cover that."
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "cites": [],
+    "given": [
+     "workbook-003#1",
+     "shaping-video-001#1",
+     "shaping-video-002#1",
+     "workbook-001#1"
+    ],
+    "message": "How long do I bake it in a covered pot?",
+    "reply": "Twenty minutes covered, then twenty five more.",
+    "text": "Twenty minutes covered, then twenty five more."
    }
   ],
   "forms": [
@@ -2199,6 +2296,36 @@
     "chars": 178,
     "est_tokens": 60,
     "id": "running-basics#6"
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "chars": 119,
+    "est_tokens": 40,
+    "id": "workbook-001#1"
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "chars": 117,
+    "est_tokens": 39,
+    "id": "workbook-002#1"
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "chars": 117,
+    "est_tokens": 39,
+    "id": "workbook-003#1"
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "chars": 87,
+    "est_tokens": 29,
+    "id": "shaping-video-001#1"
+   },
+   {
+    "bundle": "com.example.sourdough-answers",
+    "chars": 89,
+    "est_tokens": 30,
+    "id": "shaping-video-002#1"
    },
    {
     "bundle": "example.intake-coach",

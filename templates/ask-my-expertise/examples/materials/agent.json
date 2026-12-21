@@ -1,0 +1,174 @@
+{
+ "format": "fidune.agent.v1",
+ "id": "com.example.sourdough-answers",
+ "version": "1.0.0",
+ "name": "Sourdough Answers",
+ "summary": "Answers about baking sourdough at home, from one baker's workbook and video, naming the page or minute.",
+ "profile": "lite",
+ "category": "other",
+ "creator": {
+  "name": "Example Creator",
+  "replies_by": "human"
+ },
+ "license": {
+  "code": "Apache-2.0",
+  "content": "CC-BY-4.0"
+ },
+ "audience": {
+  "min_age": 18,
+  "content_rating": "general"
+ },
+ "disclosure": {
+  "ai_label": "This guide is an AI. It answers from the creator's materials and can make mistakes.",
+  "reminder_minutes": 180,
+  "not_professional_advice": "General information from one creator's materials, not professional advice."
+ },
+ "instructions_file": "instructions.md",
+ "persona": {
+  "display_name": "Guide",
+  "relationship": "assistant",
+  "traits": [
+   "friendly",
+   "practical"
+  ]
+ },
+ "materials": [
+  {
+   "id": "workbook",
+   "title": "Sourdough Workbook",
+   "kind": "pdf",
+   "sha256": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+   "rights": {
+    "owner": "Example Creator",
+    "licence": "own"
+   }
+  },
+  {
+   "id": "shaping-video",
+   "title": "Shaping a Loaf (video)",
+   "kind": "captions",
+   "sha256": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7",
+   "rights": {
+    "owner": "Example Creator",
+    "licence": "own"
+   }
+  }
+ ],
+ "knowledge": [
+  {
+   "id": "workbook-001",
+   "title": "Sourdough Workbook, p. 1-2",
+   "source": {
+    "material": "workbook",
+    "page": 1,
+    "to": 2
+   },
+   "redistributable": false,
+   "text": "Feed the starter once a day with equal weights of flour and water. A starter is ready when it doubles within six hours."
+  },
+  {
+   "id": "workbook-002",
+   "title": "Sourdough Workbook, p. 3",
+   "source": {
+    "material": "workbook",
+    "page": 3
+   },
+   "redistributable": false,
+   "text": "Hydration is the weight of water divided by the weight of flour. Start at seventy percent hydration for a first loaf."
+  },
+  {
+   "id": "workbook-003",
+   "title": "Sourdough Workbook, p. 4-5",
+   "source": {
+    "material": "workbook",
+    "page": 4,
+    "to": 5
+   },
+   "redistributable": false,
+   "text": "Bake in a covered pot at two hundred and fifty degrees Celsius for twenty minutes, then uncover for twenty five more."
+  },
+  {
+   "id": "shaping-video-001",
+   "title": "Shaping a Loaf (video), 00:00",
+   "source": {
+    "material": "shaping-video",
+    "at": 0
+   },
+   "redistributable": false,
+   "text": "Pre-shape the dough into a loose round and let it rest on the bench for twenty minutes."
+  },
+  {
+   "id": "shaping-video-002",
+   "title": "Shaping a Loaf (video), 01:35",
+   "source": {
+    "material": "shaping-video",
+    "at": 95
+   },
+   "redistributable": false,
+   "text": "For a batard, fold the sides to the middle, roll it up tightly and pinch the seam closed."
+  }
+ ],
+ "memory": {
+  "updates": "confirm_each",
+  "fields": [
+   {
+    "key": "preferred_name",
+    "description": "What the user likes to be called",
+    "kind": "preference",
+    "sensitivity": "personal",
+    "export": true
+   }
+  ]
+ },
+ "requested_capabilities": [
+  "memory.propose",
+  "card.show",
+  "creator_case.propose"
+ ],
+ "creator_contact": {
+  "modes": [
+   "none",
+   "ask_creator"
+  ],
+  "default": "none"
+ },
+ "ui": {
+  "catalog": "fidune.native.v1",
+  "views": [
+   "chat"
+  ],
+  "starters": [
+   "When is my starter ready?",
+   "How do I shape a batard?"
+  ],
+  "cards": [
+   "text",
+   "checklist"
+  ],
+  "fallback": "cards",
+  "accent": "teal"
+ },
+ "safety": {
+  "profile": "general",
+  "rules": [
+   "Answer from the creator's materials; when they don't cover it, say so.",
+   "No medical, legal or financial advice."
+  ]
+ },
+ "levels": [
+  "basic",
+  "pro"
+ ],
+ "limits": {
+  "model_calls": 4,
+  "tool_calls": 6,
+  "tokens": 6000
+ },
+ "model": {
+  "effort": "low",
+  "tested_with": [
+   "mock"
+  ]
+ },
+ "tests": "tests/scenarios.jsonl"
+}

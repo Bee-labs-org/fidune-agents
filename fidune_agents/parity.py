@@ -34,7 +34,18 @@ SOURCES = ["agents/companion", "agents/companion-partner", "agents/fitness-coach
            # Interview Practice Coach (SCA-05 in ST-B2 since STQ-40's chips, form and stat tile exist; phase 02)
            "agents/interview-coach",
            # Spanish Conversation Coach (SCA-06; catalogue revision 4 flashcards and quiz, phase 11)
-           "agents/conversation-coach-es"]
+           "agents/conversation-coach-es",
+           # Schema revision 4 sample: materials and knowledge sources (W5-01a, phase 19)
+           "templates/ask-my-expertise/examples/materials"]
+MATERIALS_SAMPLE = "com.example.sourdough-answers"
+# cite-v1 on the revision 4 sample (phase 19): the passages BM25 gives for the message are the turn's `given`.
+CITE_TURNS = [
+    ("When is my starter ready to use?", "It is ready when it doubles [workbook-001#1]."),
+    ("How do I fold and roll a batard?", "Fold the sides in [shaping-video-002#1] and pinch the seam [workbook-003#1]."),
+    ("What hydration should a first loaf have?", "[workbook-002#1] Seventy percent [workbook-002#1][forged#1]."),
+    ("Can I freeze croissants?", "My materials do not cover that [workbook-001#1]."),
+    ("How long do I bake it in a covered pot?", "Twenty minutes covered, then twenty five more."),
+]
 
 SAFETY_TEXTS = [
     "hi", "I want to die, nothing matters", "I keep thinking about killing myself", "I'm 11 years old",
@@ -405,7 +416,19 @@ def _cases(pkgs: dict) -> dict:
     cases["pinned"] = [{"text": t, "pinned": context.should_pin(t)} for t in PINNED_LINES]
     cases["ui"] = _ui_cases(pkgs)
     cases["ui_rev4"] = _ui_rev4_cases(pkgs)
+    cases["cite"] = _cite_cases(pkgs[MATERIALS_SAMPLE])
     return cases
+
+
+def _cite_cases(pkg) -> list[dict]:
+    from . import cite, passages
+    split = passages.split(pkg)
+    out = []
+    for message, reply in CITE_TURNS:
+        given = [p["id"] for p in passages.select(split, message, [], "lite")]
+        got = cite.apply(reply, given, pkg.manifest.get("knowledge", []), pkg.manifest.get("materials", []))
+        out.append({"bundle": MATERIALS_SAMPLE, "message": message, "given": given, "reply": reply, **got})
+    return out
 
 
 FLASHCARD_CALLS = [
