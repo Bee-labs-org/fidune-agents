@@ -288,6 +288,27 @@ class Cli(unittest.TestCase):
         self.assertIn("nothing was written", err)
         self.assertEqual((self.pkg / "agent.json").read_bytes(), self.before)
 
+    @unittest.skipUnless(REV4, "schema rev 4 (phase 19) not on this branch yet: checked at the W5 merge")
+    def test_handwritten_entries_turned_into_a_text_material_import(self):
+        """Lead D-105, the skill's way out 1 (rules/materials.md): the handwritten entries go into one Markdown file,
+        a heading each, leave `knowledge`, and come back as one text material's cited sections."""
+        manifest = json.loads((self.pkg / "agent.json").read_text(encoding="utf-8"))
+        written = manifest["knowledge"]
+        self.assertTrue(written and all("source" not in k for k in written))
+        md = "".join(f"# {k['title']}\n{(self.pkg / k['file']).read_text(encoding='utf-8').strip()}\n\n"
+                     for k in written)
+        (self.tmp / "notes.md").write_text(md, encoding="utf-8")
+        manifest["knowledge"] = []
+        (self.pkg / "agent.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        code, out, err = self.run_cli("--kind", "text", "--file", str(self.tmp / "notes.md"), "--title", "Coach Notes")
+        self.assertEqual(code, 0, err)
+        pkg = pkgmod.load(self.pkg)
+        self.assertEqual([m["kind"] for m in pkg.manifest["materials"]], ["text"])
+        sections = [k["source"]["section"] for k in pkg.manifest["knowledge"]]
+        self.assertEqual(len(sections), len(pkg.manifest["knowledge"]))  # every entry is sourced now
+        for k in written:
+            self.assertIn(k["title"][:80], sections)
+
     def test_import_text(self):
         if REV4:
             self.sourced()

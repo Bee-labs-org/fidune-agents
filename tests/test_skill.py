@@ -251,6 +251,10 @@ class SkillV2Files(unittest.TestCase):
         for words in ("No invented sources", "SPK-12.material", "SCR-15.source", "SPK-05.material_rights",
                       "cite-v1"):
             self.assertIn(words, mat)
+        # Lead D-105: handwritten entries without a source block an import; the skill says so and offers both ways.
+        for words in ("Handwritten knowledge first", "an import is refused", "Turn them into a text material",
+                      "--kind text", "Add a source", "Never give an entry a source it did not come from"):
+            self.assertIn(words, mat)
 
 
 class SkillV2Starters(unittest.TestCase):

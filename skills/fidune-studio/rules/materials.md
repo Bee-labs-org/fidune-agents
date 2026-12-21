@@ -22,6 +22,18 @@ SCR-15). The full algorithm is in `spec/materials.md`, and the fields are in `sp
   - The creator reviews every entry before it enters the draft (SPK-07).
 - **What is kept.** Fidune keeps no original file: only the reviewed text, the original's sha256 and the declared
   rights.
+- **Handwritten knowledge first (lead D-105).** When the package already has `knowledge` entries the creator wrote
+  by hand, with no `source`, an import is refused: once a package declares a material, every entry needs a source
+  (`SCR-15.source`), and schema rev 4 has no mixed packages. Check before you import, and tell the creator plainly
+  that the import will not work as the package stands. Offer the two ways out:
+  1. **Turn them into a text material.** Put the handwritten entries in one Markdown file, one heading per entry
+     (the heading becomes the `section`), remove them from `knowledge`, and import the file with `--kind text`.
+     Their rights are the creator's own (`licence: own`) only if the creator says they wrote them.
+  2. **Add a source.** For an entry that restates part of the material being imported, remove it before the import;
+     the import's cited entry takes its place, or add it back afterwards with `add_knowledge` and a `source` naming
+     that material's page, minute, row or section. Never give an entry a source it did not come from.
+
+  Ask which one the creator wants; do not pick for them, and never delete their entries without saying so.
 - **You never add or change `materials`.** Not by hand, and not through an edit op (the `/materials` pointer is
   refused, `EDIT-01.pointer`). Materials come only from the import.
 
