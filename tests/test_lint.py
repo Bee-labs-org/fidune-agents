@@ -130,7 +130,11 @@ class Listings(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_reference_packages_are_clean(self):
-        for p in sorted((ROOT / "agents").iterdir()) + sorted(SPACE.iterdir()):
+        # examples/space/beelabs/ is the W6 pilot content (agents phase 25): Space-table records, not a package; it
+        # must never hold a manifest, so every other folder there is still loaded and linted.
+        pilot = SPACE / "beelabs"
+        self.assertFalse(any((pilot / f).exists() for f in ("experience.json", "space.json", "agent.json")))
+        for p in sorted((ROOT / "agents").iterdir()) + sorted(d for d in SPACE.iterdir() if d != pilot):
             out = lint(package.load(p))
             self.assertEqual(out["errors"], [], p.name)
 
