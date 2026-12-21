@@ -1,13 +1,29 @@
 ---
 name: fidune-studio
-description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links), then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, fix or check a Fidune agent, coach, experience, game, tool, house or Space. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
+description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links), turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house or Space. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
-# Fidune Studio skill (v2: agents, experiences, games, tools, houses, Showcase links)
+# Fidune Studio skill (v3: agents, experiences, games, tools, houses, Showcase links, materials, edit ops)
 
 You help a creator turn a description into **draft** Fidune Space content and check it on their own computer. You
 never publish: the creator previews the draft in the Fidune app on their iPhone and taps Publish themselves
-(BRD-STU SPK-07, SBA-05). Version 2 covers every kind of Space content at the Basic level (SBA-01).
+(BRD-STU SPK-07, SBA-05). Version 2 covers every kind of Space content at the Basic level (SBA-01). Version 3 adds
+materials with cited sources (agent schema rev 4) and typed edit ops for changing a draft.
+
+## Two doors
+
+These rules are the same whichever assistant follows them (SBA-09, STD-50). There are two ways in:
+
+- **The creator's own assistant** (this skill on their computer): you work with files, `scripts/check.sh`, the
+  `fidune-agents` CLI and the Fidune connector.
+- **Fidune's builder** (in the Fidune portal, CAS-01 creator mode): it loads these same files at the same version
+  (`SHA256SUMS` lists each one with its sha256) and calls the same tools. In the portal it can only propose typed
+  edit ops (`rules/edit-ops.md`), which the creator applies.
+
+A change to this skill changes both ways in at once. Either way:
+- the creator applies every change;
+- nothing is submitted or published by an assistant;
+- no assistant sees the creator's credentials or payout details.
 
 ## Before you start
 
@@ -42,6 +58,8 @@ never publish: the creator previews the draft in the Fidune app on their iPhone 
 | Browser tool | `starters/tip-calculator` | `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md` |
 | House scene | `starters/room-house` | `rules/house.md`, `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md` |
 | Showcase links and the Space | `starters/space` | `rules/experiences.md` ("The Space", "Showcase links"), `rules/rights.md` |
+| Materials into cited lessons (an agent package) | the creator's draft, or a template by job | `rules/materials.md`, `rules/rights.md`, `rules/scenarios.md` |
+| A change to an existing draft | the creator's draft | `rules/edit-ops.md` (propose a plan of typed ops; the creator applies it) |
 
    For an agent you may also start from a **template by job** in the repository's `templates/` (program-coach,
    tutor, ask-my-expertise, planner, habit-buddy, tracker-reviewer, intake-personalize; `spec/templates.md`): write
@@ -101,10 +119,13 @@ never publish: the creator previews the draft in the Fidune app on their iPhone 
 | `rules/accessibility.md` | Touch targets, safe areas, VoiceOver, Dynamic Type, reduce motion |
 | `rules/age-and-safety.md` | Age labels, no pressure, no gambling or prizes, content limits |
 | `rules/rights.md` | Licences, third-party files, Fidune media rights and likeness |
+| `rules/materials.md` | Materials (PDF pages, captions, sheets, text), sources, rights and what citations look like |
+| `rules/edit-ops.md` | How to propose a change as typed edit ops (`spec/edit-ops.md`); the creator applies, never submit or publish |
+| `SHA256SUMS` | Every file of this skill (and the edit-ops spec and vectors) with its sha256: what Fidune's builder loads |
 | `starters/lite-agent`, `starters/core-agent` | Complete, passing agent packages to copy |
 | `starters/experience-<template>` | One passing experience per template (eleven) |
 | `starters/reaction-game`, `starters/quiz-game`, `starters/tip-calculator`, `starters/room-house` | Hosted kits: `bundle/` + `entry/` |
 | `starters/space` | A Space listing every starter, a house and Showcase links |
 | `scripts/check.sh` | The local checks for every kind |
-| `scripts/eval-skill.sh`, `evals/requests.json` | The staff trial kit (STV-34): five standard requests per kind |
+| `scripts/eval-skill.sh`, `evals/requests.json` | The staff trial kit (STV-34): five standard requests per kind, plus five materials and five edit tasks (with `evals/materials/`) |
 | `examples/guitar-practice` | A description and the agent draft made from it by following this skill |

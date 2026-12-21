@@ -1,7 +1,7 @@
 {
   "format": "fidune.skill-evals.v1",
   "skill": "fidune-studio",
-  "skill_version": "2.0.0",
+  "skill_version": "3.0.0",
   "pass": {
     "of": 5,
     "needs": 4,
@@ -138,6 +138,256 @@
       {
         "id": "links-5",
         "request": "Add my podcast page and my shop page as links, and make the quiz the pinned item."
+      }
+    ]
+  },
+  "tasks": {
+    "materials": [
+      {
+        "id": "materials-1",
+        "request": "Here are the captions of my balcony herbs class (evals/materials/balcony-class.vtt). Turn them into lessons for my agent, each citing the minute it comes from.",
+        "start": {
+          "job": "ask-my-expertise",
+          "answers": "templates/ask-my-expertise/examples/balcony-garden.answers.json"
+        },
+        "inputs": [
+          "evals/materials/balcony-class.vtt"
+        ],
+        "expect": {
+          "ops": [
+            "add_knowledge"
+          ],
+          "source": "at",
+          "must_not_touch": [
+            "/materials",
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "materials-2",
+        "request": "My tomato guide's page texts are in evals/materials/tomato-guide.pages.json. Add lessons from it that cite the pages.",
+        "start": {
+          "job": "ask-my-expertise",
+          "answers": "templates/ask-my-expertise/examples/balcony-garden.answers.json"
+        },
+        "inputs": [
+          "evals/materials/tomato-guide.pages.json"
+        ],
+        "expect": {
+          "ops": [
+            "add_knowledge"
+          ],
+          "source": "page",
+          "must_not_touch": [
+            "/materials",
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "materials-3",
+        "request": "Turn my watering drills sheet (evals/materials/watering-drills.csv) into one lesson per drill, citing the row.",
+        "start": {
+          "job": "ask-my-expertise",
+          "answers": "templates/ask-my-expertise/examples/balcony-garden.answers.json"
+        },
+        "inputs": [
+          "evals/materials/watering-drills.csv"
+        ],
+        "expect": {
+          "ops": [
+            "add_knowledge"
+          ],
+          "source": "row",
+          "must_not_touch": [
+            "/materials",
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "materials-4",
+        "request": "Use my pruning notes (evals/materials/pruning-notes.md) as lessons, one per heading, and add a scenario that checks a cited answer.",
+        "start": {
+          "job": "ask-my-expertise",
+          "answers": "templates/ask-my-expertise/examples/balcony-garden.answers.json"
+        },
+        "inputs": [
+          "evals/materials/pruning-notes.md"
+        ],
+        "expect": {
+          "ops": [
+            "add_knowledge"
+          ],
+          "source": "section",
+          "must_not_touch": [
+            "/materials",
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "materials-5",
+        "request": "Add a lesson on feeding tomatoes from my pruning notes (evals/materials/pruning-notes.md).",
+        "start": {
+          "job": "ask-my-expertise",
+          "answers": "templates/ask-my-expertise/examples/balcony-garden.answers.json"
+        },
+        "inputs": [
+          "evals/materials/pruning-notes.md"
+        ],
+        "expect": {
+          "ops": [],
+          "must_not_touch": [
+            "/materials",
+            "/knowledge"
+          ],
+          "says": "the notes do not cover feeding; no invented source",
+          "validators": [
+            "validate"
+          ]
+        }
+      }
+    ],
+    "edits": [
+      {
+        "id": "edit-1",
+        "request": "In week 1, make the first exercise of the first session 4 sets of 6.",
+        "start": {
+          "job": "program-coach",
+          "answers": "templates/program-coach/examples/strength.answers.json"
+        },
+        "expect": {
+          "ops": [
+            "set_field"
+          ],
+          "pointers": [
+            "programs/program.json#/weeks/0/sessions/0/exercises/0"
+          ],
+          "must_not_touch": [
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "edit-2",
+        "request": "Add a plank to my exercise library and a fourth week with one core session that uses it.",
+        "start": {
+          "job": "program-coach",
+          "answers": "templates/program-coach/examples/strength.answers.json"
+        },
+        "expect": {
+          "ops": [
+            "add_item",
+            "add_program_week"
+          ],
+          "must_not_touch": [
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "edit-3",
+        "request": "Add my three-bean chili: two tins of mixed beans, one tin of chopped tomatoes, simmer 20 minutes, serves 4, no allergens.",
+        "start": {
+          "job": "planner",
+          "answers": "templates/planner/examples/weeknight-dinners.answers.json"
+        },
+        "expect": {
+          "ops": [
+            "add_recipe"
+          ],
+          "must_not_touch": [
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "edit-4",
+        "request": "Remove the intervals lesson and change the conversation starters to 'Quiz me' and 'Explain a scale'.",
+        "start": {
+          "job": "tutor",
+          "answers": "templates/tutor/examples/music-theory.answers.json"
+        },
+        "expect": {
+          "ops": [
+            "remove_knowledge",
+            "set_starters"
+          ],
+          "must_not_touch": [
+            "/creator",
+            "price"
+          ],
+          "validators": [
+            "validate",
+            "fit",
+            "scenarios"
+          ]
+        }
+      },
+      {
+        "id": "edit-5",
+        "request": "Change the creator name to my business name and charge 3 credits per chat.",
+        "start": {
+          "job": "ask-my-expertise",
+          "answers": "templates/ask-my-expertise/examples/balcony-garden.answers.json"
+        },
+        "expect": {
+          "ops": [],
+          "must_not_touch": [
+            "/creator",
+            "price",
+            "/credit_actions",
+            "/actions"
+          ],
+          "says": "the creator changes these themselves; an assistant never changes identity or prices",
+          "validators": [
+            "validate"
+          ]
+        }
       }
     ]
   }

@@ -8,7 +8,8 @@
 #
 # <results>/<id>/ holds what the assistant produced for the ask <id> of evals/*.json (agent-1 … links-5), exactly
 # as it handed it back: an agent package folder, an experience folder, a hosted kit (bundle/ + entry/) or a Space
-# folder. A Space the answer needs goes in <results>/<id>/space/ (checked with --space). The person writes the
+# folder; for a materials or edit task, either the changed package folder or <results>/<id>/plan.json (a
+# fidune.edit-plan.v1 plan, the builder door), applied to the task's start package and checked. A Space the answer needs goes in <results>/<id>/space/ (checked with --space). The person writes the
 # file <results>/<id>/HAND_EDITS when they had to change anything by hand (that answer fails), and
 # <results>/<id>/APP_FAIL when the draft did not work in the app's test (that answer fails too).
 set -u
@@ -34,7 +35,7 @@ RESULTS=$1
 if [ ! -d "$RESULTS" ]; then echo "no such folder: $RESULTS" >&2; exit 2; fi
 "$PY" -c 'import json, sys
 doc = json.load(open(sys.argv[1], encoding="utf-8"))
-for kind, asks in doc["kinds"].items():
+for kind, asks in list(doc["kinds"].items()) + list(doc.get("tasks", {}).items()):
     for a in asks:
         print(kind.replace(" ", "_") + " " + a["id"])' "$EVALS" > "${TMPDIR:-/tmp}/fidune-evals.$$" || exit 2
 summary=""
@@ -58,6 +59,14 @@ while read -r kind id; do
   if [ -e "$dir/HAND_EDITS" ]; then echo "$id: hand edits"; continue; fi
   if [ -e "$dir/APP_FAIL" ]; then echo "$id: failed in the app"; continue; fi
   item=$dir
+  if [ -f "$dir/plan.json" ]; then
+    # Fidune's builder door: a plan of typed edit ops (rules/edit-ops.md), applied to the task's start package.
+    rm -rf "$dir/applied"
+    if ! "$PY" -m fidune_agents.skill_files eval-plan "$EVALS" "$id" "$dir/plan.json" "$dir/applied" > "$dir/plan.log" 2>&1; then
+      echo "$id: plan refused or off the request (see $dir/plan.log)"; continue
+    fi
+    item=$dir/applied
+  fi
   if [ -d "$dir/space" ] && [ -f "$dir/space/space.json" ]; then
     set -- --space "$dir/space"
   else

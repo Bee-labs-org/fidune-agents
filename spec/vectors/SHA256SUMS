@@ -1,6 +1,7 @@
 50876f606bc88ee39c4063277a7752d48114e4f36a7d7d5afd827c281ce33b60  cite-v1.json
 2bcd6060527fc7f695b47ddc38acca95b07be83612b5138c91ff2d152c754cd1  csv-import-v1.json
 1e5e5d249b5064e09eed9a6d71e1ce72dd3d4f51f6b93684ee92d10fe3116158  domain-parse-v1.json
+fb1005248ace34cd6dfcf61e4a0cab5331d4124fcb284e2fcbb7a3c2aa8b1aa0  edit-ops-v1.json
 041c2aabc6f36a06d06ec48d5ada6a961a8a96084ee9a0075bcdc09a670d2a24  experience-v1/expected.json
 290f5ccbb3244f31da5b9087c2bef5061225963cf18c1fc01090ec001eea3e46  experience-v1/invalid/bundle-files-experience.bundle.json
 11dda25fa32a4a5b94b0b3f023fe9dccc01ae01aabd51eaabb7b29c64f50bdc1  experience-v1/invalid/bundle-size-over-64-kb.bundle.json

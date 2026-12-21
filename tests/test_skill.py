@@ -45,7 +45,7 @@ class SkillFiles(unittest.TestCase):
     def test_skill_json_matches_the_formats_it_describes(self):
         meta = json.loads((SKILL / "skill.json").read_text(encoding="utf-8"))
         self.assertRegex(meta["version"], r"^[0-9]+\.[0-9]+\.[0-9]+$")
-        self.assertEqual(meta["version"].split(".")[0], "2")
+        self.assertEqual(meta["version"].split(".")[0], "3")
         self.assertIs(meta["publishes"], False)
         self.assertIs(meta["network"], False)
         cat = json.loads(catalogue.OUT.read_text(encoding="utf-8"))
@@ -148,12 +148,18 @@ class SkillV2Files(unittest.TestCase):
         self.meta = json.loads((SKILL / "skill.json").read_text(encoding="utf-8"))
         self.text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
-    def test_skill_json_v2(self):
+    def test_skill_json_v3(self):
+        """Phase 21: skill v3 = v2's kinds plus materials and edit tasks, agent schema rev 4, edit-ops-v1."""
         m = self.meta
-        self.assertEqual(m["version"], "2.0.0")
+        self.assertEqual(m["version"], "3.0.0")
+        self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
+        self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
                                                 "showcase links"])
-        self.assertEqual(m["formats"], {"agent": "rev3", "experience": "v1", "hosted": "v1", "sdk": "1"})
+        self.assertEqual(m["formats"], {"agent": "rev4", "experience": "v1", "hosted": "v1", "sdk": "1",
+                                        "edit_ops": "v1"})
+        from fidune_agents import edit_ops
+        self.assertEqual(edit_ops.VERSION, "edit-ops-" + m["formats"]["edit_ops"])
         from fidune_agents import hosted, preview, sdk_check
         self.assertEqual(hosted.SPEC_VERSION, "hosted-" + m["formats"]["hosted"])
         self.assertEqual(sdk_check.VERSION, m["formats"]["sdk"])
@@ -166,7 +172,7 @@ class SkillV2Files(unittest.TestCase):
     def test_every_rule_file_is_referenced_and_exists(self):
         files = sorted(p.name for p in (SKILL / "rules").glob("*.md"))
         for name in ("hosted.md", "sdk.md", "house.md", "experiences.md", "accessibility.md", "age-and-safety.md",
-                     "rights.md"):
+                     "rights.md", "materials.md", "edit-ops.md"):
             self.assertIn(name, files)
         for name in files:
             self.assertIn(f"rules/{name}", self.text, name)
@@ -212,6 +218,38 @@ class SkillV2Files(unittest.TestCase):
             for a in asks:
                 self.assertRegex(a["id"], r"^[a-z]+-[1-5]$")
                 self.assertGreater(len(a["request"]), 20)
+
+    def test_eval_tasks_materials_and_edits(self):
+        """Phase 21: +10 requests (materials, edits) with the ops and validators expected."""
+        from fidune_agents import edit_ops
+        doc = json.loads((SKILL / "evals" / "requests.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(doc["tasks"]), self.meta["covers"]["tasks"])
+        ids = [a["id"] for asks in list(doc["kinds"].values()) + list(doc["tasks"].values()) for a in asks]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(sum(len(v) for v in doc["tasks"].values()), 10)
+        for kind, asks in doc["tasks"].items():
+            self.assertEqual(len(asks), 5, kind)
+            for a in asks:
+                self.assertRegex(a["id"], r"^(materials|edit)-[1-5]$")
+                self.assertLessEqual(set(a["expect"]["ops"]), set(edit_ops.OPS))
+                self.assertTrue(a["expect"]["validators"])
+                self.assertTrue((ROOT / a["start"]["answers"]).is_file())
+        self.assertTrue(any(not a["expect"]["ops"] for a in doc["tasks"]["edits"]), "a request the skill must refuse")
+
+    def test_two_doors_section(self):
+        self.assertIn("## Two doors", self.text)
+        for words in ("Fidune's builder", "the creator applies every change", "SHA256SUMS"):
+            self.assertIn(words, self.text)
+        rule = (SKILL / "rules" / "edit-ops.md").read_text(encoding="utf-8")
+        self.assertIn("The creator applies the plan", rule)
+        self.assertIn("Never submit or publish", rule)
+        from fidune_agents import edit_ops
+        for op in edit_ops.OPS:
+            self.assertIn(f"`{op} ", rule, op)
+        mat = (SKILL / "rules" / "materials.md").read_text(encoding="utf-8")
+        for words in ("No invented sources", "SPK-12.material", "SCR-15.source", "SPK-05.material_rights",
+                      "cite-v1"):
+            self.assertIn(words, mat)
 
 
 class SkillV2Starters(unittest.TestCase):
