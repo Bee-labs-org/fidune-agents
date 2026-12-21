@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 
-from . import context as envelope, kit, passages, program, safety
+from . import cite, context as envelope, kit, passages, program, safety
 from .gateway import CATALOG, BudgetExceeded, Gateway, default_grants, step_of
 from .package import COMPANION_RELATIONSHIPS
 from .state import Store, payload_hash
@@ -49,6 +49,7 @@ class TurnResult:
     tool_calls: list[str] = field(default_factory=list)
     ui: list[dict] = field(default_factory=list)       # this answer's native components (contract §F2)
     usage: dict = field(default_factory=dict)          # synthetic seam usage (contract §H, SRT-15/20)
+    cites: list[dict] = field(default_factory=list)    # cite-v1 (schema revision 4, SCR-15); the wire omits it when empty
 
 
 def _now() -> datetime:
@@ -212,6 +213,12 @@ class Session:
             from .models import Reply
             reply = Reply("I had to stop there. Could you ask again more simply?", [])
         result.reply, result.tool_calls = reply.text, reply.tool_calls
+        if cite.applies(m):
+            # cite-v1 (SCR-15, phase 19): markers naming a passage given this turn become cites; every marker is
+            # stripped from the shown text, which is also what the conversation keeps.
+            shown = cite.apply(reply.text, [p["id"] for p in env["passages"]], m.get("knowledge", []),
+                               m.get("materials", []))
+            result.reply, result.cites = shown["text"], shown["cites"]
         result.cards, result.approvals = gw.cards, gw.approvals
         result.ui = list(gw.ui)
         if len(inst["progress"]) != progress_before:  # chart and stat tiles follow recorded progress (contract §F3)
@@ -227,7 +234,7 @@ class Session:
         self._prefix_warm = True
         stamp = _iso(now)
         inst["conversation"].append({"role": "user", "text": text, "at": stamp})
-        inst["conversation"].append({"role": "assistant", "text": reply.text, "at": stamp})
+        inst["conversation"].append({"role": "assistant", "text": result.reply, "at": stamp})
         self.store.save(inst)
         return result
 
@@ -245,6 +252,8 @@ class Session:
         if self.pkg.knowledge:
             parts.append("\nKnowledge topics (passages that match the message are added each turn): "
                          + "; ".join(k["title"] for k in self.pkg.knowledge))
+            if cite.applies(m):
+                parts.append(cite.PROMPT_LINE)  # schema revision 4 (SCR-15): exact bytes in spec/vectors/cite-v1.json
         if self.pkg.exercises:
             parts.append("\nExercise library (exercise_get gives cues and alternatives):\n" + "\n".join(
                 f"- {e['id']}: {e['name']}" for e in self.pkg.exercises.values()))

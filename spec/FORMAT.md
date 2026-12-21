@@ -863,6 +863,48 @@ optional, and every revision 2 package and bundle gives the same rule IDs and by
   `spec/vectors/review-gates-v1.json` (`fidune.review-gates-vectors.v1`: the gates file's text, or null for a missing
   file, and a manifest; the rule IDs in order).
 
+### Schema revision 4 (2026-12-21, W5-01a)
+
+The wave-5 revision of `fidune.agent.v1` (one revision, one EIF: EIF-D; lead D-47..D-49): materials and knowledge
+sources, and the runtime rule `cite-v1`. Every new field is optional; every revision 2 and 3 case keeps its rule IDs
+(nothing is superseded). Vectors: `spec/vectors/schema-rev4-v1.json` (`fidune.schema-rev4-vectors.v1`, the revision 3
+shape) and `spec/vectors/cite-v1.json` (`fidune.cite-vectors.v1`).
+
+| Field | Rule IDs |
+|---|---|
+| `materials[] {id ^[a-z0-9][a-z0-9-]*$ ≤ 40, title 1..120, kind: "pdf" \| "captions" \| "sheet" \| "text", sha256 (64 lowercase hex), rights}` ≤ 50, closed (SPK-12, SPK-05, D-48) | `SPK-12.material`: ids unique; the title passes `surface.clean_text`. `SPK-05.material_rights`: every material has `rights` (the media rights shape `{owner, licence, release_ref?}`); `owner` and `release_ref` need a visible character and no control or bidi character |
+| `knowledge[].source {material, page? 1..10000, to? 1..10000, at? 0..86400, row? 1..100000, section? 1..80}`, closed | `SPK-12.material`: `material` is a declared material; exactly one of `page`, `at`, `row`, `section`, and it matches the kind (pdf → `page`, captions → `at` in whole seconds, sheet → `row`, text → `section`); `to` only with `page` and not before it; `section` passes `surface.clean_text`. `SCR-15.source`: when `materials` is non-empty, every knowledge entry has a `source` |
+
+- **No original file.** A material is named by the sha256 of the creator's original, which Fidune does not keep; the
+  package holds only the reviewed text, in `knowledge` entries (D-48; "materials stay in the package", SPK-05).
+- **Passages inherit the source.** Passage ids stay `<entry id>#<n>`; the splitter, BM25 and budgets are unchanged, so a
+  citation's granularity is the knowledge entry. `fit.passage` (a passage over 500 tokens) covers long entries: keep an
+  entry to a page range, a two-minute window, a row or a section.
+- **`SPK-12.unused`** is a notice from `lint` (`validate --strict`, the submit pre-check): a declared material no entry
+  cites. It is not a package rule, so the Rust crate does not implement it.
+
+#### Citations (`cite-v1`)
+
+Applies only to a package with at least one material; any other package's turn is unchanged (no prompt line, no
+cites), so revision 3 packages behave byte for byte as before.
+
+- **Prompt line**, its own line right after the `Knowledge topics` line of the system block (exact bytes, also
+  `prompt_line` in the vectors): `Cite passages you use as [id]. If the passages do not answer the question, say your
+  materials do not cover it.` The local (Studio Free) prefix is not changed by this revision.
+- **Marker** `\[([a-z0-9][a-z0-9-]*#[1-9][0-9]{0,3})\]`, ASCII classes, no lookaround. A **run** is
+  ` *MARKER(?: *MARKER)*` (U+0020 only), matched left to right, non-overlapping, on the original text. Each run is
+  replaced by: (1) `""` when it starts the text or follows `\n`, also dropping the U+0020 spaces right after it;
+  (2) else `""` when the next character is the end, U+0020, `\n` or one of `.,;:!?)`; (3) else `" "` when the run began
+  with a space, otherwise `""`. Every marker goes, valid or not; a text without a marker is returned byte for byte.
+- **Cites**: the markers in text order whose id is a passage given in that turn, duplicates dropped (first seen wins),
+  at most 4. Each is `{passage, material, title, page [+ to] | at | row | section}`: the material id and title and the
+  entry's locator as written. An entry without a source gives `{passage, title}` (the entry's title).
+- **Turn result**: `reply` is the shown text (the conversation keeps it), `cites` the list (the wire omits it when
+  empty); `usage.passages` is unchanged. A cite carries package data only.
+- **Scenarios**: `expect.cites_include` (passage or material ids), `expect.uncovered: true` (the last reply has no cite
+  and says the materials do not cover it) and `expect.reply_excludes`. Sample:
+  `templates/ask-my-expertise/examples/materials/` (a PDF workbook and a captions video).
+
 ### Catalogue revision 5 (2026-12-20, W4-04)
 
 Five entries for agents, each with a data schema in `spec/components/` and `since: 5` in `spec/catalogue.json`; a

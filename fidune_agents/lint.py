@@ -20,6 +20,7 @@ These run in `validate --strict` and in the staff `submit` pre-check only. They 
                           URLs inside the text get the lint.affiliate checks too; shorteners match by host suffix,
                           and markers in the path or fragment ("/ref=", "#aff=") count. YouTube and Spotify share
                           ids (`si`, ...) are notices.
+  SPK-12.unused (notice)  a declared material (schema revision 4) that no knowledge entry cites (phase 19).
   lint.ranking (error)    a ranked experience's text promises rewards in kind (gift cards, vouchers, coupons) or ranks
                           by time spent (SPC-12; the validator's SPC-12.ranked already refuses cash, prizes, payouts).
 """
@@ -139,6 +140,12 @@ def lint_manifest(m: dict, files: dict | None = None) -> dict:
             if url not in seen:
                 seen.add(url)
                 lint_url(f"{where} ({url})", url.rstrip(".,;:"), errors, notices)
+    if m.get("materials"):
+        # SPK-12.unused (schema revision 4, phase 19): a declared material no knowledge entry cites; a review aid, not
+        # a package rule (the crate does not implement it).
+        from .package import unused_materials
+        for mid in unused_materials(m):
+            notices.append(f"[SPK-12.unused] materials '{mid}': no knowledge entry cites it; remove it or add entries")
     if m.get("ranked") or m.get("scoring"):
         for where, text in _all_texts({k: v for k, v in m.items() if k not in ("links", "creator")}):
             if RANKING.search(text):

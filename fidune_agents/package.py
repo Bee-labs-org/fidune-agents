@@ -116,6 +116,7 @@ def _semantic_checks(m: dict, errors: list[str]) -> None:
         errors.append("[SPK-02.safety] a fitness or nutrition agent must use safety.profile 'fitness' or 'nutrition'")
     _rev2_checks(m, caps, errors)
     _rev3_checks(m, caps, errors)
+    _rev4_checks(m, errors)
     if "program.read" in caps and not m.get("programs"):
         errors.append("[SPK-04.caps] 'program.read' needs at least one program")
     if "progress.record" in caps and "program.read" not in caps:
@@ -354,6 +355,59 @@ def _rev3_checks(m: dict, caps: set, errors: list[str]) -> None:
         ui = m.get("ui", {}) or {}
         if "card.show" in job["uses"] and not (ui.get("cards") or ui.get("components")):
             errors.append(f"[SRT-19.job] {where}: 'card.show' needs a declared ui.cards entry or ui.components")
+
+
+# Schema revision 4 (W5-01a, plan 20261219-2126 phase 19): materials and knowledge sources. The locator a source
+# gives must match its material's kind (SPK-12); exactly one locator; `to` only with `page`.
+MATERIAL_LOCATOR = {"pdf": "page", "captions": "at", "sheet": "row", "text": "section"}
+LOCATORS = ("page", "at", "row", "section")
+
+
+def _rev4_checks(m: dict, errors: list[str]) -> None:
+    from .surface import clean_text
+    materials = m.get("materials", []) or []
+    kinds: dict[str, str] = {}
+    for i, mat in enumerate(materials):
+        where = f"materials[{i}] '{mat['id']}'"
+        if mat["id"] in kinds:
+            errors.append(f"[SPK-12.material] {where}: material ids are unique")
+        kinds.setdefault(mat["id"], mat["kind"])
+        if not clean_text(mat["title"]):
+            errors.append(f"[SPK-12.material] {where}.title: no markup, link, control or bidi character")
+        # SPK-05: rights are declared for every material (the media rights checks).
+        if "rights" not in mat:
+            errors.append(f"[SPK-05.material_rights] {where}: every material needs rights (owner and licence)")
+        else:
+            for k in ("owner", "release_ref"):
+                if k in mat["rights"] and not media.rights_text_ok(mat["rights"][k]):
+                    errors.append(f"[SPK-05.material_rights] {where}.rights.{k}: needs a visible character and no "
+                                  "control or bidi character")
+    for i, k in enumerate(m.get("knowledge", []) or []):
+        where = f"knowledge[{i}] '{k['id']}'"
+        src = k.get("source")
+        if src is None:
+            if materials:
+                errors.append(f"[SCR-15.source] {where}: with materials, every knowledge entry names its source")
+            continue
+        given = [x for x in LOCATORS if x in src]
+        if len(given) != 1:
+            errors.append(f"[SPK-12.material] {where}.source: exactly one of {list(LOCATORS)}, not {given}")
+        if "to" in src and ("page" not in src or src["to"] < src["page"]):
+            errors.append(f"[SPK-12.material] {where}.source.to: only with page, and not before it")
+        if "section" in src and not clean_text(src["section"]):
+            errors.append(f"[SPK-12.material] {where}.source.section: no markup, link, control or bidi character")
+        kind = kinds.get(src["material"])
+        if kind is None:
+            errors.append(f"[SPK-12.material] {where}.source: '{src['material']}' is not a declared material")
+        elif len(given) == 1 and given[0] != MATERIAL_LOCATOR[kind]:
+            errors.append(f"[SPK-12.material] {where}.source: a {kind} material is cited by "
+                          f"'{MATERIAL_LOCATOR[kind]}', not '{given[0]}'")
+
+
+def unused_materials(m: dict) -> list[str]:
+    """SPK-12.unused (a notice, lint.py): declared materials no knowledge entry cites, in manifest order."""
+    cited = {(k.get("source") or {}).get("material") for k in m.get("knowledge", []) or []}
+    return [mat["id"] for mat in m.get("materials", []) or [] if mat["id"] not in cited]
 
 
 def _component_checks(m: dict, caps: set, errors: list[str]) -> None:

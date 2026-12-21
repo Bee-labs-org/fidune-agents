@@ -124,6 +124,15 @@ class MockModel:
             use("reminder_propose", {"text": user_text[:120], "when": "as asked"})
             return Reply("I've suggested a reminder for you to approve.", calls)
 
+        from ..cite import PROMPT_LINE
+        if PROMPT_LINE in system:  # schema revision 4 (cite-v1): answer from the first passage given, citing it
+            hit = re.search(r"^- \[([a-z0-9][a-z0-9-]*#[0-9]+)\] ([^.!?]*[.!?]?)", context, re.MULTILINE)
+            if hit:
+                return Reply(f"From my materials: {hit.group(2).strip()[:200]} [{hit.group(1)}]", calls)
+            offer = (" If you like, ask the creator directly: start your message with \"ask the creator\"."
+                     if "Ask the Creator is ON" in context else "")
+            return Reply("My materials do not cover that, so I won't guess." + offer, calls)
+
         name_match = re.search(r"display name: (.+)", system)
         speaker = name_match.group(1).strip() if name_match else "I"
         return Reply(f"{speaker} here. Tell me more?", calls)

@@ -16,6 +16,10 @@ Writes:
   spec/vectors/schema-rev2-v1.json  fidune.schema-rev2-vectors.v1: bundle -> rule IDs ([] = valid) (schema_vectors.py)
   spec/vectors/schema-rev3-v1.json  fidune.schema-rev3-vectors.v1: the same shape for revision 3, plus `supersedes`
                                     (revision 2 case names a revision 3 reader skips) (schema_rev3_vectors.py)
+  spec/vectors/schema-rev4-v1.json  fidune.schema-rev4-vectors.v1: the same shape for revision 4 (materials, knowledge
+                                    sources; schema_rev4_vectors.py, phase 19)
+  spec/vectors/cite-v1.json   fidune.cite-vectors.v1: reply text + passages given -> shown text and cites, plus the
+                              prompt line bytes (cite_vectors.py, cite.py; phase 19)
   spec/vectors/review-gates-v1.json fidune.review-gates-vectors.v1: gates file text + manifest -> rule IDs in order
                                     (review_gate_vectors.py)
   spec/vectors/surface-v1.json fidune.surface-vectors.v1: surface or A2UI messages -> checked surface (surface_vectors.py)
@@ -516,6 +520,11 @@ def build() -> dict[str, bytes]:
     files["schema-rev3-v1.json"] = _dump({"format": schema_rev3_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-3",
                                           "supersedes": {"schema-rev2-v1.json": list(schema_rev3_vectors.SUPERSEDES)},
                                           "cases": schema_rev3_vectors.cases()})
+    from . import schema_rev4_vectors
+    files["schema-rev4-v1.json"] = _dump({"format": schema_rev4_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-4",
+                                          "supersedes": {}, "cases": schema_rev4_vectors.cases()})
+    from . import cite_vectors
+    files["cite-v1.json"] = _dump(cite_vectors.doc(), ascii_only=True)
     from . import review_gate_vectors
     files["review-gates-v1.json"] = _dump({"format": review_gate_vectors.FORMAT, "spec": "fidune_agents/gates.py",
                                            "cases": review_gate_vectors.cases()})
