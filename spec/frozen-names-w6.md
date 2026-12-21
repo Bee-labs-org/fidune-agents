@@ -128,3 +128,23 @@ Label is fixed: `Sponsored by <brand>` (never creator text; ranking never reads 
 - Release record (SSV-05, `hosted.surfaces_problems`): `surfaces_tested [0..8] {surface: phone | tablet | mac,
   app_build 1..40, tested_on: Date, by: staff | creator}`, surfaces unique; rule `SSV-05.surfaces`. "Works in
   Fidune" is shown only when the list is non-empty. The `fidune.hosted.v1` bundle and its digest are unchanged.
+
+## Clarifications (2026-12-21, from the reference; no name changed)
+
+Written once the Python reference and vectors existed; the vectors decide any doubt.
+
+1. `space` and `open_experience.experience` use the experience.v1 id pattern `^[a-z0-9][a-z0-9.-]{0,63}$` (a Space is
+   an experience.v1 record, whose ids may hold dots). Publication and offer `id` keep `^[a-z0-9][a-z0-9-]{0,63}$`.
+2. `datasets` and `corrections` are required arrays (may be empty). A missing dataset `rights` is `SSV-01.rights`, not
+   a schema error. Correction versions are exactly 2..`version` in order (every later version says what changed).
+3. `sponsor` inside a publication or an experience is checked by `sponsor.py`, so its refusals are `SSV-30.*`, never
+   `SSV-01.schema` / `SPK-02.schema` (except a non-object sponsor on an experience: `SPK-02.schema`).
+4. `SSV-16.basic_time` clock times: `H[H]:MM` (0..23:59) or `H[H][:MM]` 1..12 with am / pm / a.m. / p.m., matched on
+   the text views and their NFKC forms (fullwidth digits count).
+5. `proposal-v1.json` also carries `rule`, `stale`, `max_items`, `max_days`. An item's `at` is never compared with
+   `now`; only `expires_at` is. `now` that is not a UTC time is the caller's error, not `SSV-06.proposal`.
+6. `STD-43.no_members_only` ignores case and surrounding spaces of the `access` / `visibility` value and applies to
+   agent packages only (`format: fidune.agent.v1`).
+7. Vector files: `schema-rev5-v1.json`, `proposal-v1.json`, `publication-v1.json` (with `surfaces` cases for
+   `SSV-05.surfaces`), `offer-v1.json`, `sponsor-v1.json`. Formats and shapes: spec/FORMAT.md "Schema revision 5" and
+   "Space formats".

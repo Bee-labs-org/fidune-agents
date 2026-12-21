@@ -905,6 +905,119 @@ cites), so revision 3 packages behave byte for byte as before.
   and says the materials do not cover it) and `expect.reply_excludes`. Sample:
   `templates/ask-my-expertise/examples/materials/` (a PDF workbook and a captions video).
 
+### Schema revision 5 (2026-12-21, W6-01)
+
+The wave-6 revision of `fidune.agent.v1` (one revision, one EIF: EIF-E; lead D-69): the catalogue sample, catalogue
+revision 6 and the runtime rule `proposal-v1`. Names frozen in [frozen-names-w6.md](frozen-names-w6.md). Every new field
+is optional. Vectors: `spec/vectors/schema-rev5-v1.json` (`fidune.schema-rev5-vectors.v1`, the revision 4 shape) and
+`spec/vectors/proposal-v1.json`. It supersedes one earlier case on purpose: `schema-rev3-v1.json` `min-catalogue-6`
+(6 is valid now); the file says so in `supersedes: {"schema-rev3-v1.json": ["min-catalogue-6"]}`, and a revision 5
+reader runs every earlier case except the superseded ones, by name (revision 3 already skipped `min-catalogue-5`).
+
+| Field | Rule IDs |
+|---|---|
+| `sample {questions? 1..5, days? 1..7, levels? 1..3}`, closed (SDS-15) | `SPK-02.schema` (type, bounds, unknown key); `SDS-15.sample`: at least one key; `days` needs a program; `levels` needs `content.course` and is at most its module count |
+| `min_catalogue` 1..6 | `SUI-06.min`: a revision 6 component needs `min_catalogue` ≥ 6 |
+| `ui.components.proposal {version: 1}` (SSV-06, D-78) | `SUI-06.min`; no capability beyond `card.show` (ui_show) |
+
+- **No members-only content** (lead D-91): the lint `STD-43.no_members_only` (`validate --strict`, the submit
+  pre-check; not a package rule, so the crate does not implement it) refuses any object under an agent package's
+  `content` with a key `members_only` (any value but `false`) or `access` / `visibility` set to `members`,
+  `members_only` or `members-only` (case and surrounding spaces ignored). Members-only items live in the Space table
+  behind an entitlement; a basic package holds nothing secret.
+- **Publications, offers and sponsor marks are not package fields.** They are Space records (below) and never reach
+  the enclave.
+
+#### Proposals (`proposal-v1`)
+
+Catalogue revision 6 adds `proposal` version 1 (`spec/components/proposal.v1.schema.json`, agents only). The model
+asks for one through `ui_show` with `{title, items, expires_at, material?}` (the tool text names the shape only when
+the package declares `proposal`); `fidune_agents/proposal.py` checks it and stamps it:
+
+- **Items** 1..20, each `{title 1..80, kind: session | task | meal | reminder, at?, duration_min? 1..600}`; `at` is a
+  real date `YYYY-MM-DD` or a local date-time `YYYY-MM-DDTHH:MM` (the person's time zone, no offset: the device fits
+  it, D-78). An item time is not compared with now.
+- **Expiry**: `expires_at` is a UTC time `YYYY-MM-DDTHH:MM:SSZ` after the turn's `now` and at most 90 days after it.
+- **Text**: trimmed (Unicode White_Space at both ends), at most 80 characters, then `surface.clean_text` and the
+  model output checks (`kit.model_text_ok`: pressure, PII, URL).
+- **Stamps, code only**: `based_on {package_version, material?, material_sha256?}` from the manifest version and the
+  named material's sha256; `made_by {creator: creator.name, agent: id}`; `id` = `"p"` + the first 12 hex of
+  sha256(canonical `{title, items, expires_at, based_on}`), so the same proposal keeps its id. Any other key in the
+  args (an `id`, `based_on`, `made_by`, `out_of_date`) is refused: the model never claims a maker or a source (SSV-18).
+- **Refusal**: every failure is `SSV-06.proposal` and draws nothing (ui_show counts it as a failed call).
+- **Out of date** (`proposal.mark(item, current)`): when `based_on.package_version` is not the package's version
+  now, or its material is gone or has another sha256, the item is shown with `out_of_date: true` and the notice
+  `SSV-06.stale`; never dropped, never an error. The mark is recomputed on every read.
+- Fallback: `<title>: <n> item(s), until <date of expires_at>`. At most 4096 bytes of canonical JSON, as every item.
+- Accepting a proposal changes nothing; each action it leads to (a calendar event through the app's editor, a
+  reminder, a booking, a sealed case) is separate and once only (D-78, app phase 42).
+
+Vectors `spec/vectors/proposal-v1.json` (`fidune.proposal-vectors.v1`): `package` (the stamped fields of a manifest),
+`emit: [{name, now, args, expect: {item} | {rules}}]` and `mark: [{name, item, current, expect: {out_of_date,
+notices}}]`. Twins: the Rust crate (cloud phase 34, EIF-E) and the app through the crate (app phase 42).
+
+### Space formats (2026-12-21, W6-01): publications, offers, sponsor marks
+
+Space-table records the plane and the app validate with the same vectors; they never reach the enclave or a package
+(the `fidune.hosted.v1` pattern, D-19). Every problem is `[RULE] where: message`; the vectors compare the sorted,
+unique rule IDs. Names: [frozen-names-w6.md](frozen-names-w6.md). Ids of a Space and of an experience use the
+experience.v1 id pattern `^[a-z0-9][a-z0-9.-]{0,63}$`; publication and offer ids `^[a-z0-9][a-z0-9-]{0,63}$`.
+
+#### Publications (`fidune.publication.v1`)
+
+`fidune_agents/fidune-publication-v1.schema.json`, `publication.py` (SSV-01/02/05/13/18/25, D-70). Blocks (1..200,
+fields by type): `text {text 1..4000}`, `heading {text 1..120}`, `chart_v2 {chart}` (catalogue chart version 2 data),
+`dataset_table {dataset}`, `open_experience {experience, label 1..40}`. Datasets (0..10): `{id, title, source 1..200,
+rights, as_of, sha256, columns 1..20, rows 0..5000}`, a cell a string (≤ 200), a number or null. Check order:
+
+| Rule | What |
+|---|---|
+| `SSV-01.size` | more than 1 MiB of canonical JSON (nothing else is checked) |
+| `SSV-01.schema` | the schema; then each block's fields by type and its chart (nothing else runs when it fails) |
+| `SSV-01.rights` | a dataset without rights; an `owner` / `release_ref` without a visible character or with a control or bidi character |
+| `SSV-01.dataset` | ids unique; `as_of` a real date; column names unique; one cell per column; `sha256` = sha256(canonical `{columns, rows}`); a `dataset_table` names a dataset of this publication (an unshown dataset is allowed) |
+| `SSV-01.text` | any title, text, heading, label, chart title or point label, dataset title, source, column or text cell, correction nature, creator or reviewer that fails `surface.clean_text` (newlines are allowed in a text block) |
+| `SSV-01.correction` | correction versions are exactly 2..`version` in order (a new version always says what changed), at real, ascending UTC times |
+| `SSV-18.made_by` | a text saying "reviewed by" (any case or spacing, also through zero-width characters) without `made_by.reviewed_by`; a reviewer equal to the creator |
+| `SSV-30.*` | the `sponsor` (below) |
+
+The label for who made it is fixed: `Made by <creator>[ · Reviewed by <reviewed_by>]`. A publication is a dated
+snapshot published once and content-addressed (SSV-13); video and audio only by reference (no such block, STD-41).
+
+#### Offers (`fidune.offer.v1`)
+
+`fidune_agents/fidune-offer-v1.schema.json`, `offer.py` (SSV-16/17, D-80). Terms kept as bought: an enrolment keeps
+its version. Check order: `SSV-16.schema` (nothing else runs when it fails); `SSV-16.terms` (`weekday` only with
+`every: week`, `day` only with `every: month`, a real `first_on`; free has no credits or product, credits needs
+`credits` and no product, membership and iap need a `product` and no credits; `human` needs `delivers` creator or
+both); `SSV-16.text` (title, missing_info, on_cancel, on_missed through `surface.clean_text`); `SSV-16.basic_time`: a
+`basic` offer sets no `weekday`, `day` or `human`, and no text names a clock time (`H[H]:MM` 0..23:59, or `H[H][:MM]`
+1..12 with am, pm, a.m. or p.m., read on the text views and their NFKC forms, so fullwidth digits count). Delivery
+line (`offer.delivery_line`): basic is always "Ready when you next open Fidune" (STV-37); pro names its cadence
+("Every Monday", "Every month on day 28", "Every week"). A pro offer with a day or time is valid here; the plane
+refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` until SCP-08.
+
+#### Sponsor marks (`sponsor-v1`)
+
+`fidune_agents/fidune-sponsor-v1.schema.json`, `sponsor.py` (SSV-30, D-85): `{brand 1..60, category}`.
+`SSV-30.schema` (shape; the publication and experience schemas keep `sponsor` an object so this rule names it);
+`SSV-30.text` (brand: clean, visible, trimmed); `SSV-30.regulated` (`alcohol`, `gambling`, `tobacco`, `medicines`,
+`financial`, until counsel STV-45); `SSV-30.where` (only on an experience of kind `experience`, a challenge being a
+`daily_challenge` experience, a publication or a series; never a Space, an offer or a package). The label is fixed:
+`Sponsored by <brand>`; ranking never reads it.
+
+#### Additive changes to existing formats
+
+- `fidune.experience.v1` gains optional `sponsor` (checked by `sponsor.py` after the other experience checks). Every
+  experience vector is unchanged.
+- Release record `surfaces_tested` (SSV-05; `hosted.surfaces_problems`, `hosted.works_in_fidune`): at most 8
+  `{surface: phone | tablet | mac, app_build 1..40 clean text, tested_on: a real date, by: staff | creator}`, closed,
+  each surface once; any problem is `SSV-05.surfaces`. "Works in Fidune" only when the list is non-empty and valid.
+  The `fidune.hosted.v1` bundle and its digest are unchanged.
+
+Vectors: `publication-v1.json` (`fidune.publication-vectors.v1`, with the `surfaces` cases), `offer-v1.json`,
+`sponsor-v1.json`. The size rule has no vector (a case would be over 1 MiB): `tests/test_space_formats_w6.py`.
+
 ### Catalogue revision 5 (2026-12-20, W4-04)
 
 Five entries for agents, each with a data schema in `spec/components/` and `since: 5` in `spec/catalogue.json`; a
@@ -1033,4 +1146,7 @@ bytes** as stored or received; a port must never parse and re-serialise a bundle
 | `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
 | `hosted-v1.json` | `fidune.hosted-vectors.v1`: uploaded bundle files → rule ids, release manifest and digest; entry ↔ release cases ([hosted.md](hosted.md#vectors-specvectorshosted-v1json)) |
 | `space-sdk-v1.json` | `fidune.space-sdk-vectors.v1`: SDK messages from a hosted bundle's frame → the host's answer (`ok`, `ignored`, `{err}`) per profile, kind and services ([space-sdk.md](space-sdk.md)) |
+| `schema-rev5-v1.json` | Package schema revision 5: the revision 4 shape; `supersedes` names the frozen revision 3 case a revision 5 reader skips |
+| `proposal-v1.json` | `fidune.proposal-vectors.v1`: ui_show args → the stamped `proposal` item or `SSV-06.proposal`; an item and the package now → `out_of_date` and `SSV-06.stale` |
+| `publication-v1.json`, `offer-v1.json`, `sponsor-v1.json` | The W6 Space formats: a record → rule IDs and, when accepted, its fixed label or delivery line; `surfaces` cases for the release record |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |
