@@ -734,9 +734,8 @@ class StoppedUpload(World):
         self.assertEqual(code, 4)
 
 
-class Resume(World):
-    """`push <folder> --resume <draft>` (spec/push.md "A stopped upload"): get_review_status `need`, continue calls for
-    those files only, then the same digest check before any submit. The fake door mirrors mcp.ts / hosted.ts v1.2."""
+class ResumeWorld(World):
+    """A logged-in world with a folder of 3-part and 2-part files, and a push stopped at a given continue call."""
 
     def setUp(self):
         super().setUp()
@@ -753,8 +752,9 @@ class Resume(World):
         self.local = remote.upload_plan(self.folder)["digest"]
 
     def stop_at(self, k: int, fault: str = "drop") -> str:
-        """Push, with the k-th continue call (1-based) failing; answers the open draft's id."""
-        self.door.mcp_faults = [None] * k + [fault]
+        """Push, with the k-th continue call (1-based) failing; answers the open draft's id. A v1.3 door costs one more
+        call: the begin's `parts: true` refused as bad arguments (nothing done), then the begin without it."""
+        self.door.mcp_faults = [None] * (k + (self.door.wire == "1.3")) + [fault]
         code, _, err = self.cli("push", str(self.folder), "--env", "local")
         self.assertEqual(code, 2, err)
         (d,) = self.door.drafts.values()
@@ -767,7 +767,16 @@ class Resume(World):
         return [(f["path"], f["part"]) for c in self.mcp_calls() if c["params"]["name"] == "upload_draft"
                 for f in c["params"]["arguments"]["files"]]
 
+
+class Resume(ResumeWorld):
+    """`push <folder> --resume <draft>` (spec/push.md "A stopped upload"): get_review_status `need`, continue calls for
+    those files only, then the same digest check before any submit. The fake door mirrors mcp.ts / hosted.ts v1.4
+    (`parts: true`, PerPartResume) and v1.3."""
+
     def test_interrupted_at_part_k_sends_only_the_files_still_needed(self):
+        """A v1.3 door (no `parts` argument: the CLI's `parts: true` is refused as bad arguments and asked again
+        without it) names whole files, so every part of a needed file is sent again. The v1.4 door: PerPartResume."""
+        self.door.wire = "1.3"
         for k in (1, 3, 5):
             with self.subTest(k=k):
                 self.door.drafts.clear()
@@ -780,7 +789,10 @@ class Resume(World):
                 code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
                 self.assertEqual(code, 0, out + err)
                 names = [c["params"]["name"] for c in self.mcp_calls()]
-                self.assertEqual(names[0], "get_review_status")
+                self.assertEqual(names[:2], ["get_review_status"] * 2, "`parts: true` refused, then asked without")
+                self.assertEqual(self.mcp_calls()[0]["params"]["arguments"], {"draft": draft, "parts": True})
+                self.assertTrue(all("parts" not in c["params"]["arguments"] for c in self.mcp_calls()[1:]),
+                                "this session stays on whole files")
                 self.assertNotIn("submit_draft", names)
                 self.assertTrue(all("note" not in c["params"]["arguments"] for c in self.mcp_calls()))
                 plan = remote.upload_plan(self.folder)
@@ -894,6 +906,137 @@ class Resume(World):
         code, out, _ = self.cli("drafts", draft, "--env", "local")
         self.assertEqual(code, 0)
         self.assertIn(f"--resume {draft}", out)
+
+
+class PerPartResume(ResumeWorld):
+    """builder-wire v1.4 (W5 phase 22, D-63): the CLI asks with `parts: true`, so a resumed multi-part file sends only
+    the parts the door does not hold (plus the last, which assembles it); push-v2 vectors pin the parsing."""
+
+    def four_parts(self) -> Path:
+        folder = Path(self.tmp.name) / "four"
+        files = push_vectors._base(**{"music.mp3": Rep(b"ID3" + b"\x00" * 1021, 2900)})  # 4 parts, the last short
+        for p, v in files.items():
+            (folder / p).parent.mkdir(parents=True, exist_ok=True)
+            (folder / p).write_bytes(v.bytes() if isinstance(v, Rep) else v)
+        self.assertEqual(len(remote.upload_plan(folder)["parts"]["music.mp3"]), 4)
+        return folder
+
+    def upload_calls(self) -> list[dict]:
+        return [c["params"]["arguments"] for c in self.mcp_calls() if c["params"]["name"] == "upload_draft"]
+
+    def test_interrupted_after_part_1_of_4_resumes_with_parts_2_to_4_and_the_clean_digest(self):
+        """The phase's success criterion: calls are [small files], music#0..#3; the call carrying part 2 (index 1)
+        is dropped, so part 1 of 4 is held; the resume sends parts 2-4 only (indexes 1..3)."""
+        self.folder = self.four_parts()
+        draft = self.stop_at(3)
+        self.assertEqual(self.door.view(self.door.drafts[draft], True)["need"],
+                         ["music.mp3#1", "music.mp3#2", "music.mp3#3"])
+        code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.sent(), [("music.mp3", 1), ("music.mp3", 2), ("music.mp3", 3)])
+        self.assertTrue(all(a.get("parts") is True for a in self.upload_calls()))
+        self.assertIn("the server still needs 1 file(s), 3 part(s)", out)
+        resumed = self.door.drafts[draft]["digest"]
+        # A clean push of the same folder on a fresh store gives the same digest (SBA-08).
+        self.door.drafts.clear()
+        self.door.blobs.clear()
+        self.assertEqual(self.cli("push", str(self.folder), "--env", "local")[0], 0)
+        (clean,) = self.door.drafts.values()
+        self.assertEqual(resumed, clean["digest"])
+        self.assertEqual(resumed, remote.upload_plan(self.folder)["digest"])
+
+    def test_interrupted_at_part_k_sends_only_the_parts_still_needed(self):
+        """Every stop point of the 3-part + 2-part folder: exactly the door's per-part `need`, never more than v1.3
+        would send, and fewer whenever a multi-part file was partly held."""
+        for k in range(1, 6):
+            with self.subTest(k=k):
+                self.door.drafts.clear()
+                self.door.blobs.clear()
+                draft = self.stop_at(k)
+                plan = remote.upload_plan(self.folder)
+                need = self.door.view(self.door.drafts[draft], True)["need"]
+                whole = self.door.view(self.door.drafts[draft])["need"]
+                code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+                self.assertEqual(code, 0, out + err)
+                want = [(e["path"], e["part"]) for b in remote.batches(plan["parts"], need) for e in b]
+                self.assertEqual(self.sent(), want)
+                v13 = sum(len(plan["parts"][p]) for p in whole)
+                self.assertLessEqual(len(want), v13)
+                if any("#" in e for e in need):
+                    self.assertLess(len(want), v13)
+                self.assertEqual(self.door.drafts[draft]["state"], "ready")
+                self.assertIn(f"Server digest {self.local}", out)
+
+    def test_a_part_stored_but_its_answer_lost_is_not_sent_again(self):
+        draft = self.stop_at(2, "lost")  # music#0 stored, the client never heard
+        self.assertEqual(self.door.view(self.door.drafts[draft], True)["need"],
+                         ["music.mp3#1", "music.mp3#2", "sound/b.mp3"])
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.sent(), [("music.mp3", 1), ("music.mp3", 2), ("sound/b.mp3", 0), ("sound/b.mp3", 1)])
+
+    def test_parts_older_than_23_hours_are_sent_again(self):
+        draft = self.stop_at(4)  # music#0 and #1 stored
+        self.door.later(25)
+        self.door.sweep()  # hosted-sweep.ts: the part bytes are gone; the marks are too old to count
+        self.assertEqual(self.door.drafts[draft]["files"]["music.mp3"]["parts"], {})
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.sent(), [("music.mp3", 0), ("music.mp3", 1), ("music.mp3", 2),
+                                       ("sound/b.mp3", 0), ("sound/b.mp3", 1)])
+        self.assertEqual(self.door.drafts[draft]["state"], "ready")
+
+    def test_a_part_gone_before_the_last_one_is_incomplete_then_resumes(self):
+        """A part swept between `need` and the last part (marks <= 23 h, bytes > 24 h: a call straddling the hour):
+        the door answers `incomplete` and drops that mark; the next resume sends that part and the last again."""
+        self.folder = self.four_parts()
+        draft = self.stop_at(3)  # music#0 stored; the resume sends #1..#3
+        f = self.door.drafts[draft]["files"]["music.mp3"]
+
+        def lose_part_0(name: str, a: dict) -> None:
+            if name == "upload_draft" and any(e["part"] == 3 for e in a.get("files", [])):
+                f["parts"].pop(0, None)
+        self.door.before_tool = lose_part_0
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 4, err)
+        self.assertIn("incomplete", err)
+        self.assertIn(f"--resume {draft}", err)
+        self.assertEqual(self.door.view(self.door.drafts[draft], True)["need"], ["music.mp3#0", "music.mp3#3"])
+        self.door.before_tool = None
+        self.door.log.clear()
+        code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.sent(), [("music.mp3", 0), ("music.mp3", 3)])
+        self.assertEqual(self.door.drafts[draft]["digest"], remote.upload_plan(self.folder)["digest"])
+
+    def test_a_part_that_does_not_exist_is_refused_before_any_upload(self):
+        draft = self.stop_at(2)
+        for bad in (["music.mp3#3"], ["music.mp3#01"], ["game.js#1"], ["nope.js#0"]):
+            with self.subTest(bad=bad):
+                self.door.log.clear()
+                with mock.patch.object(self.door, "need", lambda d, parts=False: bad):
+                    code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
+                self.assertEqual(code, 4, err)
+                self.assertTrue("does not exist" in err or "not declared" in err, err)
+                self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+
+    def test_a_new_push_asks_parts_on_every_upload_call(self):
+        code, _, err = self.cli("push", str(self.folder), "--env", "local")
+        self.assertEqual(code, 0, err)
+        calls = self.upload_calls()
+        self.assertEqual(len(calls), 7, "one begin, six continue calls: no retry on a v1.4 door")
+        self.assertTrue(all(a.get("parts") is True for a in calls))
+
+    def test_a_bad_arguments_refusal_after_parts_worked_is_not_retried(self):
+        """Only a door that never took `parts` falls back; a later -32602 is a refusal like any other."""
+        draft = self.stop_at(2)
+        b = self.builder()
+        b.per_part = True
+        self.door.wire = "1.3"
+        with self.assertRaises(remote.RemoteError) as c:
+            b.push(self.folder, resume=draft)
+        self.assertEqual(c.exception.rpc, remote.RPC_BAD_ARGUMENTS)
+        self.assertEqual(len(self.mcp_calls()), 1)
 
 
 class SameBytes(World):

@@ -92,15 +92,21 @@ open-draft limit (builder-wire §7.4). The builder door never deletes (SBA-03): 
 on the iPhone, else it is deleted after 30 days. `push` without `--resume` still starts a new draft (files the server
 holds by sha are not sent again).
 
-`push <folder> --resume <draft>` (builder-wire v1.2: `get_review_status` answers `need`):
+`push <folder> --resume <draft>` (builder-wire v1.2: `get_review_status` answers `need`; v1.4: per part):
 
 1. The same local checks and plan as a new push (step 1); `--note` is refused (exit 2: a continue call carries no
    note). The folder must be the one the draft was pushed from: the begin call declared its files.
-2. `tools/call get_review_status {draft}`; the answer must name the same draft. By `state`:
-   - `open` with `need`: continue calls (step 3) for the needed files only, up to three rounds. `need` names whole
-     files, not parts (the wire does not say which parts of a file arrived before the stop), so every part of a
-     needed file is sent again; the server keeps the last copy of each part. A needed path the folder does not
-     declare is exit 4.
+2. `tools/call get_review_status {draft, parts: true}`; the answer must name the same draft. By `state`:
+   - `open` with `need`: continue calls (step 3) for what is needed only, up to three rounds. With `parts: true`
+     (builder-wire v1.4, W5 phase 22) an entry is `path` (every part of the file) or `path#<n>` (one 0-based part,
+     decimal without leading zeros: the door lists the parts it does not hold of a partly held file, always with
+     the last part, which assembles it); a bare path and parts of the same file mean the whole file; duplicates are
+     dropped; parts go in path (bytes) then part order with the same packing. Before anything is sent the whole
+     list is checked: a path the folder does not declare, or a part outside `0 <= n < parts`, is exit 4 ("the
+     server asked for a part that does not exist"). A v1.3 door refuses `parts` as bad arguments (JSON-RPC
+     `-32602`, which does nothing): the CLI asks again without it and, for the rest of the run, sends whole files
+     (every part of a needed file again; the server keeps the last copy of each part). A `-32602` after the door
+     took `parts` is a refusal (exit 4). A new push sends `parts: true` on every `upload_draft` call too.
    - `open` with nothing needed (the same bytes arrived through another draft, or the call that would have run the
      check stopped): one continue call with the smallest one-part file, which the server already holds, so it
      writes nothing and runs the check.
@@ -150,9 +156,17 @@ builder-wire §10.1) is tried once more after 1 s; a retried begin may leave one
 traceback or in `1` by accident: an unexpected IO error is `2`, any other unexpected error `4`, named by its type
 only (no text that could hold a token).
 
-## Vectors (`push-v1.json`)
+## Vectors (`push-v1.json`, `push-v2.json`)
 
 `{"format": "fidune.push-vectors.v1", "part", "max_parts", "call_raw_bytes", "call_files", "cases": [{name, files,
 expect: {declare, parts, calls, digest}}]}` (`fidune_agents/push_vectors.py`): what the CLI declares, how it cuts and
 packs the parts, and the digest. A twin (the builder door's hosted adapter, the portal's `hosted-upload.js`) given the
-same files must declare the same list and reach the same digest (SBA-08).
+same files must declare the same list and reach the same digest (SBA-08). Frozen at tag `push-v1`.
+
+`push-v2.json` (`fidune.push-vectors.v2`, builder-wire v1.4 per-part `need`, `push_vectors.doc_v2`): `sets` of files
+(each with its `declare`, part counts and digest; `same_as` names a push-v1 case with the same files and digest), and
+`cases` of two kinds. `need`: a server `need` -> the continue calls `push --resume` sends, or the refusal `malformed`,
+`undeclared` or `no_part` (nothing sent). `server`: a draft whose store holds `held` files whole and `held_parts`
+(`[part, age_hours]`; a mark older than `held_hours` = 23 is not held) -> the door's `need` with `parts: true` and
+without (`need_v13`). The cloud's builder door replays the `server` cases; `tests/test_push_v2.py` replays both on
+the CLI and the fake door, and resumes every `server` draft to the set's digest.

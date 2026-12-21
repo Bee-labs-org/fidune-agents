@@ -44,6 +44,8 @@ Writes:
   spec/vectors/edit-ops-v1.json fidune.edit-ops-vectors.v1: package + typed edit ops -> applied or refused, plain
                               words, diff; CAS-09 equality with templates (edit_ops_vectors.py, spec/edit-ops.md; W5-01b,
                               the cloud's edit-ops.ts twin replays it)
+  spec/vectors/push-v2.json   fidune.push-vectors.v2: builder-wire v1.4 per-part `need` -> the parts `push --resume`
+                              sends or the refusal, and the door's `need` for held parts (push_vectors.py; W5 ph22)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -552,6 +554,7 @@ def build() -> dict[str, bytes]:
     files["materials-v1.json"] = _dump(materials_vectors.doc(), ascii_only=True)
     from . import edit_ops_vectors
     files["edit-ops-v1.json"] = _dump(edit_ops_vectors.doc(), ascii_only=True)
+    files["push-v2.json"] = _dump(push_vectors.doc_v2(), ascii_only=True)
     files["SHA256SUMS"] = sha256sums(files)
     return files
 

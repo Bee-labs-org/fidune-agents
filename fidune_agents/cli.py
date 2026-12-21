@@ -822,7 +822,8 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("--submit", action="store_true", help="also put the checked draft in the owner's list for review "
                    "(submit_draft; still not a publish)")
     s.add_argument("--resume", metavar="DRAFT", help="finish a stopped upload of this folder into that draft: only the "
-                   "files the server still needs are sent, then the same digest check")
+                   "files, or parts of files, the server still needs are sent (builder-wire v1.4; a v1.3 server "
+                   "gets whole files), then the same digest check")
     s.set_defaults(fn=cmd_push)
     s = sub.add_parser("drafts", help="the Space's drafts, or one draft's state, check problems and review notes")
     s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default="dev")
