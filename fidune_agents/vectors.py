@@ -34,6 +34,9 @@ Writes:
                               (sdk_vectors.py, spec/space-sdk.md; the app's host page and the preview mock replay it)
   spec/vectors/push-v1.json   fidune.push-vectors.v1: bundle files -> what `push` declares, cuts and sends through the
                               builder door, and the digest (push_vectors.py, spec/push.md; W4-05, SBA-08)
+  spec/vectors/edit-ops-v1.json fidune.edit-ops-vectors.v1: package + typed edit ops -> applied or refused, plain
+                              words, diff; CAS-09 equality with templates (edit_ops_vectors.py, spec/edit-ops.md; W5-01b,
+                              the cloud's edit-ops.ts twin replays it)
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -533,6 +536,8 @@ def build() -> dict[str, bytes]:
     files["space-sdk-v1.json"] = _dump(sdk_vectors.doc(), ascii_only=True)
     from . import push_vectors
     files["push-v1.json"] = _dump(push_vectors.doc(), ascii_only=True)
+    from . import edit_ops_vectors
+    files["edit-ops-v1.json"] = _dump(edit_ops_vectors.doc(), ascii_only=True)
     files["SHA256SUMS"] = sha256sums(files)
     return files
 
