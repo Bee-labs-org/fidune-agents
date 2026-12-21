@@ -25,6 +25,7 @@
     python -m fidune_agents to-answers program-coach agents/running-coach              # package -> the template's answers
     python -m fidune_agents lint-template templates/*/template.json                    # TPL-* manifest rules
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
+    python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
     python -m fidune_agents login [--env dev]       # device code approved on the owner's iPhone (SBA-04, SBA-08)
     python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit] [--resume DRAFT]   # a hosted bundle as a draft; never publishes
@@ -568,6 +569,61 @@ def cmd_import_csv(args) -> int:
     return 0 if out["answers"] else 1
 
 
+def cmd_import_material(args) -> int:
+    """A material's extracted text -> cited knowledge entries in the package's agent.json, after validation (D-48).
+    PDFs come only as --pages-json (page texts extracted elsewhere: no PDF parser here). Prints the review list; the
+    creator reviews and edits every entry before submit (SPK-07)."""
+    import hashlib
+    from . import materials as mat
+    from .csv_import import slug
+    root = Path(args.package)
+    if (args.kind == "pdf") != bool(args.pages_json):
+        print("a pdf comes only as --pages-json (page texts); captions, sheet and text come as --file", file=sys.stderr)
+        return 2
+    if args.pages_json and not (args.sha256 and mat.SHA_RE.fullmatch(args.sha256)):
+        print("--pages-json needs --sha256: the original PDF's sha256 (64 lowercase hex)", file=sys.stderr)
+        return 2
+    mid = args.id or slug(args.title)
+    if not mat.ID_RE.fullmatch(mid) or len(mid) > mat.ID_MAX:
+        print("give --id: a material id of a-z, 0-9 and '-' (at most 40)", file=sys.stderr)
+        return 2
+    try:
+        manifest = json.loads((root / "agent.json").read_text(encoding="utf-8"))
+        rights = json.loads(Path(args.rights).read_text(encoding="utf-8"))
+        if args.pages_json:
+            pages = json.loads(Path(args.pages_json).read_text(encoding="utf-8"))
+            if not isinstance(pages, list) or not all(isinstance(x, str) for x in pages):
+                raise ValueError("--pages-json must be a JSON list of page texts")
+            sha = args.sha256
+        else:
+            data = Path(args.file).read_bytes()
+            sha = hashlib.sha256(data).hexdigest()
+    except (OSError, ValueError) as e:
+        print(f"cannot read the inputs: {e.__class__.__name__}: {e}", file=sys.stderr)
+        return 2
+    if not isinstance(manifest, dict):
+        print("agent.json is not a JSON object", file=sys.stderr)
+        return 2
+    taken = [k.get("id") for k in manifest.get("knowledge", []) if isinstance(k, dict)]
+    result = (mat.structure("pdf", pages, mid, args.title, taken) if args.pages_json
+              else mat.structure_bytes(args.kind, data, mid, args.title, taken))
+    for line in mat.review_lines(result):
+        print(line)
+    if mat.fatal(result):
+        return 1
+    try:
+        merged = mat.merge_into(manifest, result, rights, sha)
+        pkgmod.build(merged, lambda rel, errs: pkgmod._read_inside(root, rel, errs), root=root)
+    except (mat.MergeError, pkgmod.PackageError) as e:
+        print(str(e), file=sys.stderr)
+        print("nothing was written", file=sys.stderr)
+        return 1
+    (root / "agent.json").write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {len(result['entries'])} draft entries to {root / 'agent.json'}: review and edit each one before you "
+          "submit (SPK-07)")
+    return 0
+
+
 def cmd_export(args) -> int:
     pkg = pkgmod.load(args.package)
     store = Store(args.home)
@@ -724,6 +780,15 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("templates", nargs="+"); s.set_defaults(fn=cmd_lint_template)
     s = sub.add_parser("import-csv", help="a CSV file -> draft answers and review flags (program-coach, planner)")
     s.add_argument("job", choices=["program-coach", "planner"]); s.add_argument("csv"); s.set_defaults(fn=cmd_import_csv)
+    s = sub.add_parser("import-material", help="a material's text -> cited knowledge entries in a package (reviewed draft)")
+    s.add_argument("package"); s.add_argument("--kind", required=True, choices=["pdf", "captions", "sheet", "text"])
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--file", help="captions (WebVTT/SRT), sheet (CSV) or text (Markdown/plain), UTF-8")
+    g.add_argument("--pages-json", help="pdf: a JSON list of page texts extracted elsewhere (no PDF parser here)")
+    s.add_argument("--title", required=True); s.add_argument("--rights", required=True, help="rights.json {owner, licence}")
+    s.add_argument("--id", help="material id (default: from the title)")
+    s.add_argument("--sha256", help="the original file's sha256 (required with --pages-json)")
+    s.set_defaults(fn=cmd_import_material)
     s = sub.add_parser("chat"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"])
     s.add_argument("--ask-creator", action="store_true", help="turn on Ask the Creator for this user")
