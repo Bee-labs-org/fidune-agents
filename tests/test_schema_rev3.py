@@ -239,9 +239,9 @@ class Submit(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_the_shipped_gates_are_all_closed(self):
+    def test_the_shipped_gates_open_only_the_course(self):  # 2026-12-22: features.course opened (D-115)
         doc = json.loads(cli.REVIEW_GATES.read_text(encoding="utf-8"))
-        self.assertEqual(doc["gates"], {"money": False, "credit_actions": False, "features": {"course": False, "jobs": False},
+        self.assertEqual(doc["gates"], {"money": False, "credit_actions": False, "features": {"course": True, "jobs": False},
                                         "tools": {"booking": False, "drops": False, "challenges": False, "events": False,
                                                   "files": False, "reminders": False}})
         for tool in ("booking", "drops", "challenges", "events", "files", "reminders"):
@@ -301,12 +301,29 @@ class Submit(unittest.TestCase):
                   "lessons": [{"id": "one", "title": "One", "body_md": "Answer with a short story."}]}
         m = json.loads((ROOT / "agents" / "interview-coach" / "agent.json").read_text(encoding="utf-8"))
         dst = self.copy_with(content={**m.get("content", {}), "course": course})
+        code, out = run_cli("submit", str(dst))  # the shipped file: features.course is open (2026-12-22)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("STL-10", out)
+        self.gates({"features": {"course": False, "jobs": False}})
         code, out = run_cli("submit", str(dst))
         self.assertEqual(code, 1, out)
         self.assertIn("[STL-10.gate]", out)
         self.gates({"features": {"course": True}})
         code, out = run_cli("submit", str(dst))
         self.assertEqual(code, 0, out)
+
+    def test_jobs_stay_closed_in_the_shipped_file(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        dst = Path(tmp) / "pkg"
+        shutil.copytree(ROOT / "agents" / "fitness-coach", dst)
+        m = json.loads((dst / "agent.json").read_text(encoding="utf-8"))
+        m["jobs"] = review_gate_vectors.JOBS
+        (dst / "agent.json").write_text(json.dumps(m), encoding="utf-8")
+        package.load(dst)
+        code, out = run_cli("submit", str(dst))
+        self.assertEqual(code, 1, out)
+        self.assertIn("[SRT-19.gate]", out)
 
     def test_money_gate_reads_the_new_file_shape(self):
         self.assertFalse(cli.review_gate_open("money"))

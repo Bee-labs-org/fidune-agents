@@ -29,6 +29,9 @@ DATA_OUT = [{"name": "send_goal", "kind": "data_out", "callers": ["poll"], "appr
 CH = {"challenges": {"max_days": 30, "experiences": ["beelabs.daily-walk"]}}
 COURSE = {"course": {"modules": [{"title": "A", "lessons": ["one"]}], "lessons": [{"id": "one", "title": "One", "body_md": "x"}]}}
 JOBS = [{"name": "weekly_plan", "kind": "weekly_plan", "day": 0, "step": "program", "uses": ["program.read"]}]
+# Every gate closed, written out: the order case keeps covering every rule now that the shipped file opens the course.
+ALL_CLOSED = G(money=False, credit_actions=False, features={"course": False, "jobs": False},
+               tools={t: False for t in gates.TOOLS})
 ALL_OPEN = G(money=True, credit_actions=True, features={"course": True, "jobs": True},
              tools={t: True for t in gates.TOOLS})
 
@@ -43,11 +46,16 @@ CASES = [
      ["STL-01.reserved"] + (["STL-08.link"] if t == "challenges" else []), "every tool is closed")
     for t in gates.TOOLS
 ] + [
-    ("shipped-course", SHIPPED, {"category": "learning", "content": COURSE}, ["STL-10.gate"], "features.course is closed"),
+    ("shipped-course", SHIPPED, {"category": "learning", "content": COURSE}, [],
+     "features.course is open (2026-12-22: app phase 23 course views shipped; D-115)"),
+    ("shipped-course-and-jobs", SHIPPED, {"category": "fitness", "content": COURSE, "jobs": JOBS}, ["SRT-19.gate"],
+     "the course is open, jobs stay closed"),
+    ("closed-course", ALL_CLOSED, {"category": "learning", "content": COURSE}, ["STL-10.gate"],
+     "features.course false refuses a course"),
     ("shipped-jobs", SHIPPED, {"category": "fitness", "jobs": JOBS}, ["SRT-19.gate"], "features.jobs is closed"),
     ("shipped-empty-jobs", SHIPPED, {"category": "fitness", "jobs": []}, [], "an empty jobs list declares nothing"),
     ("shipped-media-only", SHIPPED, {"category": "other", "content": {"media": []}}, [], "content without a course"),
-    ("everything-closed-order", SHIPPED, {"category": "money", "actions": SPEND, "tools": {"files": {}, "challenges": {}},
+    ("everything-closed-order", ALL_CLOSED, {"category": "money", "actions": SPEND, "tools": {"files": {}, "challenges": {}},
                                           "content": COURSE, "jobs": JOBS},
      ["SUI-04.spend", "SCA-08.gate", "STL-01.reserved", "STL-01.reserved", "STL-08.link", "STL-10.gate", "SRT-19.gate"],
      "the order: spend, category, tools in manifest order, challenge link, course, jobs"),
