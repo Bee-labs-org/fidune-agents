@@ -45,14 +45,20 @@ jobs:
         run: python3 -m fidune_agents vectors --check
       - name: Job templates lint (TPL-*; spec/templates.md, W3-04)
         run: python3 -m fidune_agents lint-template templates/*/template.json
-      - name: Space examples validate (with the personal-data scan)
-        run: python3 -m fidune_agents validate --pii examples/space/*
+      - name: Space examples validate (with the personal-data scan; package folders only, D-115)
+        # The selector fails when a manifest sits where it would not be validated (examples/space/beelabs is pilot
+        # Space content with no manifest; tests/test_pilot_examples.py checks it).
+        run: |
+          dirs=$(sh .github/scripts/space-package-dirs.sh examples/space) || exit 1
+          python3 -m fidune_agents validate --pii $dirs
       - name: Hosted bundle examples pass the quarantine checks (spec/hosted.md, SPC-08, SPC-27)
         run: python3 -m fidune_agents validate examples/hosted/* houses/*
       - name: Skill v2 starters pass the skill's own checks (every kind, with the starter Space; SBA-01, SBA-02)
         run: sh skills/fidune-studio/scripts/check.sh --space skills/fidune-studio/starters/space skills/fidune-studio/starters/reaction-game skills/fidune-studio/starters/quiz-game skills/fidune-studio/starters/tip-calculator skills/fidune-studio/starters/room-house skills/fidune-studio/starters/experience-*
       - name: Money lints on every reference package (validate --strict; SLS-08, FPD-8, SPC-12)
-        run: python3 -m fidune_agents validate --strict --pii agents/* examples/space/*
+        run: |
+          dirs=$(sh .github/scripts/space-package-dirs.sh examples/space) || exit 1
+          python3 -m fidune_agents validate --strict --pii agents/* $dirs
       - name: Fixture and schema digests (compare with the cloud and app copies)
         if: matrix.python == '3.14'
         run: |
