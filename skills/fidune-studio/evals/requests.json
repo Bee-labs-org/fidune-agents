@@ -1,7 +1,7 @@
 {
   "format": "fidune.skill-evals.v1",
   "skill": "fidune-studio",
-  "skill_version": "3.1.0",
+  "skill_version": "3.2.0",
   "pass": {
     "of": 5,
     "needs": 4,
@@ -138,6 +138,50 @@
       {
         "id": "links-5",
         "request": "Add my podcast page and my shop page as links, and make the quiz the pinned item."
+      }
+    ],
+    "publication": [
+      {
+        "id": "publication-1",
+        "request": "Write an analysis of my own running log: weekly kilometres for the last eight weeks as a chart and a table, dated today."
+      },
+      {
+        "id": "publication-2",
+        "request": "Turn my notes on choosing a first pair of running shoes into a short article for my Space, with two headings."
+      },
+      {
+        "id": "publication-3",
+        "request": "Make this week's issue of my newsletter: three short tips on winter walking, sent to my followers as an issue."
+      },
+      {
+        "id": "publication-4",
+        "request": "I got one number wrong in last week's sleep analysis (version 1). Publish the corrected version and say what changed."
+      },
+      {
+        "id": "publication-5",
+        "request": "An article on stretching after work that ends with a button opening my morning stretch routine."
+      }
+    ],
+    "offer": [
+      {
+        "id": "offer-1",
+        "request": "A free weekly walking plan my coach agent makes for each follower from their goal, ready when they open Fidune."
+      },
+      {
+        "id": "offer-2",
+        "request": "A monthly strength plan made by my agent from the person's progress, four plans included, free while I test it."
+      },
+      {
+        "id": "offer-3",
+        "request": "A weekly meal-prep plan my agent makes, and I check each one myself within 48 hours before it is delivered."
+      },
+      {
+        "id": "offer-4",
+        "request": "A free weekly study plan delivered every Monday at 7:00 by my agent, made on the person's device."
+      },
+      {
+        "id": "offer-5",
+        "request": "Terms for my weekly run plan: say plainly what happens if the person's goal is missing, if they cancel and if a week is missed."
       }
     ]
   },

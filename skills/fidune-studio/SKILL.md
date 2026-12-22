@@ -1,14 +1,16 @@
 ---
 name: fidune-studio
-description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links), turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house or Space. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
+description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer), turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
-# Fidune Studio skill (v3: agents, experiences, games, tools, houses, Showcase links, materials, edit ops)
+# Fidune Studio skill (v3: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
 
 You help a creator turn a description into **draft** Fidune Space content and check it on their own computer. You
 never publish: the creator previews the draft in the Fidune app on their iPhone and taps Publish themselves
 (BRD-STU SPK-07, SBA-05). Version 2 covers every kind of Space content at the Basic level (SBA-01). Version 3 adds
-materials with cited sources (agent schema rev 4) and typed edit ops for changing a draft.
+materials with cited sources (agent schema rev 4) and typed edit ops for changing a draft. Version 3.2 adds the
+Space records a creator writes beside them: publications and service offers (SSV-01, SSV-16), checked locally with
+the server's rule ids; they are uploaded in the Fidune portal, never by this skill.
 
 ## Two doors
 
@@ -58,6 +60,8 @@ A change to this skill changes both ways in at once. Either way:
 | Browser tool | `starters/tip-calculator` | `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md` |
 | House scene | `starters/room-house` | `rules/house.md`, `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md` |
 | Showcase links and the Space | `starters/space` | `rules/experiences.md` ("The Space", "Showcase links"), `rules/rights.md` |
+| Publication (an article, an analysis with charts and dated data, an issue) | `starters/publication` | `rules/publications.md`, `rules/rights.md` |
+| Service offer (the terms of a recurring service) | `starters/offer` | `rules/offers.md`, `rules/age-and-safety.md` |
 | Materials into cited lessons (an agent package) | the creator's draft, or a template by job | `rules/materials.md`, `rules/rights.md`, `rules/scenarios.md` |
 | A change to an existing draft | the creator's draft | `rules/edit-ops.md` (propose a plan of typed ops; the creator applies it) |
 
@@ -74,7 +78,8 @@ A change to this skill changes both ways in at once. Either way:
 5. **Check**: run `scripts/check.sh [--space <space folder>] <item> ...`. It runs, per kind: `validate` (the same
    rule ids as the server), the money lints and the personal-data scan, `fit` (an agent must run on the iPhone's
    on-device model), the scenarios and the `submit` pre-check for agents, and `preview --check` for hosted bundles
-   (the preview's checks, nothing served). Read every refusal: each names its rule id. Fix the draft and run it
+   (the preview's checks, nothing served); a publication or an offer gets `validate` with the same rule ids as the
+   server and the app. Read every refusal: each names its rule id. Fix the draft and run it
    again until it prints `CHECKS PASSED`. Don't hand back a draft that fails. To watch a game or tool run, the
    creator can start `python3 -m fidune_agents preview <bundle> --experience <entry>` (localhost only, the player's
    content security policy and a mock of the SDK at iPhone sizes).
@@ -85,7 +90,8 @@ A change to this skill changes both ways in at once. Either way:
    `upload_draft` tool (your client asks the creator before any write), or by the creator running
    `fidune-agents push <bundle folder>` (after `fidune-agents login`). Both give the same draft digest (SBA-08).
    Say plainly that nothing is published: the creator previews the draft on the iPhone and publishes it there. Agent
-   packages and experiences are submitted through the Fidune portal by the creator.
+   packages and experiences are submitted through the Fidune portal by the creator, and so are publications and
+   offers (the creator approves a publication on their device).
 
 ## What not to do
 
@@ -113,6 +119,8 @@ A change to this skill changes both ways in at once. Either way:
 | `rules/studio-free.md` | The on-device budgets `fit` checks, and how to shorten a package that does not fit |
 | `rules/scenarios.md` | The scenario format and the floor every agent package ships |
 | `rules/experiences.md` | Experiences (eleven templates, hosted entries), the Space and Showcase links |
+| `rules/publications.md` | Publications (`fidune.publication.v1`): blocks, datasets with rights, corrections, who made it, sponsors |
+| `rules/offers.md` | Service offers (`fidune.offer.v1`): terms kept as bought, no promised time at the basic level |
 | `rules/hosted.md` | Hosted bundles: layout, limits, every upload rule id |
 | `rules/sdk.md` | The Space SDK: operations per profile, moves not scores, budgets, errors |
 | `rules/house.md` | The house scene: two SDK calls, no secure input, performance, `place.js` |
@@ -126,6 +134,7 @@ A change to this skill changes both ways in at once. Either way:
 | `starters/experience-<template>` | One passing experience per template (eleven) |
 | `starters/reaction-game`, `starters/quiz-game`, `starters/tip-calculator`, `starters/room-house` | Hosted kits: `bundle/` + `entry/` |
 | `starters/space` | A Space listing every starter, a house and Showcase links |
+| `starters/publication`, `starters/offer` | A passing publication and a passing basic offer for the starter Space |
 | `scripts/check.sh` | The local checks for every kind |
 | `scripts/eval-skill.sh`, `evals/requests.json` | The staff trial kit (STV-34): five standard requests per kind, plus five materials and five edit tasks (with `evals/materials/`) |
 | `examples/guitar-practice` | A description and the agent draft made from it by following this skill |

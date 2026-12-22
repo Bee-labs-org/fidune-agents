@@ -1044,6 +1044,16 @@ refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` 
 Vectors: `publication-v1.json` (`fidune.publication-vectors.v1`, with the `surfaces` cases), `offer-v1.json`,
 `sponsor-v1.json`. The size rule has no vector (a case would be over 1 MiB): `tests/test_space_formats_w6.py`.
 
+**Checked on the creator's side too** (W7, 2026-12-22; BRD-STU SBA-01, SBA-02; D-70 and D-80 name the plane and the
+app as the validators, which stays so): `validate` detects a `.json` file whose `format` is `fidune.publication.v1` or
+`fidune.offer.v1`, or a folder holding `publication.json` or `offer.json` (one record, no package manifest:
+`SPK-05.file`), and runs the same `problems()` and rule IDs; a duplicate key is refused under the format's schema rule
+(`SSV-01.schema`, `SSV-16.schema`). `--pii` adds `SPK-06.pii` over every text a person sees and `--strict` adds
+`lint.placement`. The skill (3.2.0) has `rules/publications.md`, `rules/offers.md`, a starter of each, and five eval
+requests per kind (STV-34). Uploading stays the portal's (`creator_pub_put`, `svc_offer_put`); the CLI's `push` is
+for hosted bundles only. A sponsor mark is not a file of its own: it is checked on its publication or experience.
+`tests/test_cli_space_records.py` replays every vector with a `format` through `validate`.
+
 ### Catalogue revision 5 (2026-12-20, W4-04)
 
 Five entries for agents, each with a data schema in `spec/components/` and `since: 5` in `spec/catalogue.json`; a

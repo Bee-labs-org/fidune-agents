@@ -1,0 +1,85 @@
+{
+  "format": "fidune.publication.v1",
+  "id": "three-walks-a-week",
+  "space": "com.example",
+  "title": "Three walks a week, three weeks in",
+  "kind": "analysis",
+  "issue": false,
+  "version": 1,
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "Small walks add up"
+    },
+    {
+      "type": "text",
+      "text": "Replace this text with your own. These numbers are made up for the starter: one person's walks per week."
+    },
+    {
+      "type": "chart_v2",
+      "chart": {
+        "title": "Walks per week",
+        "style": "bar",
+        "as_of": "2027-01-24",
+        "points": [
+          {
+            "x": "2027-01-04",
+            "value": 3
+          },
+          {
+            "x": "2027-01-11",
+            "value": 4
+          },
+          {
+            "x": "2027-01-18",
+            "value": 4
+          }
+        ]
+      }
+    },
+    {
+      "type": "dataset_table",
+      "dataset": "walks-weekly"
+    },
+    {
+      "type": "open_experience",
+      "experience": "com.example.daily-walk",
+      "label": "Try the daily walk"
+    }
+  ],
+  "datasets": [
+    {
+      "id": "walks-weekly",
+      "title": "Walks per week",
+      "source": "The creator's own log, made up for this starter",
+      "rights": {
+        "owner": "Example Creator",
+        "licence": "own"
+      },
+      "as_of": "2027-01-24",
+      "sha256": "108bb301f021d50eabda0961e56d68b731236bee0283063a62f6ddaa62597634",
+      "columns": [
+        "week",
+        "walks"
+      ],
+      "rows": [
+        [
+          "2027-01-04",
+          3
+        ],
+        [
+          "2027-01-11",
+          4
+        ],
+        [
+          "2027-01-18",
+          4
+        ]
+      ]
+    }
+  ],
+  "corrections": [],
+  "made_by": {
+    "creator": "Example Creator"
+  }
+}

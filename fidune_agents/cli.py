@@ -16,6 +16,8 @@
     python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/)
     python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas list)
     python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
+    python -m fidune_agents validate --strict --pii examples/space/beelabs/publications/beelabs-weekly-52.json
+                                                                    # Space records too: fidune.publication.v1, fidune.offer.v1
     python -m fidune_agents media "https://youtu.be/aqz-KE-bpKQ"      # pasted URL -> {provider, kind, id}
     python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
     python -m fidune_agents fit agents/fitness-coach                # fits Studio Free (on-device model)?
@@ -153,6 +155,9 @@ def cmd_validate(args) -> int:
 
 def _validate_one(path: str, args, label: bool) -> int:
     from .experience import Experience
+    record = _space_record(path)
+    if record is not None:
+        return _validate_record(path, record, args, label)
     if (Path(path) / "hosted.json").is_file():
         return _validate_hosted(path, label)
     try:
@@ -189,6 +194,90 @@ def _validate_hosted(path: str, label: bool) -> int:
     m = r.manifest
     print(f"OK  hosted {m['kind']}  profile={m['profile']}  level={m['level']}  age={m['age']}  "
           f"files={len(m['files'])}  bytes={sum(f['bytes'] for f in m['files'])}  digest={r.digest}")
+    return 0
+
+
+# Space records a creator writes beside packages (W7 gap-fix G6-03; BRD-STU SBA-01/SBA-02, SSV-01, SSV-16; lead D-70,
+# D-80): the same checks and rule IDs as the plane and the app (publication.py, offer.py, their vectors). Local only:
+# the record is still uploaded and approved on the device (D-104); validate never uploads anything.
+RECORD_FILES = {"publication.json": "fidune.publication.v1", "offer.json": "fidune.offer.v1"}
+RECORD_SCHEMA_RULE = {"fidune.publication.v1": "SSV-01.schema", "fidune.offer.v1": "SSV-16.schema"}
+PACKAGE_FILES = ("agent.json", "experience.json", "space.json", "hosted.json")
+
+
+def _space_record(path: str):
+    """(file, format) when `path` is a Space record: a `.json` file whose `format` is a record format, or a folder
+    holding `publication.json` or `offer.json`; (folder, None) for a folder holding a record next to another record or
+    a package manifest (refused); None otherwise (a package, a bundle or a hosted folder)."""
+    p = Path(path)
+    if p.is_dir():
+        found = [n for n in RECORD_FILES if (p / n).is_file()]
+        if not found:
+            return None
+        if len(found) > 1 or any((p / n).is_file() for n in PACKAGE_FILES):
+            return p, None
+        return p / found[0], RECORD_FILES[found[0]]
+    if p.is_file() and p.suffix == ".json" and not p.name.endswith(".bundle.json"):
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            return None  # the package loader reports it
+        if isinstance(doc, dict) and doc.get("format") in RECORD_SCHEMA_RULE:
+            return p, doc["format"]
+    return None
+
+
+def _record_texts(doc: dict, fmt: str) -> list[tuple[str, str]]:
+    from . import offer, publication
+    return publication.texts(doc) if fmt == "fidune.publication.v1" else [(k, doc[k]) for k in offer.TEXTS]
+
+
+def _validate_record(path: str, record, args, label: bool) -> int:
+    """`validate` on a publication or an offer: its format's problems(); with --pii the personal-data scan of every
+    text a person sees (SPK-06.pii); with --strict the placement lint (lint.placement, SLS-08). Duplicate keys are
+    refused under the format's schema rule, as the plane's strict parser does."""
+    from . import experience, lint, offer, publication, rules
+    file, fmt = record
+    if fmt is None:
+        errors = [f"[SPK-05.file] {file}: a folder holds one Space record (publication.json or offer.json) and no "
+                  "package manifest"]
+    else:
+        mod = publication if fmt == "fidune.publication.v1" else offer
+        schema_rule = RECORD_SCHEMA_RULE[fmt]
+        try:
+            doc, dups = experience.parse_json(file.read_text(encoding="utf-8"))
+        except UnicodeDecodeError:
+            doc, dups, errors = None, [], [f"[{schema_rule}] $: not UTF-8 text"]
+        except ValueError as e:  # PackageError (too deep) and json errors
+            doc, dups, errors = None, [], [f"[{schema_rule}] $: {getattr(e, 'errors', [e])[0]}"]
+        else:
+            errors = [f"[{schema_rule}] $: the key {k!r} appears twice in one JSON object" for k in dups]
+        if doc is not None and not errors:
+            errors = mod.problems(doc)
+        if doc is not None and not any(e.startswith((f"[{schema_rule}]", "[SSV-01.size]")) for e in errors):
+            notices: list[str] = []
+            for where, text in _record_texts(doc, fmt):
+                if args.pii and rules.pii_hits(text, rules.DENIED_NAMES):
+                    errors.append(f"[SPK-06.pii] {where}: looks like personal data (email, phone, address or a real "
+                                  "name)")
+                if getattr(args, "strict", False):
+                    lint.lint_text(where, text, errors, notices)
+            for n in notices:
+                print("  notice " + n)
+    if errors:
+        print(f"INVALID  {path}" if label else "INVALID")
+        for e in errors:
+            print("  - " + e)
+        return 1
+    if fmt == "fidune.publication.v1":
+        print(f"OK  publication {doc['id']} v{doc['version']}  space={doc['space']}  kind={doc['kind']}  "
+              f"blocks={len(doc['blocks'])}  datasets={len(doc['datasets'])}  corrections={len(doc['corrections'])}  "
+              f"sponsor={doc['sponsor']['brand'] if 'sponsor' in doc else '-'}")
+        print(f"    {publication.made_by_label(doc)}")
+    else:
+        print(f"OK  offer {doc['id']} v{doc['version']}  space={doc['space']}  level={doc['level']}  "
+              f"delivers={doc['delivers']}  price={doc['price']['kind']}")
+        print(f"    {offer.delivery_line(doc)}")
     return 0
 
 
@@ -726,7 +815,10 @@ def main(argv=None, *, remote_builder=None) -> int:
     p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
     p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("validate"); s.add_argument("package", nargs="+", help="one or more packages")
+    s = sub.add_parser("validate", help="check packages, experiences, Spaces, hosted bundles and Space records "
+                       "(publications, offers) on this computer, with the server's rule IDs; uploads nothing")
+    s.add_argument("package", nargs="+", help="one or more packages, or Space records: a .json file whose format is "
+                   "fidune.publication.v1 or fidune.offer.v1, or a folder holding publication.json or offer.json")
     s.add_argument("--pii", action="store_true", help="also refuse personal data (SPK-06)")
     s.add_argument("--names", help="file of real names to refuse, one per line (with --pii)")
     s.add_argument("--strict", action="store_true", help="also run the money lints (lint.py: affiliate links, paid "

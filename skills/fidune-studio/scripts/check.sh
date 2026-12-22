@@ -6,6 +6,8 @@
 #   an agent package (folder, agent.json or card.md): validate --strict --pii (money lints), fit (Studio Free, on the
 #     device), its scenarios, and the `submit` pre-check (which uploads nothing);
 #   an experience or a Space (folder with experience.json or space.json): validate --strict --pii;
+#   a Space record (a publication or an offer: a .json file whose format is fidune.publication.v1 or fidune.offer.v1,
+#     or a folder with publication.json or offer.json): validate --strict --pii (the server's rule ids);
 #   a hosted bundle (folder with hosted.json: a game, a tool or a house): validate (the upload checks, the same rule
 #     ids as the server) and preview --check (the local preview's checks, nothing served);
 #   a hosted kit (folder with bundle/hosted.json and entry/experience.json, as the starters): both of the above, and
@@ -75,6 +77,10 @@ for item in "$@"; do
     hosted "$item" ""
   elif [ -d "$item" ] && { [ -f "$item/experience.json" ] || [ -f "$item/space.json" ]; }; then
     echo "== $item (experience)"
+    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+  elif { [ -d "$item" ] && { [ -f "$item/publication.json" ] || [ -f "$item/offer.json" ]; }; } || \
+       { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.(publication|offer)\.v1"' "$item"; }; then
+    echo "== $item (Space record)"
     "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
   else
     echo "== $item"
