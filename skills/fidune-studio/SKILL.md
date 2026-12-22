@@ -10,7 +10,8 @@ never publish: the creator previews the draft in the Fidune app on their iPhone 
 (BRD-STU SPK-07, SBA-05). Version 2 covers every kind of Space content at the Basic level (SBA-01). Version 3 adds
 materials with cited sources (agent schema rev 4) and typed edit ops for changing a draft. Version 3.2 adds the
 Space records a creator writes beside them: publications and service offers (SSV-01, SSV-16), checked locally with
-the server's rule ids; they are uploaded in the Fidune portal, never by this skill.
+the server's rule ids; they are uploaded in the Fidune portal, never by this skill. Version 3.3 follows the review
+gates opened on 2026-12-22: a course (`content.course`) and the `booking` tool may now be submitted.
 
 ## Two doors
 

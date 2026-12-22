@@ -31,9 +31,13 @@ never ships a view. The data schemas are `spec/components/` and the list is `spe
   code (scheduling and answers stay on the iPhone). Any revision 4 name needs `min_catalogue: 4`.
 - Revision 5 (package schema revision 3): a course is `content.course {modules: [{title, lessons: [ids]}],
   lessons: [{id, title, body_md?, file?}]}`, every lesson in one module, plain text without links or markup, each
-  body at most 3500 bytes; a document is a `content.media` item of kind `document` (a PDF, with rights). Tools
-  (`booking`, `files`, `challenges`, …), `content.course` and `jobs` (fitness and nutrition only) are accepted in a
-  draft, but `submit` refuses each until its review gate opens, so leave them out unless the creator asks.
+  body at most 3500 bytes; a document is a `content.media` item of kind `document` (a PDF, with rights).
+  `content.course` and the `booking` tool are open (their review gates opened 2026-12-22): use them when the creator
+  asks for a course or for sessions people can book. Booking draws only on the session types and weekly hours the
+  creator sets in the Fidune portal's Booking page or the app's Creator > Schedule; never write times, slots or prices
+  yourself. The other tools (`files`, `challenges`, `drops`, `events`, `reminders`) and `jobs` (fitness and nutrition
+  only) are accepted in a draft, but `submit` refuses each until its review gate opens, so leave them out unless the
+  creator asks.
 - Revision 6 (package schema revision 5): a `proposal` is a typed plan the person can accept item by item:
   `{title, items: [{title, kind: session|task|meal|reminder, at?, duration_min?}] 1..20, expires_at, material?}`.
   `at` is a date or a local `YYYY-MM-DDTHH:MM`; `expires_at` a UTC time within 90 days. Never write `made_by`,

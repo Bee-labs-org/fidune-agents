@@ -151,9 +151,10 @@ class SkillV2Files(unittest.TestCase):
     def test_skill_json_v3(self):
         """Phase 21: skill v3 = v2's kinds plus materials and edit tasks, agent schema rev 4, edit-ops-v1. Phase 23:
         3.1.0 adds schema rev 5 (sample, the proposal component, no members-only content), same kinds and tasks. W7
-        gap-fix G6-03: 3.2.0 adds the Space records publication and offer (SSV-01, SSV-16), checked by validate."""
+        gap-fix G6-03: 3.2.0 adds the Space records publication and offer (SSV-01, SSV-16), checked by validate.
+        3.3.0 (2026-12-22): the course and booking review gates are open; the rules say so (same kinds and tasks)."""
         m = self.meta
-        self.assertEqual(m["version"], "3.2.0")
+        self.assertEqual(m["version"], "3.3.0")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
