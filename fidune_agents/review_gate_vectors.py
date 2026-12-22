@@ -43,8 +43,15 @@ CASES = [
     ("shipped-data-out", SHIPPED, {"category": "other", "actions": DATA_OUT}, [], "only spend is gated"),
 ] + [
     (f"shipped-tool-{t}", SHIPPED, {"category": "other", "tools": {t: {}}},
-     ["STL-01.reserved"] + (["STL-08.link"] if t == "challenges" else []), "every tool is closed")
-    for t in gates.TOOLS
+     ["STL-01.reserved"] + (["STL-08.link"] if t == "challenges" else []), "every tool but booking is closed")
+    for t in gates.TOOLS if t != "booking"
+] + [
+    ("shipped-tool-booking", SHIPPED, {"category": "other", "tools": {"booking": {}}}, [],
+     "tools.booking is open (2026-12-22, Dat's demo; D-115)"),
+    ("shipped-booking-and-drops", SHIPPED, {"category": "other", "tools": {"booking": {}, "drops": {}}}, ["STL-01.reserved"],
+     "booking open, drops still closed"),
+    ("closed-booking", ALL_CLOSED, {"category": "other", "tools": {"booking": {}}}, ["STL-01.reserved"],
+     "tools.booking false refuses booking"),
 ] + [
     ("shipped-course", SHIPPED, {"category": "learning", "content": COURSE}, [],
      "features.course is open (2026-12-22: app phase 23 course views shipped; D-115)"),

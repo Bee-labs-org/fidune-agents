@@ -239,17 +239,30 @@ class Submit(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_the_shipped_gates_open_only_the_course(self):  # 2026-12-22: features.course opened (D-115)
+    def test_the_shipped_gates_open_only_the_course_and_booking(self):  # 2026-12-22: course, then booking (D-115)
         doc = json.loads(cli.REVIEW_GATES.read_text(encoding="utf-8"))
         self.assertEqual(doc["gates"], {"money": False, "credit_actions": False, "features": {"course": True, "jobs": False},
-                                        "tools": {"booking": False, "drops": False, "challenges": False, "events": False,
+                                        "tools": {"booking": True, "drops": False, "challenges": False, "events": False,
                                                   "files": False, "reminders": False}})
-        for tool in ("booking", "drops", "challenges", "events", "files", "reminders"):
+        self.assertTrue(cli.tool_gate_open("booking"))
+        for tool in ("drops", "challenges", "events", "files", "reminders"):
             self.assertFalse(cli.tool_gate_open(tool))
         self.assertFalse(cli.credit_actions_open())
 
+    def test_booking_passes_with_the_shipped_file(self):  # 2026-12-22: tools.booking open
+        dst = self.copy_with(tools={"booking": {"slot_minutes": 30}})
+        code, out = run_cli("submit", str(dst))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("STL-01", out)
+        dst = self.copy_with(tools={"booking": {"slot_minutes": 30}, "drops": {"max_per_month": 2}})
+        code, out = run_cli("submit", str(dst))
+        self.assertEqual(code, 1, out)
+        self.assertIn("[STL-01.reserved] tool 'drops'", out)
+        self.assertNotIn("tool 'booking'", out)
+
     def test_a_tool_is_refused_until_its_gate_opens(self):
         dst = self.copy_with(tools={"booking": {"slot_minutes": 30}})
+        self.gates({"money": False, "tools": {"booking": False}, "credit_actions": False})
         code, out = run_cli("submit", str(dst))
         self.assertEqual(code, 1, out)
         self.assertIn("[STL-01.reserved] tool 'booking'", out)
