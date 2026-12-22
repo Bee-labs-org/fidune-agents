@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "example.intake-coach",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Intake Coach",
   "summary": "An example Core agent for catalogue revision 2: an intake form on first open, a two-week walking and strength plan, choice chips and buttons, and a chart and stat tiles built from recorded sessions.",
   "profile": "core",
@@ -51,7 +51,7 @@
     "profile": "fitness",
     "rules": ["No calorie, weight-loss or body-fat targets."]
   },
-  "levels": ["basic"],
+  "levels": ["basic", "pro"],
   "limits": {"model_calls": 4, "tool_calls": 6, "tokens": 6000},
   "model": {"effort": "low", "tested_with": ["mock"]},
   "tests": "tests/scenarios.jsonl"
