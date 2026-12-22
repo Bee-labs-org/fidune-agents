@@ -1,0 +1,65 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "fidune-fitness.strength-routine",
+  "version": "1.0.0",
+  "name": "Four-minute strength routine",
+  "summary": "Three easy strength moves in order, each with a short timer. Go at your own pace and stop any move that hurts. Your last day is kept on your device only.",
+  "creator": {"name": "Fidune"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "green",
+  "template": "routine",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"button": {"version": 1}, "stat_tile": {"version": 1}},
+         "fallback": "update"},
+  "services": ["progress"],
+  "data": [
+    {"id": "squats", "type": "bool", "scope": "session", "label": "Chair squats done", "input": true},
+    {"id": "pushups", "type": "bool", "scope": "session", "label": "Wall push-ups done", "input": true},
+    {"id": "plank", "type": "bool", "scope": "session", "label": "Knee plank done", "input": true},
+    {"id": "last_day", "type": "date", "scope": "personal", "label": "Last routine"},
+    {"id": "days", "type": "number", "scope": "personal", "label": "Days done", "default": 0, "min": 0}
+  ],
+  "formulas": [
+    {"id": "done_today", "expr": {"==": [{"var": ["/data/last_day"]}, {"var": ["/today"]}]}}
+  ],
+  "rules": [
+    {"on": "open", "when": {"var": ["/formulas/done_today"]}, "do": [{"goto": "done"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "squats"]}, {"var": ["/data/squats"]}]}, "do": [{"goto": "pushups"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "pushups"]}, {"var": ["/data/pushups"]}]}, "do": [{"goto": "plank"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "plank"]}, {"var": ["/data/plank"]}]},
+     "do": [{"set": "/data/days", "value": {"+": [{"var": ["/data/days", 0]}, 1]}},
+            {"set": "/data/last_day", "value": {"var": ["/today"]}},
+            {"goto": "done"}, {"finish": true}]}
+  ],
+  "steps": [
+    {"id": "squats", "title": "Chair squats", "timer": 60, "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": {"var": ["/content/squats"]}}]},
+      {"c": "button", "field": "/data/squats", "bind": [{"slot": "label", "value": {"var": ["/content/next"]}}]}]},
+    {"id": "pushups", "title": "Wall push-ups", "timer": 60, "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": {"var": ["/content/pushups"]}}]},
+      {"c": "button", "field": "/data/pushups", "bind": [{"slot": "label", "value": {"var": ["/content/next"]}}]}]},
+    {"id": "plank", "title": "Knee plank", "timer": 30, "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": {"var": ["/content/plank"]}}]},
+      {"c": "button", "field": "/data/plank", "bind": [{"slot": "label", "value": {"var": ["/content/finish"]}}]}]},
+    {"id": "done", "title": "Done for today", "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": {"var": ["/content/done_line"]}},
+                                  {"slot": "value", "value": {"var": ["/data/days"]}}]}]}
+  ],
+  "content": {
+    "squats": "Sit down slowly onto a sturdy chair and stand back up. Repeat at an easy pace until the timer ends.",
+    "pushups": "Hands on a wall at shoulder height, bend your elbows to bring your chest towards the wall, then push back.",
+    "plank": "On your forearms and knees, keep a straight line from head to knees. Breathe normally; rest whenever you need to.",
+    "next": "Next move",
+    "finish": "Finish",
+    "done_line": "Done for today. Days you have done the routine:",
+    "next_step": "Four-minute strength routine"
+  },
+  "today": {
+    "available": true,
+    "progress": {"if": [{"var": ["/formulas/done_today"]}, 1, 0]},
+    "next_step": {"if": [{"var": ["/formulas/done_today"]}, null, {"var": ["/content/next_step"]}]},
+    "deadline": null
+  }
+}

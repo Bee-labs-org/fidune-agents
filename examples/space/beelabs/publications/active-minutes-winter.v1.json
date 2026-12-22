@@ -71,9 +71,9 @@
     {
       "id": "active-minutes-weekly",
       "title": "Median active minutes per week",
-      "source": "BeeLabs pilot logs of 12 synthetic people, made up for this example; not a study",
+      "source": "Fidune pilot logs of 12 synthetic people, made up for this example; not a study",
       "rights": {
-        "owner": "BeeLabs",
+        "owner": "Fidune",
         "licence": "own"
       },
       "as_of": "2026-12-20",
@@ -124,8 +124,8 @@
   ],
   "corrections": [],
   "made_by": {
-    "creator": "BeeLabs",
+    "creator": "Fidune",
     "agent": "ai.fidune.reference.fitness-coach",
-    "reviewed_by": "BeeLabs Studio staff"
+    "reviewed_by": "Fidune Studio staff"
   }
 }

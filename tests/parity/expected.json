@@ -39179,7 +39179,7 @@
    "file": "examples/space/beelabs/catalogue-entries.json",
    "format": null,
    "rules": [],
-   "sha256": "28274c672e48377f8cf21afc4eca1325b1cf31738e608eca3070a4d59361584d"
+   "sha256": "9ca4796ea020f0e8aa13f82dee399d3941b1f4ce6bb211acf7f8d81f087a4428"
   },
   {
    "file": "examples/space/beelabs/offers/reviewed-run-plan.json",
@@ -39197,31 +39197,31 @@
    "file": "examples/space/beelabs/publications/active-minutes-winter.v1.json",
    "format": "fidune.publication.v1",
    "rules": [],
-   "sha256": "e8a171427729ee255eddbcce4d7f42fe42943ab3431c3809059bb9667d755673"
+   "sha256": "75dfc5c15d0722475267c48e548e6609eba0f23c5e30cfdd041bd2aeab00fa2d"
   },
   {
    "file": "examples/space/beelabs/publications/active-minutes-winter.v2.json",
    "format": "fidune.publication.v1",
    "rules": [],
-   "sha256": "2309d3c1c2f4fc71ac00df27d199c10185dac3d1030dea42b8afd527542b3d90"
+   "sha256": "03c0d5fe8bd7f7ff67076583a5f6bf6d1d8e5411e5fca54c9c7e123866269561"
   },
   {
    "file": "examples/space/beelabs/publications/beelabs-weekly-52.json",
    "format": "fidune.publication.v1",
    "rules": [],
-   "sha256": "86e4e6f1b7fa08ea16bdc1e36e0909e0910d3351ae3cfa3335ac30fb15074686"
+   "sha256": "77ccbcd6d401cc66a7dc4ad39e3edebc2a266173a2dc5d97839a3a60898ed8fb"
   },
   {
    "file": "examples/space/beelabs/samples.json",
    "format": null,
    "rules": [],
-   "sha256": "6b5ae3eb4fa50de16c45cc8890c8acf5d3f36ca4b004a454d4862c05dc98b25a"
+   "sha256": "ffc2db668b3e730ff495d6302a3a2ce35388580ab1487b3b598abb8d0f4aaa70"
   },
   {
    "file": "examples/space/beelabs/sponsor-example.json",
    "format": "fidune.publication.v1",
    "rules": [],
-   "sha256": "c164b57e02a84d5e64f87426582f1e02fe09b663ce66a64147437d7ab0f64a36"
+   "sha256": "b83e5e31c2e1ae50fed18830fb7b1b1ce9da22bb0f629b443a2aa17d03344d0d"
   },
   {
    "file": "examples/space/beelabs/synthetic-people.json",

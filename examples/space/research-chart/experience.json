@@ -2,11 +2,11 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.active-minutes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Weekly active minutes",
   "summary": "Twelve weeks of active minutes from a small synthetic sample, as a dated chart.",
-  "creator": {"name": "BeeLabs"},
-  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example data made up by BeeLabs; not a study."},
+  "creator": {"name": "Fidune"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example data made up by Fidune; not a study."},
   "audience": {"min_age": 18},
   "accent": "teal",
   "template": "chart",
@@ -39,7 +39,7 @@
   "content": {"chart_title": "Active minutes per week"},
   "dataset": {
     "as_of": "2026-11-30",
-    "source_title": "BeeLabs synthetic sample (made-up numbers for this example)",
+    "source_title": "Fidune synthetic sample (made-up numbers for this example)",
     "series": [
       {"x": "Week 1", "value": 120}, {"x": "Week 2", "value": 135}, {"x": "Week 3", "value": 128},
       {"x": "Week 4", "value": 150}, {"x": "Week 5", "value": 162}, {"x": "Week 6", "value": 158},

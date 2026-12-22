@@ -1,0 +1,34 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "fidune-kitchen.meal-planner",
+  "version": "1.0.0",
+  "name": "Week meal planner",
+  "summary": "Write down what you plan to cook each day of the week and see it as a list by date. Kept on your device only; save it if you want it back after a reinstall.",
+  "creator": {"name": "Fidune"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "yellow",
+  "template": "planner",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"form": {"version": 1}, "stat_tile": {"version": 1}},
+         "fallback": "update"},
+  "services": ["progress"],
+  "data": [
+    {"id": "items", "type": "list", "scope": "personal", "label": "Meals", "default": [], "max": 100, "input": true}
+  ],
+  "formulas": [
+    {"id": "planned", "expr": {"count": [{"var": ["/data/items"]}]}}
+  ],
+  "steps": [
+    {"id": "week", "title": "Meals this week", "show": [
+      {"c": "form", "fields": ["/data/items"], "bind": [{"slot": "title", "value": {"var": ["/content/form_title"]}},
+                                                         {"slot": "intro", "value": {"var": ["/content/intro"]}}]},
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Meals planned this week"},
+                                  {"slot": "value", "value": {"var": ["/formulas/planned"]}}]}]}
+  ],
+  "content": {
+    "form_title": "Add a meal",
+    "intro": "Pick a day and write one line, for example \"Lentil soup, cook double for lunch\". Change or remove a meal whenever you like."
+  }
+}

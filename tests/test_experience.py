@@ -277,7 +277,7 @@ class Dispatch(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(cli.main(["validate", str(SPACE / "quiz-ranked")]), 0)
-        self.assertRegex(out.getvalue(), r"^OK  beelabs\.quick-quiz 1\.0\.0  kind=experience  template=quiz  "
+        self.assertRegex(out.getvalue(), r"^OK  beelabs\.quick-quiz 1\.0\.1  kind=experience  template=quiz  "
                                          r"services=attempts,rankings,share  ranked=true  digest=[0-9a-f]{16}\n$")
         out = io.StringIO()
         with redirect_stdout(out):

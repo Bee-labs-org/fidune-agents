@@ -1,0 +1,20 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "space",
+  "id": "fidune-kitchen",
+  "version": "1.0.0",
+  "name": "Fidune Kitchen",
+  "summary": "Fidune's kitchen Space: a week meal planner, a pantry cost calculator, a cooking quiz and a weeknight dinner poll, with the meal prep and kitchen coaches.",
+  "creator": {"name": "Fidune", "url": "https://fidune.ai"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "orange",
+  "cover": {"symbol": "fork.knife"},
+  "experiences": ["fidune-kitchen.meal-planner", "fidune-kitchen.pantry-cost", "fidune-kitchen.cooking-quiz", "fidune-kitchen.weeknight-poll"],
+  "pinned": ["fidune-kitchen.meal-planner", "fidune-kitchen.pantry-cost", "fidune-kitchen.cooking-quiz"],
+  "agents": ["ai.fidune.reference.meal-prep-coach", "ai.fidune.reference.diet-coach"],
+  "links": [
+    {"title": "Fidune", "url": "https://fidune.ai"},
+    {"title": "Content licence (CC BY 4.0)", "url": "https://creativecommons.org/licenses/by/4.0/"}
+  ]
+}

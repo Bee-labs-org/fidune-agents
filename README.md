@@ -19,7 +19,7 @@ test and deploy them yourself.
 | [Intake Coach](examples/intake-coach) | Core | Catalogue revision 2: an intake form, buttons and choice chips, a chart and stat tiles from recorded sessions |
 
 Fidune Space experiences (`fidune.experience.v1`, proposed 2026-12-16): no agent, no model call, logic as expressions.
-All content is synthetic, written by BeeLabs (CC BY 4.0).
+All content is synthetic, written by Fidune (CC BY 4.0).
 
 | Experience | Template | What it shows |
 |---|---|---|
@@ -34,7 +34,9 @@ All content is synthetic, written by BeeLabs (CC BY 4.0).
 | [When do you like to walk?](examples/space/poll) | `poll` | One question, four options, the `vote` service; counts show only from 10 votes (`/shared/votes`) |
 | [Stretching to watch](examples/space/media-collection) | `media_collection` | An ordered list: a YouTube video and a Fidune image (sha256 digest with rights) |
 | [Set one small goal](examples/space/workbook) | `workbook` | Three pages of personal inputs, saved and loaded with the `progress` service |
-| [BeeLabs Space](examples/space/beelabs-space) | Space | Indexes the first five, pins three, one YouTube video and two links |
+| [Fidune (reference Space)](examples/space/beelabs-space) | Space | Id `beelabs` (kept since the rename to Fidune, 2026-12-22): indexes the first five, pins three, one YouTube video and two links |
+| [Fidune Fitness](examples/space/fidune-fitness-space) | Space | Id `fidune-fitness`: a strength routine, a strength log, a daily mobility check-in and a quiz ([routine](examples/space/fidune-fitness-routine), [tracker](examples/space/fidune-fitness-strength-log), [daily challenge](examples/space/fidune-fitness-mobility), [quiz](examples/space/fidune-fitness-quiz)); fitness, Pilates and running coaches |
+| [Fidune Kitchen](examples/space/fidune-kitchen-space) | Space | Id `fidune-kitchen`: a meal planner, a pantry cost calculator, a cooking quiz and a poll ([planner](examples/space/fidune-kitchen-meal-planner), [calculator](examples/space/fidune-kitchen-pantry-calculator), [quiz](examples/space/fidune-kitchen-quiz), [poll](examples/space/fidune-kitchen-poll)); meal prep and kitchen coaches |
 
 These are **reference agents**: small, complete starting points. Copy one, put in your own character, program or
 recipes, test it, and publish your own. The content libraries are deliberately small.

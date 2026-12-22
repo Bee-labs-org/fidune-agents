@@ -1,6 +1,6 @@
 {
   "space": "beelabs",
-  "about": "What catalogue_draft would answer for each BeeLabs offering (cloud space-wire.md 15.2, SDS-02/03). price comes from Fidune's records, never typed.",
+  "about": "What catalogue_draft would answer for each Fidune offering (cloud space-wire.md 15.2, SDS-02/03). price comes from Fidune's records, never typed.",
   "entries": [
     {
       "id": "cd6ad8c075c41e0c733ece9e2",
@@ -8,8 +8,8 @@
       "offering": "beelabs",
       "address": "/s/beelabs",
       "fields": {
-        "title": "BeeLabs",
-        "summary": "Walks, a weekly chart, a quick quiz and easy running plans from BeeLabs.",
+        "title": "Fidune",
+        "summary": "Walks, a weekly chart, a quick quiz and easy running plans from Fidune.",
         "category": "fitness",
         "languages": [
           "en"
@@ -78,7 +78,7 @@
       "offering": "beelabs-weekly-52",
       "address": "/s/beelabs/caf68f4d93f552346091ee82a",
       "fields": {
-        "title": "BeeLabs weekly, week 52",
+        "title": "Fidune weekly, week 52",
         "summary": "Two easy runs and one walk for the shortest days of the year.",
         "category": "fitness",
         "languages": [
@@ -126,7 +126,7 @@
       "address": "/s/beelabs/c0a514a2337abab2e9f7c56b8",
       "fields": {
         "title": "Reviewed weekly run plan",
-        "summary": "A weekly running plan that a BeeLabs coach reviews within three days.",
+        "summary": "A weekly running plan that a Fidune coach reviews within three days.",
         "category": "fitness",
         "languages": [
           "en"

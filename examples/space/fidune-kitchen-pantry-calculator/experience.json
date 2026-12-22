@@ -1,0 +1,40 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "fidune-kitchen.pantry-cost",
+  "version": "1.0.0",
+  "name": "Pantry cost per serving",
+  "summary": "How many servings a pantry pack gives and what one serving costs, from the pack size, the pack price and the amount you use per serving.",
+  "creator": {"name": "Fidune"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "yellow",
+  "template": "calculator",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"form": {"version": 1}, "stat_tile": {"version": 1}},
+         "fallback": "update"},
+  "data": [
+    {"id": "pack_grams", "type": "number", "scope": "session", "label": "Pack size (g)", "min": 1, "max": 100000, "input": true},
+    {"id": "pack_price", "type": "number", "scope": "session", "label": "Pack price", "min": 0, "max": 10000, "input": true},
+    {"id": "serving_grams", "type": "number", "scope": "session", "label": "Amount per serving (g)", "min": 1, "max": 5000, "input": true}
+  ],
+  "formulas": [
+    {"id": "servings", "expr": {"round": [{"/": [{"var": ["/data/pack_grams"]}, {"var": ["/data/serving_grams"]}]}, 1]}},
+    {"id": "cost", "expr": {"round": [{"/": [{"*": [{"var": ["/data/pack_price"]}, {"var": ["/data/serving_grams"]}]}, {"var": ["/data/pack_grams"]}]}, 2]}}
+  ],
+  "rules": [
+    {"on": "input", "when": {"!=": [{"var": ["/formulas/cost"]}, null]}, "do": [{"reveal": "cost"}]}
+  ],
+  "steps": [
+    {"id": "pack", "title": "Your pack", "show": [
+      {"c": "form", "fields": ["/data/pack_grams", "/data/pack_price", "/data/serving_grams"], "bind": [{"slot": "title", "value": {"var": ["/content/form_title"]}}]},
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Servings in the pack"},
+                                  {"slot": "value", "value": {"var": ["/formulas/servings"]}}]},
+      {"c": "stat_tile", "id": "cost", "hidden": true,
+       "bind": [{"slot": "label", "value": "Cost per serving"}, {"slot": "value", "value": {"var": ["/formulas/cost"]}}]}]}
+  ],
+  "content": {
+    "form_title": "Pack size, price and serving",
+    "note": "An estimate: weigh a serving once to see what you really use."
+  }
+}

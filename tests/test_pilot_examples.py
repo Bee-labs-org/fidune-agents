@@ -109,7 +109,7 @@ class Publications(unittest.TestCase):
         for name, doc in pubs.items():
             self.assertEqual(publication.problems(doc), [], name)
             self.assertEqual(doc["space"], SPACE_MANIFEST["id"])
-            self.assertEqual(doc["made_by"]["creator"], "BeeLabs")
+            self.assertEqual(doc["made_by"]["creator"], "Fidune")
             self.assertNotIn("sponsor", doc, "sponsored items live in sponsor-example.json, staff only")
             for b in doc["blocks"]:
                 if b["type"] == "open_experience":
@@ -126,10 +126,10 @@ class Publications(unittest.TestCase):
         self.assertEqual(ds["sha256"], publication.dataset_sha256(ds["columns"], ds["rows"]))
         self.assertEqual([[p["x"], p["value"]] for p in chart["points"]], [r[:2] for r in ds["rows"]])
         self.assertIn({"type": "dataset_table", "dataset": ds["id"]}, doc["blocks"])
-        # Fidune-usable data (STV-36): BeeLabs' own numbers, and every week's group at least SpaceMinGroup.
-        self.assertEqual(ds["rights"], {"owner": "BeeLabs", "licence": "own"})
+        # Fidune-usable data (STV-36): Fidune's own numbers, and every week's group at least SpaceMinGroup.
+        self.assertEqual(ds["rights"], {"owner": "Fidune", "licence": "own"})
         self.assertTrue(all(r[ds["columns"].index("people")] >= MIN_GROUP for r in ds["rows"]))
-        self.assertEqual(publication.made_by_label(doc), "Made by BeeLabs · Reviewed by BeeLabs Studio staff")
+        self.assertEqual(publication.made_by_label(doc), "Made by Fidune · Reviewed by Fidune Studio staff")
 
     def test_correction_is_a_new_version_with_a_new_snapshot(self):  # SSV-13, D-70
         pubs = publications()
@@ -150,7 +150,7 @@ class Publications(unittest.TestCase):
     def test_issue(self):
         doc = publications()["beelabs-weekly-52.json"]
         self.assertEqual((doc["kind"], doc["issue"]), ("article", True))
-        self.assertEqual(publication.made_by_label(doc), "Made by BeeLabs")
+        self.assertEqual(publication.made_by_label(doc), "Made by Fidune")
 
     def test_dataset_without_rights_is_refused(self):  # SSV-01 acceptance on the pilot's own dataset
         doc = copy.deepcopy(publications()["active-minutes-winter.v1.json"])
@@ -366,7 +366,7 @@ class SyntheticPeople(unittest.TestCase):
             if "places" in o:
                 self.assertLessEqual(taken[k], o["places"], k)
 
-    def test_each_search_finds_an_entry(self):  # SDS-24 discovery pilot on BeeLabs' Space
+    def test_each_search_finds_an_entry(self):  # SDS-24 discovery pilot on the reference Space (`beelabs`)
         entries = load("catalogue-entries.json")["entries"]
         for p in self.people:
             q, filters = p["search"]["q"], p["search"]["filters"]

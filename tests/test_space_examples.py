@@ -1,4 +1,4 @@
-"""The five reference templates + the BeeLabs Space (examples/space/) and the Space vectors (spec/vectors/)
+"""The five reference templates + the Fidune reference Space (id `beelabs`) (examples/space/) and the Space vectors (spec/vectors/)
 (plan 20261216-2115 phase 04). Scores and results are literals worked out by hand."""
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ VEC = ROOT / "spec" / "vectors"
 NOW, TODAY = "2026-12-16T09:30:00Z", "2026-12-16"
 TEMPLATES = {"daily-challenge": "daily_challenge", "calculator": "calculator", "quiz-ranked": "quiz",
              "tracker": "tracker", "research-chart": "chart"}
-# W2-09 (SPC-06): the six later templates; the BeeLabs Space still indexes the first five only.
+# W2-09 (SPC-06): the six later templates; the reference Space (`beelabs`) still indexes the first five only.
 W2_TEMPLATES = {"routine": "routine", "planner": "planner", "lesson": "lesson", "poll": "poll",
                 "media-collection": "media_collection", "workbook": "workbook"}
 # W4 (spec/hosted.md): a hosted browser game; its bundle is examples/hosted/reaction-game.
@@ -56,8 +56,8 @@ class Examples(unittest.TestCase):
         for name in [*TEMPLATES, *W2_TEMPLATES, "beelabs-space"]:
             pkg = package.load(SPACE / name, pii=True)
             self.assertIsInstance(pkg, Experience)
-            self.assertEqual(pkg.manifest["creator"], {"name": "BeeLabs"} if name != "beelabs-space"
-                             else {"name": "BeeLabs", "url": "https://fidune.ai"})
+            self.assertEqual(pkg.manifest["creator"], {"name": "Fidune"} if name != "beelabs-space"
+                             else {"name": "Fidune", "url": "https://fidune.ai"})
             self.assertEqual(pkg.manifest["license"]["content"], "CC-BY-4.0")
             self.assertLessEqual(len(make_bundle(pkg)), MAX_BYTES)
             if name in TEMPLATES or name in W2_TEMPLATES:

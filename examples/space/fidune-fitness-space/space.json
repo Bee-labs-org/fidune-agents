@@ -1,0 +1,20 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "space",
+  "id": "fidune-fitness",
+  "version": "1.0.0",
+  "name": "Fidune Fitness",
+  "summary": "Fidune's fitness Space: a short strength routine, a strength log, a daily mobility check-in and a quick quiz, with the strength, Pilates and running coaches.",
+  "creator": {"name": "Fidune", "url": "https://fidune.ai"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "green",
+  "cover": {"symbol": "figure.run"},
+  "experiences": ["fidune-fitness.strength-routine", "fidune-fitness.strength-log", "fidune-fitness.mobility-daily", "fidune-fitness.quick-quiz"],
+  "pinned": ["fidune-fitness.strength-routine", "fidune-fitness.mobility-daily", "fidune-fitness.quick-quiz"],
+  "agents": ["ai.fidune.reference.fitness-coach", "ai.fidune.reference.pilates-coach", "ai.fidune.reference.running-coach"],
+  "links": [
+    {"title": "Fidune", "url": "https://fidune.ai"},
+    {"title": "Content licence (CC BY 4.0)", "url": "https://creativecommons.org/licenses/by/4.0/"}
+  ]
+}

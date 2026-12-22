@@ -57,7 +57,7 @@
  },
  "examples/space/calculator": {
   "code": 0,
-  "stdout": "READY  beelabs.fuel-cost 1.0.0  digest=b1c2f94f67cd7488  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  beelabs.fuel-cost 1.0.1  digest=6cd6e0a1e01f5722  (local checks only; staff submit it on the plane)\n"
  },
  "interview-coach-money-tools-spend": {
   "code": 1,

@@ -2,14 +2,14 @@
   "format": "fidune.publication.v1",
   "id": "beelabs-weekly-52",
   "space": "beelabs",
-  "title": "BeeLabs weekly, week 52",
+  "title": "Fidune weekly, week 52",
   "kind": "article",
   "issue": true,
   "version": 1,
   "blocks": [
     {
       "type": "heading",
-      "text": "This week in the BeeLabs Space"
+      "text": "This week in the Fidune Space"
     },
     {
       "type": "text",
@@ -32,6 +32,6 @@
   "datasets": [],
   "corrections": [],
   "made_by": {
-    "creator": "BeeLabs"
+    "creator": "Fidune"
   }
 }

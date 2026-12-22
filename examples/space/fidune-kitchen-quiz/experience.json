@@ -1,0 +1,82 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "fidune-kitchen.cooking-quiz",
+  "version": "1.0.0",
+  "name": "Five kitchen questions",
+  "summary": "Five quick questions about cooking words and kitchen measures. Each right answer is 20 points, ranked just for fun.",
+  "creator": {"name": "Fidune"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "orange",
+  "template": "quiz",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"choice_chips": {"version": 1}, "stat_tile": {"version": 1}, "leaderboard": {"version": 1}},
+         "fallback": "update"},
+  "services": ["attempts", "rankings", "share"],
+  "ranked": true,
+  "scoring": {"score": "score", "label": "For fun"},
+  "data": [
+    {"id": "a1", "type": "string", "scope": "session", "label": "Answer 1", "input": true},
+    {"id": "a2", "type": "string", "scope": "session", "label": "Answer 2", "input": true},
+    {"id": "a3", "type": "string", "scope": "session", "label": "Answer 3", "input": true},
+    {"id": "a4", "type": "string", "scope": "session", "label": "Answer 4", "input": true},
+    {"id": "a5", "type": "string", "scope": "session", "label": "Answer 5", "input": true}
+  ],
+  "formulas": [
+    {"id": "correct", "expr": {"+": [
+      {"if": [{"==": [{"var": ["/data/a1"]}, {"var": ["/content/questions/0/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a2"]}, {"var": ["/content/questions/1/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a3"]}, {"var": ["/content/questions/2/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a4"]}, {"var": ["/content/questions/3/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a5"]}, {"var": ["/content/questions/4/answer"]}]}, 1, 0]}]}},
+    {"id": "score", "expr": {"*": [{"var": ["/formulas/correct"]}, 20]}}
+  ],
+  "rules": [
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q1"]}, {"!=": [{"var": ["/data/a1"]}, null]}]}, "do": [{"goto": "q2"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q2"]}, {"!=": [{"var": ["/data/a2"]}, null]}]}, "do": [{"goto": "q3"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q3"]}, {"!=": [{"var": ["/data/a3"]}, null]}]}, "do": [{"goto": "q4"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q4"]}, {"!=": [{"var": ["/data/a4"]}, null]}]}, "do": [{"goto": "q5"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q5"]}, {"!=": [{"var": ["/data/a5"]}, null]}]},
+     "do": [{"goto": "result"}, {"finish": true}]}
+  ],
+  "steps": [
+    {"id": "q1", "title": "Question 1 of 5", "show": [{"c": "choice_chips", "field": "/data/a1", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/0/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/0/options"]}}]}]},
+    {"id": "q2", "title": "Question 2 of 5", "show": [{"c": "choice_chips", "field": "/data/a2", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/1/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/1/options"]}}]}]},
+    {"id": "q3", "title": "Question 3 of 5", "show": [{"c": "choice_chips", "field": "/data/a3", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/2/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/2/options"]}}]}]},
+    {"id": "q4", "title": "Question 4 of 5", "show": [{"c": "choice_chips", "field": "/data/a4", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/3/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/3/options"]}}]}]},
+    {"id": "q5", "title": "Question 5 of 5", "show": [{"c": "choice_chips", "field": "/data/a5", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/4/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/4/options"]}}]}]},
+    {"id": "result", "title": "Your score", "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Points (for fun)"},
+                                  {"slot": "value", "value": {"var": ["/formulas/score"]}}]},
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Your best this round"},
+                                  {"slot": "value", "value": {"var": ["/shared/best"]}}]},
+      {"c": "leaderboard", "bind": [{"slot": "rows", "value": {"var": ["/shared/board/rows"]}},
+                                    {"slot": "you", "value": {"var": ["/shared/board/you"]}},
+                                    {"slot": "joined", "value": {"var": ["/shared/board/joined", false]}}]}]}
+  ],
+  "content": {
+    "questions": [
+      {"prompt": "A recipe for 4 people uses 200 g of rice. How much rice for 8 people?", "answer": "b",
+       "options": [{"id": "a", "label": "300 g"}, {"id": "b", "label": "400 g"}, {"id": "c", "label": "800 g"}]},
+      {"prompt": "How many grams are in a kilogram?", "answer": "a",
+       "options": [{"id": "a", "label": "1000"}, {"id": "b", "label": "100"}, {"id": "c", "label": "500"}]},
+      {"prompt": "Which grain is a classic risotto made with?", "answer": "c",
+       "options": [{"id": "a", "label": "Barley"}, {"id": "b", "label": "Oats"}, {"id": "c", "label": "Rice"}]},
+      {"prompt": "Pasta cooked 'al dente' is cooked how?", "answer": "a",
+       "options": [{"id": "a", "label": "Firm to the bite"}, {"id": "b", "label": "Very soft"}, {"id": "c", "label": "Fried"}]},
+      {"prompt": "How many eggs are in a dozen?", "answer": "b",
+       "options": [{"id": "a", "label": "10"}, {"id": "b", "label": "12"}, {"id": "c", "label": "6"}]}
+    ]
+  }
+}

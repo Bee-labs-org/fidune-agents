@@ -1,0 +1,82 @@
+{
+  "format": "fidune.experience.v1",
+  "kind": "experience",
+  "id": "fidune-fitness.quick-quiz",
+  "version": "1.0.0",
+  "name": "Five fitness questions",
+  "summary": "Five quick questions about running, sport and training words. Each right answer is 20 points, ranked just for fun.",
+  "creator": {"name": "Fidune"},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example content written by Fidune."},
+  "audience": {"min_age": 18},
+  "accent": "purple",
+  "template": "quiz",
+  "ui": {"catalog": "fidune.native.v1",
+         "components": {"choice_chips": {"version": 1}, "stat_tile": {"version": 1}, "leaderboard": {"version": 1}},
+         "fallback": "update"},
+  "services": ["attempts", "rankings", "share"],
+  "ranked": true,
+  "scoring": {"score": "score", "label": "For fun"},
+  "data": [
+    {"id": "a1", "type": "string", "scope": "session", "label": "Answer 1", "input": true},
+    {"id": "a2", "type": "string", "scope": "session", "label": "Answer 2", "input": true},
+    {"id": "a3", "type": "string", "scope": "session", "label": "Answer 3", "input": true},
+    {"id": "a4", "type": "string", "scope": "session", "label": "Answer 4", "input": true},
+    {"id": "a5", "type": "string", "scope": "session", "label": "Answer 5", "input": true}
+  ],
+  "formulas": [
+    {"id": "correct", "expr": {"+": [
+      {"if": [{"==": [{"var": ["/data/a1"]}, {"var": ["/content/questions/0/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a2"]}, {"var": ["/content/questions/1/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a3"]}, {"var": ["/content/questions/2/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a4"]}, {"var": ["/content/questions/3/answer"]}]}, 1, 0]},
+      {"if": [{"==": [{"var": ["/data/a5"]}, {"var": ["/content/questions/4/answer"]}]}, 1, 0]}]}},
+    {"id": "score", "expr": {"*": [{"var": ["/formulas/correct"]}, 20]}}
+  ],
+  "rules": [
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q1"]}, {"!=": [{"var": ["/data/a1"]}, null]}]}, "do": [{"goto": "q2"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q2"]}, {"!=": [{"var": ["/data/a2"]}, null]}]}, "do": [{"goto": "q3"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q3"]}, {"!=": [{"var": ["/data/a3"]}, null]}]}, "do": [{"goto": "q4"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q4"]}, {"!=": [{"var": ["/data/a4"]}, null]}]}, "do": [{"goto": "q5"}]},
+    {"on": "input", "when": {"and": [{"==": [{"var": ["/step"]}, "q5"]}, {"!=": [{"var": ["/data/a5"]}, null]}]},
+     "do": [{"goto": "result"}, {"finish": true}]}
+  ],
+  "steps": [
+    {"id": "q1", "title": "Question 1 of 5", "show": [{"c": "choice_chips", "field": "/data/a1", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/0/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/0/options"]}}]}]},
+    {"id": "q2", "title": "Question 2 of 5", "show": [{"c": "choice_chips", "field": "/data/a2", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/1/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/1/options"]}}]}]},
+    {"id": "q3", "title": "Question 3 of 5", "show": [{"c": "choice_chips", "field": "/data/a3", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/2/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/2/options"]}}]}]},
+    {"id": "q4", "title": "Question 4 of 5", "show": [{"c": "choice_chips", "field": "/data/a4", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/3/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/3/options"]}}]}]},
+    {"id": "q5", "title": "Question 5 of 5", "show": [{"c": "choice_chips", "field": "/data/a5", "bind": [
+      {"slot": "prompt", "value": {"var": ["/content/questions/4/prompt"]}},
+      {"slot": "options", "value": {"var": ["/content/questions/4/options"]}}]}]},
+    {"id": "result", "title": "Your score", "show": [
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Points (for fun)"},
+                                  {"slot": "value", "value": {"var": ["/formulas/score"]}}]},
+      {"c": "stat_tile", "bind": [{"slot": "label", "value": "Your best this round"},
+                                  {"slot": "value", "value": {"var": ["/shared/best"]}}]},
+      {"c": "leaderboard", "bind": [{"slot": "rows", "value": {"var": ["/shared/board/rows"]}},
+                                    {"slot": "you", "value": {"var": ["/shared/board/you"]}},
+                                    {"slot": "joined", "value": {"var": ["/shared/board/joined", false]}}]}]}
+  ],
+  "content": {
+    "questions": [
+      {"prompt": "How many kilometres is a 5K run?", "answer": "b",
+       "options": [{"id": "a", "label": "3"}, {"id": "b", "label": "5"}, {"id": "c", "label": "10"}]},
+      {"prompt": "A marathon is about how many kilometres long?", "answer": "c",
+       "options": [{"id": "a", "label": "21.1"}, {"id": "b", "label": "30"}, {"id": "c", "label": "42.2"}]},
+      {"prompt": "Three sets of ten squats is how many squats in all?", "answer": "a",
+       "options": [{"id": "a", "label": "30"}, {"id": "b", "label": "13"}, {"id": "c", "label": "40"}]},
+      {"prompt": "In which city were the first modern Olympic Games held, in 1896?", "answer": "b",
+       "options": [{"id": "a", "label": "Paris"}, {"id": "b", "label": "Athens"}, {"id": "c", "label": "London"}]},
+      {"prompt": "In training plans, what does 'reps' stand for?", "answer": "c",
+       "options": [{"id": "a", "label": "Rests"}, {"id": "b", "label": "Repairs"}, {"id": "c", "label": "Repetitions"}]}
+    ]
+  }
+}

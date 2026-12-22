@@ -66,7 +66,7 @@ class RecordsOnTheCli(unittest.TestCase):
         self.assertEqual(out.count("OK  publication "), 4)
         self.assertEqual(out.count("OK  offer "), 2)
         self.assertIn("Ready when you next open Fidune", out)
-        self.assertIn("Made by BeeLabs · Reviewed by BeeLabs Studio staff", out)
+        self.assertIn("Made by Fidune · Reviewed by Fidune Studio staff", out)
         self.assertIn("sponsor=Example Brand", out)
 
     def test_a_folder_with_one_record(self):
