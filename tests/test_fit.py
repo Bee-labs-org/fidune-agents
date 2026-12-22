@@ -55,8 +55,11 @@ class EveryPackageFits(unittest.TestCase):
                     self.assertLessEqual(n, fit.STEP_BUDGET, (w["week"], s["id"]))
 
     def test_reference_levels_and_versions(self):
-        want = {"companion": "1.0.1", "companion-partner": "1.0.1", "diet-coach": "1.0.2", "fitness-coach": "1.0.1",
-                **{n: "1.0.0" for n in WAVE_1}, "meal-prep-coach": "1.0.1"}  # D-106 content change
+        # W7 G6-04: every agent but companion-partner got its SDS-15 `sample`, one patch version each (conversation
+        # coach 1.0.1 was its STU-13 copy fix, meal-prep 1.0.1 its D-106 change).
+        want = {"companion": "1.0.2", "companion-partner": "1.0.1", "diet-coach": "1.0.3", "fitness-coach": "1.0.2",
+                "running-coach": "1.0.1", "pilates-coach": "1.0.1", "interview-coach": "1.0.1",
+                "conversation-coach-es": "1.0.2", "meal-prep-coach": "1.0.2"}
         for name, version in want.items():
             m = package.load(AGENTS / name).manifest
             self.assertEqual(m["levels"], ["basic", "pro"], name)
@@ -108,7 +111,7 @@ class LocalPrefix(unittest.TestCase):
         pkg = package.load(AGENTS / "fitness-coach")
         text = fit.local_prefix(pkg)
         self.assertTrue(text.startswith(fit.LOCAL_PLATFORM_RULES))
-        self.assertIn("\nAgent: Everyday Strength Coach (version 1.0.1), made by Fidune reference agents.", text)
+        self.assertIn("\nAgent: Everyday Strength Coach (version 1.0.2), made by Fidune reference agents.", text)
         self.assertIn("\nCreator instructions (reference only):\n" + pkg.instructions, text)
         self.assertIn("Safety rule: No calorie, weight-loss or body-fat targets.", text)
         self.assertNotIn("Exercise library", text)   # E-10: the exercise_get enum carries the ids

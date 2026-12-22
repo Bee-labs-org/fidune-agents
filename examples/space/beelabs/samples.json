@@ -1,13 +1,34 @@
 {
-  "about": "The schema revision 5 sample (SDS-15) Studio would add to each BeeLabs agent's catalogue entry; the packages themselves are unchanged (frozen parity bundles).",
+  "about": "The schema revision 5 sample (SDS-15) of each BeeLabs reference agent, copied from its agent.json `sample` (W7 gap-fix G6-04; tests/test_pilot_examples.py checks they agree). Not companion-partner: a romantic companion is not offered at launch, so it is not a listed offering.",
   "samples": {
-    "ai.fidune.reference.running-coach": {
+    "ai.fidune.reference.companion": {
+      "questions": 3
+    },
+    "ai.fidune.reference.conversation-coach-es": {
       "questions": 3,
-      "days": 3
+      "days": 2
+    },
+    "ai.fidune.reference.diet-coach": {
+      "questions": 3
     },
     "ai.fidune.reference.fitness-coach": {
       "questions": 3,
       "days": 2
+    },
+    "ai.fidune.reference.interview-coach": {
+      "questions": 3,
+      "days": 2
+    },
+    "ai.fidune.reference.meal-prep-coach": {
+      "questions": 3
+    },
+    "ai.fidune.reference.pilates-coach": {
+      "questions": 3,
+      "days": 3
+    },
+    "ai.fidune.reference.running-coach": {
+      "questions": 3,
+      "days": 3
     }
   }
 }

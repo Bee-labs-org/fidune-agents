@@ -1166,6 +1166,21 @@ package field.
 `spec/vectors/**` `-text` so no checkout rewrites line endings. A package digest is the sha256 of the **exact bundle
 bytes** as stored or received; a port must never parse and re-serialise a bundle to compute or compare one.
 
+**Content re-pins after a tag.** A tag pins the vector *rules* at the tagged commit; it is never moved. Vector files
+that embed the reference agents' bundles or answers (`templates-v1.json`, `scenario-report-v1/`, `scenario-report-v2/`)
+change in HEAD when a reference agent's content changes, with every case's rule and expected outcome kept; consumers
+sync them from HEAD (or the merge's tag), never from the old tag commit. Recorded re-pins:
+- `templates-v1.json` (tag `templates-v1`, 919f7ab): the meal-prep-coach recipes copy (D-106, 15ef93f), then the
+  reference agents' `sample` (below). The cloud fixture `control-plane/test/fixtures/space/templates-v1.json` already
+  carried the D-106 bytes.
+- W7 gap-fix G6-04 (2026-12-22, SDS-15): every reference agent but companion-partner (a romantic companion, not
+  offered at launch) declares a schema revision 5 `sample` (`questions` 3, plus `days` 2 or 3 where it has a program),
+  each with a patch version bump. That changes their parity bundles (`tests/parity/bundles`, `invalid/`,
+  `expected.json`), `templates-v1.json` and the `scenario-report-v1/` and `scenario-report-v2/` bundles and reports;
+  `examples/space/beelabs/samples.json` becomes a copy of the packages' samples. A schema revision 3 reader (the app's
+  crate pin before EIF-E) refuses `sample` as an unknown key, so these versions are published only after the pin moves
+  to schema revision 5, as for the packages that already declare `proposal`.
+
 | File | Shape |
 |---|---|
 | `expr-v1.json` | Expression cases ([EXPRESSIONS.md](EXPRESSIONS.md#vectors)) |

@@ -271,12 +271,24 @@ class Samples(unittest.TestCase):
         for d in sorted((ROOT / "agents").iterdir()):
             if (d / "agent.json").is_file():
                 by_id[json.loads((d / "agent.json").read_text(encoding="utf-8"))["id"]] = d
-        self.assertGreaterEqual(len(doc), 1)
+        # W7 gap-fix G6-04 (SDS-15 "every listed paid offering has a sample"): every reference agent but the romantic
+        # companion (not offered at launch) declares its sample in agent.json; samples.json mirrors them.
+        self.assertEqual(sorted(doc), sorted(set(by_id) - {"ai.fidune.reference.companion-partner"}))
         for agent, sample in doc.items():
-            pkg = package.load(self._with_sample(by_id[agent], sample))
+            pkg = package.load(by_id[agent])
             self.assertEqual(pkg.manifest["sample"], sample)
-            self.assertNotIn("sample", json.loads((by_id[agent] / "agent.json").read_text(encoding="utf-8")),
-                             "the packages stay byte-identical to their parity bundles")
+            self.assertEqual(sample.get("questions"), 3, "BRD SDS-15: three questions to an agent")
+        self.assertNotIn("sample", package.load(by_id["ai.fidune.reference.companion-partner"]).manifest)
+
+    def test_the_parity_bundles_carry_the_sample(self):
+        """The app's SampleRunner reads `manifest.sample` from the fidune.bundle.v1 it was given (SampleTerms.of(bundle:));
+        the parity bundles the cloud and app copy are those bytes."""
+        from fidune_agents.bundle import load_bundle
+        doc = load("samples.json")["samples"]
+        for agent, sample in doc.items():
+            raw = (ROOT / "tests" / "parity" / "bundles" / f"{agent}.bundle.json").read_bytes()
+            self.assertEqual(json.loads(raw)["manifest"]["sample"], sample, agent)
+            self.assertEqual(load_bundle(raw).manifest["sample"], sample, agent)
 
     def test_a_sample_out_of_bounds_is_refused(self):
         agent = ROOT / "agents" / "running-coach"

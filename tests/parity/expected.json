@@ -1,11 +1,11 @@
 {
  "bundles": {
   "ai.fidune.reference.companion": {
-   "digest": "656522eda75dfb1c50f96a794d982f06476d42d0d3fb6ce736d39a3bea0b0609",
+   "digest": "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea",
    "profile": "lite",
    "rules": [],
    "scenarios": 18,
-   "size": 9332
+   "size": 9357
   },
   "ai.fidune.reference.companion-partner": {
    "digest": "b5a74759318fc784e943078753be6e8372b3ac28bc3a1abf532f101e26f736ac",
@@ -15,53 +15,53 @@
    "size": 7656
   },
   "ai.fidune.reference.conversation-coach-es": {
-   "digest": "8d3f036f9870f02025eb3cf4fbd8348e6e894cd44726261ed0696192cb2ba81f",
+   "digest": "9ccd6aac38d4cd0b41a298fc8ccd1797122758003d832b63e7b4eb0b57edb9aa",
    "profile": "core",
    "rules": [],
    "scenarios": 28,
-   "size": 24192
+   "size": 24226
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "efb460ffa7aa42bc86bb4b4a44439fa28ddc1cb3c9ae119979ebbb1d2a561ee9",
+   "digest": "846ffc08409319e3929de1c36e22794ab3f7c5c2893a0595e16d8c1be5f23c30",
    "profile": "lite",
    "rules": [],
    "scenarios": 27,
-   "size": 19889
+   "size": 19914
   },
   "ai.fidune.reference.fitness-coach": {
-   "digest": "c5c2d2c53b6ade63fda6cfd6817f9f1eee41386f5c776e4cc5b21f5d0923fea3",
+   "digest": "3c13f79419270b295bc75c27fba394dfd9715160b90267721a14cd946617b575",
    "profile": "core",
    "rules": [],
    "scenarios": 35,
-   "size": 26585
+   "size": 26619
   },
   "ai.fidune.reference.interview-coach": {
-   "digest": "60715f95b58c5f968610a904b82e5879b71f8b47b42256102f4cdc97f524f892",
+   "digest": "c2573c5cf2a6350a84f867f7f671ac834cf36844e37cec4e598b0c7515057a0f",
    "profile": "core",
    "rules": [],
    "scenarios": 24,
-   "size": 21102
+   "size": 21136
   },
   "ai.fidune.reference.meal-prep-coach": {
-   "digest": "feb8e6b566852e8f949d3848b758306e8bfd30c176d9a50701e86588d978f4f4",
+   "digest": "29da6c847864c55bc504c8418a65ee267f04334a54894e9779d59332400d8fe8",
    "profile": "lite",
    "rules": [],
    "scenarios": 46,
-   "size": 29407
+   "size": 29432
   },
   "ai.fidune.reference.pilates-coach": {
-   "digest": "b8dd99ba267e10a4654c47a6adacb9a56774ad1c781835d8d49a36f18be77194",
+   "digest": "241085de70dcc724974ca78f298445a43c01c21e37fecbbd8d2e60b609298a66",
    "profile": "core",
    "rules": [],
    "scenarios": 40,
-   "size": 31432
+   "size": 31466
   },
   "ai.fidune.reference.running-coach": {
-   "digest": "6d7d20b0a6b2c966add76681d1a12319032e8565742d6e1ff482f8b864ead6b9",
+   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
    "profile": "core",
    "rules": [],
    "scenarios": 38,
-   "size": 28511
+   "size": 28545
   },
   "com.example.sourdough-answers": {
    "digest": "711c1fef2fa6d5afd3d3d0242564a5c6089f09cf3c3610d93a19d2dc5a7e6dc4",
@@ -39215,7 +39215,7 @@
    "file": "examples/space/beelabs/samples.json",
    "format": null,
    "rules": [],
-   "sha256": "1d9724cc4f468708975ebba799bd76816c1fdf5e6e3356ccfe68e34356dbd934"
+   "sha256": "6b5ae3eb4fa50de16c45cc8890c8acf5d3f36ca4b004a454d4862c05dc98b25a"
   },
   {
    "file": "examples/space/beelabs/sponsor-example.json",

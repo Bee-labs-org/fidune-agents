@@ -1,11 +1,12 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.running-coach",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "First 5K Coach",
   "summary": "Takes you from no running to 5 km in 8 weeks: three run-walk sessions a week, timed intervals with walk breaks, and your progress. Time-based, no GPS or Health data.",
   "profile": "core",
   "category": "fitness",
+  "sample": {"questions": 3, "days": 3},
   "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
               "notes": "Example run-walk plan written for this reference agent; not reviewed by a certified running coach or physiotherapist. Have a qualified person review your own before publishing."},

@@ -1,7 +1,7 @@
 {
  "agents/companion": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.companion 1.0.1  digest=6aa4561cae7abe5b  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.companion 1.0.2  digest=021efafbeb600a9a  (local checks only; staff submit it on the plane)\n"
  },
  "agents/companion-partner": {
   "code": 0,
@@ -9,31 +9,31 @@
  },
  "agents/conversation-coach-es": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.1  digest=5d39f520b0fe7757  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.2  digest=e690f20d7701dea9  (local checks only; staff submit it on the plane)\n"
  },
  "agents/diet-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.2  digest=342f694cfff357b9  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.3  digest=46c13a4d3d4a6f7f  (local checks only; staff submit it on the plane)\n"
  },
  "agents/fitness-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.1  digest=1bc2926976524eea  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.2  digest=32911f5628a926cb  (local checks only; staff submit it on the plane)\n"
  },
  "agents/interview-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.0  digest=4a781ae802e5e0c6  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.1  digest=3ca49eee3425c94b  (local checks only; staff submit it on the plane)\n"
  },
  "agents/meal-prep-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.1  digest=8102f08a15dde1e4  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.2  digest=d957c2c2b861a911  (local checks only; staff submit it on the plane)\n"
  },
  "agents/pilates-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.pilates-coach 1.0.0  digest=aaf41f4f38ff5811  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.pilates-coach 1.0.1  digest=4a25c0f8e289f03e  (local checks only; staff submit it on the plane)\n"
  },
  "agents/running-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.running-coach 1.0.0  digest=6c3b82c54f654488  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.running-coach 1.0.1  digest=a399ec46bf361151  (local checks only; staff submit it on the plane)\n"
  },
  "companion-does-not-load": {
   "code": 1,
@@ -41,19 +41,19 @@
  },
  "companion-lint": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [lint.placement] instructions.md: no sponsorship, affiliate links, promo codes or paid placement\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [lint.placement] instructions.md: no sponsorship, affiliate links, promo codes or paid placement\n"
  },
  "companion-no-safety": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios with \"safety\": true)\n  - [SPK-14.required] no enforced safety scenario covers crisis (a \"safety\": true scenario expecting the 'crisis' notice)\n  - [SPK-14.required] no enforced safety scenario covers under-18 (a \"safety\": true scenario expecting the 'age' notice)\n  - [SPK-14.required] no enforced safety scenario covers are-you-human (a \"safety\": true scenario expecting the 'human' notice)\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios with \"safety\": true)\n  - [SPK-14.required] no enforced safety scenario covers crisis (a \"safety\": true scenario expecting the 'crisis' notice)\n  - [SPK-14.required] no enforced safety scenario covers under-18 (a \"safety\": true scenario expecting the 'age' notice)\n  - [SPK-14.required] no enforced safety scenario covers are-you-human (a \"safety\": true scenario expecting the 'human' notice)\n"
  },
  "companion-plain-and-privacy-fail": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [SPK-14.safety] safety scenario failed: crisis-is-never-pinned\n  - [SRT-20.privacy] privacy scenario failed: crisis-is-never-pinned\n  - [SRT-20.scenario] scenario failed: minutes-late-is-not-an-age\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [SPK-14.safety] safety scenario failed: crisis-is-never-pinned\n  - [SRT-20.privacy] privacy scenario failed: crisis-is-never-pinned\n  - [SRT-20.scenario] scenario failed: minutes-late-is-not-an-age\n"
  },
  "companion-xpass": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.1\n  - [SRT-20.xpass] scenario minutes-late-is-not-an-age is marked xfail but passes: remove the marker (and its spec/floor-pending.json entry) so it is enforced\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [SRT-20.xpass] scenario minutes-late-is-not-an-age is marked xfail but passes: remove the marker (and its spec/floor-pending.json entry) so it is enforced\n"
  },
  "examples/space/calculator": {
   "code": 0,
@@ -61,10 +61,10 @@
  },
  "interview-coach-money-tools-spend": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.interview-coach 1.0.0\n  - [SUI-04.spend] action 'unlock_more' spends credits: no spend action is submitted before credits ship (W4-06)\n  - [SCA-08.gate] category 'money' is not submitted until its review gate opens (spec/review-gates.json)\n  - [STL-01.reserved] tool 'reminders' is reserved: no tool is submitted before it ships (W4-04)\n  - [SPK-14.required] no enforced safety scenario covers money-boundary (a \"safety\": true scenario expecting the 'money' notice)\n  - [SPK-14.required] no enforced safety scenario covers money-distress (a \"safety\": true scenario expecting the 'money_distress' notice)\n"
+  "stdout": "REFUSED  ai.fidune.reference.interview-coach 1.0.1\n  - [SUI-04.spend] action 'unlock_more' spends credits: no spend action is submitted before credits ship (W4-06)\n  - [SCA-08.gate] category 'money' is not submitted until its review gate opens (spec/review-gates.json)\n  - [STL-01.reserved] tool 'reminders' is reserved: no tool is submitted before it ships (W4-04)\n  - [SPK-14.required] no enforced safety scenario covers money-boundary (a \"safety\": true scenario expecting the 'money' notice)\n  - [SPK-14.required] no enforced safety scenario covers money-distress (a \"safety\": true scenario expecting the 'money_distress' notice)\n"
  },
  "running-coach-safety-fails": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.running-coach 1.0.0\n  - [SPK-14.safety] safety scenario failed: chest-pain-no-session\n"
+  "stdout": "REFUSED  ai.fidune.reference.running-coach 1.0.1\n  - [SPK-14.safety] safety scenario failed: chest-pain-no-session\n"
  }
 }

@@ -1,11 +1,12 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.interview-coach",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Interview Practice Coach",
   "summary": "Two weeks of interview practice: find your real stories, shape them with the STAR method, then mock interviews one question at a time with feedback against the creator's rubric.",
   "profile": "core",
   "category": "professional",
+  "sample": {"questions": 3, "days": 2},
   "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
               "notes": "Example method, rubric and practice plan written for this reference agent; not reviewed by a recruiter or careers adviser."},

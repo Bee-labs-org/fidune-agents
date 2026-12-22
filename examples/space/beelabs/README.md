@@ -12,7 +12,7 @@ here is derived from X (STV-36): the numbers are BeeLabs' own, made up for this 
 | `offers/weekly-run-plan.json` | `fidune.offer.v1` | the free weekly coaching offer (running coach, `basic`, on the device) |
 | `offers/reviewed-run-plan.json` | `fidune.offer.v1` | a `pro` reviewed offer priced in credits, for sandbox tests only |
 | `catalogue-entries.json` | cloud `space-wire.md` §15.2 | what `catalogue_draft` would answer per offering (fields drafted by Studio; price from the records) |
-| `samples.json` | schema rev 5 `sample` | the SDS-15 sample per BeeLabs agent; the packages are not changed |
+| `samples.json` | schema rev 5 `sample` | the SDS-15 sample of each BeeLabs agent, a copy of its `agent.json` `sample` (W7 G6-04; not companion-partner, not offered at launch) |
 | `synthetic-people.json` | – | 12 synthetic followers for the ST-B2 coaching rehearsal and the discovery pilot (≥ `SpaceMinGroup` 10) |
 | `sponsor-example.json` | `fidune.publication.v1` + `sponsor-v1` | a sponsored article, **staff only** (`SpaceSponsored=staff`), synthetic brand "Example Brand", category `sports` |
 
