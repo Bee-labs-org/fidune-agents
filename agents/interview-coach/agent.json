@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.interview-coach",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Interview Practice Coach",
   "summary": "Two weeks of interview practice: find your real stories, shape them with the STAR method, then mock interviews one question at a time with feedback against the creator's rubric.",
   "profile": "core",

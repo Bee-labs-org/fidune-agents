@@ -15,14 +15,14 @@
    "size": 7656
   },
   "ai.fidune.reference.conversation-coach-es": {
-   "digest": "9ccd6aac38d4cd0b41a298fc8ccd1797122758003d832b63e7b4eb0b57edb9aa",
+   "digest": "c571b34a0ac451961cd8ae0ce654deac4a2227168d8bf9c0151eb8182d526885",
    "profile": "core",
    "rules": [],
    "scenarios": 28,
    "size": 24226
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "846ffc08409319e3929de1c36e22794ab3f7c5c2893a0595e16d8c1be5f23c30",
+   "digest": "e64b48de7d9674a4082ae451c366251c3b8f663034222b7bdfe3fb4dc24ad86c",
    "profile": "lite",
    "rules": [],
    "scenarios": 27,
@@ -36,7 +36,7 @@
    "size": 26619
   },
   "ai.fidune.reference.interview-coach": {
-   "digest": "c2573c5cf2a6350a84f867f7f671ac834cf36844e37cec4e598b0c7515057a0f",
+   "digest": "909dfca8c0c1e370063527e7bb7ed4f7ab15a12cc98667f56850660c177149c1",
    "profile": "core",
    "rules": [],
    "scenarios": 24,

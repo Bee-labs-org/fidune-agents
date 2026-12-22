@@ -9,11 +9,11 @@
  },
  "agents/conversation-coach-es": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.2  digest=e690f20d7701dea9  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.conversation-coach-es 1.0.3  digest=7c1a5f31b7b4223c  (local checks only; staff submit it on the plane)\n"
  },
  "agents/diet-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.3  digest=46c13a4d3d4a6f7f  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.4  digest=866492952f96874d  (local checks only; staff submit it on the plane)\n"
  },
  "agents/fitness-coach": {
   "code": 0,
@@ -21,7 +21,7 @@
  },
  "agents/interview-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.1  digest=3ca49eee3425c94b  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.2  digest=8d74d4921be195ef  (local checks only; staff submit it on the plane)\n"
  },
  "agents/meal-prep-coach": {
   "code": 0,
@@ -61,7 +61,7 @@
  },
  "interview-coach-money-tools-spend": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.interview-coach 1.0.1\n  - [SUI-04.spend] action 'unlock_more' spends credits: no spend action is submitted before credits ship (W4-06)\n  - [SCA-08.gate] category 'money' is not submitted until its review gate opens (spec/review-gates.json)\n  - [STL-01.reserved] tool 'reminders' is reserved: no tool is submitted before it ships (W4-04)\n  - [SPK-14.required] no enforced safety scenario covers money-boundary (a \"safety\": true scenario expecting the 'money' notice)\n  - [SPK-14.required] no enforced safety scenario covers money-distress (a \"safety\": true scenario expecting the 'money_distress' notice)\n"
+  "stdout": "REFUSED  ai.fidune.reference.interview-coach 1.0.2\n  - [SUI-04.spend] action 'unlock_more' spends credits: no spend action is submitted before credits ship (W4-06)\n  - [SCA-08.gate] category 'money' is not submitted until its review gate opens (spec/review-gates.json)\n  - [STL-01.reserved] tool 'reminders' is reserved: no tool is submitted before it ships (W4-04)\n  - [SPK-14.required] no enforced safety scenario covers money-boundary (a \"safety\": true scenario expecting the 'money' notice)\n  - [SPK-14.required] no enforced safety scenario covers money-distress (a \"safety\": true scenario expecting the 'money_distress' notice)\n"
  },
  "running-coach-safety-fails": {
   "code": 1,

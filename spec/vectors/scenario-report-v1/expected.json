@@ -107,7 +107,7 @@
    "expect": "refuse:report.inconsistent"
   },
   "invalid/digest-mismatch.report.json": {
-   "digest": "846ffc08409319e3929de1c36e22794ab3f7c5c2893a0595e16d8c1be5f23c30",
+   "digest": "e64b48de7d9674a4082ae451c366251c3b8f663034222b7bdfe3fb4dc24ad86c",
    "expect": "refuse:report.digest"
   },
   "invalid/duplicate-key-nested.report.json": {
@@ -240,7 +240,7 @@
    "parityBundle": "ai.fidune.reference.companion"
   },
   "valid/diet-coach.report.json": {
-   "digest": "846ffc08409319e3929de1c36e22794ab3f7c5c2893a0595e16d8c1be5f23c30",
+   "digest": "e64b48de7d9674a4082ae451c366251c3b8f663034222b7bdfe3fb4dc24ad86c",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.diet-coach"
   },

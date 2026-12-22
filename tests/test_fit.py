@@ -56,10 +56,12 @@ class EveryPackageFits(unittest.TestCase):
 
     def test_reference_levels_and_versions(self):
         # W7 G6-04: every agent but companion-partner got its SDS-15 `sample`, one patch version each (conversation
-        # coach 1.0.1 was its STU-13 copy fix, meal-prep 1.0.1 its D-106 change).
-        want = {"companion": "1.0.2", "companion-partner": "1.0.1", "diet-coach": "1.0.3", "fitness-coach": "1.0.2",
-                "running-coach": "1.0.1", "pilates-coach": "1.0.1", "interview-coach": "1.0.1",
-                "conversation-coach-es": "1.0.2", "meal-prep-coach": "1.0.2"}
+        # coach 1.0.1 was its STU-13 copy fix, meal-prep 1.0.1 its D-106 change). Alpha 2026-12-22: diet 1.0.3,
+        # interview 1.0.1 and conversation 1.0.2 were withdrawn on the alpha plane (409 exists), so each got one more
+        # patch bump with no content change.
+        want = {"companion": "1.0.2", "companion-partner": "1.0.1", "diet-coach": "1.0.4", "fitness-coach": "1.0.2",
+                "running-coach": "1.0.1", "pilates-coach": "1.0.1", "interview-coach": "1.0.2",
+                "conversation-coach-es": "1.0.3", "meal-prep-coach": "1.0.2"}
         for name, version in want.items():
             m = package.load(AGENTS / name).manifest
             self.assertEqual(m["levels"], ["basic", "pro"], name)

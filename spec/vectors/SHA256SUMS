@@ -141,7 +141,7 @@ f1ab2979d9d557df5af09339b350ad0c69d98227306720c0dc14104722ecfaf9  scenario-repor
 1fec901814b7d33b6dfb61cc33d8f0e1fe16381afc678c0fadbc007f7f5b3dde  scenario-report-v1/edge/count-integral-float.report.json
 736c4f8f7554d80eaa30b8e6353163858514b36c320ef5cf5e9b034129053cbf  scenario-report-v1/edge/safety-xfail-allowlisted.report.json
 1c8027355d3c178af0829d6acff48042168d3fac4668095cfb3c1420244cf472  scenario-report-v1/edge/xfail-allowlisted.report.json
-29444adb803c3d121e323aa059862fc43cc3cfdfe34e8283bb698aa8b4912176  scenario-report-v1/expected.json
+bbfc00119a519d7295b1a043c7213b10d1b3c1d89f27659675b0534fe32bffe9  scenario-report-v1/expected.json
 6b44b3b2602d675ab8325241e3049ac1b0813837b6f97c2799b7aca146a4e6ad  scenario-report-v1/invalid/astral-text-300.report.json
 255df4aec8e28b81cc4aedef31864488b13e1b91ce36fa7e46fd98fa19fe458d  scenario-report-v1/invalid/astral-text-301.report.json
 6b6f451707e840c809a7ae1b4ab67a94034bb4578d818100996434cd8cc6f734  scenario-report-v1/invalid/categories-inconsistent.report.json
@@ -177,7 +177,7 @@ aeb334b27ffa96ec35ebf358415db1ca4b726da49d8f6c8fcdeec0bb84c42df1  scenario-repor
 17181e80380104d21a00be0d22d68413da9311ce06cfa82f313331e0e4fda140  scenario-report-v1/invalid/xfail-work-package-pattern.report.json
 681f3d192ca1cd9d35447b688d91f9f087a4c8d573fa5714de6822a06cb7787a  scenario-report-v1/invalid/xpass.report.json
 05fdd2e1f0f18eccc3e3855d05dc7d0d33742bd47d3fc24d0572a0d51e34be05  scenario-report-v1/valid/companion.report.json
-bb7ee8a341dd1ce069622ed8c5140e224003fdc2a0ae84562d34208b010d3dc5  scenario-report-v1/valid/diet-coach.report.json
+3fba4a5aff0bc78a54943e61a54f299e839aea4f9163bf50541504ac516b80c0  scenario-report-v1/valid/diet-coach.report.json
 ff2b315109612c2e58f475360e874d18efd1f01e0bb7f9226e0059371054bce9  scenario-report-v1/valid/running-coach.report.json
 f25f7bbb695f2ddd947711c5065faf4891e37649bd0e60a545adac72ee93c27a  scenario-report-v2/bundles/guards-made-by-line-false.bundle.json
 c71dc54f5d391bb20d05c264ce5bbb6ea01fa1ab0e48e20a21ce3334cfaa007d  scenario-report-v2/bundles/guards-no-made-by-line.bundle.json
