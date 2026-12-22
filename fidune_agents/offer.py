@@ -12,6 +12,8 @@ record holds no content (STD-69). A Space-table record validated by the plane an
 - **Terms**: `weekday` only with `every: week`, `day` only with `every: month`; `first_on` a real date; a free offer
   has no credits or product; `credits` needs `credits` and no product; `membership` and `iap` need a `product` and no
   credits; `human` needs `delivers` creator or both.
+- **members_only** (added 2026-12-22, W7; STQ-73, SPY-14, D-84, D-91): optional boolean, default false; additive, the
+  format id is unchanged. A non-boolean is `SSV-16.schema`. It lives on this Space record, never in a package.
 - **Basic promises no time** (STV-37): a `basic` offer sets no `weekday`, `day` or `human`, and no text names a clock
   time (`CLOCK`: H[H]:MM, or H[H][:MM] with am/pm, on the text views and their NFKC forms); its delivery line is the fixed "Ready when you next open Fidune".
   A promised time on a pro offer is valid here; the plane refuses it while `ServiceScheduler` is off (D-80, Q56).

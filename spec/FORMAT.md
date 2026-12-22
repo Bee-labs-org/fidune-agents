@@ -993,7 +993,8 @@ experience.v1 id pattern `^[a-z0-9][a-z0-9.-]{0,63}$`; publication and offer ids
 
 `fidune_agents/fidune-publication-v1.schema.json`, `publication.py` (SSV-01/02/05/13/18/25, D-70). Blocks (1..200,
 fields by type): `text {text 1..4000}`, `heading {text 1..120}`, `chart_v2 {chart}` (catalogue chart version 2 data),
-`dataset_table {dataset}`, `open_experience {experience, label 1..40}`. Datasets (0..10): `{id, title, source 1..200,
+`dataset_table {dataset}`, `open_experience {experience, label 1..40}`; optional `members_only` boolean (default
+false; added 2026-12-22, W7, see "Additive changes" below). Datasets (0..10): `{id, title, source 1..200,
 rights, as_of, sha256, columns 1..20, rows 0..5000}`, a cell a string (≤ 200), a number or null. Check order:
 
 | Rule | What |
@@ -1021,7 +1022,8 @@ both); `SSV-16.text` (title, missing_info, on_cancel, on_missed through `surface
 1..12 with am, pm, a.m. or p.m., read on the text views and their NFKC forms, so fullwidth digits count). Delivery
 line (`offer.delivery_line`): basic is always "Ready when you next open Fidune" (STV-37); pro names its cadence
 ("Every Monday", "Every month on day 28", "Every week"). A pro offer with a day or time is valid here; the plane
-refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` until SCP-08.
+refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` until SCP-08. Optional
+`members_only` boolean (default false; added 2026-12-22, W7, see "Additive changes" below).
 
 #### Sponsor marks (`sponsor-v1`)
 
@@ -1040,6 +1042,14 @@ refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` 
   `{surface: phone | tablet | mac, app_build 1..40 clean text, tested_on: a real date, by: staff | creator}`, closed,
   each surface once; any problem is `SSV-05.surfaces`. "Works in Fidune" only when the list is non-empty and valid.
   The `fidune.hosted.v1` bundle and its digest are unchanged.
+- **`members_only`** (added 2026-12-22, W7; BRD-STU STQ-73, SPY-14, SDS-01, D-84, D-91): `fidune.publication.v1` and
+  `fidune.offer.v1` gain an optional boolean `members_only`, default `false` (absent reads as false). True: only the
+  Space's members see the item (and enrol, for an offer), behind the creator's membership entitlement; a members-only
+  item is never listed, indexed or put in a sitemap. Additive, so the format ids stay the same and every W6 record
+  stays valid. A non-boolean value (`"yes"`, `1`, `null`) is refused by the schema rule (`SSV-01.schema`,
+  `SSV-16.schema`). It lives on Space records only, never in a package: the `STD-43.no_members_only` lint (D-91) still
+  refuses a members-only item under a package's `content.*`. Vectors: `members-only-*` cases in `publication-v1.json`
+  and `offer-v1.json`.
 
 Vectors: `publication-v1.json` (`fidune.publication-vectors.v1`, with the `surfaces` cases), `offer-v1.json`,
 `sponsor-v1.json`. The size rule has no vector (a case would be over 1 MiB): `tests/test_space_formats_w6.py`.

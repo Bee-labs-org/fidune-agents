@@ -82,7 +82,8 @@ fallback = "<title>: <n> item(s), until <YYYY-MM-DD of expires_at>"
                     one per column)},
  corrections [0..50]: {version ≥ 2, at: UTC time, nature 1..200},
  made_by: {creator 1..80, agent?: agent id, reviewed_by? 1..80},
- sponsor?: sponsor-v1}
+ sponsor?: sponsor-v1,
+ members_only?: bool (default false; added 2026-12-22, W7)}
 ```
 
 Record ≤ 1 MiB canonical (`SSV-01.size`). Rules: `SSV-01.schema` (shape); `SSV-01.rights` (a dataset without rights,
@@ -103,7 +104,8 @@ fixed: `Made by <creator>[ · Reviewed by <reviewed_by>]`.
  allowance: {runs 1..100}, human?: {kind: review | reply, within_hours 1..336},
  missing_info 1..300, on_cancel 1..300, on_missed 1..300,
  price: {kind: free | credits | membership | iap, credits?: 1..100000, product?: ^[a-z0-9][a-z0-9._-]{0,99}$},
- places?: ≥ 1, backup_reviewer: false}
+ places?: ≥ 1, backup_reviewer: false,
+ members_only?: bool (default false; added 2026-12-22, W7)}
 ```
 
 Rules: `SSV-16.schema`; `SSV-16.text` (texts not clean); `SSV-16.terms` (`weekday` only with week, `day` only with

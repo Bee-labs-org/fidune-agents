@@ -50,6 +50,10 @@
       "type": "boolean",
       "description": "SSV-25: this publication is an issue (followers get an update, D-71)."
     },
+    "members_only": {
+      "type": "boolean",
+      "description": "Optional, default false (added 2026-12-22, W7; additive, the format id is unchanged). True: only the Space's members see it, behind the creator's membership entitlement (STQ-73, SPY-14, D-84); never listed, indexed or in a sitemap (SDS-01). A Space-record field, never package content (D-91, lint STD-43.no_members_only)."
+    },
     "version": {
       "type": "integer",
       "minimum": 1,

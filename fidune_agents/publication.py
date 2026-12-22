@@ -15,6 +15,8 @@ sponsor (`SSV-30.*`, sponsor.py).
   date and `sha256` = sha256 of canonical `{columns, rows}`; every row has one cell per column; column names are
   unique; a `dataset_table` names a dataset of this publication.
 - **Corrections** are the whole history: their versions are exactly 2..`version`, in order, at ascending UTC times.
+- **members_only** (added 2026-12-22, W7; STQ-73, SPY-14, D-84, D-91): optional boolean, default false; additive, the
+  format id is unchanged. A non-boolean is `SSV-01.schema`. It lives on this Space record, never in a package.
 - **Who made it** (SSV-18): the label is fixed; a text may say "reviewed by" only when `made_by.reviewed_by` is set,
   and the reviewer is not the creator.
 """
