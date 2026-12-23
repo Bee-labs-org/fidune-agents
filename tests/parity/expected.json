@@ -39185,7 +39185,7 @@
    "file": "examples/space/beelabs/offers/reviewed-run-plan.json",
    "format": "fidune.offer.v1",
    "rules": [],
-   "sha256": "bb4d089bf335c0dcbdeaa0812f3dfd566d3467b8b874b67daf63489e5e5c4676"
+   "sha256": "1229dd98122c9d6ab044e88d1f34b84476eee37e7e315ecac9cd018d920e70ca"
   },
   {
    "file": "examples/space/beelabs/offers/weekly-run-plan.json",

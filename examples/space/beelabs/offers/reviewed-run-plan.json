@@ -30,5 +30,7 @@
     "credits": 400
   },
   "places": 10,
+  "complaint_days": 14,
+  "refund_decided_by": "fidune",
   "backup_reviewer": false
 }

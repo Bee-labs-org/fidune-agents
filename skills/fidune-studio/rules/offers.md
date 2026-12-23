@@ -16,7 +16,7 @@ Start from `starters/offer/offer.json`. One record per file, or one `offer.json`
 first_on, weekday? 0..6 (0 = Monday, week only), day? 1..28 (month only)}`, `delivers` (`creator` | `agent` | `both`),
 `personalised_from` (the data names it reads, such as `goal`, `progress.summary`), `allowance {runs}` (a failed run
 uses none), `human?` (a review or reply and its hours; only when the creator delivers), `missing_info`, `on_cancel`,
-`on_missed` (plain sentences), `price`, `backup_reviewer: false`.
+`on_missed` (plain sentences), `price`, `complaint_days?`, `refund_decided_by?`, `backup_reviewer: false`.
 
 ## Rules
 
@@ -29,11 +29,19 @@ uses none), `human?` (a review or reply and its hours; only when the creator del
   app). Start from `{"kind": "free"}`; if the creator states a paid kind, its shape is: `credits` needs `credits` and
   no `product`; `membership` and `iap` need a `product` and no `credits`; free has neither. There are no real charges
   in testing builds.
+- **Three promises** (SSV-45): every offer says what arrives and when (its cadence and runs), how many days the person
+  has to say something went wrong, and who decides a refund. Fill them in from the kind of offer: a paid offer
+  (`credits`, `membership`, `iap`) needs `complaint_days` (at least 14, `SSV-45.floor`; the creator may give more,
+  never less) and `refund_decided_by`, which the price kind fixes: `credits` -> `fidune`, `membership` and `iap` (App
+  Store products) -> `apple` (`SSV-45.promises`). A free offer sets no `refund_decided_by` (nothing to refund) and
+  may state `complaint_days`. Fidune shows them as "14 days after each delivery to say something went wrong" and
+  "Fidune decides refunds for this" or "Apple decides refunds for this".
 - **Plain text** in `title`, `missing_info`, `on_cancel` and `on_missed`: no markup, link, control or bidi character
   (`SSV-16.text`). Say plainly what happens; never pressure people to stay or pay (rules/age-and-safety.md).
 - **The record holds no content** (STD-69): no plan, conversation or person's data, only the terms.
 
-Rule ids `validate` names: `SSV-16.schema`, `SSV-16.terms`, `SSV-16.text`, `SSV-16.basic_time`; with `--pii`,
+Rule ids `validate` names: `SSV-16.schema`, `SSV-16.terms`, `SSV-45.promises`, `SSV-45.floor`, `SSV-16.text`,
+`SSV-16.basic_time`; with `--pii`,
 `SPK-06.pii`; with `--strict`, `lint.placement`.
 
 ## Check and hand back

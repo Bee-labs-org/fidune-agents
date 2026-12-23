@@ -200,8 +200,11 @@ def _validate_hosted(path: str, label: bool) -> int:
 # Space records a creator writes beside packages (W7 gap-fix G6-03; BRD-STU SBA-01/SBA-02, SSV-01, SSV-16; lead D-70,
 # D-80): the same checks and rule IDs as the plane and the app (publication.py, offer.py, their vectors). Local only:
 # the record is still uploaded and approved on the device (D-104); validate never uploads anything.
-RECORD_FILES = {"publication.json": "fidune.publication.v1", "offer.json": "fidune.offer.v1"}
-RECORD_SCHEMA_RULE = {"fidune.publication.v1": "SSV-01.schema", "fidune.offer.v1": "SSV-16.schema"}
+# The launch kit (SGR-03, 2026-12-24) is checked the same way, but it is the creator's own file: never uploaded.
+RECORD_FILES = {"publication.json": "fidune.publication.v1", "offer.json": "fidune.offer.v1",
+                "launch-kit.json": "fidune.launch-kit.v1"}
+RECORD_SCHEMA_RULE = {"fidune.publication.v1": "SSV-01.schema", "fidune.offer.v1": "SSV-16.schema",
+                      "fidune.launch-kit.v1": "SGR-03.schema"}
 PACKAGE_FILES = ("agent.json", "experience.json", "space.json", "hosted.json")
 
 
@@ -228,7 +231,9 @@ def _space_record(path: str):
 
 
 def _record_texts(doc: dict, fmt: str) -> list[tuple[str, str]]:
-    from . import offer, publication
+    from . import launch_kit, offer, publication
+    if fmt == launch_kit.FORMAT:
+        return launch_kit.texts(doc)
     return publication.texts(doc) if fmt == "fidune.publication.v1" else [(k, doc[k]) for k in offer.TEXTS]
 
 
@@ -236,13 +241,13 @@ def _validate_record(path: str, record, args, label: bool) -> int:
     """`validate` on a publication or an offer: its format's problems(); with --pii the personal-data scan of every
     text a person sees (SPK-06.pii); with --strict the placement lint (lint.placement, SLS-08). Duplicate keys are
     refused under the format's schema rule, as the plane's strict parser does."""
-    from . import experience, lint, offer, publication, rules
+    from . import experience, launch_kit, lint, offer, publication, rules
     file, fmt = record
     if fmt is None:
-        errors = [f"[SPK-05.file] {file}: a folder holds one Space record (publication.json or offer.json) and no "
-                  "package manifest"]
+        errors = [f"[SPK-05.file] {file}: a folder holds one Space record (publication.json, offer.json or "
+                  "launch-kit.json) and no package manifest"]
     else:
-        mod = publication if fmt == "fidune.publication.v1" else offer
+        mod = {"fidune.publication.v1": publication, "fidune.offer.v1": offer, launch_kit.FORMAT: launch_kit}[fmt]
         schema_rule = RECORD_SCHEMA_RULE[fmt]
         try:
             doc, dups = experience.parse_json(file.read_text(encoding="utf-8"))
@@ -274,10 +279,15 @@ def _validate_record(path: str, record, args, label: bool) -> int:
               f"blocks={len(doc['blocks'])}  datasets={len(doc['datasets'])}  corrections={len(doc['corrections'])}  "
               f"sponsor={doc['sponsor']['brand'] if 'sponsor' in doc else '-'}")
         print(f"    {publication.made_by_label(doc)}")
+    elif fmt == launch_kit.FORMAT:
+        print(f"OK  launch kit  space={doc['space']}  posts={len(doc['posts'])}  cards={len(doc['picture_cards'])}  "
+              f"faq={len(doc['faq'])}  paid={doc['paid_partnership']['brand'] if 'paid_partnership' in doc else '-'}")
+        print("    The creator edits and posts it; Fidune never posts it (SGR-03). Nothing was sent.")
     else:
         print(f"OK  offer {doc['id']} v{doc['version']}  space={doc['space']}  level={doc['level']}  "
               f"delivers={doc['delivers']}  price={doc['price']['kind']}")
-        print(f"    {offer.delivery_line(doc)}")
+        for line in offer.promise_lines(doc):
+            print(f"    {line}")
     return 0
 
 

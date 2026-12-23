@@ -1,0 +1,29 @@
+{
+  "format": "fidune.launch-kit.v1",
+  "space": "com.example",
+  "made_from": [
+    "My weekly walk plan (offer weekly-walk-plan)",
+    "My 10-minute stretch routine",
+    "My notes on common beginner questions"
+  ],
+  "newsletter": "I have a new home for my walking plans. In my Space on Fidune you get a weekly walk plan that starts from where you are, a 10-minute stretch routine, and a short quiz to find your starting pace. It is free to follow, and your plan stays private on your device. Open it here: {space_link}\n\nReply to this note if you have a question; I read every reply.",
+  "video_script": "Shot 1 (me, outdoors): \"Want to walk more this year, without a big plan?\"\nShot 2 (phone screen): \"My Space on Fidune gives you one walk plan a week that starts from where you are.\"\nShot 3 (stretching): \"There is a 10-minute stretch routine for the days you are short on time.\"\nShot 4 (me): \"It is free to follow. The link is in my bio.\"",
+  "posts": [
+    "New: my weekly walk plans now live in my Space on Fidune. One plan a week, starting from where you are. Free to follow: {space_link}",
+    "Short on time today? My 10-minute stretch routine is in my Space: {space_link}",
+    "Not sure where to start walking? Take the 3-question quiz in my Space and get your first week: {space_link}"
+  ],
+  "picture_cards": [
+    {"headline": "One walk plan a week", "line": "Starts from where you are. Free to follow."},
+    {"headline": "10 minutes of stretching", "line": "For the busy days."},
+    {"headline": "Find your starting pace", "line": "A 3-question quiz in my Space."}
+  ],
+  "bio_line": "Walking coach. Weekly walk plans and stretches in my Space on Fidune: {space_link}",
+  "faq": [
+    {"q": "Is it free?", "a": "Yes. Following my Space and the weekly walk plan are free."},
+    {"q": "Do I need a fitness tracker?", "a": "No. You tell the plan how your walks went; a tracker is optional."},
+    {"q": "Who sees my answers?", "a": "Your plan and your answers stay on your device. I see only counts, never your answers."},
+    {"q": "What if I miss a week?", "a": "The missed week is skipped, and the next plan starts from where you are."},
+    {"q": "Is this medical advice?", "a": "No. If you have a health condition, ask your doctor before you start a new exercise plan."}
+  ]
+}

@@ -4,8 +4,10 @@
         cases: [{name, doc, expect: {rules}, why}]  publication.rule_ids(doc) == expect.rules ([] = accepted);
                an accepted case also gives expect.label (publication.made_by_label)
         surfaces: [{name, surfaces_tested, expect: {rules, works_in_fidune}, why}]  hosted.surfaces_problems (SSV-05)
-    spec/vectors/offer-v1.json        fidune.offer-vectors.v1: cases [{name, doc, expect: {rules, line?}, why}]
-                                      offer.rule_ids(doc); `line` = offer.delivery_line for an accepted offer
+    spec/vectors/offer-v1.json        fidune.offer-vectors.v1: cases [{name, doc, expect: {rules, line?, promises?},
+                                      why}] offer.rule_ids(doc); `line` = offer.delivery_line for an accepted offer;
+                                      `promises` (SSV-45, 2026-12-24; on the cases of OFFER_PROMISES) =
+                                      offer.promise_lines; top-level `complaint_floor` and `refund_by` (the table)
     spec/vectors/sponsor-v1.json      fidune.sponsor-vectors.v1: cases [{name, sponsor, owner, expect: {rules,
                                       label?}, why}]  sponsor.where_problems(owner) + sponsor.problems(sponsor)
 
@@ -230,7 +232,11 @@ def off(**changes) -> dict:
 
 
 PRO = dict(level="pro", delivers="both", recurs={"every": "week", "weekday": 0, "first_on": "2027-01-04"},
-           human={"kind": "review", "within_hours": 48}, price={"kind": "credits", "credits": 30})
+           human={"kind": "review", "within_hours": 48}, price={"kind": "credits", "credits": 30},
+           complaint_days=14, refund_decided_by="fidune")
+# SSV-45 (2026-12-24): a paid offer states the days to complain and who decides a refund. App Store products: Apple.
+APPLE = dict(complaint_days=14, refund_decided_by="apple")
+MEMBER = dict(price={"kind": "membership", "product": "ai.fidune.member.beelabs"}, **APPLE)
 BASIC_LINE = "Ready when you next open Fidune"
 
 # (name, doc, rules, delivery line for an accepted offer, why)
@@ -238,8 +244,7 @@ OFFER_CASES = [
     ("basic-free-valid", off(), [], BASIC_LINE, "SSV-16: a basic offer, no time promised (STV-37)"),
     ("basic-monthly-valid", off(recurs={"every": "month", "first_on": "2027-01-01"}), [], BASIC_LINE, "monthly"),
     ("basic-places-valid", off(places=20), [], BASIC_LINE, "limited places"),
-    ("basic-membership-valid", off(price={"kind": "membership", "product": "ai.fidune.member.beelabs"}), [],
-     BASIC_LINE, "members get it (D-84)"),
+    ("basic-membership-valid", off(**MEMBER), [], BASIC_LINE, "members get it (D-84)"),
     ("pro-weekday-review-valid", off(**PRO), [], "Every Monday", "a pro offer may promise a day and a review"),
     ("pro-sunday-valid", off(**{**PRO, "recurs": {"every": "week", "weekday": 6, "first_on": "2027-01-03"}}), [],
      "Every Sunday", "6 = Sunday"),
@@ -247,18 +252,46 @@ OFFER_CASES = [
      "Every month on day 28", "the last day every month has"),
     ("pro-clock-text-valid", off(**{**PRO, "missing_info": "We reply by 6pm."}), [], "Every Monday",
      "a pro offer may name a time; the plane gates it (ServiceScheduler, D-80)"),
-    ("pro-iap-valid", off(**{**PRO, "price": {"kind": "iap", "product": "ai.fidune.beelabs.review-4"}}), [],
+    ("pro-iap-valid", off(**{**PRO, "price": {"kind": "iap", "product": "ai.fidune.beelabs.review-4"}, **APPLE}), [],
      "Every Monday", "an in-app purchase"),
     ("pro-week-no-weekday-valid", off(**{**PRO, "recurs": {"every": "week", "first_on": "2027-01-04"}}), [],
      "Every week", "no day named"),
     # members_only (added 2026-12-22, W7; optional, default false; STQ-73, SPY-14, D-84, D-91)
-    ("members-only-true-valid", off(members_only=True, price={"kind": "membership",
-                                                              "product": "ai.fidune.member.beelabs"}), [], BASIC_LINE,
+    ("members-only-true-valid", off(members_only=True, **MEMBER), [], BASIC_LINE,
      "members only, behind the membership entitlement"),
     ("members-only-false-valid", off(members_only=False), [], BASIC_LINE, "false is the default, stated"),
     ("members-only-absent-valid", off(), [], BASIC_LINE, "absent reads as false: a W6 record stays valid"),
     ("numbers-not-times-valid", off(missing_info="We ask 3 questions about 12 runs."), [], BASIC_LINE,
      "numbers are not clock times"),
+    # SSV-45: three promises (2026-12-24; BRD-TRS TBC-03 floor 14 days, §D / PNC-13 who decides a refund)
+    ("promises-credits-valid", off(**PRO), [], "Every Monday", "credits: Fidune decides refunds"),
+    ("promises-more-days-valid", off(**{**PRO, "complaint_days": 30}), [], "Every Monday",
+     "a creator may give more days than the floor"),
+    ("promises-120-days-valid", off(**{**PRO, "complaint_days": 120}), [], "Every Monday", "TBC-03's longest window"),
+    ("promises-free-days-valid", off(complaint_days=14), [], BASIC_LINE, "a free offer may state the days"),
+    ("promises-free-none-valid", off(), [], BASIC_LINE,
+     "a free offer needs only the first promise (ST-C); every W6 free record stays valid"),
+    ("promises-credits-missing-both", off(**{**PRO, "complaint_days": None, "refund_decided_by": None}),
+     ["SSV-45.promises"], None, "an offer without the three cannot be sent for review"),
+    ("promises-credits-missing-days", off(**{**PRO, "complaint_days": None}), ["SSV-45.promises"], None,
+     "the days to complain"),
+    ("promises-membership-missing-refund", off(**{**MEMBER, "refund_decided_by": None}), ["SSV-45.promises"], None,
+     "who decides a refund"),
+    ("promises-credits-apple", off(**{**PRO, "refund_decided_by": "apple"}), ["SSV-45.promises"], None,
+     "bought credits: Fidune decides (§D)"),
+    ("promises-iap-fidune", off(**{**PRO, "price": {"kind": "iap", "product": "ai.fidune.beelabs.review-4"},
+                                   "complaint_days": 14, "refund_decided_by": "fidune"}), ["SSV-45.promises"], None,
+     "an App Store product: Apple decides (§D)"),
+    ("promises-free-refund", off(refund_decided_by="fidune"), ["SSV-45.promises"], None,
+     "a free offer has nothing to refund"),
+    ("promises-13-days", off(**{**PRO, "complaint_days": 13}), ["SSV-45.floor"], None,
+     "better, not worse: at least 14 (TBC-03)"),
+    ("promises-free-7-days", off(complaint_days=7), ["SSV-45.floor"], None, "the floor holds on a free offer too"),
+    ("promises-days-0", off(**{**PRO, "complaint_days": 0}), ["SSV-16.schema"], None, "1..120"),
+    ("promises-days-121", off(**{**PRO, "complaint_days": 121}), ["SSV-16.schema"], None, "at most 120"),
+    ("promises-days-string", off(**{**PRO, "complaint_days": "14"}), ["SSV-16.schema"], None, "a whole number"),
+    ("promises-refund-creator", off(**{**PRO, "refund_decided_by": "creator"}), ["SSV-16.schema"], None,
+     "fidune or apple (§D: never the creator alone)"),
     # SSV-16.basic_time
     ("basic-weekday", off(recurs={"every": "week", "weekday": 0, "first_on": "2027-01-04"}), ["SSV-16.basic_time"],
      None, "a basic offer names no day (STV-37)"),
@@ -280,11 +313,12 @@ OFFER_CASES = [
     ("first-on-not-real", off(recurs={"every": "week", "first_on": "2027-02-29"}), ["SSV-16.terms"], None,
      "a real date"),
     ("free-with-credits", off(price={"kind": "free", "credits": 5}), ["SSV-16.terms"], None, "free is free"),
-    ("credits-without-credits", off(price={"kind": "credits"}), ["SSV-16.terms"], None, "how many"),
-    ("credits-with-product", off(price={"kind": "credits", "credits": 5, "product": "x"}), ["SSV-16.terms"], None,
+    ("credits-without-credits", off(price={"kind": "credits"}, complaint_days=14, refund_decided_by="fidune"), ["SSV-16.terms"], None, "how many"),
+    ("credits-with-product", off(price={"kind": "credits", "credits": 5, "product": "x"}, complaint_days=14,
+         refund_decided_by="fidune"), ["SSV-16.terms"], None,
      "one price"),
-    ("iap-without-product", off(price={"kind": "iap"}), ["SSV-16.terms"], None, "which product"),
-    ("membership-with-credits", off(price={"kind": "membership", "product": "m", "credits": 3}), ["SSV-16.terms"],
+    ("iap-without-product", off(price={"kind": "iap"}, **APPLE), ["SSV-16.terms"], None, "which product"),
+    ("membership-with-credits", off(price={"kind": "membership", "product": "m", "credits": 3}, **APPLE), ["SSV-16.terms"],
      None, "one price"),
     ("human-by-agent", off(**{**PRO, "delivers": "agent"}), ["SSV-16.terms"], None, "a person reviews"),
     # SSV-16.text
@@ -315,6 +349,22 @@ OFFER_CASES = [
     ("unknown-field", off(sponsor={"brand": "X", "category": "food"}), ["SSV-16.schema"], None,
      "no sponsor on an offer (SSV-30.where)"),
 ]
+
+# The promises as shown (offer.promise_lines), written by hand for these accepted cases.
+OFFER_PROMISES = {
+    "basic-free-valid": [f"{BASIC_LINE}. Up to 4 runs each week; a failed run uses none"],
+    "promises-credits-valid": ["Every Monday. Up to 4 runs each week; a failed run uses none",
+                               "14 days after each delivery to say something went wrong",
+                               "Fidune decides refunds for this"],
+    "basic-membership-valid": [f"{BASIC_LINE}. Up to 4 runs each week; a failed run uses none",
+                               "14 days after each delivery to say something went wrong",
+                               "Apple decides refunds for this"],
+    "promises-more-days-valid": ["Every Monday. Up to 4 runs each week; a failed run uses none",
+                                 "30 days after each delivery to say something went wrong",
+                                 "Fidune decides refunds for this"],
+    "promises-free-days-valid": [f"{BASIC_LINE}. Up to 4 runs each week; a failed run uses none",
+                                 "14 days after each delivery to say something went wrong"],
+}
 
 SP = {"brand": "Trail Socks Co", "category": "apparel"}
 # (name, sponsor, owner, rules, why)
@@ -394,9 +444,15 @@ def offer_doc() -> dict:
             if offer.delivery_line(doc) != line:
                 raise AssertionError(f"offer vector {name}: line {offer.delivery_line(doc)!r}, the vector says {line!r}")
             expect["line"] = line
+            if name in OFFER_PROMISES:
+                if offer.promise_lines(doc) != OFFER_PROMISES[name]:
+                    raise AssertionError(f"offer vector {name}: promises {offer.promise_lines(doc)!r}")
+                expect["promises"] = OFFER_PROMISES[name]
         cases.append({"name": name, "doc": doc, "expect": expect, "why": why})
+    if set(OFFER_PROMISES) - names:
+        raise AssertionError(f"OFFER_PROMISES names no case: {sorted(set(OFFER_PROMISES) - names)}")
     return {"format": OFFER_FORMAT, "spec": "spec/FORMAT.md#offers-fiduneofferv1", "basic_line": offer.BASIC_LINE,
-            "cases": cases}
+            "complaint_floor": offer.COMPLAINT_FLOOR, "refund_by": dict(offer.REFUND_BY), "cases": cases}
 
 
 def sponsor_doc() -> dict:

@@ -152,16 +152,19 @@ class SkillV2Files(unittest.TestCase):
         """Phase 21: skill v3 = v2's kinds plus materials and edit tasks, agent schema rev 4, edit-ops-v1. Phase 23:
         3.1.0 adds schema rev 5 (sample, the proposal component, no members-only content), same kinds and tasks. W7
         gap-fix G6-03: 3.2.0 adds the Space records publication and offer (SSV-01, SSV-16), checked by validate.
-        3.3.0 (2026-12-22): the course and booking review gates are open; the rules say so (same kinds and tasks)."""
+        3.3.0 (2026-12-22): the course and booking review gates are open; the rules say so (same kinds and tasks).
+        3.4.0 (2026-12-24): launch kit mode (SGR-03, kind "launch kit", format launch_kit v1) and an offer's three
+        promises (SSV-45)."""
         m = self.meta
-        self.assertEqual(m["version"], "3.3.0")
+        self.assertEqual(m["version"], "3.4.0")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
-                                                "showcase links", "publication", "offer"])
+                                                "showcase links", "publication", "offer", "launch kit"])
         self.assertEqual(m["formats"], {"agent": "rev5", "experience": "v1", "hosted": "v1", "sdk": "1",
-                                        "edit_ops": "v1", "publication": "v1", "offer": "v1"})
-        from fidune_agents import offer, publication
+                                        "edit_ops": "v1", "publication": "v1", "offer": "v1", "launch_kit": "v1"})
+        from fidune_agents import launch_kit, offer, publication
+        self.assertEqual(launch_kit.FORMAT, "fidune.launch-kit." + m["formats"]["launch_kit"])
         self.assertEqual(offer.FORMAT, "fidune.offer." + m["formats"]["offer"])
         self.assertEqual(publication.FORMAT, "fidune.publication." + m["formats"]["publication"])
         from fidune_agents import edit_ops

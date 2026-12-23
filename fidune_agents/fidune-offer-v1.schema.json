@@ -192,6 +192,20 @@
       "type": "boolean",
       "description": "Optional, default false (added 2026-12-22, W7; additive, the format id is unchanged). True: only the Space's members see and enrol in it, behind the creator's membership entitlement (STQ-73, SPY-14, D-84); never listed, indexed or in a sitemap (SDS-01). A Space-record field, never package content (D-91, lint STD-43.no_members_only)."
     },
+    "complaint_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "SSV-45 (added 2026-12-24; additive, the format id is unchanged): how many days after each delivery the person has to say something went wrong. Required on a paid offer (credits, membership, iap); optional on a free one. At least 14 (BRD-TRS TBC-03: 14 days for anything delivered; SSV-45.floor), at most 120 (TBC-03's longest window). A creator may give more, never less."
+    },
+    "refund_decided_by": {
+      "type": "string",
+      "enum": [
+        "fidune",
+        "apple"
+      ],
+      "description": "SSV-45 (added 2026-12-24): who decides a refund, from BRD-TRS addendum §D / BRD-PLN PNC-13: credits -> fidune; membership and iap (App Store products) -> apple. Required on a paid offer and must equal the price kind's value; absent on a free offer (nothing to refund). Shown as the fixed line 'Fidune decides refunds for this' / 'Apple decides refunds for this'."
+    },
     "backup_reviewer": {
       "type": "boolean",
       "enum": [

@@ -105,14 +105,19 @@ fixed: `Made by <creator>[ · Reviewed by <reviewed_by>]`.
  missing_info 1..300, on_cancel 1..300, on_missed 1..300,
  price: {kind: free | credits | membership | iap, credits?: 1..100000, product?: ^[a-z0-9][a-z0-9._-]{0,99}$},
  places?: ≥ 1, backup_reviewer: false,
- members_only?: bool (default false; added 2026-12-22, W7)}
+ members_only?: bool (default false; added 2026-12-22, W7),
+ complaint_days?: 1..120 (≥ 14), refund_decided_by?: fidune | apple   (SSV-45; added 2026-12-24; both required on
+                                                                        a paid offer)}
 ```
 
 Rules: `SSV-16.schema`; `SSV-16.text` (texts not clean); `SSV-16.terms` (`weekday` only with week, `day` only with
 month; `free` has no credits/product; `credits` needs `credits` and no product; `membership`/`iap` need `product` and
 no credits; `human` needs `delivers` creator or both); **`SSV-16.basic_time`**: a `basic` offer sets no `weekday`,
 `day` or `human`, and no text names a clock time (`H[H][:MM] am|pm`, `HH:MM`); its delivery line is the fixed
-"Ready when you next open Fidune" (STV-37).
+"Ready when you next open Fidune" (STV-37). **`SSV-45.promises`** (2026-12-24): a paid offer (credits, membership,
+iap) states `complaint_days` and `refund_decided_by`, the latter equal to its kind's value (credits `fidune`;
+membership, iap `apple`; BRD-TRS §D); a free offer sets no `refund_decided_by`. **`SSV-45.floor`**: `complaint_days`
+≥ 14 (BRD-TRS TBC-03).
 
 ### `sponsor-v1` (SSV-30; `{brand, category}`)
 

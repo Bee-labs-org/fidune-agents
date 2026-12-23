@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fidune.ai/schemas/fidune-launch-kit-v1.schema.json",
+  "title": "A creator's launch kit (fidune.launch-kit.v1)",
+  "description": "BRD-STU SGR-03 (v0.14; added 2026-12-24): what the Studio assistant drafts from the creator's own material for their first week: a newsletter note, a short video script, three posts, picture cards, a bio line and answers to five common questions. The creator edits and posts them; Fidune never posts. Every link is the Space's permanent link, written {space_link} (SGR-01). A creator's file only: it is never uploaded, published or sent (fidune_agents/launch_kit.py).",
+  "type": "object",
+  "required": ["format", "space", "made_from", "newsletter", "video_script", "posts", "picture_cards", "bio_line", "faq"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"type": "string", "enum": ["fidune.launch-kit.v1"]},
+    "space": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$", "description": "The Space's experience.v1 id; its permanent link replaces {space_link}."},
+    "made_from": {
+      "type": "array", "minItems": 1, "maxItems": 20, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 120},
+      "description": "The creator's own material the kit was drafted from (names, not content)."
+    },
+    "newsletter": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "video_script": {"type": "string", "minLength": 1, "maxLength": 1200},
+    "posts": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type": "string", "minLength": 1, "maxLength": 500}
+    },
+    "picture_cards": {
+      "type": "array", "minItems": 1, "maxItems": 6,
+      "items": {
+        "type": "object", "required": ["headline", "line"], "additionalProperties": false,
+        "properties": {
+          "headline": {"type": "string", "minLength": 1, "maxLength": 60},
+          "line": {"type": "string", "minLength": 1, "maxLength": 140}
+        }
+      }
+    },
+    "bio_line": {"type": "string", "minLength": 1, "maxLength": 150},
+    "faq": {
+      "type": "array", "minItems": 5, "maxItems": 5,
+      "items": {
+        "type": "object", "required": ["q", "a"], "additionalProperties": false,
+        "properties": {
+          "q": {"type": "string", "minLength": 1, "maxLength": 120},
+          "a": {"type": "string", "minLength": 1, "maxLength": 500}
+        }
+      }
+    },
+    "paid_partnership": {
+      "type": "object", "required": ["brand"], "additionalProperties": false,
+      "properties": {"brand": {"type": "string", "minLength": 1, "maxLength": 60}},
+      "description": "Present when the kit promotes a brand that pays the creator: every piece then carries 'Paid partnership with <brand>' (SGR-03.label)."
+    }
+  }
+}

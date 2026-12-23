@@ -1,19 +1,19 @@
 {
   "format": "fidune.skill.v1",
   "name": "fidune-studio",
-  "version": "3.3.0",
-  "date": "2026-12-22",
+  "version": "3.4.0",
+  "date": "2026-12-24",
   "covers": {"agent_format": "fidune.agent.v1", "catalogue": "fidune.native.v1", "catalogue_revision": 6,
              "kinds": ["agent package", "experience", "browser game", "browser tool", "house", "showcase links",
-                       "publication", "offer"],
+                       "publication", "offer", "launch kit"],
              "tasks": ["materials", "edits"]},
   "formats": {"agent": "rev5", "experience": "v1", "hosted": "v1", "sdk": "1", "edit_ops": "v1",
-              "publication": "v1", "offer": "v1"},
+              "publication": "v1", "offer": "v1", "launch_kit": "v1"},
   "sdk": {"file": "sdk/fidune-space.js", "sha256": "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e2"},
   "manifest": "SHA256SUMS",
   "doors": ["the creator's own assistant (files, scripts, CLI, connector)", "Fidune's builder in the portal (typed edit ops only)"],
   "publishes": false,
   "network": false,
   "uploads": "drafts only, by the Fidune connector or fidune-agents push, never by a skill script",
-  "source": "fidune-agents, skills/fidune-studio (BRD-STU SBA-01, SBA-02, SBA-09, SPK-07, SPK-11, SPK-12, SSV-01, SSV-16)"
+  "source": "fidune-agents, skills/fidune-studio (BRD-STU SBA-01, SBA-02, SBA-09, SPK-07, SPK-11, SPK-12, SSV-01, SSV-16, SSV-45, SGR-03)"
 }

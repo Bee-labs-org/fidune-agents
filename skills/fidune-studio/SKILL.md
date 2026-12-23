@@ -1,6 +1,6 @@
 ---
 name: fidune-studio
-description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer), turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
+description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer) or a launch kit the creator posts themselves, turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
 # Fidune Studio skill (v3: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
@@ -11,7 +11,9 @@ never publish: the creator previews the draft in the Fidune app on their iPhone 
 materials with cited sources (agent schema rev 4) and typed edit ops for changing a draft. Version 3.2 adds the
 Space records a creator writes beside them: publications and service offers (SSV-01, SSV-16), checked locally with
 the server's rule ids; they are uploaded in the Fidune portal, never by this skill. Version 3.3 follows the review
-gates opened on 2026-12-22: a course (`content.course`) and the `booking` tool may now be submitted.
+gates opened on 2026-12-22: a course (`content.course`) and the `booking` tool may now be submitted. Version 3.4
+adds launch kit mode (SGR-03: texts the creator edits and posts themselves; Fidune never posts) and an offer's three
+promises (SSV-45: what arrives and when, the days to complain, who decides a refund).
 
 ## Two doors
 
@@ -63,6 +65,7 @@ A change to this skill changes both ways in at once. Either way:
 | Showcase links and the Space | `starters/space` | `rules/experiences.md` ("The Space", "Showcase links"), `rules/rights.md` |
 | Publication (an article, an analysis with charts and dated data, an issue) | `starters/publication` | `rules/publications.md`, `rules/rights.md` |
 | Service offer (the terms of a recurring service) | `starters/offer` | `rules/offers.md`, `rules/age-and-safety.md` |
+| Launch kit (newsletter note, video script, three posts, picture cards, bio line, five answers; the creator posts it) | `starters/launch-kit` | `rules/launch-kit.md`, `rules/rights.md`, `rules/age-and-safety.md` |
 | Materials into cited lessons (an agent package) | the creator's draft, or a template by job | `rules/materials.md`, `rules/rights.md`, `rules/scenarios.md` |
 | A change to an existing draft | the creator's draft | `rules/edit-ops.md` (propose a plan of typed ops; the creator applies it) |
 
@@ -96,6 +99,7 @@ A change to this skill changes both ways in at once. Either way:
 
 ## What not to do
 
+- **Never post** on the creator's behalf: no social post, email, message or schedule, in any mode (SGR-03).
 - **Never publish**, change who can see a Space, set a price or delete anything. Upload only as a draft, through
   the Fidune connector or `fidune-agents push`, after the checks pass and the creator agreed; never submit a draft
   for review unless the creator asks (`submit_draft`, `push --submit`), and that still does not publish.
@@ -121,7 +125,8 @@ A change to this skill changes both ways in at once. Either way:
 | `rules/scenarios.md` | The scenario format and the floor every agent package ships |
 | `rules/experiences.md` | Experiences (eleven templates, hosted entries), the Space and Showcase links |
 | `rules/publications.md` | Publications (`fidune.publication.v1`): blocks, datasets with rights, corrections, who made it, sponsors |
-| `rules/offers.md` | Service offers (`fidune.offer.v1`): terms kept as bought, no promised time at the basic level |
+| `rules/offers.md` | Service offers (`fidune.offer.v1`): terms kept as bought, the three promises, no promised time at the basic level |
+| `rules/launch-kit.md` | Launch kit mode (`fidune.launch-kit.v1`): the creator's first-week texts, one permanent link, labelled paid partnerships; never posted by Fidune |
 | `rules/hosted.md` | Hosted bundles: layout, limits, every upload rule id |
 | `rules/sdk.md` | The Space SDK: operations per profile, moves not scores, budgets, errors |
 | `rules/house.md` | The house scene: two SDK calls, no secure input, performance, `place.js` |
@@ -136,6 +141,7 @@ A change to this skill changes both ways in at once. Either way:
 | `starters/reaction-game`, `starters/quiz-game`, `starters/tip-calculator`, `starters/room-house` | Hosted kits: `bundle/` + `entry/` |
 | `starters/space` | A Space listing every starter, a house and Showcase links |
 | `starters/publication`, `starters/offer` | A passing publication and a passing basic offer for the starter Space |
+| `starters/launch-kit` | A passing launch kit for the starter Space |
 | `scripts/check.sh` | The local checks for every kind |
 | `scripts/eval-skill.sh`, `evals/requests.json` | The staff trial kit (STV-34): five standard requests per kind, plus five materials and five edit tasks (with `evals/materials/`) |
 | `examples/guitar-practice` | A description and the agent draft made from it by following this skill |

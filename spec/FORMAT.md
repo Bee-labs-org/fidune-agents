@@ -1025,6 +1025,18 @@ line (`offer.delivery_line`): basic is always "Ready when you next open Fidune" 
 refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` until SCP-08. Optional
 `members_only` boolean (default false; added 2026-12-22, W7, see "Additive changes" below).
 
+**Three promises** (BRD-STU SSV-45; added 2026-12-24, see "Additive changes"): what arrives and when (the delivery
+line and `allowance`, already required), `complaint_days` (integer 14..120: the days after each delivery to say
+something went wrong) and `refund_decided_by` (`fidune` | `apple`). A paid offer (`credits`, `membership`, `iap`)
+needs both, and `refund_decided_by` must be its price kind's value (BRD-TRS addendum §D, BRD-PLN PNC-13: credits ->
+`fidune`; membership and iap, App Store products -> `apple`), else `SSV-45.promises`; a free offer may state
+`complaint_days` and never `refund_decided_by` (nothing to refund). `complaint_days` below 14 (BRD-TRS TBC-03: 14 days
+for anything delivered) is `SSV-45.floor`: a creator makes the promise better, not worse. The SSV-45 checks run after
+`SSV-16.terms`. Shown lines (`offer.promise_lines`): the delivery line with "Up to N runs each week|month; a failed
+run uses none"; "N days after each delivery to say something went wrong"; "Fidune decides refunds for this" or "Apple
+decides refunds for this" (PNC-13). `offer.promise_defaults` gives what a builder fills in from the kind: a paid offer
+14 days and its decider; a free offer nothing.
+
 #### Sponsor marks (`sponsor-v1`)
 
 `fidune_agents/fidune-sponsor-v1.schema.json`, `sponsor.py` (SSV-30, D-85): `{brand 1..60, category}`.
@@ -1050,6 +1062,11 @@ refuses it while `ServiceScheduler` is off (D-80). `backup_reviewer` is `false` 
   `SSV-16.schema`). It lives on Space records only, never in a package: the `STD-43.no_members_only` lint (D-91) still
   refuses a members-only item under a package's `content.*`. Vectors: `members-only-*` cases in `publication-v1.json`
   and `offer-v1.json`.
+- **`complaint_days`, `refund_decided_by`** (added 2026-12-24; BRD-STU SSV-45): two optional fields on
+  `fidune.offer.v1`, required together on a paid offer (above). The format id is unchanged and every free W6/W7 record
+  stays valid; a paid record without them is now refused (`SSV-45.promises`), as SSV-45 says ("an offer without the
+  three cannot be sent for review"); no paid offer is live (money stays closed). Vectors: `promises-*` cases in
+  `offer-v1.json`, `expect.promises` on five accepted cases, top-level `complaint_floor` and `refund_by`.
 
 Vectors: `publication-v1.json` (`fidune.publication-vectors.v1`, with the `surfaces` cases), `offer-v1.json`,
 `sponsor-v1.json`. The size rule has no vector (a case would be over 1 MiB): `tests/test_space_formats_w6.py`.
@@ -1063,6 +1080,27 @@ app as the validators, which stays so): `validate` detects a `.json` file whose 
 requests per kind (STV-34). Uploading stays the portal's (`creator_pub_put`, `svc_offer_put`); the CLI's `push` is
 for hosted bundles only. A sponsor mark is not a file of its own: it is checked on its publication or experience.
 `tests/test_cli_space_records.py` replays every vector with a `format` through `validate`.
+
+#### Launch kits (`fidune.launch-kit.v1`, the creator's own file; added 2026-12-24)
+
+BRD-STU SGR-03: from the creator's own material the Studio assistant drafts a note for their newsletter, a short
+video script, three posts, picture cards, a line for their bio and answers to five common questions; the creator edits
+and posts them, and **Fidune never posts for them**. Not a Space record: it is never uploaded, published or sent, and
+no Fidune service receives it; `validate` and the skill's `check.sh` check it on the creator's computer
+(`fidune_agents/launch_kit.py`, `fidune-launch-kit-v1.schema.json`, the skill's `rules/launch-kit.md`).
+
+```
+{format: fidune.launch-kit.v1, space (experience.v1 id), made_from [1..20] of 1..120 (the creator's material, names),
+ newsletter 1..2000, video_script 1..1200, posts [3] of 1..500, picture_cards [1..6] of {headline 1..60, line 1..140},
+ bio_line 1..150, faq [5] of {q 1..120, a 1..500}, paid_partnership?: {brand 1..60}}
+```
+
+Rules, in order: `SGR-03.schema` (nothing else runs when it fails); `SGR-03.text` (every text through
+`surface.clean_text`: no markup, link, control or bidi character); `SGR-03.link` (the newsletter, every post and the
+bio line carry `{space_link}`, which Fidune's permanent link by ID replaces, SGR-01; no other link); `SGR-03.label`
+(with `paid_partnership`, the newsletter, the video script, every post and every picture card's line say "Paid
+partnership with <brand>"; 16 CFR 255). `--pii` adds `SPK-06.pii`, `--strict` the money lints. A folder holds
+`launch-kit.json` alone (`SPK-05.file`). Tests: `tests/test_launch_kit.py`.
 
 ### Catalogue revision 5 (2026-12-20, W4-04)
 
