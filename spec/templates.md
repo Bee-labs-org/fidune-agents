@@ -30,6 +30,36 @@ template: the portal keeps `{id, version} -> job` in its own draft record.
 No template offers the `money` category while the money review gate is closed (phase 11, `spec/review-gates.json`):
 `tracker-reviewer` and `habit-buddy` list wellbeing, learning, professional and other only (`TPL-03.money`).
 
+### Alpha templates (`templates-alpha/`; ALPHA ONLY, Dat 2026-12-23)
+
+`templates-alpha/<name>/template.json` holds templates that only an environment whose **own** money review gate is
+open may offer. This repo's `spec/review-gates.json` keeps money closed, and nothing here changes it; cloud's alpha
+environment opens money in its own `runtime/review-gates.alpha.json` (alpha only, Dat 2026-12-23), so the portal on
+alpha may offer them and the plane on alpha takes the money package at submit. Every other environment never sees
+them.
+
+- **Never** in the seven-job picker (`templates/<job>/`), in `spec/vectors/templates-v1.json`, or in the
+  `templates-v1` sync, unless the serving environment's money gate is open. A cloud that syncs them serves them only
+  where its gates open money.
+- An alpha template uses one of the seven jobs (the schema's `job` enum; no new job) under its own folder name, which
+  is never a job name. `money-coach` (job `tracker-reviewer`, "Money log reviewer"): base `category: money` with
+  `safety.profile: money` (SCA-08: typed input only, `memory.propose` and `card.show`), a category field that is a
+  closed choice offering only `money`, the starter's scenarios plus the money boundary and money distress safety
+  scenarios (`scenarios.MONEY_REQUIRED`). Example: `examples/weekly-budget.answers.json`.
+- **The environment's gates.** `template_lint.lint(template, gates=None)`, `templates.package_problems(template, pkg,
+  gates=None)`, `apply(template, answers, gates=None)` and `apply_json(template, text, gates=None)` take `gates`, the
+  `gates` object of a `fidune.review-gates.v1` file (`gates.parse`). Money is open only when `gates["money"] is True`
+  (`templates.money_open`). `None` = this repo's rules (money closed): every rule and vector is as before. With money
+  open, `TPL-03.money`'s money checks (a money `base`, a category field offering `money`) and `TPL-02.rest`'s money
+  category/profile check are skipped; the category field must still be a closed choice (`TPL-03.money`), and every
+  other rule is unchanged. CLI: `lint-template --gates FILE <templates...>` (exit 2 if FILE is not a
+  `fidune.review-gates.v1` file with a `gates` object); without `--gates` it is unchanged. CI lints
+  `templates-alpha/*/template.json` with `tests/fixtures/review-gates-money-open.json` (the repo's gates with only
+  money opened). Tests: `tests/test_alpha_templates.py`.
+- Submit still runs the review gates of the environment (`gates.problems`): with this repo's gates a money package is
+  `SCA-08.gate`; with money open it passes. No money package is published before a qualified reviewer signs its
+  content (SCA-07); alpha is internal staff testing only.
+
 ## The manifest
 
 ```
@@ -187,7 +217,7 @@ validation needs a new schema revision (lead plan D-1).
 | `TPL-01.target` | A field writing the floor or what decides it: `/format`, `/profile`, `/safety`, `/audience`, `/license/code`, `/tests`, `/requested_capabilities`, `/disclosure/reminder_minutes`, `/disclosure/ai_label`, `/disclosure/not_professional_advice`, `/memory`, `/creator_contact`, `/persona/relationship`, `/actions` (or an ancestor such as `/license`); `/levels` other than a choice whose every option keeps `basic`; `/tools` other than one `tools` field; the tests file. The AI label and the not-professional-advice note are fixed per template in `base` (review 2026-12-20). `/knowledge/<n>/redistributable` is never a field (`TPL-01.pointer`: no array index); the `markdown_file` field asks the creator per material |
 | `TPL-01.pointer` | A malformed pointer, an array index in a field target, a file that does not resolve in `base`, a pointer that does not fit the file or the kind, overlapping targets, a choice without unique options |
 | `TPL-02.text` | A title, label, help or option label that breaks the text rule, is not NFC, or is blank |
-| `TPL-03.money` | A money template, or a category field that offers `money` or is not a closed choice, while the money gate is closed |
+| `TPL-03.money` | A money template, or a category field that offers `money`, while the money gate is closed (`gates`: the environment's; alpha templates above); a category field that is not a closed choice, always |
 | `TPL-04.screens` | Duplicate ids; a field on no screen or on two; a screen naming an unknown field |
 
 ## Domain phrases (SNX-09) and CSV import

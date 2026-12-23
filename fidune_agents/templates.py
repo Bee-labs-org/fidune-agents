@@ -889,10 +889,18 @@ def _rest_problems(template: dict, rest: dict) -> list[str]:
     return out
 
 
-def package_problems(template: dict, pkg: dict) -> list[str]:
+def money_open(gates: dict | None) -> bool:
+    """Alpha (Dat 2026-12-23): the money gate of `gates` (the `gates` object of a fidune.review-gates.v1 doc) is open
+    only when it is exactly true. None = this repo's spec/review-gates.json, where money is closed: every template rule
+    and vector is then as before."""
+    return isinstance(gates, dict) and gates.get("money") is True
+
+
+def package_problems(template: dict, pkg: dict, gates: dict | None = None) -> list[str]:
     """What apply refuses in a built package whatever its source (fields or `_rest`): TPL-02.path, TPL-02.reserved
     (ids under ai.fidune. belong to Fidune; the plane reserves them too), TPL-02.rest (a FORBIDDEN pointer differs
-    from the base, or the money category/safety profile while the money gate is closed), TPL-02.blank."""
+    from the base, or the money category/safety profile while the money gate is closed: `gates`, money_open),
+    TPL-02.blank."""
     errors = path_problems(pkg)
     m = pkg["manifest"]
     if isinstance(m.get("id"), str) and m["id"].startswith(RESERVED_ID):
@@ -902,7 +910,8 @@ def package_problems(template: dict, pkg: dict) -> list[str]:
         tokens = parse_pointer(p)
         if dump_json(_wrap(ptr_get(m, tokens))) != dump_json(_wrap(ptr_get(base, tokens))):
             errors.append(f"[TPL-02.rest] {p}: differs from the template's base; a template never changes it")
-    if m.get("category") == "money" or (isinstance(m.get("safety"), dict) and m["safety"].get("profile") == "money"):
+    if not money_open(gates) and (m.get("category") == "money"
+                                  or (isinstance(m.get("safety"), dict) and m["safety"].get("profile") == "money")):
         errors.append("[TPL-02.rest] category: money is closed (spec/review-gates.json)")
     for p in MEANINGFUL:
         v = ptr_get(m, parse_pointer(p))
@@ -945,12 +954,12 @@ def parse_answers(text: str) -> Any:
     return doc
 
 
-def apply_json(template: dict, text: str) -> dict:
+def apply_json(template: dict, text: str, gates: dict | None = None) -> dict:
     """apply() over answers given as JSON text (the portal's request body): parse_answers first."""
-    return apply(template, parse_answers(text))
+    return apply(template, parse_answers(text), gates)
 
 
-def apply(template: dict, answers: dict) -> dict:
+def apply(template: dict, answers: dict, gates: dict | None = None) -> dict:
     """Answers -> package. Starts from `answers._rest` when given (a server-held draft: spec/templates.md), else from
     the template's base with every field target removed (a field's value in `base` is the editor's starting value,
     never output by itself); then writes each answered field; then package_problems. Raises AnswerError with every
@@ -1001,7 +1010,7 @@ def apply(template: dict, answers: dict) -> dict:
     if errors:
         raise AnswerError(errors)
     pkg = doc.package()
-    errors = package_problems(template, pkg)
+    errors = package_problems(template, pkg, gates)
     if errors:
         raise AnswerError(errors)
     return pkg

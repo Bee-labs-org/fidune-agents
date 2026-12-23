@@ -17,7 +17,10 @@ judged by the normal validator. Vectors: spec/vectors/template-lint-v1.json.
                   two fields on overlapping targets, a choice without unique options
   TPL-02.text     a title, label, help or option label that breaks the text rule (templates.check_text, one line)
   TPL-03.money    the money gate is closed (phase 11, spec/review-gates.json): no template is a money template and
-                  no category field offers `money`
+                  no category field offers `money`; the category field is always a choice from a closed list.
+                  `lint(template, gates)`: `gates` = the `gates` object of a fidune.review-gates.v1 doc (None = the
+                  repo's spec/review-gates.json, money closed); with `gates["money"] is True` (an environment whose
+                  money gate is open: cloud alpha, Dat 2026-12-23) a money template is allowed
   TPL-04.screens  screen and field ids unique; every field on exactly one screen; screens name only known fields
 """
 
@@ -55,7 +58,7 @@ def _text_ok(value) -> bool:
         return False
 
 
-def lint(template) -> list[str]:
+def lint(template, gates: dict | None = None) -> list[str]:
     errors: list[str] = []
     if not isinstance(template, dict):
         return ["[TPL-00.format] template: expected an object"]
@@ -84,11 +87,13 @@ def lint(template) -> list[str]:
     base = template["base"]
     if isinstance(base.get("id"), str) and base["id"].startswith(T.RESERVED_ID):
         errors.append(f"[TPL-00.format] base.id: ids under {T.RESERVED_ID} are reserved for Fidune")
-    if base.get("category") == "money" or (isinstance(base.get("safety"), dict) and base["safety"].get("profile") == "money"):
+    money_open = T.money_open(gates)
+    if not money_open and (base.get("category") == "money"
+                           or (isinstance(base.get("safety"), dict) and base["safety"].get("profile") == "money")):
         errors.append("[TPL-03.money] base: no template is a money template while the money gate is closed")
     for f in template["fields"]:
         if f["target"] == {"file": T.MANIFEST, "pointer": "/category"}:
-            if any(o["value"] == "money" for o in f.get("options", [])):
+            if not money_open and any(o["value"] == "money" for o in f.get("options", [])):
                 errors.append(f"[TPL-03.money] fields.{f['id']}: the category field offers money; the money gate "
                               "is closed (spec/review-gates.json)")
             if f["kind"] != "choice":
@@ -174,9 +179,9 @@ def lint(template) -> list[str]:
     return sorted(set(errors))
 
 
-def lint_file(path: str | Path) -> list[str]:
+def lint_file(path: str | Path, gates: dict | None = None) -> list[str]:
     try:
         doc = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         return [f"[TPL-00.format] {path}: not readable JSON ({e.__class__.__name__})"]
-    return lint(doc)
+    return lint(doc, gates)

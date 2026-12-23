@@ -45,6 +45,9 @@ jobs:
         run: python3 -m fidune_agents vectors --check
       - name: Job templates lint (TPL-*; spec/templates.md, W3-04)
         run: python3 -m fidune_agents lint-template templates/*/template.json
+      - name: Alpha templates lint with the money gate open (TPL-*; spec/templates.md "Alpha templates", Dat 2026-12-23)
+        # Alpha only: these templates are offered only where the environment's money gate is open (cloud alpha).
+        run: python3 -m fidune_agents lint-template --gates tests/fixtures/review-gates-money-open.json templates-alpha/*/template.json
       - name: Space examples validate (with the personal-data scan; package folders only, D-115)
         # The selector fails when a manifest sits where it would not be validated (examples/space/beelabs is pilot
         # Space content with no manifest; tests/test_pilot_examples.py checks it).

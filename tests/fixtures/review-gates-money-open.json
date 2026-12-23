@@ -1,0 +1,20 @@
+{
+ "format": "fidune.review-gates.v1",
+ "about": "TEST fixture (alpha only, Dat 2026-12-23): spec/review-gates.json with money open, as an environment whose money gate is open (cloud alpha's runtime/review-gates.alpha.json) sees it. Used by lint-template --gates for templates-alpha/ and by tests/test_alpha_templates.py. Never this repo's gates file.",
+ "gates": {
+  "money": true,
+  "tools": {
+   "booking": true,
+   "drops": false,
+   "challenges": false,
+   "events": false,
+   "files": false,
+   "reminders": false
+  },
+  "credit_actions": false,
+  "features": {
+   "course": true,
+   "jobs": false
+  }
+ }
+}

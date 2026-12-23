@@ -26,6 +26,7 @@
     python -m fidune_agents from-template program-coach answers.json --out ./my-coach   # templates by job (W3-04)
     python -m fidune_agents to-answers program-coach agents/running-coach              # package -> the template's answers
     python -m fidune_agents lint-template templates/*/template.json                    # TPL-* manifest rules
+    python -m fidune_agents lint-template --gates G.json templates-alpha/*/template.json  # alpha: money gate open
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
     python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
@@ -639,9 +640,27 @@ def cmd_to_answers(args) -> int:
 
 def cmd_lint_template(args) -> int:
     from .template_lint import lint_file
+    gates = None
+    if getattr(args, "gates", None):
+        # Alpha (Dat 2026-12-23): an environment's own review gates (fidune.review-gates.v1), e.g. cloud alpha's money
+        # gate; without --gates the repo's spec/review-gates.json rules apply (money closed).
+        from . import gates as gatesmod
+        try:
+            text = Path(args.gates).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"cannot read the gates file {args.gates}: {e.__class__.__name__}", file=sys.stderr)
+            return 2
+        try:
+            fmt = json.loads(text).get("format")
+        except (ValueError, AttributeError):
+            fmt = None
+        gates = gatesmod.parse(text)
+        if fmt != "fidune.review-gates.v1" or gates is None:
+            print(f"{args.gates} is not a fidune.review-gates.v1 file", file=sys.stderr)
+            return 2
     status = 0
     for path in args.templates:
-        errors = lint_file(path)
+        errors = lint_file(path, gates)
         print(("INVALID  " if errors else "OK  ") + path)
         for err in errors:
             print("  - " + err)
@@ -876,6 +895,8 @@ def main(argv=None, *, remote_builder=None) -> int:
     s = sub.add_parser("to-answers", help="a package -> the template's answers (JSON on stdout)")
     s.add_argument("job"); s.add_argument("package"); s.set_defaults(fn=cmd_to_answers)
     s = sub.add_parser("lint-template", help="the TPL-* rules over template manifests")
+    s.add_argument("--gates", metavar="FILE", help="lint against this environment's review gates "
+                   "(fidune.review-gates.v1; alpha opens money); default: spec/review-gates.json")
     s.add_argument("templates", nargs="+"); s.set_defaults(fn=cmd_lint_template)
     s = sub.add_parser("import-csv", help="a CSV file -> draft answers and review flags (program-coach, planner)")
     s.add_argument("job", choices=["program-coach", "planner"]); s.add_argument("csv"); s.set_defaults(fn=cmd_import_csv)
