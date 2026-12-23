@@ -51,10 +51,13 @@ SCOPE = "drafts"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 MCP_VERSION = "2026-07-28"           # builder-wire §7, the modern era (headers mirror the body)
 # Pinned planes (phase 18: `--env` picks one, never a free URL). `dev` is the public API of the dev stack (cloud
-# docs/release/dev-env.md); the alpha stack's public API id is not in a committed document yet, so `alpha` says so.
+# docs/release/dev-env.md). `alpha` (0.2.1, issue #665) is the alpha stack's public API: the issuer and resource its
+# builder door publishes (https://alpha.fidune.ai/v1/builder/.well-known/oauth-authorization-server and
+# .../oauth-protected-resource, read 2026-12-23; cloud api.yaml sets them from the execute-api URL, never a custom
+# domain, builder-wire §1), recorded in cloud docs/runbooks/builder-clients.md. A `None` here would refuse the env.
 ENVS: dict[str, str | None] = {
     "dev": "https://wbro4j0hhk.execute-api.us-east-1.amazonaws.com/dev",
-    "alpha": None,
+    "alpha": "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha",
 }
 DEFAULT_ENV = "dev"
 LOCAL_ENV = "local"

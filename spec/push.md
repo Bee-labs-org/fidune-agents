@@ -8,8 +8,11 @@ library only; nothing else in the package imports it). Vectors: [`spec/vectors/p
 
 ## Where
 
-`--env dev | alpha | local` picks a pinned base `B` (no `--url`: a phishing guard). `dev` is the dev stack's public
-API; `alpha` is refused until its address is published in a release of this package; `local` is a plane on this
+`--env dev | alpha | local` picks a pinned base `B` (no `--url`: a phishing guard). `dev` (the default) is the dev
+stack's public API; `alpha` (since 0.2.1, issue #665) is the alpha stack's public API,
+`https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha`, the issuer and resource its door publishes at
+`https://alpha.fidune.ai/v1/builder/.well-known/oauth-authorization-server` (the door names the execute-api host,
+never the custom domain, so `B` is that host); a version without an address refuses it (exit 2); `local` is a plane on this
 computer only, `FIDUNE_AGENTS_LOCAL_BASE=http://127.0.0.1:<port>[/<stage>]` (the cloud's `scripts/local-plane.ts`).
 Issuer `I = B/v1/builder`, MCP endpoint and resource `R = I/mcp`. HTTPS with the default certificate checks; a
 redirect is refused (no token or form goes to a second address); answers are read up to 4 MiB, with 30 s per socket

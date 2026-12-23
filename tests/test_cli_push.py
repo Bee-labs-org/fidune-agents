@@ -16,6 +16,7 @@ import stat
 import sys
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -153,8 +154,10 @@ class Login(World):
 
     def test_environments_are_pinned(self):
         with self.assertRaises(remote.RemoteError) as c:
-            remote.base_for("alpha")
+            remote.base_for("staging")  # not a pinned environment
         self.assertEqual(c.exception.code, 2)
+        self.assertEqual(sorted(remote.ENVS), ["alpha", "dev"])
+        self.assertEqual(remote.DEFAULT_ENV, "dev")
         for bad in ("http://example.com:80/dev", "https://127.0.0.1:443/dev", "http://127.0.0.1.evil.example:8/dev",
                     "http://localhost:8787/dev", "http://127.0.0.1:0/dev", "http://127.0.0.1:99999", ""):
             with self.assertRaises(remote.RemoteError, msg=bad):
@@ -164,9 +167,102 @@ class Login(World):
         self.assertTrue(remote.ENVS["dev"].startswith("https://"))
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             cli.main(["login", "--url", "https://evil.example"])  # no free URL (phishing guard)
-        code, _, err = self.cli("login", "--env", "alpha")
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as c:
+            cli.main(["login", "--env", "staging"])  # argparse: only the pinned environments and local
+        self.assertEqual(c.exception.code, 2)
+        with mock.patch.dict(remote.ENVS, {"alpha": None}):  # an unpublished address still refuses, exit 2
+            code, _, err = self.cli("login", "--env", "alpha")
         self.assertEqual(code, 2)
         self.assertIn("not published", err)
+
+
+# Issue #665 (0.2.1): the alpha builder address. These are the issuer and resource the alpha door published at
+# https://alpha.fidune.ai/v1/builder/.well-known/oauth-authorization-server and .../oauth-protected-resource on
+# 2026-12-23 (cloud api.yaml FIDUNE_BUILDER_BASE = the execute-api URL, builder-wire §1).
+ALPHA_ISSUER = "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha/v1/builder"
+ALPHA_RESOURCE = ALPHA_ISSUER + "/mcp"
+
+
+class AlphaRelay(remote.Http):
+    """TEST ONLY: stands in for the alpha door's HTTPS endpoint. Every URL the CLI asks for must start with the
+    pinned alpha base; the request goes to the loopback fake door with the alpha base swapped for the door's, and
+    the answer comes back with the door's base swapped for alpha's, as the real alpha door answers. The client's own
+    checks (metadata issuer and endpoints, resource, WWW-Authenticate) run unchanged against the alpha addresses."""
+
+    def __init__(self, local_base: str):
+        super().__init__(local=True)
+        self.alpha, self.local = remote.ENVS["alpha"], local_base
+        self.urls: list[str] = []
+
+    def _swap(self, data: bytes | None, old: str, new: str) -> bytes | None:
+        if not data:
+            return data
+        q = urllib.parse.quote_plus
+        return data.replace(old.encode(), new.encode()).replace(q(old).encode(), q(new).encode())
+
+    def request(self, method, url, body=None, headers=None):
+        self.urls.append(url)
+        if not url.startswith(self.alpha + "/"):
+            raise AssertionError(f"left the alpha base: {url}")
+        status, h, data = super().request(method, self.local + url[len(self.alpha):],
+                                          self._swap(body, self.alpha, self.local), headers)
+        h = {k: v.replace(self.local, self.alpha) for k, v in h.items()}
+        return status, h, self._swap(data, self.local, self.alpha)
+
+
+class Alpha(World):
+    """`login --env alpha` and `push --env alpha` go to the pinned alpha door, and only there."""
+
+    def setUp(self):
+        super().setUp()
+        self.relay = AlphaRelay(self.base)
+
+    def cli(self, *argv: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        made = lambda env: remote.Builder(env=env, http=self.relay, creds=remote.Credentials(self.cred_path),
+                                          sleep=self.sleeps.append, environ={"XDG_CONFIG_HOME": str(self.config)})
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(list(argv), remote_builder=made)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_the_alpha_address_is_published_and_https(self):
+        self.assertEqual(remote.base_for("alpha"), "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha")
+        b = remote.Builder(env="alpha", creds=remote.Credentials(self.cred_path))
+        self.assertEqual((b.issuer, b.resource), (ALPHA_ISSUER, ALPHA_RESOURCE))
+        self.assertEqual(remote.Builder(creds=remote.Credentials(self.cred_path)).env, "dev", "default stays dev")
+
+    def test_login_then_push_reach_only_the_alpha_door(self):
+        code, out, err = self.cli("login", "--env", "alpha")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.relay.urls[0], ALPHA_ISSUER + "/.well-known/oauth-authorization-server")
+        da = next(e for e in self.door.log if e["path"].endswith("/device_authorization"))
+        form = {k: v[0] for k, v in urllib.parse.parse_qs(da["body"].decode()).items()}
+        self.assertEqual(form["resource"], f"{self.base}/v1/builder/mcp", "the alpha resource, as the door sees it")
+        envs = json.loads(self.cred_path.read_text())["envs"]
+        self.assertEqual(list(envs), ["alpha"], "the grant is kept for alpha only")
+        self.assertEqual(envs["alpha"]["base"], remote.ENVS["alpha"])
+        self.door.log.clear()
+        code, out, err = self.cli("push", str(GAME), "--env", "alpha", "--note", "alpha try")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn(f"Server digest {hosted.scan(str(GAME)).digest}", out)
+        (d,) = self.door.drafts.values()
+        self.assertEqual((d["state"], d["note"], d["way"]), ("ready", "alpha try", "cli"))
+        self.assertTrue(self.relay.urls)
+        self.assertTrue(all(u.startswith(remote.ENVS["alpha"] + "/v1/builder/") for u in self.relay.urls))
+        self.assertIn(ALPHA_RESOURCE, self.relay.urls)
+
+    def test_an_alpha_grant_is_not_used_for_dev(self):
+        self.assertEqual(self.cli("login", "--env", "alpha")[0], 0)
+        code, _, err = self.cli("push", str(GAME), "--env", "dev")
+        self.assertEqual(code, 3, err)
+        self.assertFalse(any("/dev/" in u for u in self.relay.urls), "nothing went to dev")
+
+    def test_an_alpha_door_naming_another_issuer_is_refused(self):
+        self.door.metadata_over = {"issuer": "https://evil.example/alpha/v1/builder"}
+        code, _, err = self.cli("login", "--env", "alpha")
+        self.assertEqual(code, 4, err)
+        self.assertFalse(self.cred_path.exists())
+        self.assertEqual(self.door.device_codes, {}, "no device request after a bad issuer")
 
 
 class Push(World):
