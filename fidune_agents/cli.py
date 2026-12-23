@@ -27,6 +27,8 @@
     python -m fidune_agents to-answers program-coach agents/running-coach              # package -> the template's answers
     python -m fidune_agents lint-template templates/*/template.json                    # TPL-* manifest rules
     python -m fidune_agents lint-template --gates G.json templates-alpha/*/template.json  # alpha: money gate open
+    python -m fidune_agents from-template tracker-reviewer A.json --template templates-alpha/money-coach/template.json \
+        --gates G.json --out ./money    # alpha; then: submit ./money --gates G.json
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
     python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
@@ -438,6 +440,26 @@ FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending
 REVIEW_GATES = Path(__file__).resolve().parent.parent / "spec" / "review-gates.json"
 
 
+def _gates_file(path: str) -> dict | None:
+    """Alpha (Dat 2026-12-23): `--gates FILE`, an environment's own review gates (fidune.review-gates.v1, e.g. cloud
+    alpha's money gate open). Its `gates` object, or None after a message on stderr (the caller exits 2)."""
+    from . import gates as gatesmod
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"cannot read the gates file {path}: {e.__class__.__name__}", file=sys.stderr)
+        return None
+    try:
+        fmt = json.loads(text).get("format")
+    except (ValueError, AttributeError):
+        fmt = None
+    gates = gatesmod.parse(text)
+    if fmt != "fidune.review-gates.v1" or gates is None:
+        print(f"{path} is not a fidune.review-gates.v1 file", file=sys.stderr)
+        return None
+    return gates
+
+
 def _gates() -> dict | None:
     """spec/review-gates.json's `gates` (gates.py; None = every gate closed)."""
     from . import gates
@@ -484,6 +506,11 @@ def cmd_submit(args) -> int:
     from .lint import lint
     from .report import Problem
     problems: list[Problem] = []
+    env_gates = None
+    if getattr(args, "gates", None):
+        env_gates = _gates_file(args.gates)
+        if env_gates is None:
+            return 2
     try:
         pkg = pkgmod.load(args.package, pii=True)
     except pkgmod.PackageError as e:
@@ -508,7 +535,7 @@ def cmd_submit(args) -> int:
         # Review gates (spec/review-gates.json, gates.py): spend, the category, each tool, challenges without
         # experiences, content.course and jobs (phases 11 and 17); the plane ports the same vectors.
         from . import gates
-        problems.extend(Problem(rule, msg) for rule, msg in gates.problems(pkg.manifest, _gates()))
+        problems.extend(Problem(rule, msg) for rule, msg in gates.problems(pkg.manifest, env_gates if env_gates is not None else _gates()))
         for key in scenarios.missing_guards(pkg.manifest, pkg.scenarios):  # phase 24: SSV-06..08, SSV-18
             problems.append(Problem("SSV-06.guards", f"the package declares `proposal`, but no enforced scenario "
                                     f"sets \"{key}\": true"))
@@ -593,13 +620,37 @@ def cmd_from_template(args) -> int:
     """Answers -> a package folder (templates.apply), then validate --pii and fit. The folder holds exactly the
     package's files (JSON files canonical, one line); the draft still needs the creator's review (SPK-07)."""
     from . import templates
+    env_gates = None
+    if getattr(args, "gates", None):
+        env_gates = _gates_file(args.gates)
+        if env_gates is None:
+            return 2
     try:
         text = Path(args.answers).read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as e:
         print(f"cannot read the answers file {args.answers}: {e.__class__.__name__}", file=sys.stderr)
         return 2
+    if getattr(args, "template", None):
+        # Alpha (Dat 2026-12-23): a template file not under templates/<job>/ (templates-alpha/); its job must be JOB.
+        try:
+            template = json.loads(Path(args.template).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError) as e:
+            print(f"cannot read the template file {args.template}: {e.__class__.__name__}", file=sys.stderr)
+            return 2
+        if not isinstance(template, dict) or template.get("job") != args.job:
+            print(f"{args.template} is not a template of job {args.job}", file=sys.stderr)
+            return 2
+        from .template_lint import lint as lint_template
+        errors = lint_template(template, env_gates)
+        if errors:
+            print(f"INVALID  {args.template}")
+            for err in errors:
+                print("  - " + err)
+            return 1
+    else:
+        template = templates.load(args.job)
     try:
-        pkg = templates.apply_json(templates.load(args.job), text)
+        pkg = templates.apply_json(template, text, env_gates)
     except templates.AnswerError as e:
         print("REFUSED  the answers do not fit the template:")
         for err in e.errors:
@@ -644,19 +695,8 @@ def cmd_lint_template(args) -> int:
     if getattr(args, "gates", None):
         # Alpha (Dat 2026-12-23): an environment's own review gates (fidune.review-gates.v1), e.g. cloud alpha's money
         # gate; without --gates the repo's spec/review-gates.json rules apply (money closed).
-        from . import gates as gatesmod
-        try:
-            text = Path(args.gates).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as e:
-            print(f"cannot read the gates file {args.gates}: {e.__class__.__name__}", file=sys.stderr)
-            return 2
-        try:
-            fmt = json.loads(text).get("format")
-        except (ValueError, AttributeError):
-            fmt = None
-        gates = gatesmod.parse(text)
-        if fmt != "fidune.review-gates.v1" or gates is None:
-            print(f"{args.gates} is not a fidune.review-gates.v1 file", file=sys.stderr)
+        gates = _gates_file(args.gates)
+        if gates is None:
             return 2
     status = 0
     for path in args.templates:
@@ -888,9 +928,15 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("--report-format", choices=("v1", "v2"), default=None,
                    help="with --report-json: fidune.scenario-report.v1 or .v2 (default: v2 when the package declares "
                         "`proposal`, else v1; phase 24)")
+    s.add_argument("--gates", metavar="FILE", help="check the review gates of this environment "
+                   "(fidune.review-gates.v1; alpha opens money); default: spec/review-gates.json")
     s.set_defaults(fn=cmd_submit)
     s = sub.add_parser("from-template", help="answers -> a package folder from a template by job, then validate and fit")
     s.add_argument("job"); s.add_argument("answers"); s.add_argument("--out", required=True)
+    s.add_argument("--template", metavar="FILE", help="use this template file of JOB instead of templates/JOB "
+                   "(e.g. templates-alpha/money-coach/template.json); it must lint clean with the gates in force")
+    s.add_argument("--gates", metavar="FILE", help="apply with this environment's review gates "
+                   "(fidune.review-gates.v1; alpha opens money); default: spec/review-gates.json")
     s.set_defaults(fn=cmd_from_template)
     s = sub.add_parser("to-answers", help="a package -> the template's answers (JSON on stdout)")
     s.add_argument("job"); s.add_argument("package"); s.set_defaults(fn=cmd_to_answers)

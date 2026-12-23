@@ -163,5 +163,48 @@ class Cli(unittest.TestCase):
                 self.assertEqual(cli("lint-template", "--gates", str(p), self.PATH)[0], 2, name)
 
 
+    # Dat 2026-12-23: from-template and submit take --gates too (from-template also --template FILE); defaults unchanged.
+    def _made(self, d: str, *extra: str) -> tuple[int, str, Path]:
+        answers = Path(d) / "answers.json"
+        answers.write_text(json.dumps(money_answers()), encoding="utf-8")
+        out = Path(d) / "pkg"
+        code, text = cli("from-template", "tracker-reviewer", str(answers), "--template", self.PATH, "--out", str(out), *extra)
+        return code, text, out
+
+    def test_from_template_and_submit_with_the_open_gates(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            code, text, out = self._made(d, "--gates", str(OPEN_FILE))
+            self.assertEqual(code, 0, text)
+            self.assertEqual(json.loads((out / "agent.json").read_text(encoding="utf-8"))["category"], "money")
+            code, text = cli("submit", str(out), "--gates", str(OPEN_FILE))
+            self.assertEqual(code, 0, text)
+            self.assertTrue(text.startswith("READY") or "\nREADY" in text, text)
+            # The same package without --gates: the repo's gates refuse it at submit (money closed).
+            code, text = cli("submit", str(out))
+            self.assertEqual(code, 1)
+            self.assertIn("SCA-08.gate", text)
+
+    def test_from_template_without_gates_refuses_the_money_template(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            code, text, out = self._made(d)
+            self.assertEqual(code, 1)
+            self.assertIn("[TPL-03.money]", text)
+            self.assertFalse(out.exists())
+
+    def test_from_template_refuses_a_template_of_another_job_and_bad_gates_files(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            answers = Path(d) / "a.json"
+            answers.write_text(json.dumps(money_answers()), encoding="utf-8")
+            self.assertEqual(cli("from-template", "planner", str(answers), "--template", self.PATH, "--gates", str(OPEN_FILE),
+                                 "--out", str(Path(d) / "x"))[0], 2)
+            bad = Path(d) / "bad.json"
+            bad.write_text("{", encoding="utf-8")
+            self.assertEqual(self._made(d, "--gates", str(bad))[0], 2)
+            self.assertEqual(cli("submit", str(Path(d) / "x"), "--gates", str(bad))[0], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

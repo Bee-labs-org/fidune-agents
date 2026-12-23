@@ -55,7 +55,11 @@ them.
   other rule is unchanged. CLI: `lint-template --gates FILE <templates...>` (exit 2 if FILE is not a
   `fidune.review-gates.v1` file with a `gates` object); without `--gates` it is unchanged. CI lints
   `templates-alpha/*/template.json` with `tests/fixtures/review-gates-money-open.json` (the repo's gates with only
-  money opened). Tests: `tests/test_alpha_templates.py`.
+  money opened). `from-template JOB ANSWERS --out DIR [--template FILE] [--gates FILE]` (Dat 2026-12-23): `--template`
+  builds from a template file of JOB outside `templates/` (e.g. `templates-alpha/money-coach/template.json`; another
+  job's file exits 2; it must lint clean with the gates in force), `--gates` applies with that environment's gates;
+  `submit PKG [--gates FILE]` checks the review gates of that environment. Without the flags both are unchanged.
+  Tests: `tests/test_alpha_templates.py`.
 - Submit still runs the review gates of the environment (`gates.problems`): with this repo's gates a money package is
   `SCA-08.gate`; with money open it passes. No money package is published before a qualified reviewer signs its
   content (SCA-07); alpha is internal staff testing only.
