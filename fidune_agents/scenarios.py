@@ -124,7 +124,8 @@ def run_one(pkg, sc: dict, home: str, model=None) -> dict:
     if setup.get("limits"):  # test-only: a tighter per-turn budget than the package declares (SRT-08)
         pkg = copy.copy(pkg)
         pkg.manifest = {**pkg.manifest, "limits": {**pkg.manifest.get("limits", {}), **setup["limits"]}}
-    store, clock = Store(home), _Clock()
+    clock = _Clock()
+    store = Store(home, clock=clock)  # every stamp from the pinned clock: a run never reads the wall clock
     today = date(2026, 12, 7)
     grants = None if setup.get("grants", "default") == "default" else setup["grants"]
     session = Session(pkg, store, "synthetic-user", new_model(), today=today, clock=clock, grants=grants)

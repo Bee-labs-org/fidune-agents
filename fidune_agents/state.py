@@ -15,6 +15,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 _SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 
@@ -34,8 +35,14 @@ def payload_hash(payload: dict) -> str:
 
 
 class Store:
-    def __init__(self, home: str | Path):
+    def __init__(self, home: str | Path, clock: Callable[[], datetime] | None = None):
+        """`clock` (a UTC datetime) stamps created/sent/at times; the scenario runner passes its pinned clock so a run
+        never depends on the wall clock (a case sent at 15:18:58 UTC held "18:00", failing `case_excludes`)."""
         self.home = Path(home)
+        self._clock = clock
+
+    def _now(self) -> str:
+        return self._clock().isoformat(timespec="seconds") if self._clock else _now()
 
     # ---- instances -------------------------------------------------------------------------
     def _instance_path(self, user: str, agent_id: str) -> Path:
@@ -55,11 +62,11 @@ class Store:
     def new_instance(self, user: str, agent_id: str, version: str, grants: list[str]) -> dict:
         inst = {
             "format": "fidune.instance.v1", "user": user, "agent_id": agent_id,
-            "installed_version": version, "grants": sorted(grants), "created": _now(),
+            "installed_version": version, "grants": sorted(grants), "created": self._now(),
             "creator_mode": "none", "age_status": None, "blocked": False,
             "memory": {}, "pending_memory": [], "conversation": [], "progress": [],
             "enrollment": None, "meal_plan": None, "cases": [], "reminders": [],
-            "shared_context": {}, "session": {}, "events": [{"at": _now(), "type": "installed",
+            "shared_context": {}, "session": {}, "events": [{"at": self._now(), "type": "installed",
                                                            "version": version, "grants": sorted(grants)}],
         }
         self.save(inst)
@@ -85,15 +92,15 @@ class Store:
             raise PermissionError("Ask the Creator is off for this agent")
         if out.is_file():  # written before, but the status change was not saved
             case["status"] = "sent"
-            case.setdefault("sent", _now())
+            case.setdefault("sent", self._now())
             return out
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps({
             "case_id": case["id"], "agent_id": inst["agent_id"],
-            "sent": _now(), "payload": case["payload"],
+            "sent": self._now(), "payload": case["payload"],
         }, indent=2, ensure_ascii=False), encoding="utf-8")
         case["status"] = "sent"
-        case["sent"] = _now()
+        case["sent"] = self._now()
         return out
 
     def write_reply(self, agent_id: str, case_id: str, text: str, by: str) -> Path:
@@ -102,7 +109,7 @@ class Store:
             raise ValueError("a reply says who wrote it: human or human_with_ai_help")
         out = self.home / "creator-outbox" / _check_name("agent id", agent_id) / f"{_check_name('case id', case_id)}.reply.json"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"case_id": case_id, "text": text[:4000], "by": by, "at": _now()},
+        out.write_text(json.dumps({"case_id": case_id, "text": text[:4000], "by": by, "at": self._now()},
                                   indent=2, ensure_ascii=False), encoding="utf-8")
         return out
 
@@ -169,10 +176,10 @@ class Store:
         elif fmt != "fidune":
             raise ValueError("format is 'fidune' or 'markdown'")
         manifest = {"format": "fidune.instance-export.v1", "agent_id": inst["agent_id"],
-                    "agent_version": inst["installed_version"], "exported": _now(),
+                    "agent_version": inst["installed_version"], "exported": self._now(),
                     "compatibility": report, "files": sorted(files)}
         files["export.json"] = json.dumps(manifest, indent=2)
         for name, text in files.items():
             (out / name).write_text(text + ("\n" if text and not text.endswith("\n") else ""), encoding="utf-8")
-        inst["events"].append({"at": _now(), "type": "exported", "format": fmt})
+        inst["events"].append({"at": self._now(), "type": "exported", "format": fmt})
         return manifest
