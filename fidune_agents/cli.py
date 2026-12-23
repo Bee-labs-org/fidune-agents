@@ -908,8 +908,9 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.set_defaults(fn=cmd_preview)
     envs = ["dev", "alpha", "local"]
     s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your device (drafts only)")
-    s.add_argument("--env", choices=envs, default="dev", help="which Fidune plane (a pinned address; local = "
-                   "FIDUNE_AGENTS_LOCAL_BASE on 127.0.0.1)")
+    s.add_argument("--env", choices=envs, default="dev", help="which Fidune plane (a pinned address: dev, "
+                   "the default, or alpha, where the alpha testers' Spaces are; local = FIDUNE_AGENTS_LOCAL_BASE on "
+                   "127.0.0.1)")
     s.set_defaults(fn=cmd_login)
     s = sub.add_parser("logout", help="revoke this computer's grant and delete the stored token")
     s.add_argument("--env", choices=envs, default="dev"); s.set_defaults(fn=cmd_logout)

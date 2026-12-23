@@ -154,11 +154,14 @@ into the folder). A ranked game posts its moves; Fidune's server works out the s
 5. Upload it as a draft from the command line (W4-05, [spec/push.md](spec/push.md)):
 
    ```
-   python3 -m fidune_agents login            # prints a code: Fidune on your iPhone > Space > Connected builders
-   python3 -m fidune_agents push <folder>    # local checks, then a draft; prints the draft id and digest
-   python3 -m fidune_agents drafts [<draft>] # states, the server's check, review notes
-   python3 -m fidune_agents logout           # revokes the grant
+   python3 -m fidune_agents login --env alpha          # prints a code: Fidune on your device > Space > Connected builders
+   python3 -m fidune_agents push <folder> --env alpha  # local checks, then a draft; prints the draft id and digest
+   python3 -m fidune_agents drafts [<draft>] --env alpha  # states, the server's check, review notes
+   python3 -m fidune_agents logout --env alpha         # revokes the grant
    ```
+
+   `--env alpha` is the plane the alpha testers' Spaces are on (0.2.1 and later); without `--env` the commands go
+   to `dev`.
 
    `login` is a device code you approve on your iPhone, for one Space and drafts only; the token is kept in
    `~/.config/fidune/credentials.json` (mode 0600). `push` runs the same checks first and sends nothing when they
@@ -200,6 +203,7 @@ Spanish content by no careers adviser or qualified language teacher (BRD-STU SCA
 
 ## Status
 
-Version 0.2.0 (2026-12-16), a proposal: adds Fidune Space experiences (`fidune.experience.v1`, expressions, the five
+Version 0.2.1 (2026-12-23): `login`, `push`, `drafts` and `logout` reach the alpha plane with `--env alpha`
+([spec/push.md](spec/push.md)). Version 0.2.0 (2026-12-16), a proposal: adds Fidune Space experiences (`fidune.experience.v1`, expressions, the five
 templates and conformance vectors); the agent format `fidune.agent.v1` is unchanged. The formats and runner may change before
 Fidune Studio launches. This is not the Fidune production runtime.
