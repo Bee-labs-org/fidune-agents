@@ -1,5 +1,8 @@
 # Fidune reference agents
 
+**Creators:** to make something for your Fidune Space with your own AI assistant, upload it as a draft and publish it
+on your iPhone, start with the [creator guide](CREATORS.md) ([Tiếng Việt](CREATORS.vi.md)).
+
 Open-source example agents for **Fidune Studio**, with the package format they use and a small runner to try,
 test and deploy them yourself.
 

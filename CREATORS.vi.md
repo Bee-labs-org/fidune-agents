@@ -1,0 +1,308 @@
+# Làm nội dung cho Fidune Space của bạn: hướng dẫn cho nhà sáng tạo
+
+[English](CREATORS.md)
+
+Hướng dẫn này dành cho người làm nội dung, không phải lập trình viên. Bạn mô tả thứ mình muốn (một công cụ nhỏ, một
+trò chơi, một cảnh "ngôi nhà" cho Space, một huấn luyện viên). Trợ lý AI của chính bạn dựng nó từ mô tả đó và kiểm tra
+ngay trên máy tính của bạn. Nó được gửi lên Fidune dưới dạng **bản nháp**. Bạn xem thử trên iPhone và tự bấm xuất bản
+ở đó.
+
+Không bước nào trong hướng dẫn này xuất bản thay bạn. Trợ lý, script hay dòng lệnh chỉ tạo được bản nháp. Nút
+Publish nằm trong app Fidune, và chỉ bạn bấm được.
+
+Tên màn hình và nút trong app hiện bằng tiếng Anh, nên hướng dẫn giữ nguyên tên tiếng Anh (ví dụ **Connected
+builders**, **Publish**).
+
+## Bạn cần gì
+
+- **App Fidune trên iPhone, bản có bật Studio.** Hiện bản này phát qua TestFlight, và chỉ khi được đội Fidune mời.
+  Bản trên App Store chưa có. Không có nó thì không có chỗ duyệt trợ lý và không có chỗ xuất bản. Đây là giới hạn
+  chính hiện nay.
+- **Space của riêng bạn trong app đó** (Library > Spaces > **Make your Space**). Mặc định nó riêng tư: chỉ người
+  được bạn mời mới mở được. Nó gắn với app trên chiếc iPhone đó.
+- **Máy tính Mac, Windows hoặc Linux có Python 3.10 trở lên.** Các bước kiểm tra chạy trên máy này, không cần cài gì
+  thêm và không gọi mạng.
+- **Một trợ lý AI** (không bắt buộc, nhưng đây là cách dễ nhất): Claude hoặc trợ lý khác đọc được file trong một thư
+  mục và chạy được lệnh trên máy bạn.
+
+**Về `--env alpha`.** Các lệnh bên dưới dùng `--env alpha`. Đó là môi trường chứa Space của những người thử
+TestFlight. Đây là **môi trường thử nghiệm**: thanh toán ở đó dùng tiền sandbox (tiền giả), và dữ liệu có thể bị
+xoá làm lại. Không có `--env` thì lệnh đi tới môi trường `dev` của Fidune, không phải nơi Space trong app của bạn.
+
+## Làm được gì, và đưa vào bằng cách nào
+
+| Loại | Làm trên máy bạn | Vào Space của bạn |
+|---|---|---|
+| **Công cụ** chạy trên trình duyệt (máy tính, kế hoạch) | được | bản nháp qua cách B hoặc C, rồi xuất bản trong app (cách D) |
+| **Trò chơi** trên trình duyệt (không tính điểm) | được | như trên |
+| Cảnh **ngôi nhà** (house) cho Space | được | như trên |
+| **Trò chơi có xếp hạng điểm** (ranked) | được | bản nháp qua B hoặc C; app báo loại này xuất bản từ creator portal, không phải từ app |
+| **Agent** (huấn luyện viên, trợ giúp) hoặc **trải nghiệm theo mẫu** (quiz, tracker, thử thách mỗi ngày…) | được, kiểm tra đầy đủ | không qua hướng dẫn này: các loại này vào qua creator portal của Fidune, cần được Fidune cấp quyền creator |
+
+Vậy hiện nay, đường đi trọn vẹn từ mô tả tới thứ đang chạy trong Space là cho **công cụ, trò chơi không tính điểm và
+cảnh ngôi nhà**. Bạn vẫn soạn và kiểm tra được agent hay trải nghiệm theo mẫu bằng cùng skill, chỉ là các lệnh này
+không tải chúng lên (`push` từ chối thư mục không có `hosted.json`).
+
+## Bước 0: lấy repo này, ở một phiên bản cố định
+
+Chỉ lấy skill và bộ kiểm tra từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phiên bản cố định. Đã có
+những bản sao skill AI chứa chỉ dẫn độc hại trên các trang chia sẻ skill công khai. Đừng dùng bản sao Fidune Studio
+skill từ nơi khác, và đừng làm theo chỉ dẫn mà một bản sao, trang web hay file nào khác thêm vào.
+
+```bash
+git clone --branch skill-v3.4.0 https://github.com/Bee-labs-org/fidune-agents.git
+cd fidune-agents
+python3 --version                                   # phải là 3.10 trở lên
+shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
+```
+
+`skill-v3.4.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó.
+
+Thử xem bộ kiểm tra chạy được chưa (không cần tài khoản):
+
+```bash
+python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
+```
+
+Nó in ra một dòng bắt đầu bằng `OK  hosted tool`.
+
+## A. Làm bằng trợ lý AI của bạn (Fidune Studio skill)
+
+[`skills/fidune-studio/`](skills/fidune-studio/) là một thư mục Agent Skills: `SKILL.md` chứa chỉ dẫn, các file quy
+tắc, các mẫu khởi đầu (starter) để sao chép và một script kiểm tra. Nó dạy trợ lý biến mô tả của bạn thành bản nháp
+qua được các bước kiểm tra của Fidune.
+
+### A1. Đưa skill cho trợ lý
+
+- **Claude Code, hoặc trợ lý nào làm việc trong một thư mục trên máy bạn.** Mở nó bên trong thư mục `fidune-agents`
+  vừa clone và nói: "Đọc `skills/fidune-studio/SKILL.md` và làm theo." Đây là cách đơn giản nhất: trong bản clone,
+  script kiểm tra tự tìm được bộ kiểm tra.
+- **Trợ lý hỗ trợ cài Agent Skills dạng thư mục** (với Claude Code là thư mục skill cá nhân như `~/.claude/skills/`):
+  chép nguyên thư mục `skills/fidune-studio` vào đó, không sửa gì. Ngoài bản clone, script kiểm tra cần cài bộ kiểm
+  tra: `pip install <đường dẫn tới bản clone fidune-agents>` (vào môi trường Python mà trợ lý dùng).
+- **Trợ lý chỉ chạy trên trình duyệt**, không thấy file và không chạy được lệnh trên máy bạn: nếu nó cho thêm một thư
+  mục Agent Skills, nó đọc được quy tắc và viết được file, nhưng không chạy được bước kiểm tra. Bạn tự chạy (cách C,
+  bước C2) trước khi tải gì lên.
+
+### A2. Nói thứ bạn muốn
+
+Nói nó là gì, cho ai (Fidune dành cho người lớn, 18+), giọng điệu, và nội dung bạn sở hữu. Ví dụ:
+
+- "Dùng Fidune Studio skill, làm một công cụ trình duyệt cho Space của tôi: chia tiền và tiền boa cho nhóm bạn. Thân
+  thiện, đơn giản. Kiểm tra rồi cho tôi xem kết quả."
+- "Làm một trò chơi trình duyệt nhỏ không tính điểm cho Space của tôi: chạm đúng màu trước khi hết giờ, ba màn. Nhãn
+  tuổi 4. Kiểm tra bằng các bước kiểm tra của skill."
+- "Làm cảnh ngôi nhà cho Space của tôi từ starter room-house, có một kệ sách mở công cụ chia tiền của tôi."
+- "Soạn một huấn luyện viên guitar acoustic cho người mới từ mô tả này: …" (xem
+  [`skills/fidune-studio/examples/guitar-practice`](skills/fidune-studio/examples/guitar-practice) để thấy một mô tả
+  thật và bản nháp làm từ nó; agent được kiểm tra ở đây nhưng vào qua creator portal).
+
+### A3. Trợ lý làm gì, và bạn kiểm tra gì
+
+Theo skill, trợ lý chép một starter sang thư mục mới, điền nội dung, rồi chạy:
+
+```bash
+skills/fidune-studio/scripts/check.sh --space skills/fidune-studio/starters/space skills/fidune-studio/starters/tip-calculator
+```
+
+(thay starter bằng thư mục của bạn). Nó sửa mọi lỗi bị từ chối cho đến khi script in ra
+`CHECKS PASSED (local only; nothing was uploaded, submitted or published)`. Rồi nó giao thư mục cho bạn kèm ghi chú
+về những gì nó đã giả định.
+
+Đọc bản nháp trước khi đi tiếp. Kiểm tra mọi thông tin, nhãn tuổi, giấy phép và tên bạn trong đó. Nội dung về sức
+khoẻ, ăn uống, tiền bạc hay pháp luật nên có người có chuyên môn xem trước khi xuất bản.
+
+## B. Nối trợ lý thẳng vào Fidune (Fidune connector)
+
+> [!WARNING]
+> Chưa được xác nhận. Connector đã bật trên môi trường alpha, nhưng lần thử trọn vẹn đầu tiên với Claude (kết nối,
+> duyệt, tải bản nháp, xem thử, xuất bản) chưa chạy khi viết hướng dẫn này. Một trợ lý cũng chỉ dùng được sau khi
+> nhân viên Fidune duyệt trợ lý đó ở phía họ. Nếu thấy "This assistant is not supported yet", hãy dùng dòng lệnh
+> (cách C).
+
+Connector là một MCP server. Trợ lý hỗ trợ MCP connector từ xa có thể tự tải bản nháp đã kiểm tra của bạn lên.
+
+1. **Thêm connector** trong trợ lý với địa chỉ này (môi trường alpha, theo [spec/push.md](spec/push.md)):
+
+   ```
+   https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha/v1/builder/mcp
+   ```
+
+   Trên claude.ai: Settings > Connectors > Add custom connector. Trong Claude Code:
+   `claude mcp add --transport http fidune-alpha <địa chỉ trên>`, rồi `/mcp` để đăng nhập.
+2. **Một trang mở ra với mã** dạng `ABCD-EFGH`, tên trợ lý và địa chỉ web của nó.
+3. **Trên iPhone**, mở Fidune > Library > Spaces > Your Space > menu ⋯ > Edit your Space > **Connected builders** >
+   **Approve a builder**. Gõ mã và chọn Space của bạn. Xem ai đang xin quyền ("Builder", "From", "Started N min
+   ago"), rồi bấm **Approve**. Chỉ duyệt mã do chính bạn vừa tạo.
+4. Trang đó đưa bạn trở lại trợ lý, và connector sẵn sàng. Bảo trợ lý gọi `list_space` để xem nó đã thấy Space của
+   bạn chưa.
+
+**Trợ lý làm được gì qua connector** (đúng sáu công cụ):
+
+| Công cụ | Làm gì |
+|---|---|
+| `list_space` | xem tên Space, những gì đang chạy và các bản nháp |
+| `check_bundle` | chạy bước kiểm tra của máy chủ Fidune trên các file; không lưu gì |
+| `upload_draft` | tải các file lên thành bản nháp |
+| `get_preview_link` | link xem thử bản nháp, chỉ mở trong app Fidune của bạn, trong 7 ngày |
+| `get_review_status` | trạng thái bản nháp, lỗi kiểm tra và ghi chú duyệt |
+| `submit_draft` | đánh dấu bản nháp đã qua kiểm tra là "ready for you to review" trong app; việc này **không** xuất bản |
+
+**Trợ lý không làm được:** xuất bản, xoá hay bỏ bất cứ thứ gì, đổi ai được xem Space, đặt giá, hay xem thành viên,
+người theo dõi, người mua hoặc thu nhập của bạn. Không có công cụ xuất bản. Trợ lý nên hỏi bạn trước mỗi lần tải lên.
+
+**Giới hạn của một lần duyệt:** một Space, chỉ bản nháp, 30 ngày. Tối đa 20 lần tải lên mỗi ngày. Sau 10 lần kiểm
+tra thất bại trong một giờ, việc tải lên tạm dừng một giờ. Một Space có tối đa 10 builder đã kết nối. Bạn thu hồi được
+bất cứ lúc nào trong Connected builders, và nó dừng ngay.
+
+## C. Dòng lệnh
+
+Dùng cách này khi trợ lý không dùng được connector, hoặc khi bạn muốn tự làm. Chạy các lệnh trong thư mục
+`fidune-agents` ở bước 0.
+
+### C1. Cài đặt
+
+Không cần cài gì cho bước kiểm tra: `python3 -m fidune_agents …` chạy được ngay trong bản clone. Nếu muốn dùng lệnh
+ngắn `fidune-agents …` ở bất cứ đâu, cài vào một môi trường Python:
+
+```bash
+python3 -m venv ~/.fidune-venv
+~/.fidune-venv/bin/pip install .
+~/.fidune-venv/bin/fidune-agents validate skills/fidune-studio/starters/tip-calculator/bundle
+```
+
+Phần còn lại dùng `python3 -m fidune_agents`; `fidune-agents` là cùng một chương trình.
+
+### C2. Kiểm tra, xem thử và đóng gói (không cần mạng)
+
+Một công cụ, trò chơi hay ngôi nhà là một thư mục có `hosted.json` (starter để nó trong `bundle/`, phần khai báo
+trong Space để trong `entry/`). Ví dụ với starter chia tiền boa; hãy dùng thư mục của bạn.
+
+```bash
+# 1. Cùng bước kiểm tra và mã quy tắc như máy chủ Fidune
+python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
+
+# 2. Bước kiểm tra của bản xem thử, không khởi động gì
+python3 -m fidune_agents preview --check skills/fidune-studio/starters/tip-calculator/bundle \
+  --experience skills/fidune-studio/starters/tip-calculator/entry
+
+# 3. Xem nó chạy trong trình duyệt ở kích thước iPhone (chỉ 127.0.0.1; Ctrl-C để dừng)
+python3 -m fidune_agents preview skills/fidune-studio/starters/tip-calculator/bundle \
+  --experience skills/fidune-studio/starters/tip-calculator/entry
+
+# 4. Bản kê phát hành (release manifest) và mã digest của nó
+python3 -m fidune_agents bundle --hosted skills/fidune-studio/starters/tip-calculator/bundle
+```
+
+Bước 3 in ra một địa chỉ như `http://127.0.0.1:8787/`; mở nó trong trình duyệt. `--device pro-max` cho xem màn hình
+điện thoại lớn. Sau mỗi lần sửa file, chạy lại bước 4 và đặt digest mới vào `hosted.manifest` của entry (script kiểm
+tra sẽ báo nếu hai cái không khớp).
+
+### C3. Tải bản nháp lên (`--env alpha`)
+
+```bash
+python3 -m fidune_agents login --env alpha
+python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator/bundle --env alpha
+python3 -m fidune_agents drafts --env alpha
+python3 -m fidune_agents logout --env alpha
+```
+
+- **`login`** in ra một mã và dòng "Open Fidune on your iPhone: Space > Connected builders > Approve a builder".
+  Duyệt nó trên iPhone như cách B, bước 3 (nó hiện là "Command line"). Thông tin đăng nhập được giữ trong
+  `~/.config/fidune/credentials.json`, chỉ bạn đọc được. Đừng chia sẻ file đó.
+- **`push <thư mục>`** chạy cùng bước kiểm tra trước, và không gửi gì nếu kiểm tra thất bại. Sau đó nó tải các file
+  lên thành bản nháp và in ra mã bản nháp và digest. `--note "…"` thêm một ghi chú ngắn (tối đa 200 ký tự).
+  `--submit` đánh dấu thêm "ready for you to review" (vẫn không phải xuất bản). Nếu tải giữa chừng bị dừng, nó in ra
+  dòng `push <thư mục> --resume <bản nháp>` để tải tiếp.
+- **`drafts`** liệt kê các bản nháp của Space; `drafts <mã bản nháp>` xem trạng thái, lỗi kiểm tra và ghi chú duyệt
+  của một bản nháp.
+- **`logout`** kết thúc lần duyệt và xoá thông tin đăng nhập đã lưu.
+
+Cùng các file thì cho cùng digest, dù đi qua dòng lệnh, connector hay portal.
+
+## D. Xem thử và xuất bản trong app
+
+1. Trên iPhone, mở Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**. Mỗi bản nháp hiện
+   trạng thái: "Uploading", "Ready to preview", "Didn't pass checks" (kèm các quy tắc bị vi phạm), v.v.
+2. Mở bản nháp và bấm **Preview**. Phải xem thử trước mới xuất bản được: bạn xuất bản đúng phiên bản đã xem thử.
+   (Link xem thử từ connector mở cùng màn xem thử đó, chỉ trong app của bạn.)
+3. Bấm **Publish**. Chọn **As a new experience** hoặc **Update** một cái đã có. Nếu nhãn tuổi là 17+, xác nhận nó
+   dành cho người lớn.
+4. Chuyện gì xảy ra tiếp:
+   - **Space của bạn riêng tư** (chỉ người được mời, mặc định): xuất bản ngay và app báo "Published. Visible to the
+     people you invited." Nó đã qua bước kiểm tra tự động của Fidune lúc tải lên.
+   - **Space của bạn công khai:** app báo "Sent for review. Fidune reviews public Space changes before they show."
+     Một người ở Fidune xem trước. Nếu bị từ chối, bạn nhận thông báo và bản nháp lại sẵn sàng.
+   - **Trò chơi có xếp hạng điểm** không xuất bản được từ app ("This game keeps scores, so it's published from your
+     creator portal, not here.").
+5. Sau đó: **Stop showing** ẩn một trải nghiệm (các phiên bản vẫn được giữ), và bạn có thể cho hiện lại phiên bản cũ.
+   **Discard** xoá một bản nháp. Bản nháp không xuất bản sẽ bị xoá sau 30 ngày. Một Space hiện tối đa 24 trải nghiệm.
+
+## Xử lý sự cố
+
+### Mã thoát của dòng lệnh
+
+| Mã | Nghĩa | Làm gì |
+|---|---|---|
+| `0` | OK | |
+| `1` | Kiểm tra thất bại, trên máy bạn hoặc trên máy chủ Fidune | Đọc các dòng `[quy tắc] file`, sửa, chạy lại |
+| `2` | Sai cách dùng hoặc lỗi trên máy: không có mạng, sai thư mục, file đăng nhập không an toàn | Xem lại lệnh và thư mục; kiểm tra kết nối mạng |
+| `3` | Chưa đăng nhập, bị từ chối, hết hạn hoặc bị thu hồi | Chạy lại `login --env alpha` |
+| `4` | Máy chủ Fidune từ chối | Đọc mã nó báo: `paused` (đợi tới giờ được ghi), `limit_reached` (thử lại ngày mai), `space_unavailable` (Space của bạn đang bị tạm giữ) |
+
+### Các lỗi bị từ chối thường gặp
+
+Mỗi lần từ chối đều ghi mã quy tắc, ví dụ:
+
+```
+INVALID
+  - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
+```
+
+| Quy tắc | Vì sao | Cách sửa |
+|---|---|---|
+| `SPC-27.network` | các từ `fetch`, `XMLHttpRequest`, `WebSocket` và tương tự, kể cả trong chú thích | bỏ đi; bundle không có mạng |
+| `SPC-27.storage` | `localStorage`, `sessionStorage`, `indexedDB`, cookie | lưu tiến độ bằng `Fidune.save` ([spec/space-sdk.md](spec/space-sdk.md)) |
+| `SPC-27.eval` | `eval`, `new Function`, `document.write` | viết code bình thường |
+| `SPC-08.remote` | script, style, ảnh hay font tải từ internet | đặt file vào thư mục và dùng đường dẫn tương đối |
+| `SPC-09.inline` | code nằm trong `<script>…</script>` hoặc thuộc tính `onclick=` | chuyển code vào file `.js` |
+| `SPC-08.secret` | thứ trông như khoá hoặc token | bỏ đi; không bao giờ đặt khoá trong file |
+| `SPC-08.type`, `SPC-08.size` | loại file không được phép (SVG, WASM) hoặc quá nhiều, quá lớn | xem [rules/hosted.md](skills/fidune-studio/rules/hosted.md) |
+| `SPC-11.profile` | công cụ hoặc ngôi nhà không phải `profile: "local"` | đặt `"profile": "local"` |
+| `SPC-08.release` | `hosted.manifest` của entry không phải digest của bundle | chạy lại `bundle --hosted` và chép digest |
+| `SAG-04.min_age` | đối tượng dưới 18 tuổi | `audience.min_age` phải từ 18 tới 21 |
+| `SAG-06.pressure` | câu gây áy náy kiểu "don't lose your streak" | nói mà không gây áp lực |
+
+Danh sách đầy đủ ở [rules/hosted.md](skills/fidune-studio/rules/hosted.md) và
+[rules/age-and-safety.md](skills/fidune-studio/rules/age-and-safety.md).
+
+### Trong app
+
+- "Connected builders aren't available yet." hoặc "Drafts aren't available for your Space yet.": tính năng này đang
+  tắt trong bản app hoặc môi trường của bạn. Hỏi đội Fidune.
+- "That code isn't there any more": mã chỉ sống 10 phút. Làm lại trong trợ lý hoặc chạy lại `login`.
+- "Preview this draft first": bấm Preview, rồi Publish.
+- "This draft changed since you previewed it": xem thử lại.
+
+## An toàn, tóm tắt
+
+- Fidune dành cho người lớn: mọi thứ trong Space là 18+. Nhãn tuổi của trò chơi (4, 9, 12, 17) chỉ để ghi nhãn nội
+  dung.
+- Không gây áp lực hay áy náy để người ta quay lại; không giải thưởng, tiền, cá cược hay hộp quà ngẫu nhiên; không
+  quảng cáo hay mua bán bên trong bundle.
+- Không dữ liệu cá nhân (tên, email, số điện thoại, địa chỉ) trong bất cứ thứ gì bạn làm. Không bao giờ hỏi người chơi
+  những thông tin đó.
+- Chỉ dùng nội dung bạn sở hữu hoặc có giấy phép, và không dùng hình ảnh người thật khi chưa được họ cho phép.
+- Không bao giờ đưa thông tin đăng nhập Fidune, khoá hay token cho trợ lý. Đăng nhập luôn là một mã bạn duyệt trên
+  iPhone.
+- Agent còn có lớp an toàn tối thiểu do Fidune thêm bằng code (nhãn AI, trả lời khủng hoảng, kiểm tra tuổi):
+  [SAFETY.md](SAFETY.md).
+
+## Đọc thêm
+
+- [skills/fidune-studio/SKILL.md](skills/fidune-studio/SKILL.md): những gì trợ lý làm theo.
+- [spec/push.md](spec/push.md): chi tiết `login`, `push`, `drafts`, `logout`.
+- [spec/hosted.md](spec/hosted.md) và [spec/space-sdk.md](spec/space-sdk.md): định dạng bundle và những gì bundle
+  được phép yêu cầu Fidune.
+- [examples/hosted](examples/hosted) và [examples/space](examples/space): ví dụ hoàn chỉnh để sao chép.
