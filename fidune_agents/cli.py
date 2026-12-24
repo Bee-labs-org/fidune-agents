@@ -30,6 +30,7 @@
     python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
     python -m fidune_agents login [--env dev]       # device code approved on the owner's device (SBA-04, SBA-08)
+    python -m fidune_agents launch-kit <kit.json> --link https://fidune.ai/s/<space id>   # texts to post by hand
     python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit] [--resume DRAFT]   # a hosted bundle as a draft; never publishes
     python -m fidune_agents drafts [<draft>]        # the Space's drafts, or one draft's checks and review notes
     python -m fidune_agents logout                  # revoke the grant and delete the stored token
@@ -155,6 +156,9 @@ def cmd_validate(args) -> int:
 
 def _validate_one(path: str, args, label: bool) -> int:
     from .experience import Experience
+    us = _userspace_file(path)
+    if us is not None:
+        return _validate_userspace(path, us, args, label)
     record = _space_record(path)
     if record is not None:
         return _validate_record(path, record, args, label)
@@ -179,6 +183,55 @@ def _validate_one(path: str, args, label: bool) -> int:
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    return 0
+
+
+def _userspace_file(path: str) -> Path | None:
+    """A personal Space doc (STD-84): a folder holding userspace.json, or a .json file whose format is
+    fidune.userspace.v1. None otherwise."""
+    from . import userspace
+    p = Path(path)
+    if p.is_dir():
+        return p / userspace.FILE if (p / userspace.FILE).is_file() else None
+    if p.is_file() and p.suffix == ".json":
+        if p.name == userspace.FILE:
+            return p
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            return None
+        if isinstance(doc, dict) and doc.get("format") == userspace.FORMAT:
+            return p
+    return None
+
+
+def _validate_userspace(path: str, file: Path, args, label: bool) -> int:
+    """`validate` on a personal Space doc (fidune.userspace.v1): the server's `uspace_put` doc rules, local only.
+    The doc is entered in the Fidune app (Your Space); nothing uploads it."""
+    from . import experience, userspace
+    try:
+        doc, dups = experience.parse_json(file.read_text(encoding="utf-8"))
+        errors = [f"[userspace.keys] {userspace.FILE}: the key {k!r} appears twice in one JSON object" for k in dups]
+    except UnicodeDecodeError:
+        doc, errors = None, [f"[userspace.format] {userspace.FILE}: not UTF-8 text"]
+    except ValueError as e:
+        doc, errors = None, [f"[userspace.format] {userspace.FILE}: {getattr(e, 'errors', [e])[0]}"]
+    if not errors:
+        errors = userspace.problems(doc)
+    if not errors and getattr(args, "pii", False):
+        from . import rules
+        for where, text in userspace.texts(doc):
+            if rules.pii_hits(text, rules.DENIED_NAMES):
+                errors.append(f"[SPK-06.pii] {where}: looks like personal data (email, phone, address or a real name)")
+    if errors:
+        print(f"INVALID  {path}" if label else "INVALID")
+        for e in errors:
+            print("  - " + e)
+        return 1
+    print(f"OK  personal Space doc  media={len(doc['showcase']['media'])}  links={len(doc['showcase']['links'])}  "
+          f"experiences={len(doc['play']['experiences'])}  agents={len(doc['play']['agents'])}  "
+          f"house={'yes' if 'house' in doc else '-'}")
+    print("    Enter it in the Fidune app (Your Space); the app sends it signed by your Space key. Nothing was sent.")
     return 0
 
 
@@ -309,12 +362,63 @@ def _day(text):
 
 
 def cmd_media(args) -> int:
+    """A pasted URL as a media item. Package media (an experience's or agent's `media`, SPC-13): YouTube videos and
+    playlists, TikTok posts. A personal Space's Showcase (`--showcase`, B129 SPC-37..40): every platform in force in
+    social-platforms.json (X, YouTube channels, Instagram, Spotify, ...). Follower numbers are never typed into a doc:
+    the app and the server read or verify them."""
+    from . import social
     from .media import parse
+    if args.showcase:
+        found = social.parse_link(args.url)
+        if "err" in found:
+            if found["err"] == "embed_script":
+                print("Paste the post's link, not its embed code.")
+            else:
+                names = ", ".join(p["name"] for p in social.in_force())
+                print(f"Not a link of a platform in force ({names}): add it under showcase.links instead.")
+            return 1
+        print(json.dumps(found, sort_keys=True))
+        return 0
     found = parse(args.url)
     if found is None:
-        print("Not a YouTube video, YouTube playlist or TikTok post link: add it under links instead.")
+        hint = social.parse_link(args.url)
+        if "err" not in hint:
+            print(f"A {hint['provider']} {hint['kind']} fits a personal Space's Showcase only (media --showcase), not a "
+                  "package's media: add it under links instead.")
+        else:
+            print("Not a YouTube video, YouTube playlist or TikTok post link: add it under links instead.")
         return 1
     print(json.dumps(found, sort_keys=True))
+    return 0
+
+
+def cmd_launch_kit(args) -> int:
+    """`launch-kit <kit> --link <url>`: the kit's texts with {space_link} filled in, to post by hand (SGR-03). Nothing
+    is sent; Fidune never posts."""
+    from . import experience, launch_kit
+    p = Path(args.kit)
+    if p.is_dir():
+        p = p / "launch-kit.json"
+    try:
+        doc, dups = experience.parse_json(p.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as e:
+        print(f"cannot read {p}: {getattr(e, 'errors', [e])[0]}", file=sys.stderr)
+        return 2
+    if dups:
+        print(f"[SGR-03.schema] $: the key {dups[0]!r} appears twice in one JSON object", file=sys.stderr)
+        return 1
+    try:
+        pieces = launch_kit.filled(doc, args.link)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    text = "".join(f"== {where}\n{t}\n\n" for where, t in pieces)
+    text += "Edit anything you like, then post it yourself. Fidune never posts for you, and nothing was sent.\n"
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        print(text, end="")
     return 0
 
 
@@ -835,7 +939,17 @@ def main(argv=None, *, remote_builder=None) -> int:
                    "placement, prizes in rankings); not part of load, so parity is unchanged")
     s.add_argument("--today", help="YYYY-MM-DD for SPC-04.dataset (as_of not after today); default: today")
     s.set_defaults(fn=cmd_validate)
-    s = sub.add_parser("media"); s.add_argument("url"); s.set_defaults(fn=cmd_media)
+    s = sub.add_parser("media", help="a pasted URL as a media item {provider, kind, id}")
+    s.add_argument("url")
+    s.add_argument("--showcase", action="store_true", help="a personal Space's Showcase item: every platform in force in "
+                   "social-platforms.json (B129), not only a package's YouTube and TikTok")
+    s.set_defaults(fn=cmd_media)
+    s = sub.add_parser("launch-kit", help="fill {space_link} in a checked launch kit with the Space's permanent link, "
+                       "to post by hand (SGR-03; nothing is sent)")
+    s.add_argument("kit", help="launch-kit.json or its folder")
+    s.add_argument("--link", required=True, help="the Space's permanent link by ID, https://fidune.ai/s/<space id>")
+    s.add_argument("--out", help="write the texts to this file (default: print them)")
+    s.set_defaults(fn=cmd_launch_kit)
     s = sub.add_parser("play"); s.add_argument("package")
     s.add_argument("--moves", required=True, help="JSON file: [{\"set\": \"/data/<input>\", \"value\": ...}, ...]")
     s.add_argument("--today", help="the person's local date YYYY-MM-DD (default: today)")

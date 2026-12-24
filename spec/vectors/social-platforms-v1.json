@@ -1,0 +1,162 @@
+{
+  "format": "fidune.social-platforms.v1",
+  "placeholders": "{id} = the stored id; {id1}, {id2} = its two parts around the first /; {uploads} = UU + a YouTube channel id after UC (its uploads list). A link pattern names the id in (?<id>...) and, for a two-part id, (?<id2>...) (the first group ends with the /).",
+  "about": "B129 (BRD-STU STD-88, SPC-37 to SPC-45; note 61). One line per platform: the link forms it accepts, its frame, its rules and who checked them. The app and the server read this list (served by social_platforms). A platform with a new frame host also needs an app release: the app keeps a bundled host list (PRV-01). Each platform's rules and prices are a proposal (⏳) from its own pages, read once on 2026-12-23; they can change.",
+  "platforms": [
+    {
+      "id": "x", "name": "X", "wave": 1, "on": true,
+      "hosts": ["platform.twitter.com"],
+      "kinds": {
+        "post": { "id": "^[0-9]{1,20}$", "links": ["^https://(?:www\\.|mobile\\.)?(?:x|twitter)\\.com/[A-Za-z0-9_]{1,15}/status/(?<id>[0-9]{1,20})(?:[/?#].*)?$"],
+          "frame": "https://platform.twitter.com/embed/Tweet.html?id={id}&dnt=true", "link": "https://x.com/i/status/{id}" }
+      },
+      "followers": "typed",
+      "rules": "Free oEmbed, no sign-in; do-not-track on (dnt=true); the site tells visitors about X's data collection (the first-tap notice, SPC-44); shown posts follow edits and deletions. The follower number costs US$0.010 a read: the owner types it (SPC-42); automatic only with the creator Pro plan (B130, SPY-33), not built.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://docs.x.com/x-for-websites/oembed-api", "https://docs.x.com/developer-terms/policy"]
+    },
+    {
+      "id": "youtube", "name": "YouTube", "wave": 1, "on": true,
+      "hosts": ["www.youtube-nocookie.com"],
+      "kinds": {
+        "video": { "id": "^[A-Za-z0-9_-]{11}$", "links": ["^https://(?:www\\.|m\\.)?youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|live/)(?<id>[A-Za-z0-9_-]{11})(?:[&/?#].*)?$", "^https://youtu\\.be/(?<id>[A-Za-z0-9_-]{11})(?:[/?#].*)?$"],
+          "frame": "https://www.youtube-nocookie.com/embed/{id}", "link": "https://www.youtube.com/watch?v={id}" },
+        "playlist": { "id": "^[A-Za-z0-9_-]{13,64}$", "links": ["^https://(?:www\\.|m\\.)?youtube\\.com/playlist\\?(?:.*&)?list=(?<id>[A-Za-z0-9_-]{13,64})(?:&.*)?$"],
+          "frame": "https://www.youtube-nocookie.com/embed/videoseries?list={id}", "link": "https://www.youtube.com/playlist?list={id}" },
+        "channel": { "id": "^UC[A-Za-z0-9_-]{22}$", "links": ["^https://(?:www\\.|m\\.)?youtube\\.com/channel/(?<id>UC[A-Za-z0-9_-]{22})(?:[/?#].*)?$"],
+          "frame": "https://www.youtube-nocookie.com/embed/videoseries?list={uploads}", "link": "https://www.youtube.com/channel/{id}", "newest": true }
+      },
+      "followers": "daily",
+      "rules": "Privacy-enhanced frame (youtube-nocookie.com). A channel's uploads list (UU + the channel id after UC) shows its newest videos (SPC-39). The public subscriber number needs only an API key, comes rounded down to three digits and can be hidden; 10,000 free units a day, 1 a call, up to 50 channels a call; kept at most 30 days without the owner's sign-in; never added to other numbers (SPC-43).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developers.google.com/youtube/v3/docs/channels", "https://developers.google.com/youtube/v3/determine_quota_cost", "https://developers.google.com/youtube/terms/developer-policies"]
+    },
+    {
+      "id": "tiktok", "name": "TikTok", "wave": 1, "on": true,
+      "hosts": ["www.tiktok.com"],
+      "kinds": {
+        "post": { "id": "^[0-9]{8,25}$", "links": ["^https://(?:www\\.|m\\.)?tiktok\\.com/@[A-Za-z0-9._]{1,24}/video/(?<id>[0-9]{8,25})(?:[/?#].*)?$"],
+          "frame": "https://www.tiktok.com/player/v1/{id}", "link": "https://www.tiktok.com/video/{id}" },
+        "profile": { "id": "^[A-Za-z0-9._]{2,24}$", "links": ["^https://(?:www\\.|m\\.)?tiktok\\.com/@(?<id>[A-Za-z0-9._]{2,24})/?(?:[?#].*)?$"],
+          "frame": "https://www.tiktok.com/embed/@{id}", "link": "https://www.tiktok.com/@{id}", "newest": true }
+      },
+      "followers": "in_card",
+      "rules": "Player and creator profile card (follower number and up to ten recent videos inside TikTok's own card, SPC-39, SPC-40). The number alone needs the creator's sign-in and TikTok's review: not read. Developer terms ask for consent before commercial use.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developers.tiktok.com/docs/en/embed-creator-profiles", "https://www.tiktok.com/legal/page/global/tik-tok-developer-terms-of-service/en"]
+    },
+    {
+      "id": "instagram", "name": "Instagram", "wave": 1, "on": true,
+      "hosts": ["www.instagram.com"],
+      "kinds": {
+        "post": { "id": "^[A-Za-z0-9_-]{5,40}$", "links": ["^https://(?:www\\.)?instagram\\.com/(?:[A-Za-z0-9._]{1,30}/)?(?:p|reel|tv)/(?<id>[A-Za-z0-9_-]{5,40})/?(?:[?#].*)?$"],
+          "frame": "https://www.instagram.com/p/{id}/embed", "link": "https://www.instagram.com/p/{id}/" }
+      },
+      "followers": "later",
+      "rules": "Public posts in Instagram's frame, 1,000 calls an hour. The follower number only after the owner signs in and Meta has reviewed the app (SPC-40, later).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developers.facebook.com/docs/instagram-platform/oembed"]
+    },
+    {
+      "id": "threads", "name": "Threads", "wave": 1, "on": true,
+      "hosts": ["www.threads.net"],
+      "kinds": {
+        "post": { "id": "^[A-Za-z0-9._]{1,30}/[A-Za-z0-9_-]{5,40}$", "links": ["^https://(?:www\\.)?threads\\.(?:net|com)/@(?<id>[A-Za-z0-9._]{1,30}/)post/(?<id2>[A-Za-z0-9_-]{5,40})/?(?:[?#].*)?$"],
+          "frame": "https://www.threads.net/@{id1}/post/{id2}/embed", "link": "https://www.threads.net/@{id1}/post/{id2}" }
+      },
+      "followers": "in_card",
+      "rules": "Public posts in Threads' own frame; the number only inside its card.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developers.facebook.com/docs/threads/"]
+    },
+    {
+      "id": "bluesky", "name": "Bluesky", "wave": 1, "on": true,
+      "hosts": ["embed.bsky.app"],
+      "kinds": {
+        "post": { "id": "^did:plc:[a-z2-7]{24}/[a-z2-7]{13}$", "links": ["^https://bsky\\.app/profile/(?<id>did:plc:[a-z2-7]{24}/)post/(?<id2>[a-z2-7]{13})/?(?:[?#].*)?$"],
+          "frame": "https://embed.bsky.app/embed/{id1}/app.bsky.feed.post/{id2}", "link": "https://bsky.app/profile/{id1}/post/{id2}" }
+      },
+      "followers": "daily",
+      "rules": "Open embed, no key. A post link by handle (bsky.app/profile/<name>/post/...) needs the account's DID first: not taken yet (paste the DID form). The public follower number is free (public AppView getProfile).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://docs.bsky.app/docs/advanced-guides/embed-bluesky-posts"]
+    },
+    {
+      "id": "spotify", "name": "Spotify", "wave": 1, "on": true,
+      "hosts": ["open.spotify.com"],
+      "kinds": {
+        "track": { "id": "^[A-Za-z0-9]{22}$", "links": ["^https://open\\.spotify\\.com/(?:intl-[a-z-]{2,8}/)?track/(?<id>[A-Za-z0-9]{22})(?:[/?#].*)?$"], "frame": "https://open.spotify.com/embed/track/{id}", "link": "https://open.spotify.com/track/{id}" },
+        "album": { "id": "^[A-Za-z0-9]{22}$", "links": ["^https://open\\.spotify\\.com/(?:intl-[a-z-]{2,8}/)?album/(?<id>[A-Za-z0-9]{22})(?:[/?#].*)?$"], "frame": "https://open.spotify.com/embed/album/{id}", "link": "https://open.spotify.com/album/{id}" },
+        "playlist": { "id": "^[A-Za-z0-9]{22}$", "links": ["^https://open\\.spotify\\.com/(?:intl-[a-z-]{2,8}/)?playlist/(?<id>[A-Za-z0-9]{22})(?:[/?#].*)?$"], "frame": "https://open.spotify.com/embed/playlist/{id}", "link": "https://open.spotify.com/playlist/{id}" },
+        "episode": { "id": "^[A-Za-z0-9]{22}$", "links": ["^https://open\\.spotify\\.com/(?:intl-[a-z-]{2,8}/)?episode/(?<id>[A-Za-z0-9]{22})(?:[/?#].*)?$"], "frame": "https://open.spotify.com/embed/episode/{id}", "link": "https://open.spotify.com/episode/{id}" },
+        "show": { "id": "^[A-Za-z0-9]{22}$", "links": ["^https://open\\.spotify\\.com/(?:intl-[a-z-]{2,8}/)?show/(?<id>[A-Za-z0-9]{22})(?:[/?#].*)?$"], "frame": "https://open.spotify.com/embed/show/{id}", "link": "https://open.spotify.com/show/{id}", "newest": true },
+        "artist": { "id": "^[A-Za-z0-9]{22}$", "links": ["^https://open\\.spotify\\.com/(?:intl-[a-z-]{2,8}/)?artist/(?<id>[A-Za-z0-9]{22})(?:[/?#].*)?$"], "frame": "https://open.spotify.com/embed/artist/{id}", "link": "https://open.spotify.com/artist/{id}" }
+      },
+      "followers": null,
+      "rules": "Official embed player, free, no key.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developer.spotify.com/documentation/embeds"]
+    },
+    {
+      "id": "vimeo", "name": "Vimeo", "wave": 1, "on": true,
+      "hosts": ["player.vimeo.com"],
+      "kinds": {
+        "video": { "id": "^[0-9]{6,12}$", "links": ["^https://(?:www\\.)?vimeo\\.com/(?<id>[0-9]{6,12})(?:[/?#].*)?$", "^https://player\\.vimeo\\.com/video/(?<id>[0-9]{6,12})(?:[/?#].*)?$"],
+          "frame": "https://player.vimeo.com/video/{id}?dnt=1", "link": "https://vimeo.com/{id}" }
+      },
+      "followers": null,
+      "rules": "Official player with do-not-track (dnt=1).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developer.vimeo.com/player/sdk/embed"]
+    },
+    {
+      "id": "soundcloud", "name": "SoundCloud", "wave": 1, "on": true,
+      "hosts": ["w.soundcloud.com"],
+      "kinds": {
+        "track": { "id": "^[a-z0-9_-]{3,25}/[a-z0-9_-]{1,100}$", "links": ["^https://(?:www\\.|m\\.)?soundcloud\\.com/(?<id>[a-z0-9_-]{3,25}/)(?<id2>(?!sets/)[a-z0-9_-]{1,100})/?(?:[?#].*)?$"],
+          "frame": "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2F{id1}%2F{id2}", "link": "https://soundcloud.com/{id}" }
+      },
+      "followers": null,
+      "rules": "Official widget player, free.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developers.soundcloud.com/docs/api/html5-widget"]
+    },
+    {
+      "id": "twitch", "name": "Twitch", "wave": 2, "on": false,
+      "hosts": ["player.twitch.tv"],
+      "kinds": {
+        "channel": { "id": "^[a-z0-9_]{4,25}$", "links": ["^https://(?:www\\.|m\\.)?twitch\\.tv/(?<id>[a-z0-9_]{4,25})/?(?:[?#].*)?$"], "frame": "https://player.twitch.tv/?channel={id}", "link": "https://www.twitch.tv/{id}" }
+      },
+      "followers": null,
+      "rules": "Next (SPC-38). Its player asks for the embedding page's domain (parent): to check in Fidune's player first.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://dev.twitch.tv/docs/embed/"]
+    },
+    {
+      "id": "apple_podcasts", "name": "Apple Podcasts", "wave": 2, "on": false,
+      "hosts": ["embed.podcasts.apple.com"],
+      "kinds": {
+        "show": { "id": "^[0-9]{6,12}$", "links": ["^https://podcasts\\.apple\\.com/[a-z]{2}/podcast/[^/?#]{0,200}/?id(?<id>[0-9]{6,12})(?:[?#].*)?$"], "frame": "https://embed.podcasts.apple.com/us/podcast/id{id}", "link": "https://podcasts.apple.com/us/podcast/id{id}" }
+      },
+      "followers": null,
+      "rules": "Next (SPC-38).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://podcasters.apple.com/support/"]
+    },
+    {
+      "id": "mastodon", "name": "Mastodon", "wave": 2, "on": false,
+      "hosts": [],
+      "kinds": {},
+      "followers": "daily",
+      "rules": "Next for posts (each server is its own host: no bundled host list yet). The public follower number is free (accounts/lookup on the account's own server).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://docs.joinmastodon.org/methods/accounts/"]
+    },
+    {
+      "id": "pinterest", "name": "Pinterest", "wave": 2, "on": false,
+      "hosts": ["assets.pinterest.com"],
+      "kinds": {
+        "pin": { "id": "^[0-9]{6,25}$", "links": ["^https://(?:www\\.)?pinterest\\.[a-z.]{2,6}/pin/(?<id>[0-9]{6,25})/?(?:[?#].*)?$"], "frame": "https://assets.pinterest.com/ext/embed.html?id={id}", "link": "https://www.pinterest.com/pin/{id}/" }
+      },
+      "followers": null,
+      "rules": "Next (SPC-38).",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://developers.pinterest.com/docs/web-features/add-ons-overview/"]
+    },
+    {
+      "id": "github", "name": "GitHub", "wave": 1, "on": true,
+      "hosts": [],
+      "kinds": {},
+      "followers": "daily",
+      "rules": "Follower number only (no frame): the public users API, free.",
+      "checkedBy": "Claude, note 61, 2026-12-23", "pages": ["https://docs.github.com/en/rest/users/users"]
+    }
+  ]
+}

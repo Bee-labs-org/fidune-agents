@@ -77,3 +77,36 @@ def problems(doc) -> list[str]:
 
 def rule_ids(doc) -> list[str]:
     return sorted({p[1:p.index("]")] for p in problems(doc)})
+
+
+# ---------------------------------------------------------------- filling the link (the creator's own step)
+
+#: The Space's permanent link by its ID (SGR-01): `https://fidune.ai/s/<id>`, a personal Space `u-…` or a package
+#: Space id. Never the `@name` address: a username can change, and a printed link must not break.
+LINK_BASE = "https://fidune.ai/s/"
+
+
+def link_problem(url: str) -> str | None:
+    """Why `url` cannot fill {space_link}, or None."""
+    from .experience import url_problem
+    from .userspace import SPACE_ID, USPACE
+    if not isinstance(url, str) or not url.startswith(LINK_BASE):
+        return f"is not the Space's permanent link {LINK_BASE}<space id> (the Space screen in the app shows it)"
+    rest = url[len(LINK_BASE):]
+    if rest.startswith("@"):
+        return "is a username address; use the permanent link by ID, which never breaks when a username changes (SGR-01)"
+    if not (USPACE.fullmatch(rest) or SPACE_ID.fullmatch(rest)) or url_problem(url) is not None:
+        return f"is not {LINK_BASE}<space id> with nothing after the id"
+    return None
+
+
+def filled(doc: dict, url: str) -> list[tuple[str, str]]:
+    """Every text a person sees with {space_link} replaced by `url` (a kit that passes `problems`), ready to post.
+    Raises ValueError when the kit fails its checks or the link is not the permanent link by ID."""
+    errs = problems(doc)
+    if errs:
+        raise ValueError("\n".join(errs))
+    why = link_problem(url)
+    if why:
+        raise ValueError(f"--link {why}")
+    return [(where, t.replace(LINK, url)) for where, t in texts(doc) if where != "paid_partnership.brand"]

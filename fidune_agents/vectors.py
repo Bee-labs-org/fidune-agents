@@ -56,6 +56,11 @@ Writes:
   spec/vectors/publication-v1.json, offer-v1.json, sponsor-v1.json  the W6 Space formats (space_formats_vectors.py;
                               publication.py, offer.py, sponsor.py, hosted.surfaces_problems; phase 23): a record ->
                               rule IDs, and the fixed label or delivery line of an accepted one
+  spec/vectors/experience-draft-v1.json fidune.experience-draft-vectors.v1: one experience.json, no hosted.json -> rule
+                              IDs or the experience release (age 17) and its digest, and what push sends
+                              (experience_draft_vectors.py, spec/push.md "Experience drafts"; SBA-10, builder-wire v1.5)
+  spec/vectors/social-platforms-v1.json fidune.social-platforms.v1: the platforms a personal Space's Showcase may show
+                              (B129), a byte copy of the cloud's list and of fidune_agents/social-platforms.json
   spec/vectors/SHA256SUMS     `shasum -a 256` lines over every other file here, paths sorted bytewise, so a
                               consumer (app `sync-space-fixtures.sh`, cloud `sync-studio-fixtures.sh`) checks its copy.
 
@@ -577,6 +582,12 @@ def build() -> dict[str, bytes]:
     files["publication-v1.json"] = _dump(sfv.publication_doc(), ascii_only=True)
     files["offer-v1.json"] = _dump(sfv.offer_doc(), ascii_only=True)
     files["sponsor-v1.json"] = _dump(sfv.sponsor_doc(), ascii_only=True)
+    # B129 (SPC-37..45): the platform list, a byte copy of the cloud's control-plane/src/social-platforms.json that
+    # fidune_agents/social.py reads (media --showcase, the personal Space doc's showcase.media).
+    from . import experience_draft_vectors
+    files["experience-draft-v1.json"] = _dump(experience_draft_vectors.doc(), ascii_only=True)
+    from . import social
+    files["social-platforms-v1.json"] = social.FILE.read_bytes()
     files["SHA256SUMS"] = sha256sums(files)
     return files
 
