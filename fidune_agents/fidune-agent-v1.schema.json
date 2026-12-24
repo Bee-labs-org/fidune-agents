@@ -17,6 +17,9 @@
       "description": "Execution profile. Version 1 of the reference runner runs lite and core only."},
     "category": {"type": "string", "enum": ["companion", "fitness", "nutrition", "learning", "wellbeing", "professional", "entertainment", "money", "other"],
       "description": "Revision 2 adds 'money' (SCA-08): typed input only, safety.profile 'money', and no money package is submitted before its review gate opens."},
+    "languages": {"type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z]{2,3}$"},
+      "description": "Optional, additive (2026-12-24, BRD-STU SAG-15, BRD-MDL AIS-21). The languages the agent speaks, as lowercase ISO 639 codes (BCP-47 primary subtag, e.g. 'en', 'vi', 'es'), main language first; the bounds are the catalogue entry's (cloud space-wire §15.2). Absent: not declared. A language outside the tested list (fidune_agents/package.py TESTED_LANGUAGES: en, vi) is a validate warning 'languages_untested'; the plane refuses it outside alpha."},
     "based_on": {
       "type": "object", "required": ["id", "version"], "additionalProperties": false,
       "description": "Revision 2 (SPK-10). The package this one was made from, shown on the listing.",

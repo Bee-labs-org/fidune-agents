@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fidune-agents"
-version = "0.2.1"
+version = "0.3.0"
 description = "Reference agents, Space experiences and a small runner for the Fidune Studio package formats (fidune.agent.v1, fidune.experience.v1)"
 readme = "README.md"
 license = "Apache-2.0"

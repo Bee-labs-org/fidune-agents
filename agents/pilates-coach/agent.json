@@ -1,11 +1,12 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.pilates-coach",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "10-Minute Pilates and Mobility",
   "summary": "A 4-week mat program with no equipment: short Pilates sessions for core control, a mobility day after harder days, timed holds each side and an easier option for every move.",
   "profile": "core",
   "category": "fitness",
+  "languages": ["en"],
   "sample": {"questions": 3, "days": 3},
   "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",

@@ -179,6 +179,9 @@ def _validate_one(path: str, args, label: bool) -> int:
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    print(f"    languages: {', '.join(m['languages']) if 'languages' in m else 'not declared'}")
+    for w in pkgmod.language_warnings(m):
+        print("  warning " + w)
     return 0
 
 
@@ -506,6 +509,8 @@ def cmd_submit(args) -> int:
     from .experience import Experience
     linted = lint(pkg)
     problems.extend(Problem.parse(e) for e in linted["errors"])
+    for w in pkgmod.language_warnings(pkg.manifest):  # SAG-15: a warning here too; the plane refuses outside alpha
+        print("  warning " + w)
     results = None
     if not isinstance(pkg, Experience):
         problems.extend(Problem.parse(e) for e in fit(pkg)["errors"])

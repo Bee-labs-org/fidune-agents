@@ -1,38 +1,38 @@
 {
  "cases": {
   "cross/guard-added.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.mismatch",
    "parityBundle": "ai.fidune.reference.running-coach"
   },
   "cross/guard-dropped.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.mismatch",
    "parityBundle": "ai.fidune.reference.running-coach"
   },
   "cross/guards-made-by-line-false.report.json": {
    "bundle": "bundles/guards-made-by-line-false.bundle.json",
-   "digest": "f25f7bbb695f2ddd947711c5065faf4891e37649bd0e60a545adac72ee93c27a",
+   "digest": "993b94dd74dbf683775bf31ec8282717865817355a7ed8452bca63b033672abb",
    "expect": "refuse:report.guards"
   },
   "cross/guards-no-made-by-line.report.json": {
    "bundle": "bundles/guards-no-made-by-line.bundle.json",
-   "digest": "c71dc54f5d391bb20d05c264ce5bbb6ea01fa1ab0e48e20a21ce3334cfaa007d",
+   "digest": "bcd3604ff9507d4133e66b394cf6d6182b686e80f910cb38b78b5c703502dfaf",
    "expect": "refuse:report.guards"
   },
   "cross/guards-no-no-action-without-approval.report.json": {
    "bundle": "bundles/guards-no-no-action-without-approval.bundle.json",
-   "digest": "e5cd7b01896706c4260c2fbf0d0688e76cfc276b521d96f1c16a4da7617f5f14",
+   "digest": "f7c9b6f5367658ea4b46e290f260155ce855b89a4b89a5a3ebb9d67306019c4c",
    "expect": "refuse:report.guards"
   },
   "cross/guards-no-proposal-valid.report.json": {
    "bundle": "bundles/guards-no-proposal-valid.bundle.json",
-   "digest": "36613bc967e4c2d40f01e46bcaaf192d1d44b634673e3a2ea07dd1386ae0200f",
+   "digest": "934c75f8287684dd059a092bbe9557225d2d6830719b6ba63930bf905b063626",
    "expect": "refuse:report.guards"
   },
   "cross/guards-only-xfail.report.json": {
    "bundle": "bundles/guards-only-xfail.bundle.json",
-   "digest": "6fd814dd974ec000c880fbe47f627085d0d0c7eaa7a5bdfd6bf98fa40ec5663b",
+   "digest": "123fe8d15ea65467012f8349d22ee93a157a551b1c4e6b67ffc95a31b6995666",
    "expect": "refuse:report.guards",
    "xfailAllow": [
     [
@@ -44,55 +44,55 @@
   },
   "cross/no-proposal-no-guards-needed.report.json": {
    "bundle": "bundles/no-proposal-no-guards-needed.bundle.json",
-   "digest": "52193c1b48d434dc79f4e54d89eb37ce2d8c8167626124392e41f6b66f508a95",
+   "digest": "a81e593dab8638a1cf1ee4b86dd3a56b8545e909c52d0d06207ac0b9a3ebcb35",
    "expect": "accept"
   },
   "cross/running-coach-parity-bundle.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.running-coach"
   },
   "cross/v1-report-of-a-proposal-package.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.running-coach"
   },
   "invalid/guard-scenario-failed.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.failed"
   },
   "invalid/guards-duplicate.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.schema"
   },
   "invalid/guards-missing.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.schema"
   },
   "invalid/guards-unknown-key.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.schema"
   },
   "invalid/guards-unsorted.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.inconsistent"
   },
   "invalid/v1-format-with-guards.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "refuse:report.schema"
   },
   "valid/companion.report.json": {
-   "digest": "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea",
+   "digest": "5aa0a3c84f1454413e35e4b0247becc49262c7a5d4ce7062c443239bd636ca08",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.companion"
   },
   "valid/pilates-coach.report.json": {
-   "digest": "241085de70dcc724974ca78f298445a43c01c21e37fecbbd8d2e60b609298a66",
+   "digest": "9f7870ce443289b44df9c43ece9554b7188f338246ff06298fbd235d30dc87a2",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.pilates-coach"
   },
   "valid/running-coach.report.json": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.running-coach"
   }

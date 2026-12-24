@@ -75,6 +75,23 @@ class Package:
         return {f["key"]: f for f in self.manifest.get("memory", {}).get("fields", [])}
 
 
+# SAG-15 (BRD-STU, 2026-12-24; BRD-MDL AIS-21): the languages whose crisis, age and red-flag tests have passed. The
+# plane holds the same list (cloud control-plane space-catalogue.ts TESTED_LANGUAGES) and refuses an untested language
+# outside alpha; locally a declared untested language is a warning, never an error.
+TESTED_LANGUAGES = ("en", "vi")
+
+
+def language_warnings(m: dict) -> list[str]:
+    """`[SAG-15.languages_untested]` warnings for the manifest's declared `languages` outside TESTED_LANGUAGES, in
+    the manifest's order. Absent `languages` (not declared) gives none."""
+    untested = [x for x in m.get("languages", []) or [] if x not in TESTED_LANGUAGES]
+    if not untested:
+        return []
+    return [f"[SAG-15.languages_untested] languages: {', '.join(untested)} not in the tested list "
+            f"({', '.join(TESTED_LANGUAGES)}): no passed crisis, age and red-flag tests yet, so the plane refuses it "
+            "outside alpha (alpha lists it with a notice)"]
+
+
 def _load_schema() -> dict:
     return json.loads(SPEC.read_text(encoding="utf-8"))
 

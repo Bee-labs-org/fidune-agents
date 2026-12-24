@@ -20,6 +20,8 @@ Writes:
                                     sources; schema_rev4_vectors.py, phase 19)
   spec/vectors/schema-rev5-v1.json  fidune.schema-rev5-vectors.v1: the same shape for revision 5 (sample, proposal),
                                     plus `supersedes` {earlier file: [case names]} (schema_rev5_vectors.py, phase 23)
+  spec/vectors/schema-rev6-v1.json  fidune.schema-rev6-vectors.v1: the revision 5 shape for revision 6 (languages,
+                                    SAG-15), plus `expect.warnings` and top-level `tested_languages` (schema_rev6_vectors.py)
   spec/vectors/cite-v1.json   fidune.cite-vectors.v1: reply text + passages given -> shown text and cites, plus the
                               prompt line bytes (cite_vectors.py, cite.py; phase 19)
   spec/vectors/review-gates-v1.json fidune.review-gates-vectors.v1: gates file text + manifest -> rule IDs in order
@@ -545,6 +547,10 @@ def build() -> dict[str, bytes]:
     files["schema-rev5-v1.json"] = _dump({"format": schema_rev5_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-5",
                                           "supersedes": {k: list(v) for k, v in schema_rev5_vectors.SUPERSEDES.items()},
                                           "cases": schema_rev5_vectors.cases()})
+    from . import schema_rev6_vectors
+    files["schema-rev6-v1.json"] = _dump({"format": schema_rev6_vectors.FORMAT, "spec": "spec/FORMAT.md#schema-revision-6",
+                                          "supersedes": {}, "tested_languages": list(schema_rev6_vectors.TESTED_LANGUAGES),
+                                          "cases": schema_rev6_vectors.cases()})
     from . import cite_vectors
     files["cite-v1.json"] = _dump(cite_vectors.doc(), ascii_only=True)
     from . import review_gate_vectors

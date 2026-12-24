@@ -21,6 +21,7 @@ tests/scenarios.jsonl synthetic scenarios
 | `version` | `1.0.0` for a first draft |
 | `name`, `summary` | What it does, plainly. No claims of results, reviews or endorsements |
 | `profile` | `lite` (talks, remembers, plans meals) or `core` (delivers a program of weeks and sessions) |
+| `languages` | Optional (schema revision 6, SAG-15): the languages the agent speaks, 1 to 5 lowercase ISO 639 codes, main one first, e.g. `["en"]` or `["es", "en"]`. Write only languages the instructions and scenarios really cover. Only `en` and `vi` have passed Fidune's crisis, age and red-flag tests: `validate` warns `SAG-15.languages_untested` for any other, and the plane refuses it outside alpha. Absent means not declared |
 | `category` | `fitness`, `nutrition`, `learning`, `wellbeing`, `professional`, `entertainment`, `other`. (`companion` needs extra rules; romantic companions are not offered at launch) |
 | `creator` | `{name, url?, replies_by}`; `replies_by` is `human` if a person answers Ask the Creator, else `none` |
 | `license` | `{code: "Apache-2.0" or the creator's, content: the content licence, notes}`. Say "not reviewed by <professional>" until a qualified person has reviewed it |

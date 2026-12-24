@@ -256,7 +256,7 @@ class Checker(unittest.TestCase):
         dup = self.data[:-1] + b',"ready":true}'
         self.assertEqual(report.check(dup, self.digest), "refuse:report.schema")
         self.assertEqual(report.check(self.data, "0" * 64), "refuse:report.digest")
-        self.assertEqual(report.check(self.data, self.digest, "0.3.0"), "refuse:report.runner")
+        self.assertEqual(report.check(self.data, self.digest, "0.4.0"), "refuse:report.runner")  # above this runner (0.3.0)
         self.assertEqual(report.check(self.data, self.digest, "0.10.0"), "refuse:report.runner")  # numeric, not text
         d = json.loads(self.data)
         d["scenarios"].append(dict(d["scenarios"][0]))

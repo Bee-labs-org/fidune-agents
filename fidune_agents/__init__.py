@@ -5,4 +5,4 @@ A small, dependency-free reference implementation of the Fidune Studio package f
 creators and developers to try, copy and adapt. It is not the Fidune production runtime.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"

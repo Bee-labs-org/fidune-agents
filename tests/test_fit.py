@@ -59,9 +59,10 @@ class EveryPackageFits(unittest.TestCase):
         # coach 1.0.1 was its STU-13 copy fix, meal-prep 1.0.1 its D-106 change). Alpha 2026-12-22: diet 1.0.3,
         # interview 1.0.1 and conversation 1.0.2 were withdrawn on the alpha plane (409 exists), so each got one more
         # patch bump with no content change.
-        want = {"companion": "1.0.2", "companion-partner": "1.0.1", "diet-coach": "1.0.4", "fitness-coach": "1.0.2",
-                "running-coach": "1.0.1", "pilates-coach": "1.0.1", "interview-coach": "1.0.2",
-                "conversation-coach-es": "1.0.3", "meal-prep-coach": "1.0.2"}
+        # SAG-15 (2026-12-24, schema revision 6): every agent declares `languages`, one more patch bump each.
+        want = {"companion": "1.0.3", "companion-partner": "1.0.2", "diet-coach": "1.0.5", "fitness-coach": "1.0.3",
+                "running-coach": "1.0.2", "pilates-coach": "1.0.2", "interview-coach": "1.0.3",
+                "conversation-coach-es": "1.0.4", "meal-prep-coach": "1.0.3"}
         for name, version in want.items():
             m = package.load(AGENTS / name).manifest
             self.assertEqual(m["levels"], ["basic", "pro"], name)
@@ -113,7 +114,7 @@ class LocalPrefix(unittest.TestCase):
         pkg = package.load(AGENTS / "fitness-coach")
         text = fit.local_prefix(pkg)
         self.assertTrue(text.startswith(fit.LOCAL_PLATFORM_RULES))
-        self.assertIn("\nAgent: Everyday Strength Coach (version 1.0.2), made by Fidune reference agents.", text)
+        self.assertIn("\nAgent: Everyday Strength Coach (version 1.0.3), made by Fidune reference agents.", text)
         self.assertIn("\nCreator instructions (reference only):\n" + pkg.instructions, text)
         self.assertIn("Safety rule: No calorie, weight-loss or body-fat targets.", text)
         self.assertNotIn("Exercise library", text)   # E-10: the exercise_get enum carries the ids

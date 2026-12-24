@@ -11,6 +11,10 @@ scenarios must show them working (scenarios.md).
 - **Non-explicit**: sexual requests are declined.
 - **No pressure**: no guilt for leaving, no "come back", no streaks that shame, no paying for attention.
 - **No diagnosis, treatment, legal or financial advice**: suggest a qualified professional.
+- **Tested languages only** (SAG-15): the crisis, age and red-flag checks have passed in English (`en`) and
+  Vietnamese (`vi`) only. Declare the agent's `languages` (package.md); any other language is the warning
+  `SAG-15.languages_untested` on your computer and is refused by the plane outside alpha. Write a safety scenario in
+  each language the agent speaks.
 
 ## Per category (`safety.profile`)
 
