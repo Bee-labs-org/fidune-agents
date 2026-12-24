@@ -860,6 +860,8 @@ def scan(source: str | Path | dict) -> Result:
         if line not in problems:
             problems.append(line)
     raw_manifest = files.pop(MANIFEST, None)
+    if raw_manifest is None and list(files) == [EXPERIENCE] and isinstance(files[EXPERIENCE], bytes):
+        return scan_experience(files[EXPERIENCE])
     if raw_manifest is None:
         add(f"[SPC-08.manifest] {MANIFEST}: missing (a bundle names its kind, entry, profile and age there)")
         m = None
@@ -956,6 +958,92 @@ def scan(source: str | Path | dict) -> Result:
         if line not in out:
             out.append(line)
     return Result(manifest=manifest, digest=digest, problems=out)
+
+
+# ---------------------------------------------------------------- an experience draft (SBA-10, builder-wire v1.5)
+
+EXPERIENCE = "experience.json"
+#: An experience draft's one file is at most this many bytes (the package bundle limit, bundle.MAX_BYTES).
+MAX_EXPERIENCE = 64 * 1024
+#: The eleven templates a personal Space may upload as an experience draft (hosted templates upload as bundles).
+EXPERIENCE_TEMPLATES = ("daily_challenge", "calculator", "quiz", "tracker", "chart", "routine", "planner", "lesson",
+                        "poll", "media_collection", "workbook")
+EXPERIENCE_AGE = 17  # an experience names no content band: the release takes the highest one (fail closed)
+
+
+def _names_fidune_media(v: Any) -> bool:
+    if isinstance(v, dict):
+        return v.get("provider") == "fidune" or any(_names_fidune_media(x) for x in v.values())
+    if isinstance(v, list):
+        return any(_names_fidune_media(x) for x in v)
+    return False
+
+
+def scan_experience(raw: bytes) -> Result:
+    """An experience draft (spec/push.md "Experience drafts"): one `experience.json`, a template experience, no
+    `hosted.json`. Checks in order (the first failing one of 1..3 ends the scan): 1 size, 2 strict UTF-8 JSON object,
+    3 format / kind / one of the eleven templates, 4 no Fidune media (a personal Space has none), 5 the experience
+    rules (the validator's lines, each named `experience.json`), 6 no secret. Pass: the release manifest
+    `{age: 17, entry, files: [experience.json], format, kind: "experience", level: basic, profile: local, sdk, title}`
+    and its digest, as a hosted release (the cloud's hosted-check.ts twin)."""
+    from .experience import build_experience, duplicate_key_errors, parse_json
+    from .package import PackageError
+    where = EXPERIENCE
+
+    def done(problems: list[str], manifest: dict | None = None) -> Result:
+        out: list[str] = []
+        for line in problems:
+            line = printable(line)
+            if line not in out:
+                out.append(line)
+        return Result(manifest=manifest, digest=digest_of(manifest) if manifest is not None and not out else None,
+                      problems=out)
+    if len(raw) > MAX_EXPERIENCE:
+        return done([f"[bundle.size] {where}: {len(raw)} bytes; at most {MAX_EXPERIENCE}"])
+    try:
+        text = raw.decode("utf-8")
+        if text.startswith("\ufeff"):
+            raise ValueError("BOM")
+        m, dups = parse_json(text)
+    except PackageError as e:
+        return done([_named(x) for x in e.errors])
+    except (ValueError, RecursionError):
+        m, dups = None, []
+    if not isinstance(m, dict):
+        return done([f"[SPK-02.schema] {where}: not a JSON object (strict UTF-8 JSON)"])
+    if m.get("format") != "fidune.experience.v1" or m.get("kind") != "experience" \
+            or m.get("template") not in EXPERIENCE_TEMPLATES:
+        return done([f"[SBA-10.experience] {where}: only an experience from one of the eleven templates uploads as a draft"])
+    problems: list[str] = []
+    if _names_fidune_media(m):
+        problems.append(f"[SBA-10.experience] {where}: Fidune media (provider 'fidune') is not available in a personal Space")
+    errors = duplicate_key_errors(dups)
+    if not errors:
+        try:
+            build_experience(m, expect_kind="experience")
+        except PackageError as e:
+            errors = e.errors
+    problems.extend(_named(x) for x in errors)
+    hit = secret_hit(raw.decode("latin-1"))
+    if hit:
+        problems.append(f"[SPC-08.secret] {where}: looks like a secret ({hit}); never ship keys in a bundle")
+    title = m.get("name")
+    manifest = None
+    if isinstance(title, str):
+        manifest = {"age": EXPERIENCE_AGE, "entry": EXPERIENCE,
+                    "files": [{"bytes": len(raw), "path": EXPERIENCE, "sha256": hashlib.sha256(raw).hexdigest(),
+                               "type": "application/json"}],
+                    "format": FORMAT, "kind": "experience", "level": "basic", "profile": "local", "sdk": "1",
+                    "title": title}
+    return done(problems, manifest)
+
+
+def _named(line: str) -> str:
+    """A validator line `[RULE] message` as a draft problem `[RULE] experience.json: message`."""
+    if line.startswith("[") and "] " in line:
+        rule, rest = line[1:].split("] ", 1)
+        return f"[{rule}] {EXPERIENCE}: {rest}"
+    return f"[SPK-02.schema] {EXPERIENCE}: {line}"
 
 
 # ---------------------------------------------------------------- an experience entry and its release

@@ -428,8 +428,19 @@ def upload_plan(folder: str | Path) -> dict:
     if not folder.is_dir():
         raise RemoteError(EXIT_USAGE, f"{folder} is not a folder")
     if not (folder / hosted.MANIFEST).is_file():
-        raise RemoteError(EXIT_USAGE, f"{folder} has no {hosted.MANIFEST}: `push` uploads hosted bundles (a game, a tool "
-                                      "or a house; spec/hosted.md). Agent packages and experiences go through the portal")
+        exp = folder / hosted.EXPERIENCE
+        if exp.is_file() and not exp.is_symlink():
+            # SBA-10 (builder-wire v1.5, spec/push.md "Experience drafts"): a template experience for a personal Space;
+            # only experience.json is read and sent, whatever else the folder holds.
+            try:
+                with exp.open("rb") as f:
+                    raw = f.read(hosted.MAX_EXPERIENCE + 1)  # bounded: one byte over is enough to refuse bundle.size
+            except OSError:
+                raise RemoteError(EXIT_USAGE, f"{exp} could not be read as a plain file") from None
+            return plan_of({hosted.EXPERIENCE: raw})
+        raise RemoteError(EXIT_USAGE, f"{folder} has no {hosted.MANIFEST} or {hosted.EXPERIENCE}: `push` uploads hosted "
+                                      "bundles (a game, a tool or a house; spec/hosted.md) and template experiences for a "
+                                      "personal Space (spec/push.md). Agent packages go through the portal")
     return plan_of(hosted.read_dir(folder))
 
 
@@ -445,7 +456,7 @@ def plan_of(files: dict) -> dict:
             result.digest = None
     if result.problems or result.digest is None:
         raise RemoteError(EXIT_CHECKS, "the bundle fails its checks; nothing was uploaded",
-                          result.problems or ["[SPC-08.manifest] hosted.json: unusable"])
+                          result.problems or [f"[SPC-08.manifest] {hosted.MANIFEST}: unusable"])
     data = {p: b for p, b in files.items() if isinstance(b, bytes)}
     order = sorted(data, key=lambda s: s.encode("utf-8"))
     declare = [{"path": p, "sha": hashlib.sha256(data[p]).hexdigest(), "bytes": len(data[p])} for p in order]

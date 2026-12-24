@@ -66,8 +66,9 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
 
 ## push
 
-1. Locally, before any request: the folder must hold `hosted.json` (games, tools, houses; agent packages and
-   experiences go through the portal), it is read once (`hosted.read_dir`), and `hosted.scan` (plus `place.js` for a
+1. Locally, before any request: the folder must hold `hosted.json` (games, tools, houses) or, for a personal Space,
+   `experience.json` (a template experience, "Experience drafts" below; agent packages and a creator package
+   Space's experiences go through the portal). It is read once (`hosted.read_dir`), and `hosted.scan` (plus `place.js` for a
    Fidune house template) must pass: else exit 1 with the problems, nothing sent. The bytes uploaded are the bytes
    checked. `--note` is at most 200 characters without control characters (hosted_begin's rule).
 2. `tools/call upload_draft {files: declare, note?}`: `declare` is every file, `hosted.json` included, as
@@ -86,6 +87,39 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
    `submit_draft` (the owner's list shows it as ready for review; still not a publish). The last line says to open
    Fidune on the iPhone to preview and publish.
 5. `--space <id>` refuses (exit 3) unless the login is for that Space (a grant is one Space, SBA-04).
+
+### Experience drafts (SBA-10, builder-wire v1.5, 2026-12-24)
+
+A personal Space's owner may also draft a **template experience**: a folder whose `experience.json` is a
+`fidune.experience.v1` manifest of kind `experience` with one of the eleven templates (`daily_challenge`,
+`calculator`, `quiz`, `tracker`, `chart`, `routine`, `planner`, `lesson`, `poll`, `media_collection`, `workbook`)
+and no `hosted.json`. Only `experience.json` is read and sent (other files in the folder are ignored); it travels the
+same draft, check, preview and owner-publishes path as a hosted bundle (`upload_draft`, `check_bundle`, `push`).
+
+`hosted.scan` (and the server's `hosted-check.ts scan`) take this branch when the upload is exactly one file,
+`experience.json`, and there is no `hosted.json` (any other file next to it is the hosted `SPC-08.manifest` problem).
+Checks in this order; the first failing one of 1 to 3 ends the scan:
+
+1. `[bundle.size] experience.json: <n> bytes; at most 65536`.
+2. `[SPK-02.schema] experience.json: …`: strict UTF-8 (no BOM) JSON whose top level is an object.
+3. `[SBA-10.experience] experience.json: only an experience from one of the eleven templates uploads as a draft`:
+   `format` is `fidune.experience.v1`, `kind` is `experience` and `template` is one of the eleven.
+4. `[SBA-10.experience] experience.json: Fidune media (provider 'fidune') is not available in a personal Space`:
+   any object anywhere in the manifest with `"provider": "fidune"`.
+5. The experience rules (`experience.build_experience`, the validator's rule ids, each line naming
+   `experience.json`). The server stops at the first refusal; the CLI lists every one: compare rule ids, not counts.
+6. `[SPC-08.secret] experience.json: looks like a secret (…)` (the hosted secret patterns over the Latin-1 view).
+
+When nothing fails, the release manifest is (canonical JSON as for hosted, `hosted.canonical`):
+`{"age": 17, "entry": "experience.json", "files": [{"bytes", "path": "experience.json", "sha256", "type":
+"application/json"}], "format": "fidune.hosted.v1", "kind": "experience", "level": "basic", "profile": "local",
+"sdk": "1", "title": <the manifest's name>}`, and the digest is its sha256. `age` is always 17: an experience names
+no content band, so the release takes the highest one (fail closed); the owner confirms "for adults" at publish. The
+server signs it as any release; the owner previews it from Drafts on the iPhone and publishes it into the Space
+(`<space>.h<n>`). There is no local preview of a template experience (the preview server plays hosted bundles only).
+Only a user Space (`u:` owner) publishes one; on a creator package Space the server fails the draft with
+`SBA-10.experience` (a package Space's experiences are submitted in the portal). Showcase links and the rest of the
+personal Space are not drafts: the owner edits them in the app (`rules/personal-space.md`).
 
 ### A stopped upload: `--resume <draft>`
 
@@ -165,6 +199,11 @@ only (no text that could hold a token).
 expect: {declare, parts, calls, digest}}]}` (`fidune_agents/push_vectors.py`): what the CLI declares, how it cuts and
 packs the parts, and the digest. A twin (the builder door's hosted adapter, the portal's `hosted-upload.js`) given the
 same files must declare the same list and reach the same digest (SBA-08). Frozen at tag `push-v1`.
+
+`experience-draft-v1.json` (`fidune.experience-draft-vectors.v1`, builder-wire v1.5, 2026-12-24,
+`fidune_agents/experience_draft_vectors.py`): `cases` give one `experience.json` (and no `hosted.json`) to the scan
+and expect its rule ids, or the experience release manifest and digest; `push` is what the CLI declares, cuts and
+sends for the quiz starter, in push-v1's shape. The cloud's `hosted-check.ts` and builder door replay both.
 
 `push-v2.json` (`fidune.push-vectors.v2`, builder-wire v1.4 per-part `need`, `push_vectors.doc_v2`): `sets` of files
 (each with its `declare`, part counts and digest; `same_as` names a push-v1 case with the same files and digest), and

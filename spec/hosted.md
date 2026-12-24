@@ -159,6 +159,8 @@ python3 -m fidune_agents bundle --hosted examples/hosted/reaction-game   # the r
 "entries": [{name, entry, release, digest, expect}]}`. `files` is `{path: <standard base64>}` exactly as uploaded
 (`hosted.json` included), or `{path: {"$repeat": <base64 chunk>, "times": n}}` for the decoded chunk repeated n times.
 `expect.problems` is the sorted set of rule ids; when empty, `expect.digest` and `expect.manifest` are the release.
+An experience draft (one `experience.json` and no `hosted.json`; spec/push.md "Experience drafts", 2026-12-24) has
+its own file, `spec/vectors/experience-draft-v1.json`; this one stays frozen.
 Adversarial cases include Unicode, `..%2f` and backslash paths, a BOM-prefixed page, a full-width `ｆetch` (a different
 identifier: accepted), `fetch` and `"\x66etch"` escapes (refused), URLs inside comments (accepted) and behind the
 short comment `<!-->` (refused), character references and tabs in a scheme, CSS escapes, minified one-liners, a

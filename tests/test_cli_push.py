@@ -358,13 +358,51 @@ class Push(World):
         self.assertIn("[SPC-24.place]", out)
         self.assertEqual(self.door.log, [])
 
-    def test_only_hosted_bundles_are_pushed(self):
-        for folder in (STARTERS / "lite-agent", STARTERS / "experience-quiz", STARTERS / "reaction-game"):
+    def test_only_hosted_bundles_and_experience_drafts_are_pushed(self):
+        # SBA-10 (builder-wire v1.5): a template experience pushes too (test_push_an_experience_draft); an agent
+        # package, a package Space and a hosted kit's parent folder do not.
+        for folder in (STARTERS / "lite-agent", STARTERS / "space", STARTERS / "reaction-game"):
             code, _, err = self.cli("push", str(folder), "--env", "local")
             self.assertEqual(code, 2, folder)
             self.assertIn("hosted.json", err)
+            self.assertIn("experience.json", err)
         code, _, _ = self.cli("push", str(Path(self.tmp.name) / "missing"), "--env", "local")
         self.assertEqual(code, 2)
+        self.assertEqual(self.door.log, [])
+
+    def test_push_an_experience_draft_sends_only_experience_json(self):
+        """SBA-10: a folder with experience.json and no hosted.json pushes that one file; the server's digest is the
+        local one and the experience-draft-v1 vector's push case."""
+        folder = self.copy(STARTERS / "experience-quiz")
+        (folder / "notes.txt").write_text("my own notes, never sent\n")
+        code, out, err = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        doc = json.loads((ROOT / "spec" / "vectors" / "experience-draft-v1.json").read_text())
+        (case,) = doc["push"]
+        self.assertIn(f"digest={case['expect']['digest']}", out)
+        self.assertIn("Checked locally: experience 'Five quick questions'", out)
+        calls = self.mcp_calls()
+        self.assertEqual(calls[0]["params"]["arguments"]["files"], case["expect"]["declare"])
+        sent = [[{"path": f["path"], "part": f["part"], "parts": f["parts"], "bytes": len(base64.b64decode(f["b64"]))}
+                 for f in c["params"]["arguments"]["files"]] for c in calls[1:]]
+        self.assertEqual(sent, case["expect"]["calls"])
+        (d,) = self.door.drafts.values()
+        self.assertEqual((d["state"], d["digest"]), ("ready", case["expect"]["digest"]))
+
+    def test_an_experience_with_fidune_media_is_refused_locally(self):
+        folder = self.copy(STARTERS / "experience-media-collection")
+        code, out, err = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 1)
+        self.assertIn("[SBA-10.experience] experience.json: Fidune media", out)
+        self.assertEqual(self.door.log, [])
+
+    def test_an_oversized_experience_is_refused_reading_only_its_limit(self):
+        folder = Path(self.tmp.name) / "big"
+        folder.mkdir()
+        (folder / "experience.json").write_bytes(b" " * (hosted.MAX_EXPERIENCE + 5000))
+        code, out, _ = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 1)
+        self.assertIn(f"[bundle.size] experience.json: {hosted.MAX_EXPERIENCE + 1} bytes", out)
         self.assertEqual(self.door.log, [])
 
     def test_a_long_note_is_refused_before_any_request(self):
