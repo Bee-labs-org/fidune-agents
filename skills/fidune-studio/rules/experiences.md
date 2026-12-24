@@ -66,4 +66,19 @@ The Showcase tab shows the owner's content from other platforms, read-only (SPC-
 - Nothing is fetched when the Space is checked; Fidune names the provider and loads a player only on a tap. No
   reward, streak or check-in is tied to watching.
 
+This section is a **package** Space's `space.json` (a creator's Space submitted in the portal). A person's **personal
+Space** (`fidune.userspace.v1`) has a wider Showcase (B129: X, YouTube channels, Instagram, Threads, Bluesky, Spotify,
+Vimeo, SoundCloud, …; `python3 -m fidune_agents media --showcase "<url>"`) and is edited in the Fidune app, never
+uploaded: rules/personal-space.md. Follower numbers are never typed into any file: the app and the server read or
+verify them (SPC-40 to SPC-43).
+
+## An experience as a draft in a personal Space (SBA-10)
+
+The owner of a personal Space can upload one of the eleven template experiences as a **draft**: the folder holding
+its `experience.json` (no `hosted.json`), with the connector's `upload_draft` or `fidune-agents push <folder>`. The
+server runs the same experience rules, refuses Fidune media (`fidune` provider: not in a personal Space) and anything
+else in the folder is not sent. The owner previews the draft on the iPhone (Space > Drafts) and publishes it; the app
+then shows its id, `<space>.h<n>`. There is no local preview of a template experience: `scripts/check.sh` validates
+it, and the iPhone is where it is played first. A creator's package Space submits its experiences in the portal.
+
 Run `scripts/check.sh --space <space folder> <every experience and kit>` before handing back.

@@ -5,7 +5,10 @@
 # An item is one of:
 #   an agent package (folder, agent.json or card.md): validate --strict --pii (money lints), fit (Studio Free, on the
 #     device), its scenarios, and the `submit` pre-check (which uploads nothing);
-#   an experience or a Space (folder with experience.json or space.json): validate --strict --pii;
+#   an experience or a Space (folder with experience.json or space.json): validate --strict --pii (a template
+#     experience has no local preview: it is played first on the iPhone, from Drafts or after publishing);
+#   a personal Space doc (STD-84: a .json file whose format is fidune.userspace.v1, or a folder with userspace.json):
+#     validate --strict --pii (the server's userspace.* rules); the owner enters it in the app, nothing is uploaded;
 #   a launch kit (SGR-03: a .json file whose format is fidune.launch-kit.v1, or a folder with launch-kit.json):
 #     validate --strict --pii (SGR-03.* rule ids); it stays on the creator's computer, nothing is sent;
 #   a Space record (a publication or an offer: a .json file whose format is fidune.publication.v1 or fidune.offer.v1,
@@ -79,6 +82,10 @@ for item in "$@"; do
     hosted "$item" ""
   elif [ -d "$item" ] && { [ -f "$item/experience.json" ] || [ -f "$item/space.json" ]; }; then
     echo "== $item (experience)"
+    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+  elif { [ -d "$item" ] && [ -f "$item/userspace.json" ]; } || \
+       { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.userspace\.v1"' "$item"; }; then
+    echo "== $item (personal Space: the owner enters it in the Fidune app; nothing is uploaded)"
     "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && [ -f "$item/launch-kit.json" ]; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.launch-kit\.v1"' "$item"; }; then

@@ -54,7 +54,11 @@ Rule ids `validate` names: `SGR-03.schema`, `SGR-03.text`, `SGR-03.link`, `SGR-0
 
 ## Check and hand back
 
-Run `scripts/check.sh <launch-kit.json or its folder>` until it prints `CHECKS PASSED`. Hand back the file and say:
+Run `scripts/check.sh <launch-kit.json or its folder>` until it prints `CHECKS PASSED`. When the creator wants the
+texts ready to paste, `python3 -m fidune_agents launch-kit <kit> --link https://fidune.ai/s/<space id>` prints them
+with `{space_link}` filled in (the kit must pass its checks first). The link must be the Space's permanent link by its
+ID (the Space screen in the app shows it); a username address `fidune.ai/s/@name` is refused, because it breaks when
+the username changes (SGR-01). The kit file itself keeps `{space_link}`. Hand back the file and say:
 "Edit anything you like, then post it yourself. Fidune never posts for you, and nothing was sent." Advice only, never
 a block (SGR-05): if the Space has fewer than three free items, nothing to try, or no date for something new, say so
 once and suggest what to add.

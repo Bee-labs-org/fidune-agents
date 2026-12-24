@@ -54,7 +54,7 @@ jobs:
       - name: Hosted bundle examples pass the quarantine checks (spec/hosted.md, SPC-08, SPC-27)
         run: python3 -m fidune_agents validate examples/hosted/* houses/*
       - name: Skill v2 starters pass the skill's own checks (every kind, with the starter Space; SBA-01, SBA-02)
-        run: sh skills/fidune-studio/scripts/check.sh --space skills/fidune-studio/starters/space skills/fidune-studio/starters/reaction-game skills/fidune-studio/starters/quiz-game skills/fidune-studio/starters/tip-calculator skills/fidune-studio/starters/room-house skills/fidune-studio/starters/experience-*
+        run: sh skills/fidune-studio/scripts/check.sh --space skills/fidune-studio/starters/space skills/fidune-studio/starters/reaction-game skills/fidune-studio/starters/quiz-game skills/fidune-studio/starters/tip-calculator skills/fidune-studio/starters/room-house skills/fidune-studio/starters/personal-space skills/fidune-studio/starters/experience-*
       - name: Money lints on every reference package (validate --strict; SLS-08, FPD-8, SPC-12)
         run: |
           dirs=$(sh .github/scripts/space-package-dirs.sh examples/space) || exit 1

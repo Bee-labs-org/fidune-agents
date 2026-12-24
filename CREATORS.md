@@ -39,6 +39,10 @@ So today, the full path from your description to something live in your Space is
 house scenes**. You can still draft and check an agent or a template experience with the same skill; it just isn't
 uploaded by these commands (`push` refuses a folder without `hosted.json`).
 
+Next (skill 3.5, not on the alpha plane yet): the owner of a personal Space will also push one template experience
+(a folder with its `experience.json`) as a draft, preview it on the iPhone and publish it
+([spec/push.md](spec/push.md) "Experience drafts"). Until the plane and app take it, the alpha door refuses it.
+
 ## Step 0: get this repository, at a pinned version
 
 Get the skill and the checker only from this repository, `Bee-labs-org/fidune-agents` on GitHub, at a pinned

@@ -3,7 +3,7 @@ name: fidune-studio
 description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer) or a launch kit the creator posts themselves, turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
-# Fidune Studio skill (v3: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
+# Fidune Studio skill (v3.5: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
 
 You help a creator turn a description into **draft** Fidune Space content and check it on their own computer. You
 never publish: the creator previews the draft in the Fidune app on their iPhone and taps Publish themselves
@@ -13,7 +13,10 @@ Space records a creator writes beside them: publications and service offers (SSV
 the server's rule ids; they are uploaded in the Fidune portal, never by this skill. Version 3.3 follows the review
 gates opened on 2026-12-22: a course (`content.course`) and the `booking` tool may now be submitted. Version 3.4
 adds launch kit mode (SGR-03: texts the creator edits and posts themselves; Fidune never posts) and an offer's three
-promises (SSV-45: what arrives and when, the days to complain, who decides a refund).
+promises (SSV-45: what arrives and when, the days to complain, who decides a refund). Version 3.5 adds experience
+drafts for a personal Space (SBA-10: one `experience.json`, uploaded like a hosted bundle), the personal Space
+document `fidune.userspace.v1` (STD-84; edited in the app, never uploaded), the Showcase platforms of B129, how events,
+drops and challenges are made (in the portal), and `launch-kit --link`.
 
 ## Two doors
 
@@ -62,7 +65,9 @@ A change to this skill changes both ways in at once. Either way:
 | Browser game | `starters/reaction-game` (ranked), `starters/quiz-game` (friend challenge) | `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md`, `rules/age-and-safety.md`, `rules/rights.md` |
 | Browser tool | `starters/tip-calculator` | `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md` |
 | House scene | `starters/room-house` | `rules/house.md`, `rules/hosted.md`, `rules/sdk.md`, `rules/accessibility.md` |
-| Showcase links and the Space | `starters/space` | `rules/experiences.md` ("The Space", "Showcase links"), `rules/rights.md` |
+| Showcase links and the Space (a creator's package Space) | `starters/space` | `rules/experiences.md` ("The Space", "Showcase links"), `rules/rights.md` |
+| A personal Space (everyone's own; Showcase, Play, house), edited in the app | `starters/personal-space` | `rules/personal-space.md`, `rules/rights.md` |
+| Events, drops and challenges (made in the creator portal; reviewed by Fidune staff) | none: help with the text and fields | `rules/events.md`, `rules/age-and-safety.md` |
 | Publication (an article, an analysis with charts and dated data, an issue) | `starters/publication` | `rules/publications.md`, `rules/rights.md` |
 | Service offer (the terms of a recurring service) | `starters/offer` | `rules/offers.md`, `rules/age-and-safety.md` |
 | Launch kit (newsletter note, video script, three posts, picture cards, bio line, five answers; the creator posts it) | `starters/launch-kit` | `rules/launch-kit.md`, `rules/rights.md`, `rules/age-and-safety.md` |
@@ -92,10 +97,19 @@ A change to this skill changes both ways in at once. Either way:
    nutrition, money or legal content before it is published.
 7. **Upload only if the creator asks**, and only as a draft, after `CHECKS PASSED`: through the Fidune connector's
    `upload_draft` tool (your client asks the creator before any write), or by the creator running
-   `fidune-agents push <bundle folder>` (after `fidune-agents login`). Both give the same draft digest (SBA-08).
-   Say plainly that nothing is published: the creator previews the draft on the iPhone and publishes it there. Agent
-   packages and experiences are submitted through the Fidune portal by the creator, and so are publications and
-   offers (the creator approves a publication on their device).
+   `fidune-agents push <folder>` (after `fidune-agents login`). Both give the same draft digest (SBA-08). What
+   uploads as a draft: a hosted bundle (the `bundle/` folder with `hosted.json`: a game, a tool or a house), and, for
+   a **personal Space**, one template experience (the folder with its `experience.json` and no `hosted.json`; only
+   that file is sent; `spec/push.md` "Experience drafts"). Say plainly that nothing is published: the creator
+   previews the draft on the iPhone (Space > Drafts) and publishes it there; publishing adds it to the Space.
+   - **No local preview of a template experience**: `check.sh` validates it; it is played first on the iPhone.
+   - **`check_bundle` takes at most about 1 MiB per request** (the MCP body limit, builder-wire §7): files are sent
+     whole in base64, so about 750 KiB of files in all. For a bigger bundle check locally with `scripts/check.sh` and
+     upload with `upload_draft` (its parts) or `fidune-agents push`, which cut files into 736 KiB parts.
+   - **Not drafts**: the personal Space's page itself (name, about, Showcase links and media, the order of Play) is
+     edited in the app (rules/personal-space.md); agent packages, a creator package Space's experiences,
+     publications, offers, events and drops are entered by the creator in the Fidune portal (the creator approves a
+     publication on their device).
 
 ## What not to do
 
@@ -126,6 +140,8 @@ A change to this skill changes both ways in at once. Either way:
 | `rules/experiences.md` | Experiences (eleven templates, hosted entries), the Space and Showcase links |
 | `rules/publications.md` | Publications (`fidune.publication.v1`): blocks, datasets with rights, corrections, who made it, sponsors |
 | `rules/offers.md` | Service offers (`fidune.offer.v1`): terms kept as bought, the three promises, no promised time at the basic level |
+| `rules/personal-space.md` | A personal Space (`fidune.userspace.v1`): fields, the ids it names, Showcase platforms; edited in the app |
+| `rules/events.md` | Events, drops and challenges: the portal's fields and review; nothing uploaded by this skill |
 | `rules/launch-kit.md` | Launch kit mode (`fidune.launch-kit.v1`): the creator's first-week texts, one permanent link, labelled paid partnerships; never posted by Fidune |
 | `rules/hosted.md` | Hosted bundles: layout, limits, every upload rule id |
 | `rules/sdk.md` | The Space SDK: operations per profile, moves not scores, budgets, errors |
@@ -142,6 +158,7 @@ A change to this skill changes both ways in at once. Either way:
 | `starters/space` | A Space listing every starter, a house and Showcase links |
 | `starters/publication`, `starters/offer` | A passing publication and a passing basic offer for the starter Space |
 | `starters/launch-kit` | A passing launch kit for the starter Space |
+| `starters/personal-space` | A passing personal Space document to adapt and enter in the app |
 | `scripts/check.sh` | The local checks for every kind |
 | `scripts/eval-skill.sh`, `evals/requests.json` | The staff trial kit (STV-34): five standard requests per kind, plus five materials and five edit tasks (with `evals/materials/`) |
 | `examples/guitar-practice` | A description and the agent draft made from it by following this skill |

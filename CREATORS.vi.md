@@ -43,6 +43,10 @@ Vậy hiện nay, đường đi trọn vẹn từ mô tả tới thứ đang ch�
 cảnh ngôi nhà**. Bạn vẫn soạn và kiểm tra được agent hay trải nghiệm theo mẫu bằng cùng skill, chỉ là các lệnh này
 không tải chúng lên (`push` từ chối thư mục không có `hosted.json`).
 
+Sắp có (skill 3.5, chưa có trên plane alpha): chủ một Space cá nhân sẽ push được một trải nghiệm theo mẫu (thư mục có
+`experience.json`) thành bản nháp, xem trước trên iPhone rồi tự đăng ([spec/push.md](spec/push.md) "Experience
+drafts"). Khi plane và app chưa nhận, cổng alpha sẽ từ chối.
+
 ## Bước 0: lấy repo này, ở một phiên bản cố định
 
 Chỉ lấy skill và bộ kiểm tra từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phiên bản cố định. Đã có

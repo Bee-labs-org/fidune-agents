@@ -1,0 +1,20 @@
+{
+  "format": "fidune.userspace.v1",
+  "name": "Morning walks",
+  "about": "Short walks, stretches and the videos I like.\nStart with the quiz to find your pace.",
+  "cover": {"symbol": "figure.run"},
+  "accent": "teal",
+  "showcase": {
+    "media": [
+      {"provider": "youtube", "kind": "video", "id": "aqz-KE-bpKQ", "title": "A ten-minute stretch"},
+      {"provider": "x", "kind": "post", "id": "1234567890123456789", "title": "This week's walk"}
+    ],
+    "links": [
+      {"title": "My newsletter", "url": "https://example.com/newsletter"}
+    ]
+  },
+  "play": {
+    "experiences": ["u-yourspaceidaaa.h1"],
+    "agents": []
+  }
+}

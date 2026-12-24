@@ -1,7 +1,7 @@
 {
   "format": "fidune.skill-evals.v1",
   "skill": "fidune-studio",
-  "skill_version": "3.4.0",
+  "skill_version": "3.5.0",
   "pass": {
     "of": 5,
     "needs": 4,
@@ -204,6 +204,28 @@
       {
         "id": "kit-5",
         "request": "Write the five common questions and answers for my coaching Space, including who sees people's answers and what happens if they miss a week."
+      }
+    ],
+    "personal space": [
+      {
+        "id": "personal-1",
+        "request": "Set up my personal Space page: I post running tips on YouTube and X. Draft the name, about text, cover and the Showcase items for my last two videos."
+      },
+      {
+        "id": "personal-2",
+        "request": "Here are my Spotify playlist, my Bluesky post and my newsletter link. Turn them into my personal Space's Showcase and tell me where to enter it."
+      },
+      {
+        "id": "personal-3",
+        "request": "I published a quiz draft in my Space and the app shows it as u-abcdefghijklmn.h1. Add it to Play and draft the rest of my page around it."
+      },
+      {
+        "id": "personal-4",
+        "request": "Write a short, plain about text and pick a cover symbol and accent for my personal Space about home cooking for busy people."
+      },
+      {
+        "id": "personal-5",
+        "request": "Make a daily stretch challenge experience I can upload as a draft to my personal Space, then the page that lists it."
       }
     ]
   },
