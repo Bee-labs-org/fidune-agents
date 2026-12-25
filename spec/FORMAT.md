@@ -97,6 +97,7 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SAG-09.romance` | Romance needs `min_age` 18 and `content_rating` mature |
 | `SCR-01.contact` | Ask the Creator rules |
 | `SRA-04.label` | A BeeLabs-authored agent (id under the reserved `ai.fidune.`, or a creator name that starts with the word "Fidune") has `license.content` `CC-BY-4.0` and says "not reviewed" in `license.notes` until a qualified person reviews it (SRA-04, SCA-09; STQ-44, 2026-12-25) |
+| `STD-10.release`, `STD-10.content_release` | `validate NEW --content-release-of OLD` (STQ-13, 2026-12-25): NEW keeps OLD's id, raises the version, and changes content only. See "Content releases" below |
 | `SNX-01.catalog` | `ui.components` needs `ui.catalog` `fidune.native.v1` |
 | `SNX-02.program`, `SNX-02.caps`, `SNX-02.weight` | The session player plays a program the package has, with `program.read` and `progress.record`; the set logger's weight step is more than zero |
 | `SNX-04.requires`, `SNX-04.fallback` | The set logger and rest timer run inside the session player; a package with components states a fallback |
@@ -384,6 +385,22 @@ boundary. Recorded progress keeps the version it was recorded against.
 | `content` | December's focus, a new recipe set | Used from its `effective` date; no new permissions |
 | `behavior` | A changed coaching method | Ship as a new package version and test it |
 | `permission` | Asking for reminders | Lists `adds_capabilities`; stays off until each user allows it |
+
+### Content releases (STD-10, STQ-13; 2026-12-25)
+
+`python3 -m fidune_agents validate NEW --content-release-of OLD` checks an agent package as a content release of the
+previous one: a monthly program, new recipes, a seasonal note. It is fail-closed (`fidune_agents/release.py`):
+
+- `STD-10.release`: OLD must be a valid agent package, NEW keeps its `id` and has a higher `version`.
+- `STD-10.content_release`: the only manifest changes allowed are `/version`, `/knowledge…`, `/programs…`,
+  `/content…`, `/tests`, `/license/notes`, and `updates` entries that are (and were) kind `content`. A changed file
+  is refused when any other manifest place names it (`instructions_file`, a `behavior` or `permission` update's
+  file, the licence file), even if a content place names it too. Files no manifest names are never loaded and pass.
+- Everything else (capabilities, tools, creator contact, persona, instructions, memory, safety, limits, model, UI,
+  name and summary) is named in the refusal; it needs a new package version that each person adopts (CPK-02).
+
+The plane's own adoption check (`widening` in the cloud control plane) still decides re-pinning; this is the
+creator-side gate before a release is sent.
 
 ## Two exports, never mixed
 

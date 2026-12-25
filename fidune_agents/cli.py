@@ -175,15 +175,44 @@ def _validate_one(path: str, args, label: bool) -> int:
     if isinstance(pkg, Experience):
         if getattr(args, "strict", False) and _lint_failed(pkg, label, path):
             return 1
+        if getattr(args, "content_release_of", None):
+            print(f"INVALID  {path}" if label else "INVALID")
+            print("  - [STD-10.release] --content-release-of checks agent packages; this is an experience")
+            return 1
         print(f"OK  {pkg.id} {pkg.version}  kind={pkg.kind}  template={pkg.template or '-'}  "
               f"services={','.join(pkg.services) or '-'}  ranked={str(pkg.ranked).lower()}  digest={pkg.digest}")
         return 0
     if getattr(args, "strict", False) and _lint_failed(pkg, label, path):
         return 1
+    if getattr(args, "content_release_of", None) and _not_content_release(path, m, args, label):
+        return 1
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
     return 0
+
+
+def _not_content_release(path: str, manifest: dict, args, label: bool) -> bool:
+    """STD-10 (STQ-13): print the refusals and return True when the package is not a content release of
+    --content-release-of; the old package must itself be a valid agent package."""
+    from . import release
+    from .experience import Experience
+    errors: list[str] = []
+    try:
+        old = pkgmod.load(args.content_release_of)
+        if isinstance(old, Experience):
+            errors.append("[STD-10.release] --content-release-of names an experience, not an agent package")
+        else:
+            errors = release.content_release_errors(old.manifest, Path(args.content_release_of), manifest, Path(path))
+    except pkgmod.PackageError as e:
+        errors.append(f"[STD-10.release] the previous release at {args.content_release_of} is not a valid agent package")
+        errors += ["  " + err for err in e.errors]
+    if not errors:
+        return False
+    print(f"INVALID  {path}" if label else "INVALID")
+    for err in errors:
+        print("  - " + err)
+    return True
 
 
 def _userspace_file(path: str) -> Path | None:
@@ -938,6 +967,9 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("--strict", action="store_true", help="also run the money lints (lint.py: affiliate links, paid "
                    "placement, prizes in rankings); not part of load, so parity is unchanged")
     s.add_argument("--today", help="YYYY-MM-DD for SPC-04.dataset (as_of not after today); default: today")
+    s.add_argument("--content-release-of", metavar="OLD", help="STD-10 (STQ-13): check each agent package as a content "
+                   "release of the agent package at OLD: same id, a higher version, and only content changed "
+                   "(knowledge, programs, content, tests, content updates), never tools, permissions or behaviour")
     s.set_defaults(fn=cmd_validate)
     s = sub.add_parser("media", help="a pasted URL as a media item {provider, kind, id}")
     s.add_argument("url")
