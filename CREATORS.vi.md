@@ -37,15 +37,18 @@ xoá làm lại. Không có `--env` thì lệnh đi tới môi trường `dev` c
 | **Trò chơi** trên trình duyệt (không tính điểm) | được | như trên |
 | Cảnh **ngôi nhà** (house) cho Space | được | như trên |
 | **Trò chơi có xếp hạng điểm** (ranked) | được | bản nháp qua B hoặc C; app báo loại này xuất bản từ creator portal, không phải từ app |
-| **Agent** (huấn luyện viên, trợ giúp) hoặc **trải nghiệm theo mẫu** (quiz, tracker, thử thách mỗi ngày…) | được, kiểm tra đầy đủ | không qua hướng dẫn này: các loại này vào qua creator portal của Fidune, cần được Fidune cấp quyền creator |
+| **Trải nghiệm theo mẫu** (quiz, tracker, thử thách mỗi ngày, máy tính… một trong mười một mẫu) | được, kiểm tra đầy đủ | bản nháp qua cách B hoặc C (thư mục có `experience.json`), rồi xuất bản trong app (cách D). Chỉ cho Space cá nhân của bạn |
+| **Agent** (huấn luyện viên, trợ giúp) | được, kiểm tra đầy đủ | không qua hướng dẫn này: agent vào qua creator portal của Fidune, cần được Fidune cấp quyền creator |
 
-Vậy hiện nay, đường đi trọn vẹn từ mô tả tới thứ đang chạy trong Space là cho **công cụ, trò chơi không tính điểm và
-cảnh ngôi nhà**. Bạn vẫn soạn và kiểm tra được agent hay trải nghiệm theo mẫu bằng cùng skill, chỉ là các lệnh này
-không tải chúng lên (`push` từ chối thư mục không có `hosted.json`).
+Vậy hiện nay, đường đi trọn vẹn từ mô tả tới thứ đang chạy trong Space là cho **công cụ, trò chơi không tính điểm,
+cảnh ngôi nhà và trải nghiệm theo mẫu**. Bạn vẫn soạn và kiểm tra được agent bằng cùng skill, chỉ là các lệnh này
+không tải agent lên.
 
-Sắp có (skill 3.5, chưa có trên plane alpha): chủ một Space cá nhân sẽ push được một trải nghiệm theo mẫu (thư mục có
-`experience.json`) thành bản nháp, xem trước trên iPhone rồi tự đăng ([spec/push.md](spec/push.md) "Experience
-drafts"). Khi plane và app chưa nhận, cổng alpha sẽ từ chối.
+**Trải nghiệm theo mẫu** (có trên alpha từ 2026-12-24; fidune-agents có skill 3.5 trở lên): `push` nhận một thư mục có
+`experience.json` và không có `hosted.json`, và chỉ gửi đúng file đó. `upload_draft` của connector cũng nhận. Bạn
+xem trước bản nháp trên iPhone rồi xuất bản như cách D. Space cá nhân không dùng được media của Fidune, và trải
+nghiệm theo mẫu không có bản xem trước trên máy: hãy kiểm tra bằng `scripts/check.sh`
+([spec/push.md](spec/push.md) "Experience drafts").
 
 ## Bước 0: lấy repo này, ở một phiên bản cố định
 
@@ -208,6 +211,7 @@ tra sẽ báo nếu hai cái không khớp).
 ```bash
 python3 -m fidune_agents login --env alpha
 python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator/bundle --env alpha
+python3 -m fidune_agents push skills/fidune-studio/starters/experience-quiz --env alpha   # một trải nghiệm theo mẫu
 python3 -m fidune_agents drafts --env alpha
 python3 -m fidune_agents logout --env alpha
 ```

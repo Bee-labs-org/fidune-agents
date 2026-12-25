@@ -33,15 +33,18 @@ Without `--env` the commands go to Fidune's `dev` environment, which is not wher
 | A browser **game** (not scored) | yes | the same |
 | A **house** scene for your Space | yes | the same |
 | A **scored (ranked) game** | yes | a draft through B or C; the app says it is published from the creator portal, not from the app |
-| An **agent** (a coach, a helper) or an **experience from a template** (quiz, tracker, daily challenge…) | yes, and fully checked | not through this guide: these go in through the Fidune creator portal, which needs creator access from Fidune |
+| An **experience from a template** (quiz, tracker, daily challenge, calculator… one of the eleven templates) | yes, and fully checked | a draft through path B or C (a folder with its `experience.json`), then publish in the app (path D). Your personal Space only |
+| An **agent** (a coach, a helper) | yes, and fully checked | not through this guide: agents go in through the Fidune creator portal, which needs creator access from Fidune |
 
-So today, the full path from your description to something live in your Space is for **tools, unscored games and
-house scenes**. You can still draft and check an agent or a template experience with the same skill; it just isn't
-uploaded by these commands (`push` refuses a folder without `hosted.json`).
+So today, the full path from your description to something live in your Space is for **tools, unscored games, house
+scenes and template experiences**. You can still draft and check an agent with the same skill; it just isn't
+uploaded by these commands.
 
-Next (skill 3.5, not on the alpha plane yet): the owner of a personal Space will also push one template experience
-(a folder with its `experience.json`) as a draft, preview it on the iPhone and publish it
-([spec/push.md](spec/push.md) "Experience drafts"). Until the plane and app take it, the alpha door refuses it.
+**Template experiences** (on the alpha since 2026-12-24; fidune-agents with skill 3.5 or later): `push` takes a folder
+with an `experience.json` and no `hosted.json`, and sends only that file. The connector's `upload_draft` takes it
+too. You preview the draft on the iPhone and publish it as in path D. Fidune media is not available in a personal
+Space, and a template experience has no local preview: check it with `scripts/check.sh`
+([spec/push.md](spec/push.md) "Experience drafts").
 
 ## Step 0: get this repository, at a pinned version
 
@@ -209,6 +212,7 @@ large phone. After any change to the files, run step 4 again and put the new dig
 ```bash
 python3 -m fidune_agents login --env alpha
 python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator/bundle --env alpha
+python3 -m fidune_agents push skills/fidune-studio/starters/experience-quiz --env alpha   # a template experience
 python3 -m fidune_agents drafts --env alpha
 python3 -m fidune_agents logout --env alpha
 ```
