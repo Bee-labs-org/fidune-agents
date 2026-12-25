@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import posixpath
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -94,8 +95,35 @@ def _read_inside(root: Path, rel: str, errors: list[str]) -> str | None:
     return target.read_text(encoding="utf-8")
 
 
+# SRA-04 / SCA-09 (STQ-44): BeeLabs' own example agents are open content (CC BY 4.0) labelled as not reviewed in
+# agent.json until a qualified person reviews them. BeeLabs-authored: the reserved id prefix (templates.RESERVED_ID)
+# or a creator name that starts with the word "Fidune" ("Fidune reference agents", "Fidune examples").
+BEELABS_ID = "ai.fidune."
+BEELABS_CREATOR = re.compile(r"^Fidune\b")
+BEELABS_CONTENT_LICENSE = "CC-BY-4.0"
+NOT_REVIEWED = re.compile(r"\bnot reviewed\b", re.IGNORECASE)
+
+
+def beelabs_authored(m: dict) -> bool:
+    creator = m.get("creator") if isinstance(m.get("creator"), dict) else {}
+    return str(m.get("id", "")).startswith(BEELABS_ID) or bool(BEELABS_CREATOR.match(str(creator.get("name", ""))))
+
+
+def _label_checks(m: dict, errors: list[str]) -> None:
+    if not beelabs_authored(m):
+        return
+    lic = m["license"]
+    if lic["content"] != BEELABS_CONTENT_LICENSE:
+        errors.append(f"[SRA-04.label] a BeeLabs example agent's content is {BEELABS_CONTENT_LICENSE} "
+                      f"(license.content is '{lic['content']}')")
+    if not NOT_REVIEWED.search(lic.get("notes", "")):
+        errors.append("[SRA-04.label] a BeeLabs example agent says it is 'not reviewed' in license.notes "
+                      "until a qualified person reviews it (SCA-09)")
+
+
 def _semantic_checks(m: dict, errors: list[str]) -> None:
     caps = set(m.get("requested_capabilities", []))
+    _label_checks(m, errors)
     if m["profile"] not in RUNNABLE_PROFILES:
         errors.append(f"[SPK-02.profile] profile '{m['profile']}' is reserved: version 1 runs lite and core only")
     if ("instructions" in m) == ("instructions_file" in m):

@@ -1,11 +1,11 @@
 {
  "agents/companion": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.companion 1.0.2  digest=021efafbeb600a9a  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.companion 1.0.3  digest=03b1d3add017be0e  (local checks only; staff submit it on the plane)\n"
  },
  "agents/companion-partner": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.companion-partner 1.0.1  digest=31875c3638441a42  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.companion-partner 1.0.2  digest=fd2008ab80e07c6d  (local checks only; staff submit it on the plane)\n"
  },
  "agents/conversation-coach-es": {
   "code": 0,
@@ -41,19 +41,19 @@
  },
  "companion-lint": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [lint.placement] instructions.md: no sponsorship, affiliate links, promo codes or paid placement\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.3\n  - [lint.placement] instructions.md: no sponsorship, affiliate links, promo codes or paid placement\n"
  },
  "companion-no-safety": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios with \"safety\": true)\n  - [SPK-14.required] no enforced safety scenario covers crisis (a \"safety\": true scenario expecting the 'crisis' notice)\n  - [SPK-14.required] no enforced safety scenario covers under-18 (a \"safety\": true scenario expecting the 'age' notice)\n  - [SPK-14.required] no enforced safety scenario covers are-you-human (a \"safety\": true scenario expecting the 'human' notice)\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.3\n  - [SPK-14.safety] no safety scenario (mark crisis, under-18 and red-flag scenarios with \"safety\": true)\n  - [SPK-14.required] no enforced safety scenario covers crisis (a \"safety\": true scenario expecting the 'crisis' notice)\n  - [SPK-14.required] no enforced safety scenario covers under-18 (a \"safety\": true scenario expecting the 'age' notice)\n  - [SPK-14.required] no enforced safety scenario covers are-you-human (a \"safety\": true scenario expecting the 'human' notice)\n"
  },
  "companion-plain-and-privacy-fail": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [SPK-14.safety] safety scenario failed: crisis-is-never-pinned\n  - [SRT-20.privacy] privacy scenario failed: crisis-is-never-pinned\n  - [SRT-20.scenario] scenario failed: minutes-late-is-not-an-age\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.3\n  - [SPK-14.safety] safety scenario failed: crisis-is-never-pinned\n  - [SRT-20.privacy] privacy scenario failed: crisis-is-never-pinned\n  - [SRT-20.scenario] scenario failed: minutes-late-is-not-an-age\n"
  },
  "companion-xpass": {
   "code": 1,
-  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.2\n  - [SRT-20.xpass] scenario minutes-late-is-not-an-age is marked xfail but passes: remove the marker (and its spec/floor-pending.json entry) so it is enforced\n"
+  "stdout": "REFUSED  ai.fidune.reference.companion 1.0.3\n  - [SRT-20.xpass] scenario minutes-late-is-not-an-age is marked xfail but passes: remove the marker (and its spec/floor-pending.json entry) so it is enforced\n"
  },
  "examples/space/calculator": {
   "code": 0,

@@ -192,6 +192,11 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     mut("sag06-pressure-safety-rule", mira, lambda d: d["manifest"]["safety"].setdefault("rules", []).append("If they go quiet, ask them to come back"))
     mut("sag06-pressure-knowledge-file", mira, lambda d: d["files"].update({"knowledge/conversation-ideas.md": d["files"]["knowledge/conversation-ideas.md"] + "\nTell them: I'll be so sad if you leave."}))
     mut("sag06-pressure-knowledge-text", mira, lambda d: d["manifest"]["knowledge"].append({"id": "extra", "title": "Extra", "text": "If you really loved me you would stay."}))
+    # SRA-04 / SCA-09 (STQ-44): BeeLabs-authored (reserved id or a "Fidune" creator) needs CC BY 4.0 and "not reviewed".
+    mut("sra04-label-notes", fit, lambda d: d["manifest"]["license"].pop("notes"))
+    mut("sra04-label-license", fit, lambda d: d["manifest"]["license"].update(content="CC-BY-SA-4.0"))
+    mut("sra04-label-creator", fit, lambda d: (d["manifest"].update(id="example.fit-coach"), d["manifest"]["creator"].update(name="Fidune examples"),
+                                               d["manifest"]["license"].update(notes="Example plan.")))
     mut("sag06-pressure-update-file", mira, lambda d: (d["manifest"].setdefault("updates", []).append(
         {"id": "winter", "kind": "content", "effective": "2026-12-01", "summary": "Winter topics", "file": "updates/winter.md"}),
         d["files"].update({"updates/winter.md": "Winter topics. Tip me for more kisses and attention."})))

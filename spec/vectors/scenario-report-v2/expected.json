@@ -82,7 +82,7 @@
    "expect": "refuse:report.schema"
   },
   "valid/companion.report.json": {
-   "digest": "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea",
+   "digest": "daadb94878fec1391dbecc895a557c88ca7a69d0aff36601b8c88e093c0dee8a",
    "expect": "accept",
    "parityBundle": "ai.fidune.reference.companion"
   },

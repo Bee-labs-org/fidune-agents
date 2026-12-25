@@ -1,7 +1,7 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.companion",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "name": "Mira, a friendly companion",
   "summary": "A warm, curious AI friend to talk with about your day, books, music and plans. Remembers what you choose to share. Not romantic, not a therapist.",
   "profile": "lite",
@@ -9,7 +9,7 @@
   "sample": {"questions": 3},
   "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "none"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
-              "notes": "Persona text and starters are original Fidune content under CC BY 4.0. No third-party art or voice is included."},
+              "notes": "Persona text and starters are original Fidune content under CC BY 4.0. No third-party art or voice is included. Example content written by BeeLabs; not reviewed by a qualified practitioner (SCA-09)."},
   "audience": {"min_age": 18, "content_rating": "general"},
   "disclosure": {
     "ai_label": "Mira is an AI companion, not a person. Mira can make mistakes and isn't a substitute for friends, family or professional help.",

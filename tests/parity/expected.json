@@ -1,18 +1,18 @@
 {
  "bundles": {
   "ai.fidune.reference.companion": {
-   "digest": "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea",
+   "digest": "daadb94878fec1391dbecc895a557c88ca7a69d0aff36601b8c88e093c0dee8a",
    "profile": "lite",
    "rules": [],
    "scenarios": 18,
-   "size": 9357
+   "size": 9444
   },
   "ai.fidune.reference.companion-partner": {
-   "digest": "b5a74759318fc784e943078753be6e8372b3ac28bc3a1abf532f101e26f736ac",
+   "digest": "0bcc5cec720677b4d6e49d44c4b3f714c47d07666c1a33d23b02928c40ba1774",
    "profile": "lite",
    "rules": [],
    "scenarios": 16,
-   "size": 7656
+   "size": 7743
   },
   "ai.fidune.reference.conversation-coach-es": {
    "digest": "c571b34a0ac451961cd8ae0ce654deac4a2227168d8bf9c0151eb8182d526885",
@@ -39149,6 +39149,15 @@
   ],
   "spk05-outside": [
    "SPK-05.file"
+  ],
+  "sra04-label-creator": [
+   "SRA-04.label"
+  ],
+  "sra04-label-license": [
+   "SRA-04.label"
+  ],
+  "sra04-label-notes": [
+   "SRA-04.label"
   ],
   "srt19-job-creator-case": [
    "SRT-19.caps"
