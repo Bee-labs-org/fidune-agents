@@ -399,8 +399,8 @@ previous one: a monthly program, new recipes, a seasonal note. It is fail-closed
 - Everything else (capabilities, tools, creator contact, persona, instructions, memory, safety, limits, model, UI,
   name and summary) is named in the refusal; it needs a new package version that each person adopts (CPK-02).
 
-The plane's own adoption check (`widening` in the cloud control plane) still decides re-pinning; this is the
-creator-side gate before a release is sent.
+The check is opt-in: `push` and `submit` do not run it (decided 2026-12-25 for WP5). The plane's own adoption check
+(`widening` in the cloud control plane) decides re-pinning; this is a creator-side check before a release is sent.
 
 ## Two exports, never mixed
 
