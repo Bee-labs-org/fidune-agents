@@ -24,10 +24,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from .paths import SPEC
 from .schema import validate
 
-ROOT = Path(__file__).resolve().parent.parent
-SCHEMAS = ROOT / "spec" / "schemas"
+SCHEMAS = SPEC / "schemas"  # spec/schemas, packaged with the wheel (paths.py, review A-F3)
 AGENT_FORMAT = "fidune.agent.v1"
 # revision -> (tag, git blob id of fidune-agent-v1.schema.json at that tag)
 REVISIONS = {

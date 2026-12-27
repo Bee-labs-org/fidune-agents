@@ -181,7 +181,9 @@ python3 -m venv ~/.fidune-venv
 ~/.fidune-venv/bin/fidune-agents validate skills/fidune-studio/starters/tip-calculator/bundle
 ```
 
-The rest of this guide uses `python3 -m fidune_agents`; `fidune-agents` is the same program.
+The rest of this guide uses `python3 -m fidune_agents`; `fidune-agents` is the same program. The installed command
+runs every check in this guide and in the skill. Only the repository's own checks run in the clone (`vectors`,
+`parity`, `rules`, `catalogue`, and `suite` without packages); installed, they stop with exit code 2 and say so.
 
 ### C2. Check, preview and bundle (offline)
 

@@ -29,7 +29,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Unit tests
+      - name: Build backend for the installed-checker test (tests/test_installed.py; the only download it needs)
+        run: python3 -m pip install --quiet "setuptools>=77,<85"
+      - name: Unit tests (incl. the wheel built, installed in a new venv and run outside the clone; review A-F3)
         run: python3 -m unittest discover -s tests -v
       - name: Every package fits Studio Free (on-device model)
         run: python3 -m fidune_agents fit agents/* examples/intake-coach examples/one-file-agent.json examples/study-buddy.md

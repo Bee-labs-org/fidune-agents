@@ -180,7 +180,10 @@ python3 -m venv ~/.fidune-venv
 ~/.fidune-venv/bin/fidune-agents validate skills/fidune-studio/starters/tip-calculator/bundle
 ```
 
-Phần còn lại dùng `python3 -m fidune_agents`; `fidune-agents` là cùng một chương trình.
+Phần còn lại dùng `python3 -m fidune_agents`; `fidune-agents` là cùng một chương trình. Lệnh đã cài chạy được mọi
+bước kiểm tra trong hướng dẫn này và trong skill. Chỉ các bước kiểm tra của chính repository chạy trong bản clone
+(`vectors`, `parity`, `rules`, `catalogue`, và `suite` không kèm package); khi chạy từ bản cài, chúng dừng với mã
+thoát 2 và nói rõ lý do.
 
 ### C2. Kiểm tra, xem thử và đóng gói (không cần mạng)
 

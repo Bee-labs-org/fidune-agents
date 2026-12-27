@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
 
 from . import surface as surf
+from .paths import SPEC
 
-MAP_FILE = Path(__file__).resolve().parent.parent / "spec" / "a2ui-map.json"
+MAP_FILE = SPEC / "a2ui-map.json"
 PROMPT = "Choose one"
 SLIDER_LABEL = "Choose a value"
 PICKER_LABELS = {"date": "Choose a date", "time": "Choose a time"}

@@ -27,8 +27,9 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
-TEMPLATES = ROOT / "templates"
+from . import paths
+
+TEMPLATES = paths.TEMPLATES  # templates/, packaged with the wheel (paths.py, review A-F3)
 FORMAT = "fidune.template.v1"
 JOBS = ("program-coach", "tutor", "ask-my-expertise", "planner", "habit-buddy", "tracker-reviewer",
         "intake-personalize")

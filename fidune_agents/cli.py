@@ -6,15 +6,15 @@
     python -m fidune_agents chat agents/companion --model anthropic
     python -m fidune_agents test agents/diet-coach                  # run the package's scenarios
     python -m fidune_agents test agents/diet-coach --report         # + the SRT-20 cost report (JSON)
-    python -m fidune_agents suite [--gate 50]                       # every reference agent and example, per tier
+    python -m fidune_agents suite [--gate 50]                       # every reference agent and example, per tier (clone)
     python -m fidune_agents export agents/companion --user me --out ./my-export --format markdown
     python -m fidune_agents creator-inbox agents/fitness-coach      # what the creator would see
     python -m fidune_agents creator-reply agents/fitness-coach case-1a2b3c4d "Use the bench instead."
     python -m fidune_agents validate --pii agents/companion          # + SPK-06 personal-data scan (staff, before submit)
     python -m fidune_agents bundle agents/companion --out mira.bundle.json   # fidune.bundle.v1 + its sha256
-    python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/)
-    python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/)
-    python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas list)
+    python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/; clone)
+    python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/; clone)
+    python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas; clone)
     python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
     python -m fidune_agents validate --strict --pii examples/space/beelabs/publications/beelabs-weekly-52.json
                                                                     # Space records too: fidune.publication.v1, fidune.offer.v1
@@ -44,7 +44,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import models, package as pkgmod, scenarios
+from . import models, package as pkgmod, paths, scenarios
 from .card import card_to_manifest
 from .gateway import CATALOG
 from .runtime import Session
@@ -480,7 +480,7 @@ def _tool(name: str):
     """A generator from tools/ (AG-10): the vector and parity generators are part of a clone, not of the installed
     package. The commands stay `python3 -m fidune_agents vectors | parity` (CI and the ports call them)."""
     import importlib
-    root = Path(__file__).resolve().parent.parent
+    root = paths.need_clone(name)
     if not (root / "tools" / f"{name}.py").is_file():
         print(f"{name}: run it in a clone of fidune-agents (tools/{name}.py is not installed with the package)",
               file=sys.stderr)
@@ -515,6 +515,7 @@ def cmd_vectors(args) -> int:
 def cmd_rules(args) -> int:
     """spec/rules.json, the rule registry (AG-5, registry.py): --out writes it, --check fails when it is stale, when
     the code answers a rule the registry lacks (or the other way round), or when a rule has no vector."""
+    paths.need_clone("rules")  # it scans the clone's code, spec/vectors and tests/parity
     from . import registry
     if args.check:
         problems = registry.check()
@@ -526,6 +527,7 @@ def cmd_rules(args) -> int:
 
 
 def cmd_catalogue(args) -> int:
+    paths.need_clone("catalogue")  # spec/catalogue.json is the clone's published list
     from . import catalogue
     if args.check:
         problems = catalogue.check()
@@ -576,15 +578,18 @@ SUITE = ["agents/companion", "agents/companion-partner", "agents/fitness-coach",
 
 
 def cmd_suite(args) -> int:
-    root = Path(__file__).resolve().parent.parent
-    paths = args.packages or [str(root / p) for p in SUITE]
-    out = scenarios.suite([pkgmod.load(p) for p in paths], gate=args.gate)
+    if args.packages:
+        chosen = args.packages
+    else:  # the default list is the clone's reference agents
+        root = paths.need_clone("suite without packages")
+        chosen = [str(root / p) for p in SUITE]
+    out = scenarios.suite([pkgmod.load(p) for p in chosen], gate=args.gate)
     print(json.dumps(out, indent=1, sort_keys=True))
     return 0 if out["passed"] else 1
 
 
-FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
-REVIEW_GATES = Path(__file__).resolve().parent.parent / "spec" / "review-gates.json"
+FLOOR_PENDING = paths.SPEC / "floor-pending.json"
+REVIEW_GATES = paths.SPEC / "review-gates.json"
 
 
 def _gates() -> dict | None:
@@ -617,9 +622,8 @@ def credit_actions_open() -> bool:
 
 
 def floor_pending(agent_id: str) -> list[dict]:
-    """spec/floor-pending.json entries for one agent: safety phrases the code floor misses until W2-04."""
-    if not FLOOR_PENDING.exists():
-        return []
+    """spec/floor-pending.json entries for one agent: safety phrases the code floor misses until W2-04. A missing file
+    raises OSError (submit_check refuses then: an unread list is not an empty one, review A-F3)."""
     return [e for e in json.loads(FLOOR_PENDING.read_text(encoding="utf-8"))["entries"] if e["agent"] == agent_id]
 
 
@@ -663,7 +667,15 @@ def submit_check(pkg, pending: list[dict] | None = None, allow_floor_pending: bo
         for sid in gate["xpassed"]:
             problems.append(Problem("SRT-20.xpass", f"scenario {sid} is marked xfail but passes: remove the marker "
                                     "(and its spec/floor-pending.json entry) so it is enforced"))
-        for e in floor_pending(pkg.id) if pending is None else [e for e in pending if e["agent"] == pkg.id]:
+        if pending is None:
+            try:
+                pending = floor_pending(pkg.id)
+            except OSError:
+                pending = []
+                problems.append(Problem("W2-04.floor", f"{FLOOR_PENDING} could not be read, so the code floor's "
+                                        "pending phrases are not checked: reinstall fidune-agents, or run submit in "
+                                        "the clone"))
+        for e in [e for e in pending if e["agent"] == pkg.id]:
             if e["blocks_submit"] and not allow_floor_pending:
                 problems.append(Problem("W2-04.floor", f"the code safety floor does not flag \"{e['text']}\" yet "
                                         f"(missing: {e['missing']}; scenario {e['scenario']}). This agent's BRD row "
@@ -1020,17 +1032,18 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("--hosted", action="store_true", help="a hosted bundle folder (spec/hosted.md): print the release "
                    "manifest (or write it to --out) and its digest")
     s.set_defaults(fn=cmd_bundle)
-    s = sub.add_parser("parity"); g = s.add_mutually_exclusive_group(required=True)
+    s = sub.add_parser("parity", help="tests/parity/, the Rust parity fixtures (in the clone)"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_parity)
-    s = sub.add_parser("vectors"); g = s.add_mutually_exclusive_group(required=True)
+    s = sub.add_parser("vectors", help="spec/vectors/, the conformance vectors (in the clone)"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_vectors)
-    s = sub.add_parser("rules", help="spec/rules.json, every rule id with its severity, kind, ports and vectors")
+    s = sub.add_parser("rules", help="spec/rules.json, every rule id with its severity, kind, ports and vectors (in "
+                       "the clone)")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_rules)
-    s = sub.add_parser("catalogue", help="spec/catalogue.json, the published catalogue version list")
+    s = sub.add_parser("catalogue", help="spec/catalogue.json, the published catalogue version list (in the clone)")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_catalogue)
@@ -1040,7 +1053,8 @@ def main(argv=None, *, remote_builder=None) -> int:
     s = sub.add_parser("test"); s.add_argument("package")
     s.add_argument("--report", action="store_true", help="print the SRT-20 cost report as JSON")
     s.set_defaults(fn=cmd_test)
-    s = sub.add_parser("suite"); s.add_argument("packages", nargs="*")
+    s = sub.add_parser("suite", help="scenarios of the given packages per tier (no packages: the clone's agents)")
+    s.add_argument("packages", nargs="*")
     s.add_argument("--gate", type=int, default=scenarios.GATE, help="scenarios each tier needs (0: no gate)")
     s.set_defaults(fn=cmd_suite)
     s = sub.add_parser("submit", help="staff pre-check before a plane submit: validate --pii, lint, fit, scenarios")

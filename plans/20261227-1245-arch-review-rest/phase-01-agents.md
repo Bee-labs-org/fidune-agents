@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done; CR-5 follow-up (no frames) done.
+Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4, A-S1, A-S2, A-S3 in progress.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -333,3 +333,40 @@ loads nothing into it) and says so in one line at start.
 
 Rollout: none for the ports (no rule, no answer changed). If the format owner later wants a refusal, it is hosted-v2
 with the same byte rule as `PlayerSchemeHandler.inertHTML`.
+
+## A-F3: the installed checker (coordinator, after the independent read)
+
+Still held at 7869736: a wheel built from the clone and installed in a new venv stopped with FileNotFoundError on
+`validate companion` (`schema_revs.py` read `spec/schemas/rev2/` from site-packages). Other readers above the package:
+`template_lint.py` (spec/fidune-template-v1.schema.json), `publication.py` (spec/components/chart.v2), `catalogue.py`
+(spec/components, read by `test` through `validate_item`), `report.py` (scenario-report schemas, floor-pending),
+`a2ui.py` (spec/a2ui-map.json), `templates.py` (templates/, `from-template`), `cli.py` (review-gates, floor-pending,
+the default `suite` list, `_tool`), `registry.py`, `skill_files.py`. Installed, `submit` read no
+spec/floor-pending.json and treated that as an empty list: a skipped check, not a refusal.
+
+Done: `fidune_agents/paths.py` (SPEC, TEMPLATES, `in_clone`, `need_clone`); pyproject maps `fidune_agents._spec` to
+`spec/` and `fidune_agents._templates` to `templates/` and ships only the files the runner reads (frozen schema
+revisions, component schemas, review gates, floor-pending, report and template schemas, a2ui map, each
+template.json). Clone-only commands (`vectors`, `parity`, `rules`, `catalogue`, `suite` without packages,
+`python3 -m fidune_agents.skill_files`) print one line and exit 2 installed; their help says "(in the clone)", and
+README, CREATORS.md and CREATORS.vi.md say so. `submit` refuses (`W2-04.floor`) when floor-pending.json cannot be
+read. `tests/test_installed.py` builds the sdist and the wheel from it, installs it with `--no-index --no-deps` into a
+new venv in a temporary folder, and from another folder runs validate (agent, agent with a form, experience,
+publication, offer, launch kit, personal Space, Space, hosted tool and house, entry), fit, test, submit, preview
+--check, bundle, bundle --hosted (same digest as the clone), from-template, to-answers, push --env local (local checks,
+then exit 3: no login, nothing sent), the clone-only commands (exit 2), the skill's check.sh copied outside the clone
+with that Python, and submit with floor-pending.json removed (refused). It also checks every file the runner reads is
+in the wheel byte-equal, and that the wheel holds no code but `fidune_agents` and `fidune_agents/models`. CI step
+added before the unit tests: `pip install "setuptools>=77,<85"` (the only download; the venv's pip comes from
+ensurepip). `tools/template_vectors.py` has its own ROOT (it used `templates.ROOT`).
+
+Decision, package data mapped from one source rather than a copy with a byte check: `spec/` stays the one place the
+ports and docs point to, and there is no second copy to forget (setuptools copies the files at build time; the test
+compares the installed bytes with spec/). Source: the brief (keep spec/schemas the place the ports point to).
+Missing files: review-gates.json missing means every gate closed (`gates.py`, fails closed, kept); floor-pending.json
+missing now refuses submit (was an empty list); report.floor_allowlist missing gives the empty allow-list, which
+refuses every xfail report (fails closed, kept).
+Not changed: the skill (no file it copies changed; SKILL.md line 47 already says "pip install <path to the clone>").
+Gate/test changes: `tests/test_packaging.py` `test_the_wheel_lists_only_the_package` reads the multi-line
+`packages` list and still requires the code packages to be exactly `fidune_agents`, `fidune_agents.models` (the data
+packages are allowed by name prefix; the built wheel's .py files are checked in test_installed).

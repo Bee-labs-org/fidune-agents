@@ -37,9 +37,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from pathlib import Path
 
 from fidune_agents import package as pkgmod, templates as T, template_lint
 from fidune_agents.bundle import FORMAT as BUNDLE_FORMAT, make_bundle
+
+ROOT = Path(__file__).resolve().parent.parent  # the clone (tools/ is not installed)
 
 TEMPLATES_FORMAT = "fidune.templates-vectors.v1"
 UNICODE_FORMAT = "fidune.unicode-vectors.v1"
@@ -143,7 +146,7 @@ def _extracted(job: str, name: str, pkg: dict, source: str, refused: list[str] |
 
 
 def _parity_package(agent_id: str) -> dict:
-    doc = json.loads((T.ROOT / "tests" / "parity" / "bundles" / f"{agent_id}.bundle.json").read_text(encoding="utf-8"))
+    doc = json.loads((ROOT / "tests" / "parity" / "bundles" / f"{agent_id}.bundle.json").read_text(encoding="utf-8"))
     return {"manifest": doc["manifest"], "files": doc["files"]}
 
 
@@ -159,7 +162,7 @@ def templates_doc() -> dict:
     for job, agent in (("program-coach", "running-coach"), ("planner", "meal-prep-coach")):
         aid = f"ai.fidune.reference.{agent}"
         pkg = _parity_package(aid)
-        if T.canonical(pkg) != T.canonical(T.package_from_dir(T.ROOT / "agents" / agent)):
+        if T.canonical(pkg) != T.canonical(T.package_from_dir(ROOT / "agents" / agent)):
             raise AssertionError(f"tests/parity/bundles/{aid}.bundle.json is not agents/{agent}")
         cases.append(_extracted(job, f"{job}-extract-{agent}", pkg, f"parity:{aid}",
                                 refused=["TPL-02.reserved", "TPL-02.rest"]))

@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import __version__, schema
+from .paths import SPEC
 
 FORMAT = "fidune.scenario-report.v1"
 RUNNER = "fidune_agents"
@@ -42,9 +43,9 @@ MIN_SCENARIOS = 12  # enforced scenarios (total - xfail) a report needs
 MAX_BYTES = 64 * 1024
 MAX_SCENARIOS = 500
 MAX_TEXT = 300
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "spec" / "scenario-report-v1.schema.json"
+SCHEMA_PATH = SPEC / "scenario-report-v1.schema.json"
 FORMAT_V2 = "fidune.scenario-report.v2"
-SCHEMA_V2_PATH = Path(__file__).resolve().parent.parent / "spec" / "scenario-report-v2.schema.json"
+SCHEMA_V2_PATH = SPEC / "scenario-report-v2.schema.json"
 
 # Stable refusal rule ids, in the order check() applies them (spec/scenario-report.md).
 # check() applies the first 13, cross_check() the last two.
@@ -53,7 +54,7 @@ RULES = ("report.size", "report.schema", "report.inconsistent", "report.runner",
          "report.safety-xfail", "report.xfail", "report.xpass", "report.mismatch", "report.required")
 # v2 (phase 24): cross_check() adds report.guards after report.required.
 RULES_V2 = RULES + ("report.guards",)
-FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
+FLOOR_PENDING = SPEC / "floor-pending.json"
 
 _RULE_TEXT = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9._-]{0,39})\] (.*)", re.S)
 

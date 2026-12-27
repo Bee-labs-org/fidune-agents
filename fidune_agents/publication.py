@@ -29,11 +29,12 @@ import re
 from datetime import date
 from pathlib import Path
 
+from . import paths
 from .schema import validate
 
 FORMAT = "fidune.publication.v1"
 SPEC = Path(__file__).resolve().parent / "fidune-publication-v1.schema.json"
-CHART_SPEC = Path(__file__).resolve().parent.parent / "spec" / "components" / "chart.v2.schema.json"
+CHART_SPEC = paths.SPEC / "components" / "chart.v2.schema.json"
 MAX_BYTES = 1024 * 1024
 BLOCK_FIELDS = {"text": ("text",), "heading": ("text",), "chart_v2": ("chart",), "dataset_table": ("dataset",),
                 "open_experience": ("experience", "label")}

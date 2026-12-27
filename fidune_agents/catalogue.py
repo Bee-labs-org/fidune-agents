@@ -16,14 +16,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import expr, kit
+from . import expr, kit, paths
 from .experience import SLOTS
 from .schema import validate
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "spec"
-OUT = SPEC / "catalogue.json"
-COMPONENTS = SPEC / "components"
+OUT = SPEC / "catalogue.json"  # the published list: written and checked in a clone only (cli.cmd_catalogue)
+COMPONENTS = paths.SPEC / "components"  # read by validate_item: packaged with the wheel (review A-F3)
 FORMAT = "fidune.catalogue.v1"
 CATALOG = "fidune.native.v1"
 
