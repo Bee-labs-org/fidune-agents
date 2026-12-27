@@ -43,11 +43,43 @@ class ExperienceDraftScan(unittest.TestCase):
         raw = QUIZ.read_bytes()
         r = hosted.scan({"experience.json": raw})
         self.assertEqual(r.problems, [])
-        self.assertEqual(r.manifest, {"age": 17, "entry": "experience.json", "files": [
+        self.assertEqual(r.manifest, {"age": 4, "entry": "experience.json", "files": [
             {"bytes": len(raw), "path": "experience.json", "sha256": hashlib.sha256(raw).hexdigest(),
              "type": "application/json"}], "format": "fidune.hosted.v1", "kind": "experience", "level": "basic",
             "profile": "local", "sdk": "1", "title": "Five quick questions"})
         self.assertEqual(r.digest, hashlib.sha256(hosted.canonical(r.manifest)).hexdigest())
+
+    def test_the_band_comes_from_the_template_and_the_content(self):
+        """spec/push.md "Experience drafts": 4 unless the experience shows outside content or names an audience above
+        18; each signal alone raises it to 17."""
+        base = json.loads(QUIZ.read_text(encoding="utf-8"))
+        self.assertEqual(base["audience"], {"min_age": 18})
+        self.assertEqual(hosted.experience_age(base), 4)
+        for name, over, want in [
+                ("media_collection template", {"template": "media_collection"}, 17),
+                ("youtube media", {"media": [{"provider": "youtube", "kind": "video", "id": "aqz-KE-bpKQ", "title": "A"}]}, 17),
+                ("empty media", {"media": []}, 4),
+                ("links", {"links": [{"title": "More", "url": "https://example.com"}]}, 17),
+                ("empty links", {"links": []}, 4),
+                ("creator url", {"creator": {"name": "Ex", "url": "https://example.com"}}, 17),
+                ("creator without url", {"creator": {"name": "Ex"}}, 4),
+                ("audience 19", {"audience": {"min_age": 19}}, 17),
+                ("audience 21", {"audience": {"min_age": 21}}, 17),
+                ("audience 18", {"audience": {"min_age": 18}}, 4)]:
+            with self.subTest(name):
+                m = dict(base, **over)
+                self.assertEqual(hosted.experience_age(m), want)
+                if "template" in over:
+                    continue  # a quiz is no media collection; the vector valid-media-collection-youtube scans one
+                r = hosted.scan_experience(json.dumps(m).encode("utf-8"))  # through the scan: valid, same band
+                self.assertEqual((r.problems, r.manifest["age"]), ([], want))
+
+    def test_each_starter_band(self):
+        for folder in sorted(STARTERS.glob("experience-*")):
+            if folder.name == "experience-media-collection":
+                continue
+            with self.subTest(folder.name):
+                self.assertEqual(hosted.scan(str(folder)).manifest["age"], 4)
 
     def test_every_template_starter_but_fidune_media_passes(self):
         for folder in sorted(STARTERS.glob("experience-*")):
@@ -96,7 +128,13 @@ class ExperienceDraftVectors(unittest.TestCase):
                 if not r.rules:
                     self.assertEqual((r.digest, r.manifest), (c["expect"]["digest"], c["expect"]["manifest"]))
         self.assertEqual(rules, {"bundle.size", "SPK-02.schema", "SBA-10.experience", "SPC-08.secret", "SPC-08.manifest"})
-        self.assertEqual(sum(1 for c in doc["cases"] if not c["expect"]["problems"]), 11, "ten templates + the limit")
+        self.assertEqual(sum(1 for c in doc["cases"] if not c["expect"]["problems"]), 16,
+                         "ten templates + the limit + five content-band cases")
+        ages = {c["name"]: c["expect"]["manifest"]["age"] for c in doc["cases"] if not c["expect"]["problems"]}
+        self.assertEqual(sorted(n for n, a in ages.items() if a == 17), [
+            "valid-media-collection-youtube", "valid-quiz-audience-21", "valid-quiz-with-creator-url",
+            "valid-quiz-with-links"])
+        self.assertEqual(set(ages.values()), {4, 17})
         (p,) = doc["push"]
         plan = remote.plan_of({k: base64.b64decode(v) for k, v in p["files"].items()})
         self.assertEqual((plan["declare"], plan["digest"]), (p["expect"]["declare"], p["expect"]["digest"]))

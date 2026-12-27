@@ -870,7 +870,7 @@ class Builder:
             raise RemoteError(EXIT_CHECKS, f"a bundle is at most {MAX_FILES} files, {hosted.MANIFEST} included")
         m = plan["manifest"]
         self.out(f"Checked locally: {m['kind']} '{shown(m['title'], 60)}'  files={len(plan['declare'])}  "
-                 f"bytes={plan['bytes']}  digest={plan['digest']}")
+                 f"bytes={plan['bytes']}  digest={plan['digest']}  age={m['age']}+")
         if space is not None:
             self.space(space)
         if resume is not None:

@@ -236,7 +236,8 @@ Cùng các file thì cho cùng digest, dù đi qua dòng lệnh, connector hay p
 2. Mở bản nháp và bấm **Preview**. Phải xem thử trước mới xuất bản được: bạn xuất bản đúng phiên bản đã xem thử.
    (Link xem thử từ connector mở cùng màn xem thử đó, chỉ trong app của bạn.)
 3. Bấm **Publish**. Chọn **As a new experience** hoặc **Update** một cái đã có. Nếu nhãn tuổi là 17+, xác nhận nó
-   dành cho người lớn.
+   dành cho người lớn. Một trải nghiệm từ mẫu là 4+ trừ khi nó hiện nội dung bên ngoài (video, liên kết, liên kết
+   của người tạo, hoặc đối tượng trên 18 tuổi), khi đó là 17+; `push` in nhãn tuổi (`age=4+`).
 4. Chuyện gì xảy ra tiếp:
    - **Space của bạn riêng tư** (chỉ người được mời, mặc định): xuất bản ngay và app báo "Published. Visible to the
      people you invited." Nó đã qua bước kiểm tra tự động của Fidune lúc tải lên.

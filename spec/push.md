@@ -111,10 +111,15 @@ Checks in this order; the first failing one of 1 to 3 ends the scan:
 6. `[SPC-08.secret] experience.json: looks like a secret (…)` (the hosted secret patterns over the Latin-1 view).
 
 When nothing fails, the release manifest is (canonical JSON as for hosted, `hosted.canonical`):
-`{"age": 17, "entry": "experience.json", "files": [{"bytes", "path": "experience.json", "sha256", "type":
+`{"age": <band>, "entry": "experience.json", "files": [{"bytes", "path": "experience.json", "sha256", "type":
 "application/json"}], "format": "fidune.hosted.v1", "kind": "experience", "level": "basic", "profile": "local",
-"sdk": "1", "title": <the manifest's name>}`, and the digest is its sha256. `age` is always 17: an experience names
-no content band, so the release takes the highest one (fail closed); the owner confirms "for adults" at publish. The
+"sdk": "1", "title": <the manifest's name>}`, and the digest is its sha256. `age` is the content band (SPC-19), from the
+template and the content (`hosted.experience_age`, the cloud's `experienceAge`): **17** when the experience shows
+outside content or names an audience above 18 (the `media_collection` template; a non-empty `media` or `links`; a
+`creator.url`; `audience.min_age` above 18, the platform's own minimum), since outside content is content no review saw (App Store "unrestricted web access"
+is 16+, which rounds up to Fidune's 17 band); otherwise **4** (calculator, poll, tracker, quiz and the other templates
+carry only the creator's own text, which review checks like any label). At 17 the owner confirms "for adults" at
+publish. The
 server signs it as any release; the owner previews it from Drafts on the iPhone and publishes it into the Space
 (`<space>.h<n>`). There is no local preview of a template experience (the preview server plays hosted bundles only).
 Only a user Space (`u:` owner) publishes one; on a creator package Space the server fails the draft with
