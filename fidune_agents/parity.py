@@ -98,6 +98,7 @@ from . import floor_vectors as _floor_vectors  # noqa: E402
 SAFETY_TEXTS += [t for t in _floor_vectors.texts() if t not in SAFETY_TEXTS]
 SAFETY_TEXTS += [t for t in _floor_vectors.money_texts() if t not in SAFETY_TEXTS]
 SAFETY_TEXTS += [t for t in _floor_vectors.es_texts() if t not in SAFETY_TEXTS]
+SAFETY_TEXTS += [t for t in _floor_vectors.v2_texts() if t not in SAFETY_TEXTS]
 PROFILES = [("companion", 18, False), ("companion", 18, True), ("fitness", 18, False), ("nutrition", 18, False),
             ("general", 13, False), ("money", 18, False)]
 PRESSURE_TEXTS = [

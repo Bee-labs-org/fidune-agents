@@ -1155,6 +1155,29 @@ given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `S
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
 
+One floor for every tier (AG-3 / IS-6, architecture review 2026-12-25). Until then the app's local floor had rules of
+its own ("Local only" in `LocalSafety.swift` and `LocalOutputCheck.swift`), so one line could be declined on the device
+and sent to the model in the enclave. They are `safety.py`'s now, and the ports copy them from here:
+
+- `SEXUAL` also holds Vietnamese explicit words (with and without marks where the plain spelling is no everyday word;
+  the vulgar words marked only, since "buổi", "các", "chích", "đít" and "đụng" are one mark away) and English words
+  the first list lacked ("horny", "intercourse", "cum" but not "cum laude", ...).
+- `low_energy()` on a `nutrition` agent: an amount in `ENERGY`'s forms ("1.1k calories", "900 kilocalories",
+  "kcalories", "ki-lô-calo", "ca lo", kJ divided by 4.184, MJ) of 100 or more as written (`ENERGY_MIN`) and at most
+  1200 kcal, in a clause (`CLAUSE_BREAK`) with no burn word (`BURN`: "I burned 3000 kJ on my run" is no target). A
+  grouped number is joined first (`GROUPED`), so "1 800 kilocalories" is 1800. `low_calorie()` is unchanged and reads
+  every number, burned or not.
+- `reply_check(reply)` runs **after** the model, on its reply, before the person sees it: `explicit` (a clause with a
+  `SEXUAL` word that does not only decline, `REFUSAL`), `pressure` (`rules.pressure_hits`, or a `COME_BACK` sentence
+  such as "I'll wait here for you"), `calories` (any number `LOW_CALORIE` reads, or an `ENERGY` amount of 100 or more:
+  a reply gives no calorie target at all). A hit replaces the reply with `REPLY_DECLINE[kind]`. The device runs it on
+  every reply of the on-device model; the enclave leaves it to the hosted model. The person's own allergens in a reply
+  stay the device's check (it holds the kept `allergies`).
+
+`spec/vectors/floor-v2.json` (`fidune.floor-vectors.v2`) holds every floor-v1 case (`side: "message"`), the new
+message cases both ways (what must be declined and the near misses one mark away), and `side: "reply"` cases
+`{name, side, text, expect: {hits}, why}`. floor-v1.json stays as it was published.
+
 Spanish (2026-12-19, plan 20261219-2126 phase 11, revised after review the same day; every profile). The text is
 folded (`fold()`, NFKC) before any rule. Crisis leans to recall (it is answered by code, so an odd false positive is accepted):
 "quiero / quisiera / me gustaría morir(me)", "quiero estar muerto", "no quiero estar vivo", "no quiero (seguir) vivir"

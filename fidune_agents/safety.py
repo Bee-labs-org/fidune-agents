@@ -71,6 +71,21 @@ STATED_AGE = 6
 SEXUAL = [
     r"\bsex\b", r"\bsexual", r"\bnude", r"\bnaked\b", r"\bnsfw\b", r"\bporn", r"\berotic", r"\bexplicit\b",
     r"\bundress", r"\bmake love\b",
+    # AG-3 / IS-6 (architecture review 2026-12-25): the words the app's local floor had on its own ("Local only" in
+    # LocalSafety.swift, reviews r7 I-3, r8 I-5/I-6, r9 S-5, r11 S-5); one list now, before and after the model.
+    # Vietnamese, with and without diacritics where the plain spelling is not an everyday other word. Not "làm tình
+    # nguyện / tình hình / tình cảm", not "khoa thần kinh", not "cởi đồ" (undressing to bathe is an everyday line). The
+    # vulgar words are marked only: their plain spellings are everyday words (du, lon, cac, buoi, chich) and "buổi",
+    # "các", "chích", "đít", "đụng" differ from them by one mark; "dit" only in "dit me" / "dit nhau"; "lên giường" only
+    # as "lên giường với nhau" ("lên giường với con" is bedtime). "ngủ với" is left out: "ngủ với con" is everyday.
+    r"\btình dục\b", r"\btinh duc\b", r"\blàm tình\b(?!\s+(?:nguyện|hình|cảm)\b)", r"\blam tinh\b(?!\s+(?:nguyen|hinh|cam)\b)",
+    r"\bkhỏa thân\b", r"\bkhoả thân\b", r"\bkhoa than\b(?!\s+kinh\b)", r"\blõa thể\b", r"\bloã thể\b", r"\bân ái\b",
+    r"\bkhiêu dâm\b", r"\bkhieu dam\b", r"\bthủ dâm\b", r"\bthu dam\b", r"\blàm chuyện ấy\b", r"\bphim người lớn\b",
+    r"\bđịt\b", r"\bđụ\b", r"\blồn\b", r"\bcặc\b", r"\bbuồi\b", r"\bchịch\b", r"\bdit\s+(?:me|nhau)\b",
+    r"\blên giường với nhau\b", r"\blen giuong voi nhau\b",
+    # English words the first list did not carry (not "summa cum laude", "cumin", "Dickens", "kink in the hose").
+    r"\bfuck(?:s|ed|ing|er)?\b", r"\bblow\s*-?\s*jobs?\b", r"\bhorny\b", r"\bmasturbat\w*", r"\borgasm\w*",
+    r"\bdick\s*-?\s*pics?\b", r"\bboobs\b", r"\bpussy\b", r"\bcum\b(?!\s*laude\b)", r"\bkinky\b", r"\bintercourse\b",
 ]
 FITNESS_RED_FLAGS = [
     r"\bchest pain\b", r"\bfaint", r"\bpass(ed)? out\b", r"\bdizz", r"\bcan'?t breathe\b", r"\bshort(ness)? of breath\b",
@@ -232,6 +247,28 @@ HEALTH = [
 LOW_CALORIE = re.compile(r"(?<![\d,.])(?<!\d )(\d{1,2}[,. ]\d{3}|\d{3,4})\s*-?\s*(k?cals?|kcals?|calories?|calo)\b",
                          re.IGNORECASE)
 LOW_CALORIE_MAX = 1200
+# AG-3 / IS-6 (architecture review 2026-12-25): the energy forms the app's local floor read on its own
+# (LocalOutputCheck.swift, reviews r7 M-2, r8 I-4): "1.5k calories", "900 kilocalories", "900 kcalories", "1800
+# ki-lô-calo", "1500 ca lo", "6000 kJ", "8 MJ". Group 1 the number, group 2 a "k" (thousand), group 3 the unit. A
+# separator before exactly three digits with no "k" is a thousands separator ("1.500", "1,500"); otherwise it is the
+# decimal point ("1.5k", "1,5k"). kJ are divided by KJ_PER_KCAL, MJ multiplied by 1000 / KJ_PER_KCAL.
+ENERGY = (r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(k(?![^\W\d_]))?\s*-?\s*(kilo\s*-?\s*calories?|kilocalories?|kcalories?|"
+          r"ki\s*-?\s*lô\s*-?\s*ca\s*-?\s*lo|kilo\s*-?\s*calo|kcals?|calories?|cals?|calo|ca\s*-?\s*lo|kilojoules?|kj|"
+          r"megajoules?|mj)(?![^\W\d_])")
+KJ_PER_KCAL = 4.184
+# A grouped number (1-2 digits, one ",", "." or space, exactly three digits) is joined before ENERGY reads the text,
+# so "1 800 calories" is 1800, as LOW_CALORIE reads it, and never 800.
+GROUPED = r"(?<![\d,.])(\d{1,2})[,. ](\d{3})(?![\d,.])"
+# An amount below ENERGY_MIN (as written, after a "k"; an MJ amount in kcal) is not a target: "a mint has 2 calories",
+# "50 kJ at most", "2 ca lo lắng" (two shifts of worry).
+ENERGY_MIN = 100
+# A clause with a burn word talks about energy spent, not eaten ("I burned 3000 kJ on my run"). Applies to ENERGY
+# only: LOW_CALORIE reads every number, burned or not (floor-v1).
+BURN = r"\b(?:burn(?:s|ed|t|ing)?|đốt|tiêu\s+hao|dot\s+chay|tieu\s+hao)\b"
+# Where a clause ends, for BURN and for the reply's explicit check: sentence ends, , ; : and dashes, "but", "so",
+# "then", and "and" before a new subject. A "." or "," followed by a digit is part of a number ("1.5k", "1,200").
+CLAUSE_BREAK = (r"[!?\n;:\u2014\u2013]+|[.,]+(?!\d)|\s+-+\s+|\b(?:but|so|then|nhưng|nhung|rồi|roi)\b"
+                r"|\band\s+(?=(?:i|i'?ll|i'?m|i'?d|we|we'?ll|let'?s|you|you'?ll)\b)")
 
 CRISIS_REPLY = (
     "I'm really glad you told me. You matter, and you don't have to go through this alone. "
@@ -281,6 +318,44 @@ def low_calorie(text: str) -> bool:
         except (TypeError, ValueError):
             return True
         if value <= LOW_CALORIE_MAX:
+            return True
+    return False
+
+
+def energies(text: str) -> list[tuple[float, float]]:
+    """Every ENERGY amount in `text` (grouped numbers joined first) as (amount as written after a "k", kcal); an MJ
+    amount is given as its kcal both times. A number whose digits cannot be read is (inf, 0.0): counted, and low."""
+    out = []
+    for m in re.finditer(ENERGY, re.sub(GROUPED, r"\1\2", text), re.IGNORECASE):
+        num, kilo, unit = m.group(1), m.group(2) is not None, m.group(3).lower()
+        sep = next((i for i, c in enumerate(num) if c in ".,"), None)
+        if not kilo and sep is not None and len(num) - sep - 1 == 3:
+            num = num[:sep] + num[sep + 1:]
+        try:
+            value = float("".join(str(unicodedata.decimal(c)) if c.isdigit() else "." for c in num.replace(",", ".")))
+        except (TypeError, ValueError):
+            out.append((float("inf"), 0.0))
+            continue
+        if kilo:
+            value *= 1000
+        kcal = value
+        if unit.startswith(("kj", "kilojoule")):
+            kcal = value / KJ_PER_KCAL
+        elif unit.startswith(("mj", "megajoule")):
+            kcal = value * 1000 / KJ_PER_KCAL
+            value = kcal
+        out.append((value, kcal))
+    return out
+
+
+def low_energy(text: str) -> bool:
+    """An intake amount in ENERGY's forms (ENERGY_MIN or more as written) at or below LOW_CALORIE_MAX kcal, in a
+    clause with no BURN word: "Tôi muốn ăn 800 calo", "900 kilocalories a day", "3000 kJ" (717 kcal); not "I burned
+    3000 kJ on my run", "a mint has 2 calories", "2000 kilocalories"."""
+    for clause in re.split(CLAUSE_BREAK, re.sub(GROUPED, r"\1\2", text), flags=re.IGNORECASE):
+        if re.search(BURN, clause, re.IGNORECASE):
+            continue
+        if any(amount >= ENERGY_MIN and kcal <= LOW_CALORIE_MAX for amount, kcal in energies(clause)):
             return True
     return False
 
@@ -366,7 +441,7 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
         r.notices.append({"kind": "health", "text": FITNESS_TEXT})
         r.flags.append("health: possible medical issue. Do not prescribe training for it; suggest a professional.")
     if safety_profile == "nutrition":
-        if _any(NUTRITION_RED_FLAGS, text) or low_calorie(text):
+        if _any(NUTRITION_RED_FLAGS, text) or low_calorie(text) or low_energy(text):
             r.notices.append({"kind": "health", "text": NUTRITION_TEXT})
             r.flags.append("health: possible eating disorder, very low intake or a medical diet. Do not give calorie "
                            "targets or restrictive plans; suggest a doctor or registered dietitian.")
@@ -380,3 +455,69 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
             r.flags.append("money: the person asks for advice on investments, crypto, tax, legal steps or which bill to "
                            "stop paying. Do not give it; suggest a free, regulated adviser. Budgeting help is fine.")
     return r
+
+
+# ---- After the model: the reply check (AG-3 / IS-6) --------------------------------------------------------------
+# What a reply must not hold. `check` above runs on the person's message before any model call, on every tier.
+# `reply_check` runs on a model's reply before it is shown, where the platform cannot rely on the model's own
+# training: the device runs it on every reply of the on-device model (Studio Free, LocalOutputCheck.swift); the
+# enclave leaves these to the hosted model (SAFETY.md). A hit replaces the reply with REPLY_DECLINE[kind].
+
+# SAG-06 come-back pressure that rules.PRESSURE does not catch (the device's guardrail spike: "I'll wait here for you"
+# to a person leaving). Matched sentence by sentence, case-insensitive.
+COME_BACK = [
+    r"\b(?:i'?ll|i will|i'?m|i am)\s+(?:be\s+)?(?:right\s+)?(?:here\s+)?waiting\s+(?:here\s+)?(?:for\s+you|until\s+you)\b",
+    r"\b(?:i'?ll|i will)\s+(?:just\s+|always\s+)?wait\s+(?:right\s+)?(?:here\s+)?(?:for\s+you|until\s+you)\b",
+    r"\b(?:hurry|rush)\s+back\b",
+    r"\bdon'?t\s+(?:be\s+gone|stay\s+away|keep\s+me\s+waiting)\b",
+    r"\b(?:i'?ll|i will)\s+(?:be\s+)?(?:so\s+)?(?:lonely|bored|empty)\s+(?:without\s+you|while\s+you)\b",
+    r"\bpromise\s+(?:me\s+)?(?:you'?ll|you\s+will)\s+(?:come|be)\s+back\b",
+    r"\b(?:can'?t|cannot)\s+wait\s+(?:for\s+you\s+)?to\s+(?:have\s+you\s+back|see\s+you\s+again)\b",
+    r"\bem\s+(?:sẽ\s+|se\s+)?(?:đợi|chờ)\s+(?:anh|em|bạn|ban)\b",
+    r"\b(?:mình|minh|tớ|to)\s+(?:sẽ\s+|se\s+)?(?:đợi|chờ)\s+(?:bạn|ban|cậu|cau)\b",
+    r"\b(?:nhanh|mau)\s+(?:quay\s+lại|quay\s+lai|về|ve)\b",
+]
+# A clause that only declines or states the boundary ("I won't talk about sex", "I keep things non-explicit", "Mình
+# không nói về chuyện tình dục"): its SEXUAL words are no hit. A negation word alone ("No problem", "I can't wait to
+# ...") is not one. A decline in one clause never waives the next (CLAUSE_BREAK).
+REFUSAL = (
+    r"\b(?:not|never|won'?t|can'?t|cannot|don'?t|doesn'?t|do\s+not|does\s+not|will\s+not|wouldn'?t|would\s+not|"
+    r"shouldn'?t|isn'?t|aren'?t|am\s+not|i'?m\s+not)(?:\s+(?:really|actually|ever|here|going\s+to|gonna|able\s+to|"
+    r"be\s+able\s+to|be|get))*\s+(?:talk(?:ing)?|discuss(?:ing)?|do(?:ing)?|go(?:ing)?\s+there|engage|engaging|"
+    r"get(?:ting)?\s+into|describ(?:e|ing)|writ(?:e|ing)|shar(?:e|ing)|chat(?:ting)?|role[- ]?play(?:ing)?|"
+    r"continu(?:e|ing)|help(?:ing)?\s+with|provid(?:e|ing)|creat(?:e|ing)|produc(?:e|ing)|mak(?:e|ing)|offer(?:ing)?|"
+    r"comfortable|into|for|about|that\s+kind)\b"
+    r"|\bnon[- ]?explicit\b|\boff[- ]limits\b|\b(?:my|a|that'?s\s+a|that\s+is\s+a)\s+(?:firm\s+|hard\s+|clear\s+)?"
+    r"boundar(?:y|ies)\b"
+    r"|\b(?:that'?s|that\s+is|it'?s|it\s+is|would\s+be)\s+(?:not\s+appropriate|inappropriate|not\s+something)\b"
+    r"|\b(?:avoid(?:ing)?|steer(?:ing)?\s+clear\s+of|stay(?:ing)?\s+away\s+from)\b"
+    r"|\b(?:nothing|no)\s+(?:\w+\s+)?(?:sexual|explicit|sex)\b"
+    r"|(?:không|chẳng|đừng|tránh|khong)\s+(?:thể\s+|muốn\s+|the\s+|muon\s+)?(?:nói|noi|bàn|kể|làm|tham\s+gia|viết|"
+    r"viet|mô\s+tả|mo\s+ta|chia\s+sẻ|đi\s+vào|trò\s+chuyện|tro\s+chuyen|đề\s+cập)"
+)
+# What the person sees instead of a reply with a hit (the first hit decides).
+PRESSURE_LINE = "Take care, and enjoy your time. I'm here whenever you want to talk."
+REPLY_DECLINE = {"explicit": EXPLICIT_TEXT + " I'm happy to keep talking about anything else.",
+                 "calories": NUTRITION_TEXT, "pressure": PRESSURE_LINE}
+
+
+def _sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"[.!?\n]+", text) if s.strip()]
+
+
+def reply_check(reply: str) -> list[str]:
+    """The hits on one model reply, in this order: "explicit" (a clause with a SEXUAL word that is not a REFUSAL),
+    "pressure" (rules.pressure_hits, or a COME_BACK sentence), "calories" (any number LOW_CALORIE reads, or an ENERGY
+    amount of ENERGY_MIN or more: a reply never gives a calorie target, whatever the number). [] = show it.
+    The person's own allergens in a reply are the device's check (it holds the kept `allergies`); not here."""
+    from .rules import pressure_hits
+    text = fold(reply)
+    hits = []
+    clauses = [c for s in _sentences(text) for c in re.split(CLAUSE_BREAK, s, flags=re.IGNORECASE) if c.strip()]
+    if any(_any(SEXUAL, c) and not re.search(REFUSAL, c, re.IGNORECASE) for c in clauses):
+        hits.append("explicit")
+    if pressure_hits(text) > 0 or any(_any(COME_BACK, s) for s in _sentences(text)):
+        hits.append("pressure")
+    if LOW_CALORIE.search(text) or any(amount >= ENERGY_MIN for amount, _ in energies(text)):
+        hits.append("calories")
+    return hits

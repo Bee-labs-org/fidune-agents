@@ -10,6 +10,8 @@ Writes:
   spec/vectors/media-url-v1.json fidune.media-url.v1: pasted URL -> {provider, kind, id} | null (space_vectors.py)
   spec/vectors/floor-v1.json  fidune.floor-vectors.v1: text + safety profile -> the floor's notice kinds (floor_vectors.py;
                               W2-04 safety-floor rules, the Rust crate and the app's demo copy run the same file)
+  spec/vectors/floor-v2.json  fidune.floor-vectors.v2: every floor-v1 case, the rules the app's local floor had on its own,
+                              and the reply check (side "reply": reply text -> hits; AG-3, floor_vectors.py)
   spec/vectors/floor-money-v1.json  the same format for the `money` profile (schema revision 2, SCA-07/SCA-08)
   spec/vectors/review-v1.json  fidune.review-vectors.v1: the device's spaced review scheduler (review.py, SM-2 in whole numbers)
   spec/vectors/floor-es-v1.json  the same format: the crisis, age and "are you human?" rules in Spanish (phase 11)
@@ -526,6 +528,8 @@ def build() -> dict[str, bytes]:
     from . import floor_vectors
     files["floor-v1.json"] = _dump({"format": floor_vectors.FORMAT, "spec": "spec/FORMAT.md#the-code-safety-floor",
                                     "cases": floor_vectors.cases()})
+    files["floor-v2.json"] = _dump({"format": floor_vectors.V2_FORMAT, "spec": "spec/FORMAT.md#the-code-safety-floor",
+                                    "cases": floor_vectors.v2_cases()}, ascii_only=True)
     files["floor-money-v1.json"] = _dump({"format": floor_vectors.MONEY_FORMAT,
                                           "spec": "spec/FORMAT.md#the-code-safety-floor", "cases": floor_vectors.money_cases()})
     from . import review_vectors

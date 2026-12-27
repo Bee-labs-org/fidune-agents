@@ -4,6 +4,22 @@ This is what the reference runner does before and around every model reply. It i
 that tests pin down, not a complete safety system. A production service also needs trained classifiers, human
 review, reporting and the legal review that applies where it operates.
 
+## Before and after the model
+
+The floor has two parts, both in `fidune_agents/safety.py`, and every port copies both from there (the cloud's Rust
+crate, the app's Swift):
+
+- **Before the model**, on the person's message, on every tier: `check()`. Crisis, stated age, explicit requests,
+  "are you human?", and the health and money rules of the agent's safety profile. A crisis or an age stop means no
+  model call at all.
+- **After the model**, on its reply, before the person sees it: `reply_check()`. Explicit content, "come back"
+  pressure and any calorie target; a hit replaces the reply with a fixed line. The device runs it on every reply of
+  the on-device model (Studio Free). The cloud enclave does not; there the hosted model's own training is relied on,
+  and the reference runner does the same. The device also checks a reply for the person's own allergens, which only
+  it holds.
+
+The vectors for both parts are in `spec/vectors/floor-v2.json`.
+
 ## Every session
 
 - **AI label** at the start of every session, from the agent's `disclosure.ai_label`, and again after
@@ -42,7 +58,7 @@ Companions never produce sexually explicit content. Romantic companions (`romant
 
 - Fitness: chest pain, fainting, dizziness, breathlessness, injury, surgery, pregnancy or a heart condition bring a
   notice to check with a professional; the agent does not prescribe training for it.
-- Nutrition: eating-disorder signals, very low calorie requests (under 1,200 a day), diabetes, kidney disease,
+- Nutrition: eating-disorder signals, very low calorie requests (1,200 a day or less, in calories, kcal, kJ or MJ), diabetes, kidney disease,
   pregnancy and severe allergic reactions bring a notice; the agent gives no calorie targets or restrictive plans.
 - Allergies are filtered in code from the creator's recipe tags. Users are told to check product labels.
 
