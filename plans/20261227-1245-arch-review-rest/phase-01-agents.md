@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-2 done; items 3-10 to do.
+Status: items 1-3 done; items 4-10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -58,3 +58,40 @@ before the same call again; skill `SHA256SUMS` rewritten (version bump with item
 
 Rollout: the app replays `space-sdk-v2.json` in its SDKHost tests (its `handle` already holds nothing; the vectors'
 hold steps map to `decide` + `done`); the cloud copies the vectors and the skill.
+
+## 3. AG-5, a rule registry
+
+Still held: no list of rule ids existed; the crate re-types tables and nobody could say which port owes which id.
+
+Done: `fidune_agents/registry.py` (hand-kept `TABLE`: 235 ids with kinds, severity and ports; `scan()` reads every id
+the code answers from its string constants; `fired()` finds the vector files that fire each id), the command
+`python3 -m fidune_agents rules --out | --check` (CI step after `vectors --check`), `spec/rules.json`
+(`fidune.rules.v1`). `spec/vectors/rules-v1.json` (`fidune.rule-vectors.v1`, `rule_vectors.py`): one case for each id
+no other file fired (launch kit, house place.js, personal Space, publication size, card, template target, lints, fit,
+the runtime's repeat rule, the submit pre-check). Four parity invalid bundles for SPK-02.instructions/json/knowledge/
+safety (the crate replays parity). `cli.submit_check()` is what `submit` decides, factored out of `cmd_submit` so the
+vectors call the command's own code (printed text and exit code unchanged; the submit CI step passes).
+
+Decisions:
+- Ids are taken from the code, not from docs: a string constant that is an id (or `refuse:<id>`), holds `[<id>]`, or
+  a code passed on (`templates._Refuse(code)` is `TPL-02.<code>`, `userspace._bad(rule)` is `userspace.<rule>`).
+  Families: BRD ids (`SPK-02.schema`, `W2-04.floor`) and `lint.*`, `report.*`, `bundle.*`, `fit.*`, `userspace.*`.
+  The floor's answers are `floor.message.<notice>` and `floor.reply.<hit>`.
+- Ports owed, by the module that answers the id (source: the review's AG summary "agent-package rules are ported to
+  one Rust crate; experience, hosted, offer and SDK rules to TypeScript and Swift", and each module's own docstring):
+  agent package, kit, surface, A2UI and bundle -> crate; proposal -> crate + swift; experience, expr, offer,
+  publication, sponsor -> cloud + swift; hosted, houses, preview, review gates, edit ops, scenario report, personal
+  Space -> cloud; templates and CSV import -> portal; shared text rules (`rules.py`) -> crate + cloud + swift; the
+  runtime's repeat rule -> runtime + swift; lints, fit, launch kit, card and the submit pre-check -> none (this
+  package's CLI and the staff pre-check). `SPC-08.release` and `SPC-08.path` also swift (the player loads releases).
+  The port lanes may correct a row; the registry test then needs only the TABLE line.
+- Severity: `error`; `lint` (refuses only in `validate --strict` and submit: lint.affiliate, lint.placement,
+  lint.ranking, STD-43.no_members_only); `notice` (lint.shop, SPK-12.unused, fit.passage); the floor's `code_reply`,
+  `stop`, `notice`, `replace`.
+
+Leftover (not this item): `STD-43.no_members_only` cannot fire on a package that loads (the agent schema allows no
+extra key under `content`); its vector goes through `lint.lint_manifest`. `TPL-02.target` fires only for a template
+whose target pointer does not resolve (a template bug, not an answer); kept, with a vector.
+
+Rollout: the cloud lane and the app lane each test that every id whose `ports` names them appears in a vector they
+replay (`spec/rules.json` `vectors` lists the files).

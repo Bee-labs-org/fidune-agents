@@ -221,6 +221,11 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     mut("spk02-schema", mira, lambda d: d["manifest"].update(unknown_field=1))
     mut("spk02-number", fit, lambda d: d["manifest"].update(limits={"model_calls": 2.5}))
     mut("spk02-float-file", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"minutes": 25', '"minutes": 25.5', 1)}))
+    # AG-5 (rule registry): the SPK-02 rules that had no vector.
+    mut("spk02-instructions-both", mira, lambda d: d["manifest"].update(instructions="Be kind."))
+    mut("spk02-safety-profile", fit, lambda d: d["manifest"]["safety"].update(profile="general"))
+    mut("spk02-json-file", diet, lambda d: d["files"].update({"content/recipes.json": "{not json"}))
+    mut("spk02-knowledge-both", mira, lambda d: d["manifest"]["knowledge"][0].update(text="Also inline."))
     mut("spk05-outside", mira, lambda d: d["manifest"].update(instructions_file="../../LICENSE"))
     mut("spk05-missing", mira, lambda d: d["files"].pop("instructions.md"))
     mut("bundle-extra-file", mira, lambda d: d["files"].update({"extra.md": "not named"}))

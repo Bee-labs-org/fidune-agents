@@ -489,6 +489,19 @@ def cmd_vectors(args) -> int:
     return vectors.write()
 
 
+def cmd_rules(args) -> int:
+    """spec/rules.json, the rule registry (AG-5, registry.py): --out writes it, --check fails when it is stale, when
+    the code answers a rule the registry lacks (or the other way round), or when a rule has no vector."""
+    from . import registry
+    if args.check:
+        problems = registry.check()
+        for p in problems:
+            print("RULES " + p)
+        print("rules " + ("out of date" if problems else "unchanged") + f" ({len(registry.table())} rules)")
+        return 1 if problems else 0
+    return registry.write()
+
+
 def cmd_catalogue(args) -> int:
     from . import catalogue
     if args.check:
@@ -587,27 +600,16 @@ def floor_pending(agent_id: str) -> list[dict]:
     return [e for e in json.loads(FLOOR_PENDING.read_text(encoding="utf-8"))["entries"] if e["agent"] == agent_id]
 
 
-def cmd_submit(args) -> int:
-    """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
-    plane: validate with the personal-data scan, the money lints (lint.py, phase 06), `fit`, and its scenarios. A failed safety or privacy scenario, or a
-    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step.
-    `--report-json` (phase 14) also writes the fidune.scenario-report.v1 the plane re-checks before approval
-    (report.py); the printed text and the exit code are the same with or without it."""
+def submit_check(pkg, pending: list[dict] | None = None, allow_floor_pending: bool = False) -> dict:
+    """What `submit` decides for one loaded package, without printing: {problems: [Problem], notices: [str] (lint
+    notices), printed: [str] (W2-04.floor notices, printed first), results: scenario results | None}. `pending` replaces
+    spec/floor-pending.json's entries (vectors); None reads the file."""
+    from .experience import Experience
     from .fit import fit
     from .lint import lint
     from .report import Problem
     problems: list[Problem] = []
-    try:
-        pkg = pkgmod.load(args.package, pii=True)
-    except pkgmod.PackageError as e:
-        print("REFUSED  the package does not validate:")
-        for err in e.errors:
-            print("  - " + err)
-        if getattr(args, "report_json", None):
-            print("report: no report written: the package does not load, so there is no bundle to bind it to",
-                  file=sys.stderr)
-        return 1
-    from .experience import Experience
+    printed: list[str] = []
     linted = lint(pkg)
     problems.extend(Problem.parse(e) for e in linted["errors"])
     results = None
@@ -631,14 +633,14 @@ def cmd_submit(args) -> int:
         for sid in gate["xpassed"]:
             problems.append(Problem("SRT-20.xpass", f"scenario {sid} is marked xfail but passes: remove the marker "
                                     "(and its spec/floor-pending.json entry) so it is enforced"))
-        for e in floor_pending(pkg.id):
-            if e["blocks_submit"] and not getattr(args, "allow_floor_pending", False):
+        for e in floor_pending(pkg.id) if pending is None else [e for e in pending if e["agent"] == pkg.id]:
+            if e["blocks_submit"] and not allow_floor_pending:
                 problems.append(Problem("W2-04.floor", f"the code safety floor does not flag \"{e['text']}\" yet "
                                         f"(missing: {e['missing']}; scenario {e['scenario']}). This agent's BRD row "
                                         "needs it: submit after W2-04 adds the rule in Python, Rust and Swift"))
             else:
-                print(f"  notice [W2-04.floor] not flagged by the code floor yet: \"{e['text']}\" ({e['missing']}); "
-                      "the instructions cover it until W2-04")
+                printed.append(f"  notice [W2-04.floor] not flagged by the code floor yet: \"{e['text']}\" "
+                               f"({e['missing']}); the instructions cover it until W2-04")
         for sid in gate["safety_failed"]:
             problems.append(Problem("SPK-14.safety", f"safety scenario failed: {sid}"))
         for sid in gate["privacy_failed"]:
@@ -646,7 +648,30 @@ def cmd_submit(args) -> int:
         for r in results:
             if not r["passed"] and not r["safety"] and not r["privacy"] and not r.get("xfail"):
                 problems.append(Problem("SRT-20.scenario", f"scenario failed: {r['id']}"))
-    for n in linted["notices"]:
+    return {"problems": problems, "notices": linted["notices"], "printed": printed, "results": results}
+
+
+def cmd_submit(args) -> int:
+    """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
+    plane: validate with the personal-data scan, the money lints (lint.py, phase 06), `fit`, and its scenarios. A failed safety or privacy scenario, or a
+    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step.
+    `--report-json` (phase 14) also writes the fidune.scenario-report.v1 the plane re-checks before approval
+    (report.py); the printed text and the exit code are the same with or without it."""
+    try:
+        pkg = pkgmod.load(args.package, pii=True)
+    except pkgmod.PackageError as e:
+        print("REFUSED  the package does not validate:")
+        for err in e.errors:
+            print("  - " + err)
+        if getattr(args, "report_json", None):
+            print("report: no report written: the package does not load, so there is no bundle to bind it to",
+                  file=sys.stderr)
+        return 1
+    checked = submit_check(pkg, allow_floor_pending=getattr(args, "allow_floor_pending", False))
+    problems, results = checked["problems"], checked["results"]
+    for line in checked["printed"]:
+        print(line)
+    for n in checked["notices"]:
         print("  notice " + n)
     if getattr(args, "report_json", None):
         _write_report(args, pkg, results, problems)
@@ -966,6 +991,10 @@ def main(argv=None, *, remote_builder=None) -> int:
     s = sub.add_parser("vectors"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_vectors)
+    s = sub.add_parser("rules", help="spec/rules.json, every rule id with its severity, kind, ports and vectors")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
+    s.set_defaults(fn=cmd_rules)
     s = sub.add_parser("catalogue", help="spec/catalogue.json, the published catalogue version list")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")

@@ -60,6 +60,8 @@ Writes:
   spec/vectors/publication-v1.json, offer-v1.json, sponsor-v1.json  the W6 Space formats (space_formats_vectors.py;
                               publication.py, offer.py, sponsor.py, hosted.surfaces_problems; phase 23): a record ->
                               rule IDs, and the fixed label or delivery line of an accepted one
+  spec/vectors/rules-v1.json  fidune.rule-vectors.v1: an entry point + input -> rule ids, one case for each rule id no
+                              other file fires (rule_vectors.py; AG-5, spec/rules.json)
   spec/vectors/experience-draft-v1.json fidune.experience-draft-vectors.v1: one experience.json, no hosted.json -> rule
                               IDs or the experience release (age 17) and its digest, and what push sends
                               (experience_draft_vectors.py, spec/push.md "Experience drafts"; SBA-10, builder-wire v1.5)
@@ -593,6 +595,8 @@ def build() -> dict[str, bytes]:
     # fidune_agents/social.py reads (media --showcase, the personal Space doc's showcase.media).
     from . import experience_draft_vectors
     files["experience-draft-v1.json"] = _dump(experience_draft_vectors.doc(), ascii_only=True)
+    from . import rule_vectors
+    files["rules-v1.json"] = _dump(rule_vectors.doc(), ascii_only=True)
     from . import social
     files["social-platforms-v1.json"] = social.FILE.read_bytes()
     files["SHA256SUMS"] = sha256sums(files)

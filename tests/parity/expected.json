@@ -45944,6 +45944,15 @@
   "spk02-float-file": [
    "SPK-02.number"
   ],
+  "spk02-instructions-both": [
+   "SPK-02.instructions"
+  ],
+  "spk02-json-file": [
+   "SPK-02.json"
+  ],
+  "spk02-knowledge-both": [
+   "SPK-02.knowledge"
+  ],
   "spk02-number": [
    "SPK-02.schema"
   ],
@@ -45952,6 +45961,9 @@
   ],
   "spk02-program": [
    "SPK-02.program"
+  ],
+  "spk02-safety-profile": [
+   "SPK-02.safety"
   ],
   "spk02-schema": [
    "SPK-02.schema"

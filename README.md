@@ -137,6 +137,10 @@ and functions (`python3 -m fidune_agents catalogue --check`).
 `python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
 template bundles, invalid packages with their rule IDs, play scripts, scenario reports, the job templates' apply,
 text, lint, phrase and CSV vectors, hosted bundles and SDK messages) that the app and cloud must also pass.
+`python3 -m fidune_agents rules --check` checks `spec/rules.json`, the rule registry: every rule id the validators,
+lints, the submit pre-check and the safety floor answer, with its severity, the kind of input, the ports that owe it
+(the cloud's Rust crate and TypeScript, the portal, the app's Swift) and the vector files that fire it. A port checks
+its part against it: every id that names the port appears in a vector it replays.
 
 ## Upload a finished game, tool or house (hosted bundles, W4 2026-12-20)
 
