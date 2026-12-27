@@ -1296,6 +1296,7 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)); `declared` may carry `media`, `experiences` and `lessons` (catalogue revision 5) |
 | `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
 | `hosted-v1.json` | `fidune.hosted-vectors.v1`: uploaded bundle files → rule ids, release manifest and digest; entry ↔ release cases ([hosted.md](hosted.md#vectors-specvectorshosted-v1json)) |
+| `hosted-network-v1.json` | `fidune.hosted-network-vectors.v1`: the `hosted-v1.json` case shape plus `stopped_by` (scan or the player layer that keeps each bundle from the network); game.js reaching the network through computed names, `Reflect.get`, `globalThis[...]`, strings built from parts, WebRTC and WebTransport (CR-5, [hosted.md](hosted.md)) |
 | `space-sdk-v1.json` | `fidune.space-sdk-vectors.v1`: SDK messages from a hosted bundle's frame → the host's answer (`ok`, `ignored`, `{err}`) per profile, kind and services ([space-sdk.md](space-sdk.md)) |
 | `schema-rev5-v1.json` | Package schema revision 5: the revision 4 shape; `supersedes` names the frozen revision 3 case a revision 5 reader skips |
 | `proposal-v1.json` | `fidune.proposal-vectors.v1`: ui_show args → the stamped `proposal` item or `SSV-06.proposal`; an item and the package now → `out_of_date` and `SSV-06.stale` |

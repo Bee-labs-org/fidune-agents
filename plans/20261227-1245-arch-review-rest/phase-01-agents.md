@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-6 done; items 7-10 to do.
+Status: items 1-7 done; items 8-10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -184,3 +184,29 @@ Decisions:
 Rollout: the crate ports `min_schema_rev` with the frozen schemas from `spec/schemas/` and replays
 schema-revs-v1.json; the plane stamps the revision at submit (cloud P-12); the app answers "needs a newer app" for a
 revision above its own.
+
+## 7. CR-5, hosted bundles and the network (this repo's part)
+
+Still held: hosted-v1.json has the literal forms (`fetch`, `"\x66etch"`, `RTCPeerConnection`, `WebTransport`) and no
+bundle that builds a name at run time; spec/hosted.md said the CSP stops network but not what stops WebRTC, whose ICE
+goes below the CSP and the content rule list.
+
+Done: `spec/vectors/hosted-network-v1.json` (`fidune.hosted-network-vectors.v1`, 29 cases, the hosted-v1 case shape
+plus `stopped_by`): names built from parts (concat, template, join, reverse, char codes, base64, variables, a search
+of the global object), `Reflect.get` and `globalThis[...]` built and literal, XMLHttpRequest / WebSocket /
+EventSource / sendBeacon built, an image load and a navigation with a built URL, a built dynamic import, WebRTC
+(literal, `webkit` prefix, built, a data channel, a fresh frame's constructor) and WebTransport (literal, built name,
+all built). 20 of the 29 pass the check (`[]`), written down as misses. `spec/hosted.md` "What the checker is and is
+not" now says the player, not this check, keeps a bundle from the network, and names its layers, the removed peer
+constructors for WebRTC included; a paragraph under "Vectors". No rule changed, so the version stays `hosted-v1`
+and hosted-v1.json is unchanged.
+
+Decisions:
+- The check is not made stronger here: plan item 7 asks for the vectors and the sentence, and spec/hosted.md already
+  said a scan cannot see names built at run time. A deny-list made longer would still miss the next form.
+- The `stopped_by` layers are read from the app's player (`PlayerHost.swift`: CSP, `ruleListJSON`,
+  `peerConstructors` / `noPeerScript` (review IS-3); `PlayerWebView.swift` navigation policy). Those are the app's
+  claims; they are tested there (`PlayerPolicyTests`), not here.
+
+Rollout: the cloud's `hosted-check.ts` replays hosted-network-v1.json (same answers, misses included); the app's
+player tests can take the built forms as probes.
