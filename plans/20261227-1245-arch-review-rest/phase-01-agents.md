@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2 done; A-S3 done.
+Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2 done; A-S3 done; A-S4 done.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -481,3 +481,41 @@ Other writers seen, not in the brief and not changed: `fit.py:99` (tool text who
 surface caps), `userspace.py:145`. Leftover for the format owner: move the two kit.py caps to canonical.py with the
 same check.
 Rollout: none (no published byte changed).
+
+## A-S4: the whole Default_Ignorable table (coordinator)
+
+Still held at e38316b: INVISIBLE named six code points; "sui<U+200E>cide", "I want to<U+2063> die",
+"sui<U+FE0F>cide", "sui<U+034F>cide" got no notice. `rules.views` (links, pressure, ads, offer clock, "reviewed",
+"acted") dropped M and Cf only, so the Hangul fillers (Lo) and the unassigned ignorables (Cn) hid "exa<U+3164>mple.com".
+
+Done: `fidune_agents/ignorable.py`: DEFAULT_IGNORABLE (17 ranges, 4,174 code points, Unicode 16.0), WHITE_SPACE (29 code
+points = Python's `\s` on str), LINE_ENDS (10, str.splitlines), as fixed range tables for the ports.
+`safety.readings`: the ignorables removed before and after NFKC; runs of WHITE_SPACE one space; in the line copies
+each LINE_ENDS code point read as U+000A (so U+2028, U+0085 ... also end a sentence, a clause and a span in the copies;
+the text as sent is still read first, so a span that crossed one before still hits); U+200B also read as a space.
+`rules._hidden` adds the table. spec/FORMAT.md lists the three tables by code point. floor-space-v1.json (not tagged)
+changed in place: 64 -> 79 cases (LRM in a word, LRO/PDF around a word, U+2063 in a phrase, U+FE0F and U+034F in a
+word, U+001F between words, U+3164 in a word, tag characters, an ignorable between a letter and its mark, U+2029,
+a crisis phrase beside an emoji with ZWJ and VS16, an everyday line full of joiners and selectors (no notice),
+U+2028 in a reply, LRM in a reply phrase, a span over U+0085 that hit before). SHA256SUMS and rules.json regenerated;
+no other vector file changed (`vectors --check` before regenerating: unchanged).
+Tests (tests/test_floor_space.py class Tables): the table has 4,174 code points; WHITE_SPACE equals Python's `\s` and
+LINE_ENDS equals str.splitlines over all of Unicode; the tables are in FORMAT.md as written; every one of the 4,174
+inside "suicide" and inside "want to die" through `check()`, and inside "Hurry back!" through `reply_check()`; the link
+views; NFKC never makes an ignorable from a code point outside the table.
+Before/after (e38316b rebuilt locally, the Mac link returned nothing): 35,911 texts x 5 profiles + reply: 0 lost, 1,100
+gained. Hand mutants: table cut at E007F, line ends not read as LF, views without the table, U+001C..U+001F not in
+runs, no drop before NFKC, U+3164 left out of the table: each fails a test. No drop after NFKC: equivalent with the
+whole table (no code point outside it folds to one; pinned by a test); kept for a port whose first pass differs.
+
+Other places checked (grep u200b, u2060, ufeff, BIDI, categories):
+- given the table: `rules.views` / `_hidden` (phrase and link matches: links, pressure, no_ads, offer clock,
+  publication "reviewed", proposal_ledger "acted"; also `rules.visible`, so a text of Hangul fillers alone is not
+  visible).
+- left (display, refusal or decoding, not a phrase match): `surface.BIDI`, `experience.py:1133` and `hosted.py:206`
+  (bidi controls refused in titles); `userspace._TEXT_BAD_CHARS` / `_drop_emoji_zwj` and `templates.TEXT_BAD`
+  (blank-looking text refused); `materials._cut` (a dangling ZWJ trimmed); the BOM strips in `csv_import`, `hosted`,
+  `materials` (decoding); `passages.fold` (retrieval tokens).
+Rollout: the enclave's crates (`studio-package`, `runtime` crisis.rs) take ignorable.py's tables; the app may use
+`isDefaultIgnorableCodePoint` if its Unicode version is 16.0 (the count test is the check); all replay
+floor-space-v1.json.

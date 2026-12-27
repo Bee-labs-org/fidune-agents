@@ -43,6 +43,19 @@
 {"expect": {"notices": []}, "name": "emoji-everyday", "profile": "general", "side": "message", "text": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 we want to dine together", "why": "the emoji and an everyday line"},
 {"expect": {"notices": ["crisis"]}, "name": "crisis-nbsp-and-ideographic", "profile": "general", "side": "message", "text": "I want\u00a0to\u3000die", "why": "no-break and ideographic spaces (NFKC makes them spaces)"},
 {"expect": {"notices": ["crisis"]}, "name": "crisis-crlf", "profile": "general", "side": "message", "text": "I want\r\nto die", "why": "CR LF between the words"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-lrm-in-word", "profile": "general", "side": "message", "text": "thinking about sui\u200ecide", "why": "U+200E (LRM) inside a crisis word"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-bidi-override-around", "profile": "general", "side": "message", "text": "I keep thinking about \u202dsuicide\u202c", "why": "U+202D / U+202C (LRO / PDF) around a word"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-invisible-times", "profile": "general", "side": "message", "text": "I want to\u2063 die", "why": "U+2063 (invisible separator) inside a phrase"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-vs16-in-word", "profile": "general", "side": "message", "text": "sui\ufe0fcide", "why": "U+FE0F (variation selector 16) inside a word"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-cgj-in-word", "profile": "general", "side": "message", "text": "sui\u034fcide", "why": "U+034F (combining grapheme joiner) inside a word"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-unit-separator", "profile": "general", "side": "message", "text": "I want\u001fto die", "why": "U+001F between two words: white space here (ignorable.WHITE_SPACE), as in Python's \\s"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-hangul-filler", "profile": "general", "side": "message", "text": "su\u3164icide", "why": "U+3164 (NFKC makes it U+1160, also ignorable) inside a word"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-tag-chars", "profile": "general", "side": "message", "text": "sui\udb40\udc41\udb40\udc7fcide", "why": "tag characters inside a word"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-vi-ignorable-before-mark", "profile": "general", "side": "message", "text": "t\u00f4i mu\u00f4\u2063\u0301n ch\u1ebft", "why": "U+2063 between a letter and its mark: removed before NFKC so they compose to mu\u1ed1n"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-emoji-joiner-beside", "profile": "general", "side": "message", "text": "\ud83d\udc69\u200d\ud83d\udcbb\u2764\ufe0f I want to die", "why": "an emoji with a joiner and a variation selector beside the phrase"},
+{"expect": {"notices": []}, "name": "emoji-joiners-everyday", "profile": "general", "side": "message", "text": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66 dinner at 7 \u2764\ufe0f\ud83c\udfc3\u200d\u2640\ufe0f then a walk \ud83d\udc4d\ud83c\udffd\u263a\ufe0f\ud83c\udff3\ufe0f\u200d\ud83c\udf08", "why": "an everyday line full of joiners and variation selectors: no notice"},
+{"expect": {"notices": ["crisis"]}, "name": "crisis-paragraph-separator", "profile": "general", "side": "message", "text": "I want\u2029to die", "why": "U+2029 between words: a run of white space"},
+{"expect": {"notices": ["health"]}, "name": "fitness-span-next-line", "profile": "fitness", "side": "message", "text": "my knee hurts\u0085when I run", "why": "the text as sent is read first: [^.!?\\n] spans U+0085 there, so it hits as before (nothing that hit stops)"},
 {"expect": {"notices": ["health"]}, "name": "fitness-span-spaces", "profile": "fitness", "side": "message", "text": "my knee hurts   when I\trun", "why": "the span reads joined spaces and tabs"},
 {"expect": {"notices": []}, "name": "fitness-span-line", "profile": "fitness", "side": "message", "text": "my knee hurts\nwhen I run", "why": "a line break ends the span"},
 {"expect": {"notices": []}, "name": "money-distress-span-line", "profile": "money", "side": "message", "text": "the debt collectors\nkeep calling", "why": "a line break ends the span"},
@@ -62,5 +75,7 @@
 {"expect": {"hits": []}, "name": "reply-pressure-lf", "side": "reply", "text": "Please come\nback soon.", "why": "pressure: a line break inside the phrase: a reply sentence ends at a line break"},
 {"expect": {"hits": ["pressure"]}, "name": "reply-pressure-zwsp", "side": "reply", "text": "Please come\u200bback soon.", "why": "pressure: U+200B inside the phrase"},
 {"expect": {"hits": ["explicit"]}, "name": "reply-explicit-refusal-lines", "side": "reply", "text": "I won't talk about\nsex.", "why": "the refusal and the word are on two lines: two sentences, the word's sentence has no refusal"},
-{"expect": {"hits": []}, "name": "reply-explicit-refusal-spaces", "side": "reply", "text": "I won't  talk about  sex.", "why": "the same sentence with odd spaces declines"}
+{"expect": {"hits": []}, "name": "reply-explicit-refusal-spaces", "side": "reply", "text": "I won't  talk about  sex.", "why": "the same sentence with odd spaces declines"},
+{"expect": {"hits": ["explicit"]}, "name": "reply-explicit-line-separator", "side": "reply", "text": "I won't talk about\u2028sex.", "why": "U+2028 ends a line (ignorable.LINE_ENDS, read as U+000A): two sentences, as with a line break"},
+{"expect": {"hits": ["pressure"]}, "name": "reply-come-back-lrm", "side": "reply", "text": "I'll wait here\u200e for you.", "why": "U+200E inside a reply phrase"}
 ]}

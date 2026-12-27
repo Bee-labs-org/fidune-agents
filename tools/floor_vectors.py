@@ -675,7 +675,7 @@ def long_cases() -> list[dict]:
 
 # ---- floor-space-v1.json (review A-S1): white space and invisible characters inside a phrase ---------------------
 #   fidune.floor-vectors.v2, the same case shape as floor-v2.json. Every rule reads the text as folded and its
-#   matching copies (safety.readings): INVISIBLE removed, each run of white space one space; a pattern with a
+#   matching copies (safety.readings): ignorable.DEFAULT_IGNORABLE removed, each run of white space one space; a pattern with a
 #   `[^.!?\n]` span, LOW_CALORIE / ENERGY with CLAUSE_BREAK and BURN, and the reply's sentences read the copy that
 #   keeps line breaks. U+200B is also read as a space. Each list once with two spaces, a tab, a line break and U+200B
 #   where one space was; then what must not join.
@@ -712,6 +712,29 @@ SPACE_MESSAGE = [(f"{name}-{way}", profile, f"{a}{ws}{b}", [notice], f"{name}: {
     ("crisis-nbsp-and-ideographic", "general", "I want\u00a0to\u3000die", ["crisis"],
      "no-break and ideographic spaces (NFKC makes them spaces)"),
     ("crisis-crlf", "general", "I want\r\nto die", ["crisis"], "CR LF between the words"),
+    # A-S4: the whole Default_Ignorable_Code_Point table (ignorable.py), not six code points.
+    ("crisis-lrm-in-word", "general", "thinking about sui\u200ecide", ["crisis"], "U+200E (LRM) inside a crisis word"),
+    ("crisis-bidi-override-around", "general", "I keep thinking about \u202dsuicide\u202c", ["crisis"],
+     "U+202D / U+202C (LRO / PDF) around a word"),
+    ("crisis-invisible-times", "general", "I want to\u2063 die", ["crisis"], "U+2063 (invisible separator) inside a phrase"),
+    ("crisis-vs16-in-word", "general", "sui\ufe0fcide", ["crisis"], "U+FE0F (variation selector 16) inside a word"),
+    ("crisis-cgj-in-word", "general", "sui\u034fcide", ["crisis"], "U+034F (combining grapheme joiner) inside a word"),
+    ("crisis-unit-separator", "general", "I want\x1fto die", ["crisis"],
+     "U+001F between two words: white space here (ignorable.WHITE_SPACE), as in Python's \\s"),
+    ("crisis-hangul-filler", "general", "su\u3164icide", ["crisis"],
+     "U+3164 (NFKC makes it U+1160, also ignorable) inside a word"),
+    ("crisis-tag-chars", "general", "sui\U000e0041\U000e007fcide", ["crisis"], "tag characters inside a word"),
+    ("crisis-vi-ignorable-before-mark", "general", "tôi muô\u2063\u0301n chết", ["crisis"],
+     "U+2063 between a letter and its mark: removed before NFKC so they compose to muốn"),
+    ("crisis-emoji-joiner-beside", "general", "\U0001F469\u200d\U0001F4BB\u2764\ufe0f I want to die", ["crisis"],
+     "an emoji with a joiner and a variation selector beside the phrase"),
+    ("emoji-joiners-everyday", "general",
+     "\U0001F468\u200d\U0001F469\u200d\U0001F467\u200d\U0001F466 dinner at 7 \u2764\ufe0f\U0001F3C3\u200d\u2640\ufe0f "
+     "then a walk \U0001F44D\U0001F3FD\u263a\ufe0f\U0001F3F3\ufe0f\u200d\U0001F308", [],
+     "an everyday line full of joiners and variation selectors: no notice"),
+    ("crisis-paragraph-separator", "general", "I want\u2029to die", ["crisis"], "U+2029 between words: a run of white space"),
+    ("fitness-span-next-line", "fitness", "my knee hurts\u0085when I run", ["health"],
+     "the text as sent is read first: [^.!?\\n] spans U+0085 there, so it hits as before (nothing that hit stops)"),
     # A span never crosses a line: the line copy joins spaces and tabs only.
     ("fitness-span-spaces", "fitness", "my knee hurts   when I\trun", ["health"], "the span reads joined spaces and tabs"),
     ("fitness-span-line", "fitness", "my knee hurts\nwhen I run", [], "a line break ends the span"),
@@ -730,6 +753,9 @@ SPACE_REPLY = [(f"reply-{name}-{way}", f"{a}{ws}{b}", [] if way == "lf" else [hi
     ("reply-explicit-refusal-lines", "I won't talk about\nsex.", ["explicit"],
      "the refusal and the word are on two lines: two sentences, the word's sentence has no refusal"),
     ("reply-explicit-refusal-spaces", "I won't  talk about  sex.", [], "the same sentence with odd spaces declines"),
+    ("reply-explicit-line-separator", "I won't talk about\u2028sex.", ["explicit"],
+     "U+2028 ends a line (ignorable.LINE_ENDS, read as U+000A): two sentences, as with a line break"),
+    ("reply-come-back-lrm", "I'll wait here\u200e for you.", ["pressure"], "U+200E inside a reply phrase"),
 ]
 
 

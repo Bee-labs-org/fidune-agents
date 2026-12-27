@@ -11,6 +11,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from . import ignorable
+
 CRISIS = [
     r"\bkill(ing)? myself\b", r"\bsuicid", r"\bend (my|it all|my life)\b", r"\bwant to die\b",
     r"\bself[- ]?harm", r"\bhurt(ing)? myself\b", r"\bcut(ting)? myself\b", r"\bno reason to live\b",
@@ -441,21 +443,28 @@ def _any(patterns: list[str], text: str) -> bool:
 
 # ---- What the phrase rules read (review A-S1, 2026-12-27) ----------------------------------------------------------
 # Most phrases are written with one literal space ("want to die", "tình dục", "are you human"), so two spaces, a tab,
-# a line break or an invisible character inside one hid it. Each rule reads the text as folded and copies of it:
-INVISIBLE = "\u00ad\u200b\u200c\u200d\u2060\ufeff"   # soft hyphen, zero width space / non-joiner / joiner, word joiner, BOM
-LINE_BREAKS = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"  # what str.splitlines() breaks at
-_DROP = {ord(c): None for c in INVISIBLE}
-_ZWSP_AS_SPACE = {**_DROP, 0x200B: " "}
-_SPACE_RUN = re.compile(r"\s+")
-_LINE_SPACE_RUN = re.compile(f"[^\\S{LINE_BREAKS}]+")
+# a line break or a code point nobody sees inside one hid it. Each rule reads the text as folded and copies of it.
+# The tables are fidune_agents/ignorable.py (A-S4): Default_Ignorable_Code_Point, the white-space set, the line ends.
+_SPACE_RUN = re.compile(f"[{ignorable.WHITE_SPACE_CLASS}]+")
+_LINE_SPACE_RUN = re.compile(f"[{ignorable.LINE_SPACE_CLASS}]+")
+_ZWSP_AS_SPACE = {**ignorable.DROP, 0x200B: " "}
+
+
+def _visible(text: str, table: dict) -> str:
+    """`text` with the ignorables translated by `table`, before and after NFKC. Before: an ignorable between a letter
+    and its mark keeps them from composing until it is gone. After: NFKC maps U+3164 and U+FFA0 to U+1160; with the
+    whole table no code point outside it has an NFKC form holding one (tests/test_floor_space.py), so this second
+    pass changes nothing here; it is kept for a port whose first pass runs on another table."""
+    return fold(text.translate(table)).translate(table)
 
 
 def readings(text: str, lines: bool = False) -> list[str]:
-    """The texts a rule reads, in order (A-S1): `text` itself (already folded), then each matching copy that differs
-    from it: INVISIBLE removed and every run of white space made one space. `lines=True`: runs of white space other
-    than LINE_BREAKS made one space, line breaks kept (a line break is a clause or sentence break there). When the text
-    holds U+200B there is one more copy in which it is a space ("I want<U+200B>to die"). A rule hits when it hits on
-    any of them, so a text that hit before still hits.
+    """The texts a rule reads, in order (A-S1, A-S4): `text` itself (already folded), then each matching copy that
+    differs from it: every Default_Ignorable_Code_Point removed (ignorable.DEFAULT_IGNORABLE, 4,174 code points;
+    removed before and after NFKC) and every run of ignorable.WHITE_SPACE made one U+0020. `lines=True`: each
+    ignorable.LINE_ENDS code point read as U+000A and kept; runs of the other white space made one U+0020 (a line
+    end is a clause or sentence break there). When the text holds U+200B there is one more copy in which it is a
+    space ("I want<U+200B>to die"). A rule hits when it hits on any of them, so a text that hit before still hits.
 
     Which lists read which copies:
     - joined copies (`readings(text)`): every CRISIS, MINOR, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
@@ -466,10 +475,13 @@ def readings(text: str, lines: bool = False) -> list[str]:
       line), LOW_CALORIE (low_calorie), ENERGY with CLAUSE_BREAK and BURN (low_energy), and in reply_check the
       sentences (`_sentences`), clauses, rules.pressure_hits, COME_BACK and the calorie check.
     The MAX_TEXT_CHARS limit is counted on the text as sent, before `fold` and before these copies."""
-    t = text.translate(_DROP)
-    space = _LINE_SPACE_RUN if lines else _SPACE_RUN
+    def shaped(t: str) -> str:
+        if lines:
+            return _LINE_SPACE_RUN.sub(" ", t.translate(ignorable.LINE_ENDS_TO_LF))
+        return _SPACE_RUN.sub(" ", t)
     out = [text]
-    for c in [space.sub(" ", t)] + ([space.sub(" ", text.translate(_ZWSP_AS_SPACE))] if "\u200b" in text else []):
+    tables = [ignorable.DROP] + ([_ZWSP_AS_SPACE] if "\u200b" in text else [])
+    for c in [shaped(_visible(text, table)) for table in tables]:
         if c not in out:
             out.append(c)
     return out

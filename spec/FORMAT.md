@@ -1181,11 +1181,23 @@ Vectors: `spec/vectors/floor-long-v1.json`. W2-04a (2026-12-19) added, all case-
 
 Every rule reads `fold(text)`: NFKC (full-width digits, decomposed accents and other compatibility forms read as
 the plain ones), then ı and İ as i and I. Each rule then reads the folded text and its matching copies
-(`safety.readings`, A-S1), and hits when any of them hits: U+00AD, U+200B, U+200C, U+200D, U+2060 and U+FEFF removed
-and every run of white space one space; when the text holds U+200B, also the copy where U+200B is one space. A pattern
-with a `[^.!?\n]` span, LOW_CALORIE, ENERGY with its clause breaks and BURN, and the reply check's sentences and
-clauses read the copies that join spaces and tabs only and keep line breaks (`str.splitlines` breaks), never across
-a line. MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
+(`safety.readings`, A-S1, A-S4), and hits when any of them hits:
+
+- **Removed** (before and after NFKC, which maps U+3164 and U+FFA0 to U+1160): every Default_Ignorable_Code_Point
+  (Unicode 16.0, 4,174 code points; `fidune_agents/ignorable.py` `DEFAULT_IGNORABLE`): U+00AD, U+034F, U+061C,
+  U+115F..U+1160, U+17B4..U+17B5, U+180B..U+180F, U+200B..U+200F, U+202A..U+202E, U+2060..U+206F, U+3164,
+  U+FE00..U+FE0F, U+FEFF, U+FFA0, U+FFF0..U+FFF8, U+1BCA0..U+1BCA3, U+1D173..U+1D17A, U+E0000..U+E0FFF. When the
+  text holds U+200B, one more copy reads U+200B as U+0020 instead.
+- **White space** (a run of it becomes one U+0020; 29 code points, Python's `\s` on str: White_Space plus
+  U+001C..U+001F, which Rust's `char::is_whitespace` and ICU's `\s` lack): U+0009..U+000D, U+001C..U+0020, U+0085,
+  U+00A0, U+1680, U+2000..U+200A, U+2028..U+2029, U+202F, U+205F, U+3000.
+- **Line ends** (`str.splitlines`): U+000A..U+000D, U+001C..U+001E, U+0085, U+2028..U+2029. A pattern with a
+  `[^.!?\n]` span, LOW_CALORIE, ENERGY with its clause breaks and BURN, and the reply check's sentences and clauses
+  read the line copies: each line end read as U+000A and kept, runs of the other white space one U+0020; never
+  across a line.
+
+MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. The link, pressure and ads views
+(`rules.views`) drop the same ignorables with every M and Cf code point. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
 given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).

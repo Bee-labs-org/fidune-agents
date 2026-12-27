@@ -33,10 +33,12 @@ import math
 import re
 import unicodedata
 
+from .ignorable import IGNORABLE_SET
+
 # Text views (EIF-B review 2026-12-20, H1 and M1). Every link, markup, email, phone, address and pressure test runs on
 # both views of a text and is a hit when either matches:
 #   1. NFD, then every U+001C..U+001F becomes U+0020 (Python's `\s` counts them as space, Rust's and Swift's do not);
-#   2. "joined": every code point of general category M (Mn, Mc, Me) or Cf removed ("cafe\u0301.com" -> "cafe.com",
+#   2. "joined": every code point of general category M (Mn, Mc, Me) or Cf, or Default_Ignorable (A-S4), removed ("cafe\u0301.com" -> "cafe.com",
 #      "exa\u200bmple.com" -> "example.com");
 #      "spaced": each of them replaced by U+0020 ("x\u0301mailto:" -> "x mailto:", "e\u0301\ufe0fhttp" -> "e  http").
 # Patterns never use `\b` or `\w`: a word edge is an explicit ASCII lookaround on [A-Za-z0-9_] (WB/WE below), so
@@ -54,8 +56,10 @@ def trim(s: str) -> str:
 
 
 def _hidden(c: str) -> bool:
+    """A mark (M), a format character (Cf), or a Default_Ignorable_Code_Point (ignorable.py, review A-S4: the Hangul
+    fillers U+115F, U+1160, U+3164, U+FFA0 and the unassigned ignorables are neither M nor Cf)."""
     cat = unicodedata.category(c)
-    return cat[0] == "M" or cat == "Cf"
+    return cat[0] == "M" or cat == "Cf" or ord(c) in IGNORABLE_SET
 
 
 def views(text: str) -> tuple[str, ...]:
