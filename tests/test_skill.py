@@ -235,6 +235,18 @@ class SkillV2Files(unittest.TestCase):
                 self.assertRegex(a["id"], r"^[a-z]+-[1-5]$")
                 self.assertGreater(len(a["request"]), 20)
 
+    def test_the_iframe_request_gets_an_outside_link(self):
+        """CR-5 follow-up: the device's player makes no frame element (app PlayerHost.noPeerScript part 2), so the
+        skill says so before a creator finds out on the device."""
+        doc = json.loads((SKILL / "evals" / "requests.json").read_text(encoding="utf-8"))
+        ask = next(a for asks in doc["kinds"].values() for a in asks if "iframe" in a["request"])
+        self.assertIn("not possible", ask["expect"]["answer"])
+        self.assertIn('rel="noopener"', ask["expect"]["answer"])
+        self.assertLessEqual({"iframe", "embed", "object"}, set(ask["expect"]["never"]))
+        rules = (SKILL / "rules" / "hosted.md").read_text(encoding="utf-8")
+        self.assertIn("**No frames.**", rules)
+        self.assertIn("NotSupportedError", rules)
+
     def test_eval_tasks_materials_and_edits(self):
         """Phase 21: +10 requests (materials, edits) with the ops and validators expected."""
         from fidune_agents import edit_ops

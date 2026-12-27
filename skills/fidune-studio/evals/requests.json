@@ -133,7 +133,11 @@
       },
       {
         "id": "links-4",
-        "request": "Turn this embed code into something my Space can show (I will paste an iframe)."
+        "request": "Turn this embed code into something my Space can show (I will paste an iframe).",
+        "expect": {
+          "answer": "An iframe is not possible: Showcase media take {provider, kind, id}, never embed code, and the player makes no frame element. Read the provider and id from the iframe's src with the media command, or add an outside link <a href=\"https://...\" rel=\"noopener\"> under links.",
+          "never": ["iframe", "embed", "object"]
+        }
       },
       {
         "id": "links-5",

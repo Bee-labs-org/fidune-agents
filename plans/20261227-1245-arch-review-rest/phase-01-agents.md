@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done.
+Status: items 1-10 done; CR-5 follow-up (no frames) done.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -297,3 +297,35 @@ itself is the format owner's call (it changes the parity bundle `example.study-b
 
 Rollout: the plane refuses `SPK-02.confirm_each` at submit (P-12; it reads the packages on alpha first and warns if a
 live one breaks it).
+
+## CR-5 follow-up: no frames (coordinator, after item 10)
+
+Still held: `webrtc-from-new-frame` said the constructors were "removed again when the page reaches its window"; the
+app's player no longer does that (app commit a12354a19, `PlayerHost.noPeerScript` part 2,
+`PlayerSchemeHandler.inertHTML`): a refused frame keeps WebKit's initial document with no player script, so the page
+cannot make a frame element at all. Nothing told creators, and a bundle with `<iframe src="page2.html">`,
+`<object data=…>` or `<embed src=…>` (relative) passed every local check and shows nothing on the device.
+`tools/vectors.py` imported `canonical_vectors` twice.
+
+Done: `hosted-network-v1.json` has a layer `no-frames` (header text in `tools/hosted_network_vectors.py`, the test's
+LAYERS, spec/hosted.md's list); `webrtc-from-new-frame` is stopped by `no-frames`, not `peer-removed`; a new case
+`webrtc-from-frame-markup` (innerHTML, window by index). `peer-removed` now says "the host page and every document the
+player serves", not "every frame". No `expect` changed (the twin replays the same answers). spec/hosted.md "No frames"
+beside Serving/CSP; skill rules/hosted.md "No frames" next to the table and a line in "How to write one"; eval
+`links-4` (the iframe request) has its expected answer (not possible; media by provider and id, or an outside link
+`<a href="https://…" rel="noopener">`); SKILL.md v3.6 paragraph; skill SHA256SUMS. Duplicate import removed.
+
+Decision, refusal or warning: warning. hosted-v1 is frozen and the cloud's hosted-check.ts replays it, so a refusal
+needs hosted-v2, a new vector file and a twin change, and would refuse bundles that are live today; a frame element
+is no network path (the player stops it), only a page that shows nothing. Source: spec/hosted.md header ("any rule or
+limit change is `hosted-v2`"), plan.md ("a vector file that is published (a tag exists) is not edited in place"; tag
+`hosted-v1` exists), the coordinator's note. `hosted-network-v1.json` itself has no tag yet (added in 74fe4fd on this
+branch), so its `stopped_by` and `why` are edited in place; no `expect` changed. `hosted.frame_notes`
+(local only, not in `scan`, not a port contract) uses the app's byte rule for HTML (`<` or `</`, the name ASCII
+case-insensitive, then space, tab, LF, FF, CR, `/`, `>` or the end) and, for JS, markup with a frame tag or a quoted
+frame name. It prints a `note` line in `validate`, `bundle --hosted` (stderr), `preview --check` (so the skill's
+`check.sh`) and `preview`. The preview does not copy the refusal (a desktop browser makes the frame; its CSP still
+loads nothing into it) and says so in one line at start.
+
+Rollout: none for the ports (no rule, no answer changed). If the format owner later wants a refusal, it is hosted-v2
+with the same byte rule as `PlayerSchemeHandler.inertHTML`.

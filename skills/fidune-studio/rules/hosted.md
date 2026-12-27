@@ -65,6 +65,12 @@ The checker is an early refusal, not the sandbox: the player's content security 
 inline script, no WebAssembly) is the real boundary. Never try to get round a rule (building a banned name at run
 time, hiding a URL): the bundle would do nothing on the iPhone and review would refuse it.
 
+**No frames.** The player makes no `iframe`, `frame`, `frameset`, `object` or `embed`. The checker does not refuse
+them (`bundle --hosted` and `scripts/check.sh` print a `note` line), but on the device such a tag in your HTML shows
+nothing, and making one from script (`createElement("iframe")`, `innerHTML = "<iframe…"`) throws `NotSupportedError`;
+`document.write` and `window.open` do nothing useful either. To show another site, use an outside link
+`<a href="https://…" rel="noopener">`.
+
 ## How to write one
 
 1. Copy a starter kit: `starters/reaction-game` (ranked game), `starters/quiz-game` (friend challenge),
@@ -73,6 +79,7 @@ time, hiding a URL): the bundle would do nothing on the iPhone and review would 
 2. Keep every file local: copy fonts, images and sounds into the bundle; no CDN, no analytics, no ads, no login.
 3. Plain modern JavaScript (`<script src="…" type="module">` or classic scripts); no framework that needs a build step
    or carries `XMLHttpRequest`/`WebAssembly` in its code. Small hand-written code passes the checker most easily.
+   No frame elements (`iframe`, `object`, `embed`; see "No frames" above): one page, or an outside link.
 4. After any change, run `python3 -m fidune_agents bundle --hosted <bundle>`; it prints the release digest. Put that
    digest in the entry's `hosted.manifest` (else `SPC-08.release`).
 5. Run `scripts/check.sh <kit>` and fix every line until `CHECKS PASSED`.

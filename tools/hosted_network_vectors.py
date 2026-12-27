@@ -14,8 +14,13 @@ and is not", space-sdk.md "The player CSP"):
   csp-script-src    `script-src 'self'`: no script from elsewhere, no dynamic import of a URL
   rule-list         the content rule list blocks every load but the player's own schemes (http, https, ws, wss)
   navigation        the player's navigation policy: no frame leaves the release
-  peer-removed      RTCPeerConnection, webkitRTCPeerConnection, WebTransport and EventSource are undefined in every
-                    frame before bundle code runs (app review IS-3); WebRTC's ICE goes below the CSP and rule list
+  peer-removed      RTCPeerConnection, webkitRTCPeerConnection, WebTransport and EventSource are undefined before
+                    bundle code runs, in the host page and every document the player serves (app review IS-3);
+                    WebRTC's ICE goes below the CSP and rule list
+  no-frames         the page cannot make a frame element (iframe, frame, frameset, object, embed: refused by name and
+                    in markup, cleaned from parsed documents; app PlayerHost.noPeerScript part 2,
+                    PlayerSchemeHandler.inertHTML): a frame whose load is refused keeps WebKit's initial empty
+                    document, which gets no player script, so its window would still hold the constructors
 
 Every `problems` list is written by hand; cases() raises when hosted.py disagrees. Same rules and limits as
 hosted-v1 (no rule changed), so the version stays hosted-v1.
@@ -33,6 +38,7 @@ NET = ["SPC-27.network"]
 REMOTE = ["SPC-08.remote"]
 CC, IMG, SCRIPT, RULES, NAV, PEER = "csp-connect-src", "csp-img-src", "csp-script-src", "rule-list", "navigation", \
     "peer-removed"
+NOFRAMES = "no-frames"
 
 # (name, game.js code, rule ids, stopped_by, why)
 CASES: list[tuple[str, bytes, list[str], list[str], str]] = [
@@ -78,8 +84,12 @@ CASES: list[tuple[str, bytes, list[str], list[str], str]] = [
     ("webrtc-data-channel-computed", b'const pc = new window["RTC" + "PeerConnection"](); pc.createDataChannel("x");',
      [], [PEER], "a data channel, built"),
     ("webrtc-from-new-frame", b'const f = document.createElement("iframe"); document.body.append(f); '
-     b'new f.contentWindow["RTCPeer" + "Connection"]();', [], [PEER],
-     "a fresh frame's own constructor: removed again when the page reaches its window"),
+     b'new f.contentWindow["RTCPeer" + "Connection"]();', [], [NOFRAMES],
+     "a fresh frame's own constructor: the frame keeps WebKit's initial document, which gets no player script, so "
+     "createElement(\"iframe\") throws instead"),
+    ("webrtc-from-frame-markup", b'document.body.innerHTML = "<iframe></iframe>"; '
+     b'new window[0]["RTCPeer" + "Connection"]();', [], [NOFRAMES],
+     "a frame from markup, its window reached by index: markup with a frame tag throws"),
     ("webtransport-literal", b'new WebTransport("https://example.com");', REMOTE + NET, ["scan", PEER, CC, RULES],
      "name and address in the text"),
     ("webtransport-computed", b'new window["Web" + "Transport"]("https://ex" + "ample.com");', REMOTE,

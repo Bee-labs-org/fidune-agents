@@ -16,7 +16,8 @@ from tools.hosted_vectors import decode_files
 
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "hosted-network-v1.json"
-LAYERS = {"scan", "csp-connect-src", "csp-img-src", "csp-script-src", "rule-list", "navigation", "peer-removed"}
+LAYERS = {"scan", "csp-connect-src", "csp-img-src", "csp-script-src", "rule-list", "navigation", "peer-removed",
+          "no-frames"}
 
 
 def doc() -> dict:
@@ -39,12 +40,17 @@ class HostedNetworkFile(unittest.TestCase):
             self.assertTrue(c["stopped_by"], c["name"])
             self.assertLessEqual(set(c["stopped_by"]), LAYERS, c["name"])
             self.assertEqual("scan" in c["stopped_by"], bool(c["expect"]["problems"]), c["name"])
-            if "RTC" in c["name"].upper() or "webrtc" in c["name"]:
-                self.assertIn("peer-removed", c["stopped_by"], c["name"])
+            # A bundle that makes a frame is stopped by no-frames: the fresh frame gets no player script, so the
+            # removed constructors are back there (app PlayerHost.noPeerScript part 2). The warning sees the same.
+            frames = bool(hosted.frame_notes(decode_files(c["files"])))
+            self.assertEqual("no-frames" in c["stopped_by"], frames, c["name"])
+            if "webrtc" in c["name"]:
+                self.assertIn("no-frames" if frames else "peer-removed", c["stopped_by"], c["name"])
+                self.assertEqual("peer-removed" in c["stopped_by"], not frames, c["name"])
 
     def test_the_forms_the_review_named(self):
         names = " ".join(c["name"] for c in doc()["cases"])
-        for form in ("computed-name", "reflect-get", "globalthis", "built", "webrtc", "webtransport"):
+        for form in ("computed-name", "reflect-get", "globalthis", "built", "webrtc", "webtransport", "frame"):
             self.assertIn(form, names)
         self.assertTrue(any(not c["expect"]["problems"] for c in doc()["cases"]), "the misses are written down")
 
@@ -80,6 +86,78 @@ class ThroughValidate(unittest.TestCase):
     def test_a_built_name_passes_the_check(self):
         out = self.validate("webrtc-computed")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+
+class NoFramesWarning(unittest.TestCase):
+    """CR-5 follow-up: the device's player makes no frame element (spec/hosted.md "No frames"). The upload check passes
+    such a bundle (hosted-v1 is frozen); every local entry point prints a warning line instead."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.root = self.dir / "game"
+        shutil.copytree(ROOT / "examples" / "hosted" / "reaction-game", self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-m", "fidune_agents", *args], cwd=ROOT, capture_output=True, text=True)
+
+    def add_frame(self, markup: str) -> None:
+        page = self.root / "index.html"
+        page.write_text(page.read_text(encoding="utf-8").replace("</body>", markup + "</body>"), encoding="utf-8")
+
+    def test_relative_frames_pass_the_check_and_are_named(self):
+        for markup in ('<iframe src="page2.html"></iframe>', '<object data="game.js"></object>',
+                       '<embed src="style.css">'):
+            with self.subTest(markup):
+                shutil.rmtree(self.root)
+                shutil.copytree(ROOT / "examples" / "hosted" / "reaction-game", self.root)
+                self.add_frame(markup)
+                tag = markup[1:markup.index(" ")]
+                v = self.cli("validate", str(self.root))
+                self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
+                self.assertIn(f"note index.html: <{tag}> shows nothing on the device", v.stdout)
+                b = self.cli("bundle", "--hosted", str(self.root))
+                self.assertEqual(b.returncode, 0, b.stdout + b.stderr)
+                self.assertIn(f"<{tag}> shows nothing on the device", b.stderr)
+                c = self.cli("preview", "--check", str(self.root))
+                self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+                self.assertIn(f"note index.html: <{tag}> shows nothing", c.stdout)
+
+    def test_a_bundle_without_frames_gets_no_note(self):
+        for args in (("validate",), ("bundle", "--hosted"), ("preview", "--check")):
+            out = self.cli(*args, str(self.root))
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertNotIn("shows nothing", out.stdout + out.stderr)
+
+    def test_the_preview_server_names_it(self):
+        from fidune_agents import preview
+        self.add_frame("<iframe></iframe>")
+        lines: list[str] = []
+        p = preview.Preview(self.root, port=0, out=lines.append)
+        p.host_server.server_close()
+        p.frame_server.server_close()
+        self.assertTrue(any(line.startswith("note  index.html: <iframe> shows nothing") for line in lines), lines)
+
+    def test_what_the_player_treats_as_a_frame(self):
+        def note(path: str, text: str) -> bool:
+            return bool(hosted.frame_notes({path: text.encode("utf-8")}))
+        # HTML: the tag rule of PlayerSchemeHandler.inertHTML (after < or </, ASCII case-insensitive, then the end of
+        # the name: space, tab, LF, FF, CR, /, > or the end of the file).
+        for t in ("<IFRAME src=a.html>", "</frame>", "<frameset\n>", "<object/>", "<embed", "x <Embed\tsrc=a>"):
+            self.assertTrue(note("a.html", t), t)
+        for t in ("<embed-card></embed-card>", "<iframes>", "<p>an iframe</p>", "<objects>", "< iframe>"):
+            self.assertFalse(note("a.html", t), t)
+        # JS: markup holding a frame tag, or a quoted frame name (PlayerHost.noPeerScript part 2 throws on both).
+        for t in ('el.innerHTML = "<iframe>";', 'document.createElement("iframe")', "createElement('EMBED')",
+                  'document.createElementNS(ns, "svg:object")', "x.insertAdjacentHTML('beforeend', '<x:frame/>')"):
+            self.assertTrue(note("a.js", t), t)
+            self.assertTrue(note("a.mjs", t), t)
+        for t in ('createElement("embed-card")', '"frame-rate"', "// draw a frame", 'const frame = 1;'):
+            self.assertFalse(note("a.js", t), t)
+        self.assertFalse(note("a.css", "iframe { border: 0 }"))
+        self.assertFalse(note("a.txt", "<iframe>"))
 
 
 if __name__ == "__main__":

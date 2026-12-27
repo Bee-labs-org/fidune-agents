@@ -547,7 +547,6 @@ def build() -> dict[str, bytes]:
     files["schema-revs-v1.json"] = _dump({"format": schema_revs_vectors.FORMAT, "spec": "fidune_agents/schema_revs.py",
                                           "present": schema_revs.PRESENT, "revisions": schema_revs_vectors.revisions(),
                                           "cases": schema_revs_vectors.cases()})
-    from . import canonical_vectors
     files["canonical-json-v1.json"] = _dump({"format": canonical_vectors.FORMAT, "spec": "fidune_agents/canonical.py",
                                              "cases": canonical_vectors.cases()}, ascii_only=True)
     files["floor-long-v1.json"] = _dump({"format": floor_vectors.LONG_FORMAT,

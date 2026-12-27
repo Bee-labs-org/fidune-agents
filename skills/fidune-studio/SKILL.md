@@ -18,8 +18,9 @@ drafts for a personal Space (SBA-10: one `experience.json`, uploaded like a host
 document `fidune.userspace.v1` (STD-84; edited in the app, never uploaded), the Showcase platforms of B129, how events,
 drops and challenges are made (in the portal), and `launch-kit --link`. Version 3.6 (review 2026-12-25): a game or
 tool awaits an SDK call before it sends the same call again (a second one while the first runs is `budget`, on the
-phone and in the preview), and `scripts/check.sh` runs Python from the skill's own folder, so a file in the
-creator's folder named like a Python module never runs.
+phone and in the preview), `scripts/check.sh` runs Python from the skill's own folder, so a file in the
+creator's folder named like a Python module never runs, and a bundle cannot make a frame element (`iframe`, `object`,
+`embed`): use an outside link (rules/hosted.md "No frames").
 
 ## Two doors
 

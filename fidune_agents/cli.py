@@ -241,7 +241,8 @@ def _validate_userspace(path: str, file: Path, args, label: bool) -> int:
 def _validate_hosted(path: str, label: bool) -> int:
     """A folder with hosted.json: the fidune.hosted.v1 checks (spec/hosted.md), the same rule ids as the server."""
     from . import hosted
-    r = hosted.scan(path)
+    raw = hosted.read_dir(path)
+    r = hosted.scan(raw)
     if r.problems:
         print(f"INVALID  {path}" if label else "INVALID")
         for p in r.problems:
@@ -250,6 +251,8 @@ def _validate_hosted(path: str, label: bool) -> int:
     m = r.manifest
     print(f"OK  hosted {m['kind']}  profile={m['profile']}  level={m['level']}  age={m['age']}  "
           f"files={len(m['files'])}  bytes={sum(f['bytes'] for f in m['files'])}  digest={r.digest}")
+    for note in hosted.frame_notes(raw):
+        print("  note " + note)
     return 0
 
 
@@ -448,7 +451,8 @@ def cmd_play(args) -> int:
 def cmd_bundle(args) -> int:
     if args.hosted:
         from . import hosted
-        r = hosted.scan(args.package)
+        raw = hosted.read_dir(args.package)
+        r = hosted.scan(raw)
         if r.problems:
             for p in r.problems:
                 print("  - " + p, file=sys.stderr)
@@ -459,6 +463,8 @@ def cmd_bundle(args) -> int:
         else:
             print(data.decode("utf-8"))
         print(f"{r.digest}  {len(r.manifest['files'])} files  {args.package}")
+        for note in hosted.frame_notes(raw):
+            print("note  " + note, file=sys.stderr)
         return 0
     if not args.out:
         print("bundle needs --out (or --hosted for a hosted bundle folder)", file=sys.stderr)
