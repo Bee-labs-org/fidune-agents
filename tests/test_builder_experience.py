@@ -214,7 +214,7 @@ class SkillRules(unittest.TestCase):
         self.skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
     def test_skill_says_how_each_new_thing_is_made(self):
-        for words in ("experience.json", "personal Space", "about 1 MiB", "No local preview of a template experience",
+        for words in ("experience.json", "personal Space", "about 1 MiB", "Local preview of a template experience",
                       "rules/personal-space.md", "rules/events.md", "starters/personal-space"):
             self.assertIn(words, self.skill)
         events = (SKILL / "rules" / "events.md").read_text(encoding="utf-8")

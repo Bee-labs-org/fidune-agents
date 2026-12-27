@@ -102,7 +102,12 @@ A change to this skill changes both ways in at once. Either way:
    a **personal Space**, one template experience (the folder with its `experience.json` and no `hosted.json`; only
    that file is sent; `spec/push.md` "Experience drafts"). Say plainly that nothing is published: the creator
    previews the draft on the iPhone (Space > Drafts) and publishes it there; publishing adds it to the Space.
-   - **No local preview of a template experience**: `check.sh` validates it; it is played first on the iPhone.
+   - **Local preview of a template experience**: `fidune-agents preview <folder>` plays it in the browser with the
+     reference player and a pretend Space (close to the app's behaviour, plainer look); `check.sh` validates it.
+   - **One command uploads**: `fidune-agents push <folder>` finds what the folder holds (a template experience, a
+     `hosted.json` bundle, or a starter kit's `bundle/`), checks, bundles and uploads in one go and prints each step;
+     a failed rule comes with the page that explains it. If the folder holds two things it asks; outside a terminal
+     pass `--as template|hosted|house`. Exit 5 means the approval expired or was revoked: `login` again.
    - **`check_bundle` takes at most about 1 MiB per request** (the MCP body limit, builder-wire §7): files are sent
      whole in base64, so about 750 KiB of files in all. For a bigger bundle check locally with `scripts/check.sh` and
      upload with `upload_draft` (its parts) or `fidune-agents push`, which cut files into 736 KiB parts.

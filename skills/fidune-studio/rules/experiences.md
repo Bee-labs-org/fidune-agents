@@ -78,7 +78,8 @@ The owner of a personal Space can upload one of the eleven template experiences 
 its `experience.json` (no `hosted.json`), with the connector's `upload_draft` or `fidune-agents push <folder>`. The
 server runs the same experience rules, refuses Fidune media (`fidune` provider: not in a personal Space) and anything
 else in the folder is not sent. The owner previews the draft on the iPhone (Space > Drafts) and publishes it; the app
-then shows its id, `<space>.h<n>`. There is no local preview of a template experience: `scripts/check.sh` validates
-it, and the iPhone is where it is played first. A creator's package Space submits its experiences in the portal.
+then shows its id, `<space>.h<n>`. Locally, `fidune-agents preview <folder>` plays a template experience in the
+browser (the reference player's rules and a pretend Space; plainer than the app), and `scripts/check.sh` validates
+it. A creator's package Space submits its experiences in the portal.
 
 Run `scripts/check.sh --space <space folder> <every experience and kit>` before handing back.

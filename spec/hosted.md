@@ -81,6 +81,7 @@ defaults (the founder confirms); vectors carry them under `limits`.
 | `SPC-27.storage` | `indexedDB`/`IndexedDB`, `localStorage`, `sessionStorage`, `document.cookie` (the player's store is not persistent anyway; progress goes through the SDK's `save`) |
 | `SPC-24.secure_input` | house only: `<input type=password>`; `autocomplete` naming `username`, `current-password`, `new-password`, `one-time-code`, `cc-*` or `webauthn`; `<form action>` (a house has no login, payment or consent screen) |
 | `SPC-24.sdk` | house only: an SDK call other than `Fidune.ready`/`Fidune.openExperience` (`Fidune.on`/`off` listen), or a raw message `op` other than `ready`/`open_experience` |
+| `SPC-24.place` | a Fidune house template's `place.js` (`fidune_agents/houses.py`): exactly `export default <JSON object>;` and a final newline; the object is `{"items": [...]}`, at most 24 items, each exactly `{slot, experience, label}` with a slot 1..24 used once, an experience id and a label of 1..40 characters; with a Space (`preview --check --space`), each experience must be one of the Space's experiences |
 
 **Known false positives (refused anyway at Basic, reviewer's note):** the JS words are matched in comments, strings
 and HTML prose too ("Play fetch with the dog" is `SPC-27.network`; write it another way); a minified library that

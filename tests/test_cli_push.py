@@ -360,8 +360,9 @@ class Push(World):
 
     def test_only_hosted_bundles_and_experience_drafts_are_pushed(self):
         # SBA-10 (builder-wire v1.5): a template experience pushes too (test_push_an_experience_draft); an agent
-        # package, a package Space and a hosted kit's parent folder do not.
-        for folder in (STARTERS / "lite-agent", STARTERS / "space", STARTERS / "reaction-game"):
+        # package and a package Space do not. A hosted kit's parent folder now finds its bundle/ (one-command push,
+        # tests/test_push_flow.py).
+        for folder in (STARTERS / "lite-agent", STARTERS / "space"):
             code, _, err = self.cli("push", str(folder), "--env", "local")
             self.assertEqual(code, 2, folder)
             self.assertIn("hosted.json", err)
@@ -425,11 +426,12 @@ class Push(World):
         self.assertIn("Do not publish this draft", err)
 
     def test_a_revoked_grant_fails_at_once(self):
-        """SBA-04: the owner revokes on their device; the next push exits 3 before any upload and forgets the login."""
+        """SBA-04: the owner revokes on their device; the next push exits 5 (EXIT_AUTH_EXPIRED) before any upload and
+        forgets the login."""
         for g in self.door.grants:
             self.door.revoke_grant(g)
         code, _, err = self.cli("push", str(GAME), "--env", "local")
-        self.assertEqual(code, 3)
+        self.assertEqual(code, remote.EXIT_AUTH_EXPIRED)
         self.assertIn("login", err)
         self.assertEqual(self.mcp_calls(), [])
         self.assertFalse(self.cred_path.exists())
@@ -446,7 +448,7 @@ class Push(World):
         self.door.unauthorized_next = 2
         with self.assertRaises(remote.RemoteError) as c:
             b.tool("list_space", {})
-        self.assertEqual(c.exception.code, 3)
+        self.assertEqual(c.exception.code, remote.EXIT_AUTH_EXPIRED)  # 401 again after a fresh token: the grant is gone
 
     def test_a_reused_refresh_token_ends_the_grant(self):
         self.door.grace = False  # past builder-wire §3's 30 s grace
@@ -457,7 +459,7 @@ class Push(World):
         os.chmod(self.cred_path, 0o600)
         with self.assertRaises(remote.RemoteError) as c:
             self.builder().refresh()
-        self.assertEqual(c.exception.code, 3)
+        self.assertEqual(c.exception.code, remote.EXIT_AUTH_EXPIRED)
         self.assertFalse(self.door.grants[self.door.refresh[old]["grant"]]["live"])
 
     def test_tool_refusals_exit_4_naming_the_code(self):

@@ -25,6 +25,22 @@
     }
   }
 
+  // A template experience asks the preview server to run the reference player on every move so far; the answer
+  // goes back to the frame as it came (the frame draws it with textContent only).
+  function play(msg) {
+    var x = new XMLHttpRequest();
+    x.open("POST", "/__play");
+    x.setRequestHeader("Content-Type", "application/json");
+    x.onload = function () {
+      var answer;
+      try { answer = JSON.parse(x.responseText); } catch (err) { answer = { error: "preview", message: "no answer" }; }
+      if (answer.error) log("REFUSED play [" + answer.error + "] " + answer.message);
+      else log("play: " + msg.body.moves.length + " move(s), step " + answer.view.step + (answer.result.finished ? ", finished" : ""));
+      frame.contentWindow.postMessage({ fidune_preview: "model", seq: msg.seq, answer: answer }, cfg.frameOrigin);
+    };
+    x.send(JSON.stringify(msg.body));
+  }
+
   function size(device) {
     var s = SIZES[device] || SIZES.se;
     frame.width = s[0];
@@ -41,6 +57,9 @@
   window.addEventListener("message", function (e) {
     if (e.source !== frame.contentWindow || e.origin !== cfg.frameOrigin) return;  // only the bundle's frame
     var msg = e.data;
+    if (cfg.kind === "experience" && msg && msg.fidune_preview === "play" && typeof msg.seq === "number") {
+      return play(msg);  // a template experience: the preview server plays the attempt (experience_preview.py)
+    }
     var reply = host.handle(msg);
     if (!reply) return log("ignored a message that is not an SDK message");
     var op = msg && typeof msg.op === "string" ? msg.op : "?";

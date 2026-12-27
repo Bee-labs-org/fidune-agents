@@ -59,12 +59,34 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
   token is removed if possible (a later run presenting it after the grace would revoke the grant), and one line
   says `warning: could not save the login (...); this run continues, then run fidune-agents login again`.
 - `invalid_grant` or `invalid_client` (revoked, expired, reused, client removed) deletes the stored login, only while
-  it still holds the token this run sent (another run may have stored a newer one), and exits 3 at once (SBA-04).
+  it still holds the token this run sent, and exits 5 at once (SBA-04; `EXIT_AUTH_EXPIRED`, before 2026-12-28 it
+  was 3). When another run has already stored a newer token, the stored login is kept and the exit is 3 (run again).
   A 401 from the MCP endpoint refreshes once and retries once.
 - Tokens are checked against their shapes (`fba_`/`fbr_`/`fbd_` + 43 base64url) before use, sent only in a form body
   or the `Authorization` header, never in a URL, argv, a log line or the terminal.
 
 ## push
+
+`push <folder>` is the one command (`fidune_agents/push_flow.py`, 2026-12-28). It prints `Step n of 4` lines:
+
+- **1, find.** The folder itself, or else each direct subfolder (a starter kit: `bundle/` with `hosted.json` next to
+  `entry/`), is a candidate when it holds `hosted.json` (named by its `kind`: game, tool or house) or an
+  `experience.json` whose `template` is one of the eleven (a `browser_game` / `browser_tool` / `house`
+  experience.json is a hosted entry, never an upload of its own). One candidate is taken. Two or more: on a
+  terminal it lists them and asks which (a number); otherwise exit 2 naming them; `--as template|hosted|house`
+  picks without asking. None: exit 2 (an `agent.json` folder is pointed to the portal). Nothing is sent.
+- **2, check** (point 1 below). A failure prints each `[rule]` line with `how to fix: <doc link> (look for <rule>)`,
+  the document that explains it: `spec/hosted.md` for `SPC-08`, `SPC-09`, `SPC-24` and `SPC-27`, `spec/push.md` for
+  `SBA-10.experience`, `spec/FORMAT.md` for the rest (and for `SPC-10`/`11`/`12` and `SBA-10.level` when the upload
+  is a template experience; `spec/hosted.md` for a bundle). A test keeps every rule id the checks can emit present
+  in the document it links to. The server's `failed` lines (point 4) get the same links.
+- **3, bundle:** files, size and the digest the server must give back.
+- **4, upload** (points 2 to 5), with the stored login. Not signed in: exit 3 after the local checks, with the
+  `login` line to run. A stored login that no longer works: exit 5.
+
+The chosen candidate decides what is read: a template experience sends only `experience.json` even when the folder
+also holds `hosted.json` (`remote.upload_plan(folder, template=True)`), and the plan checked in step 2 is the plan
+uploaded in step 4. `validate`, `preview` and `bundle --hosted` stay as separate, optional commands.
 
 1. Locally, before any request: the folder must hold `hosted.json` (games, tools, houses) or, for a personal Space,
    `experience.json` (a template experience, "Experience drafts" below; agent packages and a creator package
@@ -116,7 +138,11 @@ When nothing fails, the release manifest is (canonical JSON as for hosted, `host
 "sdk": "1", "title": <the manifest's name>}`, and the digest is its sha256. `age` is always 17: an experience names
 no content band, so the release takes the highest one (fail closed); the owner confirms "for adults" at publish. The
 server signs it as any release; the owner previews it from Drafts on the iPhone and publishes it into the Space
-(`<space>.h<n>`). There is no local preview of a template experience (the preview server plays hosted bundles only).
+(`<space>.h<n>`). Locally, `preview <folder>` serves a template experience (`fidune_agents/experience_preview.py`):
+the same two origins and player CSP as a hosted bundle; the frame page draws each step's components generically,
+the preview server plays every move with the reference player (`play.play`, host page `POST /__play`), and the Space
+services go as SDK messages to the hosted preview's mock host (`preview_mock.js`), so refusals print with their rule.
+It is close to the app's behaviour, not its look. `preview --check` runs the same checks as `push`.
 Only a user Space (`u:` owner) publishes one; on a creator package Space the server fails the draft with
 `SBA-10.experience` (a package Space's experiences are submitted in the portal). Showcase links and the rest of the
 personal Space are not drafts: the owner edits them in the app (`rules/personal-space.md`).
@@ -188,8 +214,12 @@ builder-wire §10.1) is tried once more after 1 s; a retried begin may leave one
 
 ## Exit codes
 
-`0` ok, `1` checks failed (local or the server's), `2` usage or IO (no network, bad folder, unsafe credentials file),
-`3` auth (not logged in, declined, expired, revoked: run `login` again), `4` the server refused. Nothing ends in a
+`0` ok, `1` checks failed (local or the server's), `2` usage or IO (no network, bad folder, unsafe credentials file,
+no choice made between two candidates), `3` auth (not logged in here, a login code declined or expired, another
+Space than `--space`, a token another run spent at the same moment: run `login` or run again), `4` the server
+refused, `5` the stored login expired or was revoked (the token endpoint answers `invalid_grant` / `invalid_client`
+for the stored token, or a tool call is 401 again with a fresh access token; the stored login is deleted: run `login`
+again; added 2026-12-28, before it these were `3`). Nothing ends in a
 traceback or in `1` by accident: an unexpected IO error is `2`, any other unexpected error `4`, named by its type
 only (no text that could hold a token).
 

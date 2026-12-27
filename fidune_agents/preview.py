@@ -29,6 +29,7 @@ HOST_CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; c
             "base-uri 'none'; form-action 'none'")
 DEVICES = ("se", "pro-max")
 MAX_POST = 16 * 1024
+MAX_PLAY_POST = 256 * 1024  # a template experience's /__play body: 200 moves of the longest strings, with JSON
 HERE = Path(__file__).resolve().parent
 # What a CSP violation means, as the upload rule that names it (SBA-02: the same rule locally and on the server).
 DIRECTIVE_RULE = {"connect-src": "SPC-27.network", "script-src": "SPC-08.remote", "script-src-elem": "SPC-08.remote",
@@ -58,26 +59,52 @@ def csp_rule(report: dict) -> str:
     return DIRECTIVE_RULE.get(directive, "SPC-08.remote")
 
 
+def is_template_experience(path: str | Path) -> bool:
+    """A folder with an experience.json and no hosted.json (or that file itself): a template experience, previewed
+    by experience_preview.py. A hosted bundle always has hosted.json."""
+    p = Path(path)
+    if p.is_dir():
+        return (p / hosted.EXPERIENCE).is_file() and not (p / hosted.MANIFEST).exists()
+    return p.name == hosted.EXPERIENCE and p.is_file()
+
+
 class Preview:
     """The two servers and what they serve. `start()` runs them in threads; `stop()` shuts them down."""
 
     def __init__(self, bundle: str | Path, port: int = 8787, frame_port: int | None = None, device: str = "se",
                  experience: str | Path | None = None, space: str | Path | None = None, anyway: bool = False,
-                 out: Callable[[str], None] = print):
+                 out: Callable[[str], None] = print, today: str | None = None):
         self.out = out
-        raw = hosted.read_dir(bundle)  # read once: the bytes served are the bytes scanned (review L3)
-        result = hosted.scan(raw)
-        self.problems = result.problems
-        if result.manifest is None or (result.problems and not anyway):
-            raise PreviewRefused(result.problems)
-        m = result.manifest
-        self.files = {f["path"]: (raw[f["path"]], f["type"]) for f in m["files"]}
-        self.manifest = m
-        self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
-        cfg = {"profile": m["profile"], "kind": m["kind"], "entry": m["entry"], "device": device,
-               "services": list(DEFAULT_SERVICES[m["profile"]]) if m["kind"] != "house" else [],
-               "index": None, "agents": None, "options": 0, "seed": int(self.digest[:8], 16)}
-        if experience:
+        self.template: dict | None = None  # a template experience's manifest (experience_preview.py), else None
+        self.today = today
+        if is_template_experience(bundle):
+            from . import experience_preview as xp
+            raw, tm, problems, scanned = xp.read(bundle)
+            self.problems = problems
+            if problems and not anyway:
+                raise PreviewRefused(problems)
+            if not tm:
+                raise PreviewRefused(problems or [f"[SPK-02.json] {hosted.EXPERIENCE} is not JSON"])
+            self.template = tm
+            self.digest = scanned.digest or hashlib.sha256(raw).hexdigest()
+            self.manifest = {"kind": "template experience", "title": tm.get("name", tm.get("id", "?")),
+                             "profile": xp.profile(tm), "files": [{"path": hosted.EXPERIENCE}]}
+            cfg = {**xp.config(tm), "device": device, "seed": int(self.digest[:8], 16)}
+            self.files = {xp.SCRIPT: (xp.script(), "text/javascript")}
+        else:
+            raw = hosted.read_dir(bundle)  # read once: the bytes served are the bytes scanned (review L3)
+            result = hosted.scan(raw)
+            self.problems = result.problems
+            if result.manifest is None or (result.problems and not anyway):
+                raise PreviewRefused(result.problems)
+            m = result.manifest
+            self.files = {f["path"]: (raw[f["path"]], f["type"]) for f in m["files"]}
+            self.manifest = m
+            self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
+            cfg = {"profile": m["profile"], "kind": m["kind"], "entry": m["entry"], "device": device,
+                   "services": list(DEFAULT_SERVICES[m["profile"]]) if m["kind"] != "house" else [],
+                   "index": None, "agents": None, "options": 0, "seed": int(self.digest[:8], 16)}
+        if experience and self.template is None:
             from . import package
             entry = package.load(experience).manifest
             for p in hosted.entry_problems(entry, m, self.digest):
@@ -97,6 +124,9 @@ class Preview:
         self.frame_server = _BoundedServer(("127.0.0.1", fport), self._frame_handler())
         self.frame_origin = f"http://127.0.0.1:{self.frame_server.server_address[1]}"
         cfg["frameOrigin"] = self.frame_origin
+        if self.template is not None:  # the frame's page names the host origin it answers, so it is built now
+            from . import experience_preview as xp
+            self.files[xp.PAGE] = (xp.page(self.host_origin, cfg["services"]), "text/html")
         self.csp = player_csp(self.host_origin) + f"; report-uri {self.host_origin}/__csp"
         self.threads: list[threading.Thread] = []
 
@@ -194,7 +224,8 @@ class Preview:
                 origin = self.headers.get("Origin")
                 # Review L5: the exact Origin. The host page posts its log; the frame's CSP reports come from the frame
                 # (sandbox allow-scripts allow-same-origin keeps its origin; it is another port, so not the host's).
-                allowed = preview.host_origin if self.path == "/__log" else preview.frame_origin
+                # /__play (a template experience only) is posted by the host page, like its log.
+                allowed = preview.host_origin if self.path in ("/__log", "/__play") else preview.frame_origin
                 if origin != allowed:
                     return self._send(403, b"wrong origin\n", "text/plain; charset=utf-8")
                 if self.headers.get("Transfer-Encoding"):
@@ -203,12 +234,25 @@ class Preview:
                     n = int(self.headers.get("Content-Length") or 0)
                 except ValueError:
                     n = -1
-                if not 0 <= n <= MAX_POST:
+                limit = MAX_PLAY_POST if self.path == "/__play" else MAX_POST
+                if not 0 <= n <= limit:
                     return self._send(413, b"too large\n", "text/plain; charset=utf-8")
                 try:
                     body = json.loads(self.rfile.read(n) or b"{}")
                 except ValueError:
                     return self._send(400, b"not JSON\n", "text/plain; charset=utf-8")
+                if self.path == "/__play":
+                    if preview.template is None:
+                        return self._send(404, b"not found\n", "text/plain; charset=utf-8")
+                    from . import experience_preview as xp
+                    answer = xp.handle_play(preview.template, body, today=preview.today)
+                    if "error" in answer:
+                        preview.out(f"REFUSED  play  {_safe(answer['error'], 20)}  {_safe(answer['message'], 120)}")
+                    else:
+                        for ev in answer["events"]:
+                            if ev.get("type") == "ignored":
+                                preview.out(f"note  a move or rule was ignored: {_safe(ev.get('reason'), 20)}")
+                    return self._send(200, json.dumps(answer).encode("utf-8"), "application/json")
                 if self.path == "/__log" and isinstance(body, dict):
                     preview.out(f"REFUSED  {_safe(body.get('op'), 40)}  {_safe(body.get('err'), 20)}  "
                                 f"{_safe(body.get('rule') or '', 30)}")
@@ -279,6 +323,11 @@ def check(bundle: str | Path, experience: str | Path | None = None,
     scan, a Fidune house template's place.js, the experience entry against this release (SPC-08.release) and, with a
     Space, that the entry and every placed item are in its experiences. Returns (scan result, problems, notes)."""
     from . import houses, package
+    if is_template_experience(bundle):
+        from . import experience_preview as xp
+        r = xp.read(bundle)[3]
+        return r, list(r.problems), ["a template experience: preview draws it with the reference player and the mock host; "
+                             "the device's look differs"]
     files = hosted.read_dir(bundle)
     r = hosted.scan(files)
     problems = list(r.problems)
@@ -359,7 +408,8 @@ class PreviewRefused(Exception):
 def run(args) -> int:
     try:
         p = Preview(args.bundle, port=args.port, frame_port=args.frame_port, device=args.device,
-                    experience=args.experience, space=args.space, anyway=args.anyway)
+                    experience=args.experience, space=args.space, anyway=args.anyway,
+                    today=getattr(args, "today", None))
     except PreviewRefused as e:
         print("Not served: the bundle fails its checks (preview --anyway serves it to see the CSP at work).")
         for line in e.problems or ["[SPC-08.manifest] hosted.json is unusable"]:

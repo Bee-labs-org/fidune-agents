@@ -96,6 +96,9 @@ UPLOADING = ("open",)
 CHECKED = ("ready", "submitted", "published")
 CRED_FORMAT = "fidune.credentials.v1"
 EXIT_OK, EXIT_CHECKS, EXIT_USAGE, EXIT_AUTH, EXIT_REFUSED = 0, 1, 2, 3, 4
+# The stored login no longer works: its grant expired (30 days) or was revoked on the device, or the refresh token was
+# reused (which ends the grant). 3 stays for "never signed in here" and a login that was declined or timed out.
+EXIT_AUTH_EXPIRED = 5
 TOOL_ERRORS = {
     "not_found": "not found (another Space's draft, or an expired one)",
     "bad_files": "the file list or a file's bytes do not match what was declared",
@@ -112,7 +115,8 @@ TOOL_ERRORS = {
 
 
 class RemoteError(Exception):
-    """A refusal with its exit code (0 ok, 1 checks failed, 2 usage/IO, 3 auth, 4 server refused). `transient` marks
+    """A refusal with its exit code (0 ok, 1 checks failed, 2 usage/IO, 3 auth, 4 server refused, 5 the stored login
+    expired or was revoked). `transient` marks
     a failure to reach the server (network, TLS, a broken or slow answer) that may pass when tried again."""
 
     def __init__(self, code: int, message: str, lines: list[str] | None = None, transient: bool = False,
@@ -420,14 +424,18 @@ def _os_reason(e: OSError) -> str:
 # ---------------------------------------------------------------- the upload plan (local, deterministic)
 
 
-def upload_plan(folder: str | Path) -> dict:
+def upload_plan(folder: str | Path, template: bool | None = None) -> dict:
     """Read the bundle once, run the same checks as `validate` / `preview --check` (hosted.scan, plus place.js for a
     Fidune house template) and build what `upload_draft` sends (`plan_of`). The bytes uploaded are the bytes checked.
-    Raises RemoteError 1 with the problems when a check fails, 2 when the folder is not a hosted bundle."""
+    Raises RemoteError 1 with the problems when a check fails, 2 when the folder is not a hosted bundle.
+    `template`: True sends only experience.json (a template experience) even when hosted.json is there too, False
+    only the hosted bundle; None (default) takes hosted.json when present (push_flow.py asks the person first)."""
     folder = Path(folder)
     if not folder.is_dir():
         raise RemoteError(EXIT_USAGE, f"{folder} is not a folder")
-    if not (folder / hosted.MANIFEST).is_file():
+    if template is False and not (folder / hosted.MANIFEST).is_file():
+        raise RemoteError(EXIT_USAGE, f"{folder} has no {hosted.MANIFEST}")
+    if template is True or not (folder / hosted.MANIFEST).is_file():
         exp = folder / hosted.EXPERIENCE
         if exp.is_file() and not exp.is_symlink():
             # SBA-10 (builder-wire v1.5, spec/push.md "Experience drafts"): a template experience for a personal Space;
@@ -697,7 +705,7 @@ class Builder:
           kept in memory for the rest of this run, the spent stored token is removed if possible (presented after
           the 30 s grace it would revoke the grant), and one line says to log in again.
         - A dead grant (`invalid_grant` / `invalid_client`: revoked, expired, reused) removes the stored login, but
-          only while it still holds the token this run sent; exit 3."""
+          only while it still holds the token this run sent; exit 5 (EXIT_AUTH_EXPIRED)."""
         with self.creds.locked():
             sent = self._refresh_mem or self._stored()["refresh_token"]
             form = {"grant_type": "refresh_token", "refresh_token": sent, "client_id": CLIENT_ID,
@@ -722,8 +730,14 @@ class Builder:
             err = doc.get("error") if isinstance(doc, dict) else None
             if err in ("invalid_grant", "invalid_client"):
                 self._refresh_mem = None
+                stored = self.creds.get(self.env)
+                if stored is not None and stored.get("refresh_token") != sent:
+                    # Another run already rotated the login: the stored one is newer and still works.
+                    raise RemoteError(EXIT_AUTH, "this run's token was spent by another run at the same time; run it "
+                                                 "again (the stored login is newer)")
                 self.creds.put(self.env, None, only_if=sent)
-                raise RemoteError(EXIT_AUTH, "the grant was revoked or has expired; run `fidune-agents login` again")
+                raise RemoteError(EXIT_AUTH_EXPIRED, "the approval has expired or was revoked on the device; run "
+                                                     f"`fidune-agents login --env {self.env}` again")
             if status >= 500 or status == 429:
                 raise RemoteError(EXIT_REFUSED, f"the token endpoint answered {status}; try again later")
             raise RemoteError(EXIT_AUTH, f"refresh refused ({shown(err or status, 40)}); run `fidune-agents login` again")
@@ -783,7 +797,8 @@ class Builder:
             self.refresh()
             status, headers, doc = self._post_tool(name, args)
             if status == 401:
-                raise RemoteError(EXIT_AUTH, "the grant was revoked or has expired; run `fidune-agents login` again")
+                raise RemoteError(EXIT_AUTH_EXPIRED, "the approval has expired or was revoked on the device; run "
+                                                     f"`fidune-agents login --env {self.env}` again")
         if status in (502, 503, 504):  # the gateway's busy answers (builder-wire §10.1): one more try
             self.sleep(1)
             status, headers, doc = self._post_tool(name, args)
@@ -857,20 +872,24 @@ class Builder:
         return s
 
     def push(self, folder: str | Path, note: str | None = None, submit: bool = False, space: str | None = None,
-             resume: str | None = None) -> dict:
+             resume: str | None = None, plan: dict | None = None) -> dict:
+        """Upload `folder` as a draft. `plan` is upload_plan(folder) already made and shown by the caller
+        (push_flow.py: the bytes uploaded are the bytes it checked); without it the folder is read and checked here."""
         if resume is not None:
             if not DRAFT.fullmatch(resume):
                 raise RemoteError(EXIT_USAGE, "a draft id is 8..64 of A-Z a-z 0-9 _ -")
             if note is not None:
                 raise RemoteError(EXIT_USAGE, "--note goes with a new draft only (a continue call carries no note)")
-        plan = upload_plan(folder)  # local checks first: nothing is sent for a failing bundle
+        shown_plan = plan is not None
+        plan = plan or upload_plan(folder)  # local checks first: nothing is sent for a failing bundle
         if note is not None and (len(note) > MAX_NOTE or any(ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 for c in note)):
             raise RemoteError(EXIT_USAGE, f"--note is at most {MAX_NOTE} characters, without control characters")
         if len(plan["declare"]) > MAX_FILES:  # hosted.scan already refuses this; the wire's own bound, kept explicit
             raise RemoteError(EXIT_CHECKS, f"a bundle is at most {MAX_FILES} files, {hosted.MANIFEST} included")
         m = plan["manifest"]
-        self.out(f"Checked locally: {m['kind']} '{shown(m['title'], 60)}'  files={len(plan['declare'])}  "
-                 f"bytes={plan['bytes']}  digest={plan['digest']}")
+        if not shown_plan:
+            self.out(f"Checked locally: {m['kind']} '{shown(m['title'], 60)}'  files={len(plan['declare'])}  "
+                     f"bytes={plan['bytes']}  digest={plan['digest']}")
         if space is not None:
             self.space(space)
         if resume is not None:

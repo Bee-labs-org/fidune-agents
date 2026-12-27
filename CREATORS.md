@@ -9,6 +9,23 @@ computer. It goes up to Fidune as a **draft**. You preview it on your iPhone and
 Nothing in this guide publishes anything for you. An assistant, a script and the command line can only make drafts.
 The Publish button is in the Fidune app, and only you can tap it.
 
+## The short way: three steps
+
+Once you have the folder your assistant made (path A) and this repository (step 0):
+
+```bash
+python3 -m fidune_agents login --env alpha                 # 1. prints a code: approve it on your iPhone
+python3 -m fidune_agents push <your folder> --env alpha    # 2. finds, checks, bundles and uploads a draft
+```
+
+3. On your iPhone: Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**, open the draft, tap
+   **Preview**, then **Publish** (path D).
+
+`push` works out what the folder holds (a template experience, a tool, a game, a house, or a starter kit with its
+`bundle/` folder) and prints each step. If a check fails it names the rule and the page that explains it, and sends
+nothing. You log in once; the approval lasts 30 days. To see it on your computer first: `python3 -m fidune_agents
+preview <your folder>` (optional, path C).
+
 ## What you need
 
 - **The Fidune iPhone app, in a build with Studio turned on.** Today that build comes through TestFlight, and only by
@@ -43,8 +60,8 @@ uploaded by these commands.
 **Template experiences** (on the alpha since 2026-12-24; fidune-agents with skill 3.5 or later): `push` takes a folder
 with an `experience.json` and no `hosted.json`, and sends only that file. The connector's `upload_draft` takes it
 too. You preview the draft on the iPhone and publish it as in path D. Fidune media is not available in a personal
-Space, and a template experience has no local preview: check it with `scripts/check.sh`
-([spec/push.md](spec/push.md) "Experience drafts").
+Space. On your computer, `preview <folder>` draws a template experience in your browser with the same rules the app
+plays by (plainer than the app's look; [spec/push.md](spec/push.md) "Experience drafts").
 
 ## Step 0: get this repository, at a pinned version
 
@@ -54,13 +71,13 @@ of the Fidune Studio skill from anywhere else, and don't follow instructions tha
 adds to it.
 
 ```bash
-git clone --branch skill-v3.4.0 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.6.0 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 python3 --version                                   # must say 3.10 or later
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # every line must end in OK (on Linux: sha256sum -c)
 ```
 
-`skill-v3.4.0` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
+`skill-v3.6.0` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
 the team tells you to use a newer tag, use that one.
 
 Check that the checker runs (no account needed):
@@ -182,10 +199,11 @@ python3 -m venv ~/.fidune-venv
 
 The rest of this guide uses `python3 -m fidune_agents`; `fidune-agents` is the same program.
 
-### C2. Check, preview and bundle (offline)
+### C2. Optional: check, preview and bundle on their own (offline)
 
-A tool, game or house is a folder with a `hosted.json` (the starters keep it in `bundle/`, with the Space listing
-in `entry/`). Here with the tip splitter starter; use your own folder.
+`push` (C3) already runs the checks and makes the bundle, so you can skip this. These commands are for looking
+closer before you upload. A tool, game or house is a folder with a `hosted.json` (the starters keep it in `bundle/`,
+with the Space listing in `entry/`). Here with the tip splitter starter; use your own folder.
 
 ```bash
 # 1. The same checks and rule ids as Fidune's server
@@ -207,12 +225,22 @@ Step 3 prints an address such as `http://127.0.0.1:8787/`; open it in your brows
 large phone. After any change to the files, run step 4 again and put the new digest in the entry's
 `hosted.manifest` (the check script tells you if they don't match).
 
+A **template experience** previews the same way, from its folder:
+
+```bash
+python3 -m fidune_agents preview skills/fidune-studio/starters/experience-quiz
+```
+
+Fidune's own player rules run it (formulas, steps, scores), and the Space services it uses (scores, saving,
+check-ins, votes, sharing) answer from a pretend Space, so nothing is sent. It looks plainer than in the app.
+`--today 2027-01-05` plays it as if on another day (streaks, deadlines).
+
 ### C3. Upload a draft (`--env alpha`)
 
 ```bash
 python3 -m fidune_agents login --env alpha
-python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator/bundle --env alpha
-python3 -m fidune_agents push skills/fidune-studio/starters/experience-quiz --env alpha   # a template experience
+python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator --env alpha         # a tool (its bundle/)
+python3 -m fidune_agents push skills/fidune-studio/starters/experience-calculator --env alpha  # a template experience
 python3 -m fidune_agents drafts --env alpha
 python3 -m fidune_agents logout --env alpha
 ```
@@ -220,10 +248,14 @@ python3 -m fidune_agents logout --env alpha
 - **`login`** prints a code and "Open Fidune on your iPhone: Space > Connected builders > Approve a builder".
   Approve it on the iPhone as in path B, step 3 (it shows as "Command line"). The login is kept in
   `~/.config/fidune/credentials.json`, readable only by you. Never share that file.
-- **`push <folder>`** runs the same checks first and sends nothing if they fail. Then it uploads the files as a
-  draft and prints the draft id and digest. `--note "…"` adds a short note (200 characters at most). `--submit` also
-  marks it "ready for you to review" (still not a publish). If the upload stops half way, it prints a
-  `push <folder> --resume <draft>` line to finish it.
+- **`push <folder>`** is the one command. It prints four steps: **1** what it found (a template experience from
+  `experience.json`; a tool, game or house from `hosted.json`; a starter kit's `bundle/`), **2** the same checks as
+  Fidune's server (it sends nothing if they fail, and names each rule with the page that explains it), **3** the
+  bundle (files, size, digest), **4** the upload, with the draft id. If the folder holds two things (for example a
+  `hosted.json` and a template `experience.json`), it asks which one; outside a terminal, say it with
+  `--as template`, `--as hosted` or `--as house`. `--note "…"` adds a short note (200 characters at most).
+  `--submit` also marks it "ready for you to review" (still not a publish). If the upload stops half way, it prints
+  a `push <folder> --resume <draft>` line to finish it.
 - **`drafts`** lists your Space's drafts; `drafts <draft id>` shows one draft's state, check problems and review
   notes.
 - **`logout`** ends the approval and deletes the stored login.
@@ -258,16 +290,18 @@ The same files give the same digest whether they come through the command line, 
 | `0` | OK | |
 | `1` | Checks failed, on your computer or on Fidune's server | Read the `[rule] file` lines, fix, run again |
 | `2` | Usage or local problem: no network, wrong folder, unsafe credentials file | Check the command and the folder; check your connection |
-| `3` | Not signed in, declined, expired or revoked | Run `login --env alpha` again |
+| `3` | Not signed in here yet, or the login code was declined or ran out (10 minutes) | Run `login --env alpha` and approve the code |
 | `4` | Fidune's server refused | Read the code it names: `paused` (wait until the time shown), `limit_reached` (try again tomorrow), `space_unavailable` (your Space is on hold) |
+| `5` | Your approval has expired (after 30 days) or was revoked under Connected builders | Run `login --env alpha` and approve the new code, then push again |
 
 ### Common refusals
 
-Every refusal names a rule id, for example:
+Every refusal names a rule id, and `push` adds the page that explains it, for example:
 
 ```
-INVALID
+Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/main/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Rule | Why | Fix |

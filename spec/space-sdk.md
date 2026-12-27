@@ -196,6 +196,18 @@ op → `SPC-24.sdk`, a missing service → `SPC-10.services`, other `bad_args` �
 `SPC-27.network`, `script-src` → `SPC-09.inline` or `SPC-08.remote`, other directives → `SPC-08.remote`). The mock
 never calls the network; no telemetry.
 
+**Template experiences** (2026-12-28): `preview <folder with experience.json>` (or the file) serves a template
+experience on the same two origins with the same CSP. The frame origin serves only `index.html` and `__render.js`
+(`preview_render.html` / `preview_render.js`, drawn with `textContent` only); `experience.json` itself is not served.
+The page asks for services with the SDK messages above, answered by the same mock host (profile `ranked` when the
+template uses `rankings`, else `local`; the manifest's `services`; vote options from `poll_options`), and asks for
+the attempt with `{fidune_preview: "play", seq, body: {moves, joined, shared, saved}}`. The host page posts that body
+to `POST /__play` (only the host page's Origin; at most 256 KiB), where the preview server runs `play.play` with every
+move so far (`saved` restored with `restore_progress`; `--today` sets the day) and answers the model, result, events,
+the current step's items with their bound slots evaluated, and the personal values to `save`. A refused attempt or
+an ignored move is printed. What is drawn is generic (one block per component), close to the app's behaviour, not
+its look.
+
 ## Houses (SPC-24) and the Fidune house templates
 
 A house is a hosted bundle of `kind: house`, profile `local`: a scene whose items open the Space's experiences, only

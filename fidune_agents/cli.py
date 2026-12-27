@@ -31,7 +31,9 @@
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
     python -m fidune_agents login [--env dev]       # device code approved on the owner's device (SBA-04, SBA-08)
     python -m fidune_agents launch-kit <kit.json> --link https://fidune.ai/s/<space id>   # texts to post by hand
-    python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit] [--resume DRAFT]   # a hosted bundle as a draft; never publishes
+    python -m fidune_agents preview skills/fidune-studio/starters/experience-quiz   # a template experience, locally
+    python -m fidune_agents push <folder> [--as template|hosted|house] [--note TEXT] [--submit] [--resume DRAFT]
+                                                    # find, check, bundle and upload as a draft; never publishes
     python -m fidune_agents drafts [<draft>]        # the Space's drafts, or one draft's checks and review notes
     python -m fidune_agents logout                  # revoke the grant and delete the stored token
 """
@@ -853,7 +855,8 @@ def cmd_preview(args) -> int:
 
 def _remote(args, fn) -> int:
     """login / logout / push / drafts (fidune_agents/remote.py; builder-wire.md). Exit codes: 0 ok, 1 checks failed,
-    2 usage or IO, 3 auth (run login again), 4 the server refused. Nothing escapes as a traceback or as 1: an
+    2 usage or IO, 3 auth (not signed in, or the login was declined: run login), 4 the server refused, 5 the stored
+    login expired or was revoked on the device (run login again). Nothing escapes as a traceback or as 1: an
     unexpected IO error is 2, anything else unexpected is 4 (named by its type only: no text that could hold a token)."""
     from . import remote
     try:
@@ -886,8 +889,9 @@ def cmd_logout(args) -> int:
 
 
 def cmd_push(args) -> int:
-    return _remote(args, lambda b, r: (b.push(args.bundle, note=args.note, submit=args.submit, space=args.space,
-                                                       resume=args.resume), 0)[1])
+    """Find, check, bundle and upload in one go (push_flow.py)."""
+    from . import push_flow
+    return _remote(args, lambda b, r: push_flow.run(args, b))
 
 
 def cmd_drafts(args) -> int:
@@ -923,9 +927,10 @@ def _iso_date(text: str) -> str:
     raise argparse.ArgumentTypeError(f"{text!r} is not a YYYY-MM-DD date")
 
 
-def main(argv=None, *, remote_builder=None) -> int:
+def main(argv=None, *, remote_builder=None, ask=None) -> int:
     """`remote_builder(env) -> remote.Builder`: how login / logout / push / drafts make their builder session (tests
-    inject one with a fake clock and sleep; the default is `remote.Builder(env=env)`)."""
+    inject one with a fake clock and sleep; the default is `remote.Builder(env=env)`). `ask(prompt) -> str`: how
+    `push` asks which one to upload when a folder holds two (default: `input` on a terminal, else no question)."""
     p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
     p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1019,14 +1024,17 @@ def main(argv=None, *, remote_builder=None) -> int:
     s = sub.add_parser("export"); s.add_argument("package"); s.add_argument("--user", default="me")
     s.add_argument("--out", required=True); s.add_argument("--format", default="fidune", choices=["fidune", "markdown"])
     s.set_defaults(fn=cmd_export)
-    s = sub.add_parser("preview", help="serve a hosted bundle on 127.0.0.1 with the player's CSP and a mock Fidune host "
+    s = sub.add_parser("preview", help="serve a hosted bundle or a template experience on 127.0.0.1 with the player's CSP and a mock Fidune host "
                        "(spec/space-sdk.md, SBA-02)")
-    s.add_argument("bundle"); s.add_argument("--port", type=int, default=8787)
+    s.add_argument("bundle", help="a hosted bundle folder (hosted.json), or a template experience folder (experience.json)")
+    s.add_argument("--port", type=int, default=8787)
     s.add_argument("--frame-port", type=int, help="the bundle's origin (default: --port + 1)")
     s.add_argument("--device", choices=["se", "pro-max"], default="se", help="small phone 375x667 (se) or large phone 440x956 (pro-max)")
     s.add_argument("--experience", help="the experience entry (its services and vote options; checked against the bundle)")
     s.add_argument("--space", help="the Space manifest (open_experience/open_agent ids must be in it)")
     s.add_argument("--anyway", action="store_true", help="serve a bundle that fails its checks (to watch the CSP)")
+    s.add_argument("--today", help="YYYY-MM-DD the template experience preview plays on (streaks, deadlines); "
+                   "default: today")
     s.add_argument("--check", action="store_true", help="run the preview's checks (bundle, house placement, the entry "
                    "and the Space) and exit: no server, no network (the skill's check.sh)")
     s.set_defaults(fn=cmd_preview)
@@ -1038,8 +1046,13 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.set_defaults(fn=cmd_login)
     s = sub.add_parser("logout", help="revoke this computer's grant and delete the stored token")
     s.add_argument("--env", choices=envs, default="dev"); s.set_defaults(fn=cmd_logout)
-    s = sub.add_parser("push", help="check a hosted bundle locally, then upload it as a draft (never publishes)")
-    s.add_argument("bundle", help="a folder with hosted.json (a game, a tool or a house)")
+    s = sub.add_parser("push", help="one command: find what the folder holds, check it, bundle it and upload it as a "
+                       "draft to your Space (never publishes). Exit 0 ok, 1 checks failed, 2 usage, 3 not signed in, "
+                       "4 refused, 5 the login expired or was revoked")
+    s.add_argument("bundle", help="a template experience folder (experience.json), a hosted game, tool or house "
+                   "(hosted.json), or a starter kit folder that holds one")
+    s.add_argument("--as", dest="as_kind", choices=["template", "hosted", "house"],
+                   help="which one to upload when the folder holds more than one")
     s.add_argument("--env", choices=envs, default="dev")
     s.add_argument("--space", help="refuse unless the login is for this Space id")
     s.add_argument("--note", help="a short note for the owner (at most 200 characters)")
@@ -1060,6 +1073,7 @@ def main(argv=None, *, remote_builder=None) -> int:
     s.add_argument("--by", default="human", choices=["human", "human_with_ai_help"]); s.set_defaults(fn=cmd_creator_reply)
     args = p.parse_args(argv)
     args.remote_builder = remote_builder
+    args.ask = ask
     try:
         return args.fn(args)
     except pkgmod.PackageError as e:

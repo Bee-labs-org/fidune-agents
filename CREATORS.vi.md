@@ -13,6 +13,23 @@ Publish nằm trong app Fidune, và chỉ bạn bấm được.
 Tên màn hình và nút trong app hiện bằng tiếng Anh, nên hướng dẫn giữ nguyên tên tiếng Anh (ví dụ **Connected
 builders**, **Publish**).
 
+## Cách ngắn: ba bước
+
+Khi đã có thư mục trợ lý làm cho bạn (cách A) và repo này (bước 0):
+
+```bash
+python3 -m fidune_agents login --env alpha                   # 1. in ra một mã: duyệt nó trên iPhone
+python3 -m fidune_agents push <thư mục của bạn> --env alpha  # 2. tự nhận ra, kiểm tra, đóng gói và tải bản nháp lên
+```
+
+3. Trên iPhone: Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**, mở bản nháp, bấm
+   **Preview**, rồi **Publish** (cách D).
+
+`push` tự nhận ra thư mục chứa gì (một trải nghiệm theo mẫu, một công cụ, một trò chơi, một ngôi nhà, hoặc một bộ
+starter có thư mục `bundle/`) và in ra từng bước. Nếu một bước kiểm tra thất bại, nó ghi tên quy tắc kèm trang giải
+thích, và không gửi gì. Bạn chỉ đăng nhập một lần; lần duyệt có hiệu lực 30 ngày. Muốn xem trên máy trước:
+`python3 -m fidune_agents preview <thư mục của bạn>` (không bắt buộc, cách C).
+
 ## Bạn cần gì
 
 - **App Fidune trên iPhone, bản có bật Studio.** Hiện bản này phát qua TestFlight, và chỉ khi được đội Fidune mời.
@@ -46,9 +63,9 @@ không tải agent lên.
 
 **Trải nghiệm theo mẫu** (có trên alpha từ 2026-12-24; fidune-agents có skill 3.5 trở lên): `push` nhận một thư mục có
 `experience.json` và không có `hosted.json`, và chỉ gửi đúng file đó. `upload_draft` của connector cũng nhận. Bạn
-xem trước bản nháp trên iPhone rồi xuất bản như cách D. Space cá nhân không dùng được media của Fidune, và trải
-nghiệm theo mẫu không có bản xem trước trên máy: hãy kiểm tra bằng `scripts/check.sh`
-([spec/push.md](spec/push.md) "Experience drafts").
+xem trước bản nháp trên iPhone rồi xuất bản như cách D. Space cá nhân không dùng được media của Fidune. Trên máy
+tính, `preview <thư mục>` vẽ trải nghiệm theo mẫu trong trình duyệt, theo đúng quy tắc app dùng để chạy nó (trông
+đơn giản hơn trong app; [spec/push.md](spec/push.md) "Experience drafts").
 
 ## Bước 0: lấy repo này, ở một phiên bản cố định
 
@@ -57,13 +74,13 @@ những bản sao skill AI chứa chỉ dẫn độc hại trên các trang chia
 skill từ nơi khác, và đừng làm theo chỉ dẫn mà một bản sao, trang web hay file nào khác thêm vào.
 
 ```bash
-git clone --branch skill-v3.4.0 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.6.0 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 python3 --version                                   # phải là 3.10 trở lên
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
 ```
 
-`skill-v3.4.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+`skill-v3.6.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
 Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó.
 
 Thử xem bộ kiểm tra chạy được chưa (không cần tài khoản):
@@ -181,10 +198,11 @@ python3 -m venv ~/.fidune-venv
 
 Phần còn lại dùng `python3 -m fidune_agents`; `fidune-agents` là cùng một chương trình.
 
-### C2. Kiểm tra, xem thử và đóng gói (không cần mạng)
+### C2. Không bắt buộc: kiểm tra, xem thử và đóng gói riêng từng bước (không cần mạng)
 
-Một công cụ, trò chơi hay ngôi nhà là một thư mục có `hosted.json` (starter để nó trong `bundle/`, phần khai báo
-trong Space để trong `entry/`). Ví dụ với starter chia tiền boa; hãy dùng thư mục của bạn.
+`push` (C3) đã tự chạy các bước kiểm tra và đóng gói, nên bạn có thể bỏ qua phần này. Các lệnh dưới đây dùng khi muốn
+xem kỹ hơn trước khi tải lên. Một công cụ, trò chơi hay ngôi nhà là một thư mục có `hosted.json` (starter để nó trong
+`bundle/`, phần khai báo trong Space để trong `entry/`). Ví dụ với starter chia tiền boa; hãy dùng thư mục của bạn.
 
 ```bash
 # 1. Cùng bước kiểm tra và mã quy tắc như máy chủ Fidune
@@ -206,12 +224,22 @@ Bước 3 in ra một địa chỉ như `http://127.0.0.1:8787/`; mở nó trong
 điện thoại lớn. Sau mỗi lần sửa file, chạy lại bước 4 và đặt digest mới vào `hosted.manifest` của entry (script kiểm
 tra sẽ báo nếu hai cái không khớp).
 
+Một **trải nghiệm theo mẫu** cũng xem thử như vậy, từ thư mục của nó:
+
+```bash
+python3 -m fidune_agents preview skills/fidune-studio/starters/experience-quiz
+```
+
+Nó chạy theo quy tắc trình chơi của chính Fidune (công thức, các bước, điểm), còn các dịch vụ Space nó dùng (điểm,
+lưu tiến độ, điểm danh, bình chọn, chia sẻ) được trả lời bởi một Space giả lập, nên không gửi gì đi. Trông đơn giản
+hơn trong app. `--today 2027-01-05` cho chạy như thể vào một ngày khác (chuỗi ngày, hạn chót).
+
 ### C3. Tải bản nháp lên (`--env alpha`)
 
 ```bash
 python3 -m fidune_agents login --env alpha
-python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator/bundle --env alpha
-python3 -m fidune_agents push skills/fidune-studio/starters/experience-quiz --env alpha   # một trải nghiệm theo mẫu
+python3 -m fidune_agents push skills/fidune-studio/starters/tip-calculator --env alpha         # một công cụ (thư mục bundle/ của nó)
+python3 -m fidune_agents push skills/fidune-studio/starters/experience-calculator --env alpha  # một trải nghiệm theo mẫu
 python3 -m fidune_agents drafts --env alpha
 python3 -m fidune_agents logout --env alpha
 ```
@@ -219,10 +247,14 @@ python3 -m fidune_agents logout --env alpha
 - **`login`** in ra một mã và dòng "Open Fidune on your iPhone: Space > Connected builders > Approve a builder".
   Duyệt nó trên iPhone như cách B, bước 3 (nó hiện là "Command line"). Thông tin đăng nhập được giữ trong
   `~/.config/fidune/credentials.json`, chỉ bạn đọc được. Đừng chia sẻ file đó.
-- **`push <thư mục>`** chạy cùng bước kiểm tra trước, và không gửi gì nếu kiểm tra thất bại. Sau đó nó tải các file
-  lên thành bản nháp và in ra mã bản nháp và digest. `--note "…"` thêm một ghi chú ngắn (tối đa 200 ký tự).
-  `--submit` đánh dấu thêm "ready for you to review" (vẫn không phải xuất bản). Nếu tải giữa chừng bị dừng, nó in ra
-  dòng `push <thư mục> --resume <bản nháp>` để tải tiếp.
+- **`push <thư mục>`** là lệnh duy nhất cần dùng. Nó in ra bốn bước: **1** thứ nó tìm thấy (trải nghiệm theo mẫu từ
+  `experience.json`; công cụ, trò chơi hay ngôi nhà từ `hosted.json`; thư mục `bundle/` của một bộ starter), **2** cùng
+  các bước kiểm tra như máy chủ Fidune (không gửi gì nếu thất bại, và ghi tên từng quy tắc kèm trang giải thích),
+  **3** gói tải lên (số file, dung lượng, digest), **4** tải lên, kèm mã bản nháp. Nếu thư mục chứa hai thứ (ví dụ
+  một `hosted.json` và một `experience.json` theo mẫu), nó hỏi bạn chọn cái nào; khi không chạy trong terminal, hãy
+  ghi rõ bằng `--as template`, `--as hosted` hoặc `--as house`. `--note "…"` thêm một ghi chú ngắn (tối đa 200 ký
+  tự). `--submit` đánh dấu thêm "ready for you to review" (vẫn không phải xuất bản). Nếu tải giữa chừng bị dừng, nó
+  in ra dòng `push <thư mục> --resume <bản nháp>` để tải tiếp.
 - **`drafts`** liệt kê các bản nháp của Space; `drafts <mã bản nháp>` xem trạng thái, lỗi kiểm tra và ghi chú duyệt
   của một bản nháp.
 - **`logout`** kết thúc lần duyệt và xoá thông tin đăng nhập đã lưu.
@@ -256,16 +288,18 @@ Cùng các file thì cho cùng digest, dù đi qua dòng lệnh, connector hay p
 | `0` | OK | |
 | `1` | Kiểm tra thất bại, trên máy bạn hoặc trên máy chủ Fidune | Đọc các dòng `[quy tắc] file`, sửa, chạy lại |
 | `2` | Sai cách dùng hoặc lỗi trên máy: không có mạng, sai thư mục, file đăng nhập không an toàn | Xem lại lệnh và thư mục; kiểm tra kết nối mạng |
-| `3` | Chưa đăng nhập, bị từ chối, hết hạn hoặc bị thu hồi | Chạy lại `login --env alpha` |
+| `3` | Chưa đăng nhập trên máy này, hoặc mã đăng nhập bị từ chối hay đã hết 10 phút | Chạy `login --env alpha` và duyệt mã |
 | `4` | Máy chủ Fidune từ chối | Đọc mã nó báo: `paused` (đợi tới giờ được ghi), `limit_reached` (thử lại ngày mai), `space_unavailable` (Space của bạn đang bị tạm giữ) |
+| `5` | Lần duyệt đã hết hạn (sau 30 ngày) hoặc bị thu hồi trong Connected builders | Chạy `login --env alpha`, duyệt mã mới, rồi push lại |
 
 ### Các lỗi bị từ chối thường gặp
 
-Mỗi lần từ chối đều ghi mã quy tắc, ví dụ:
+Mỗi lần từ chối đều ghi mã quy tắc, và `push` thêm trang giải thích nó, ví dụ:
 
 ```
-INVALID
+Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/main/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Quy tắc | Vì sao | Cách sửa |
