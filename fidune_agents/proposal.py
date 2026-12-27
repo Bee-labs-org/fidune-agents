@@ -74,7 +74,8 @@ def real_utc(s) -> datetime | None:
 
 
 def canonical(value) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    from . import canonical as canon
+    return canon.encode(value)
 
 
 def proposal_id(title: str, items: list, expires_at: str, based_on: dict) -> str:

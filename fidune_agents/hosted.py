@@ -84,9 +84,10 @@ class Result:
 
 
 def canonical(manifest: dict) -> bytes:
-    """Canonical JSON bytes of a manifest: sorted keys (code-point order), "," ":" separators, UTF-8, no NaN."""
-    return json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                      allow_nan=False).encode("utf-8")
+    """Canonical JSON bytes of a manifest (`canonical.py`: sorted keys by code point, "," ":" separators, UTF-8,
+    integral numbers as integers, no NaN)."""
+    from . import canonical as canon
+    return canon.encode(manifest)
 
 
 def digest_of(manifest: dict) -> str:

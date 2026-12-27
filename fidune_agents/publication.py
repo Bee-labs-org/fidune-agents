@@ -42,7 +42,8 @@ REVIEWED = re.compile(r"(?i)(?<![a-z0-9])reviewed +by(?![a-z0-9])")
 
 
 def canonical(value) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    from . import canonical as canon
+    return canon.encode(value)
 
 
 def dataset_sha256(columns: list, rows: list) -> str:

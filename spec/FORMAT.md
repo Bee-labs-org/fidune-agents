@@ -71,9 +71,18 @@ side effect. Proposals made in a turn about the person's health are labelled `se
 ### Bundle (`fidune.bundle.v1`)
 
 `python3 -m fidune_agents bundle <package> --out x.bundle.json` writes the package as one byte string:
-`{"files":{path:text},"format":"fidune.bundle.v1","manifest":{…}}` in canonical JSON (sorted keys, `,`/`:`
-separators, UTF-8, no ASCII escaping). Its sha256 is the package digest; nobody re-serialises it. At most 64 KB
-and 64 files, text only, exactly the files the manifest names. `load` reads `*.bundle.json` with the same rules.
+`{"files":{path:text},"format":"fidune.bundle.v1","manifest":{…}}` in canonical JSON. Its sha256 is the package
+digest. At most 64 KB and 64 files, text only, exactly the files the manifest names. `load` reads `*.bundle.json`
+with the same rules.
+
+**Canonical JSON** (`fidune_agents/canonical.py`, AG-6): keys sorted by code point (not by UTF-16 unit), `,` and `:`
+separators, no white space, UTF-8 with only `"`, `\` and C0 controls escaped (`\b \f \n \r \t`, the others as
+`\u00xx`, lower-case hex); a number whose value is integral is written as its exact integer digits (`1.0` → `1`,
+`1e21` → `1000000000000000000000`, `-0.0` → `0`), any other as the shortest digits that read back the same
+(exponent form below 1e-4: `1e-05`); NaN, infinities and lone surrogates are refused. A bundle has more than one
+writer (this package, the portal's `lib/bundle.js`; the reference also writes an experience manifest again to digest
+it), so every writer replays `spec/vectors/canonical-json-v1.json`; until 2026-12-27 this package wrote an
+integral float as `1.0` and the portal as `1`.
 
 ### Rule IDs
 
@@ -1239,7 +1248,8 @@ package field.
 `python3 -m fidune_agents vectors --out` writes them, `--check` (CI) fails when stale; `SHA256SUMS` covers every file
 (`shasum -a 256 -c SHA256SUMS`). The app and the cloud copy the folder and check the sums; `.gitattributes` marks
 `spec/vectors/**` `-text` so no checkout rewrites line endings. A package digest is the sha256 of the **exact bundle
-bytes** as stored or received; a port must never parse and re-serialise a bundle to compute or compare one.
+bytes** as stored or received; a port hashes the bytes it holds. A writer of bundles writes canonical JSON and replays
+`canonical-json-v1.json`, so a bundle written again from the same value gives the same bytes.
 
 **Content re-pins after a tag.** A tag pins the vector *rules* at the tagged commit; it is never moved. Vector files
 that embed the reference agents' bundles or answers (`templates-v1.json`, `scenario-report-v1/`, `scenario-report-v2/`)
@@ -1266,6 +1276,7 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
 | `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
 | `floor-long-v1.json` | `{"format": "fidune.floor-long-vectors.v1", "spec", "max_text_chars", "cases": [{name, profile, min_age, parts: [[piece, count]], chars, expect: {unread, notices, stop, code_reply, age_status}, why}]}`: the text is each piece repeated `count` times, `chars` code points; `check(text, profile, min_age, false)`; written by hand |
+| `canonical-json-v1.json` | `{"format": "fidune.canonical-json-vectors.v1", "spec", "cases": [{name, json, expect: {canonical, sha256} \| {refused: true}, why}]}`: parse `json` with the language's JSON parser, write it canonically; the text must be `canonical` (sha256 of its UTF-8 bytes) or the parser or writer must refuse; written by hand |
 | `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
 | `schema-rev3-v1.json` | Package schema revision 3: the same shape; a bundle may carry files (a program, recipes); `supersedes` names the frozen revision 2 cases a revision 3 reader skips |
 | `review-gates-v1.json` | `{"format": "fidune.review-gates-vectors.v1", "cases": [{name, gates_text, manifest, expect: {rules}, why}]}`: `gates.problems(manifest, gates.parse(gates_text))` in order |

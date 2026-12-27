@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-4 done; items 5-10 to do.
+Status: items 1-5 done; items 6-10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -124,3 +124,35 @@ Decisions:
 Rollout: the cloud lane adds `MAX_TEXT_CHARS` to `patterns.rs` (studio-patterns.py), checks length first in
 `safety::check`, turns a match error into the unread answer (not `Some(0)`, not a list hit for `MINOR`), and replays
 floor-long-v1.json; the app lane does the same in `LocalSafety.swift` and replays the file.
+
+## 5. AG-6, one canonical JSON
+
+Still held: `bundle.py` said "nobody re-serialises", but `experience.build_experience` digests the manifest written
+again, and the portal's `lib/bundle.js` writes an integral number as an integer (`1`) where every Python writer wrote
+`1.0`. No vector file for canonical JSON.
+
+Done: `fidune_agents/canonical.py` (`dumps`, `encode`), the one writer; `bundle.make_bundle`,
+`experience.canonical_bundle`, `hosted.canonical`, `templates.dump_json`, `publication.canonical`,
+`proposal.canonical` and `parity._canon` call it. `spec/vectors/canonical-json-v1.json`
+(`fidune.canonical-json-vectors.v1`, 52 cases: integral and fractional numbers, -0, 1e16 / 1e21 / 1e23, exponent
+forms, NaN / Infinity / overflow, C0 escapes, DEL, U+2028, surrogate pairs and lone surrogates (in a key too), key
+order by code point against UTF-16 order, white space, depth 65). `tests/test_canonical_json.py` replays the file
+through each of the eight writers. The sentences in `bundle.py` and `spec/FORMAT.md` ("Bundle", "Conformance
+vectors") now say who writes bundles and that each replays the file; FORMAT.md has a "Canonical JSON" paragraph.
+
+Decisions:
+- An integral number is written as its integer digits (the portal's rule), not as Python's `1.0`: a JavaScript
+  parser cannot tell `1.0` from `1`, so only this rule can hold in every writer. Source: plan item 5 (the portal
+  "writes integral numbers in another way") and the readers' own rule (`templates._json_float`, `hosted._json_number`,
+  `report._number` already read an integral number as an integer "as every JavaScript parser sees it"). No published
+  digest changed: no valid bundle, parity bundle or hosted vector holds an integral float (`vectors --check` and
+  `parity --check` unchanged).
+- `make_bundle` refuses NaN, an infinity or a lone surrogate with `bundle.format` (it wrote `NaN` before, which is
+  not JSON).
+- Integer literals beyond +-(2^53 - 1) are outside the file (a JavaScript parser rounds them before a writer sees
+  them; the validators refuse them).
+- `experience.build_experience` still digests the manifest written again; with one canonical form that equals the
+  digest of the stored bytes whenever they were written canonically (test `WrittenAgainGivesTheSameBytes`).
+
+Rollout: the cloud lane replays canonical-json-v1.json in the portal (`portal/lib/bundle.js` `dumpJson`: already the
+rule; check `1e21`, `1e23`, key order, lone surrogates) and in the crate's writer if it has one.

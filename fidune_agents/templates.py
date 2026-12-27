@@ -246,8 +246,9 @@ def ptr_remove(doc: dict, tokens: list[str]) -> None:
 # ---------------------------------------------------------------- packages
 
 def dump_json(value: Any) -> str:
-    """Canonical JSON text for a package file: sorted keys, "," ":" separators, UTF-8 (as fidune.bundle.v1)."""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    """Canonical JSON text for a package file (`canonical.py`, as fidune.bundle.v1)."""
+    from . import canonical as canon
+    return canon.dumps(value)
 
 
 def canonical(pkg: dict) -> bytes:

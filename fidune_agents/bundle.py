@@ -2,10 +2,12 @@
 
     {"files":{"rel/path":"utf8 text",...},"format":"fidune.bundle.v1","manifest":{...}}
 
-Written once, here, as canonical JSON (sorted keys, "," and ":" separators, ensure_ascii=False,
-UTF-8). The digest is sha256 of those exact bytes; the plane and the enclave hash the bytes they
-store or receive and nobody re-serialises (a port that parses and re-writes a bundle to compare digests is wrong:
-key order, number spelling and escapes would differ). `files` holds every file the manifest names (instructions,
+Written as canonical JSON (`canonical.py`: sorted keys, "," and ":" separators, UTF-8, integral numbers as
+integers). The digest is sha256 of those exact bytes; the plane and the enclave hash the bytes they store or receive.
+Bundles have more than one writer: this one, the portal's `lib/bundle.js`, and `experience.build_experience`, which
+writes an experience manifest again to digest it. They give the same bytes for the same value because each replays
+spec/vectors/canonical-json-v1.json (AG-6); a port that compares the digest of bytes it did not write must still hash
+the bytes it holds. `files` holds every file the manifest names (instructions,
 knowledge, content, programs, update texts, tests), nothing else. A `fidune.experience.v1` manifest (experience or
 Space) names no files, so its `files` is `{}`; `load_bundle` dispatches on `manifest.format`.
 """
@@ -13,8 +15,8 @@ Space) names no files, so its `files` is `{}`; `load_bundle` dispatches on `mani
 from __future__ import annotations
 
 import hashlib
-import json
 
+from . import canonical
 from . import package as pkgmod
 
 FORMAT = "fidune.bundle.v1"
@@ -28,7 +30,10 @@ def make_bundle(pkg) -> bytes:
     if len(files) > MAX_FILES:
         raise pkgmod.PackageError([f"[bundle.files] {len(files)} files; at most {MAX_FILES}"])
     doc = {"files": files, "format": FORMAT, "manifest": pkg.manifest}
-    data = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    try:
+        data = canonical.encode(doc)
+    except ValueError as e:  # NaN, an infinity or a lone surrogate: not JSON or not UTF-8
+        raise pkgmod.PackageError([f"[bundle.format] not canonical JSON: {e}"]) from None
     if len(data) > MAX_BYTES:
         raise pkgmod.PackageError([f"[bundle.size] the bundle is {len(data)} bytes; at most {MAX_BYTES}"])
     return data

@@ -162,7 +162,8 @@ def _refused(data: bytes) -> list[str]:
 
 
 def _canon(doc) -> bytes:
-    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    from . import canonical
+    return canonical.encode(doc)
 
 
 def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:

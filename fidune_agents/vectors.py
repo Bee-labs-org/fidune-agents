@@ -12,6 +12,8 @@ Writes:
                               W2-04 safety-floor rules, the Rust crate and the app's demo copy run the same file)
   spec/vectors/floor-v2.json  fidune.floor-vectors.v2: every floor-v1 case, the rules the app's local floor had on its own,
                               and the reply check (side "reply": reply text -> hits; AG-3, floor_vectors.py)
+  spec/vectors/canonical-json-v1.json  fidune.canonical-json-vectors.v1: JSON text -> canonical JSON text or refused
+                              (numbers, escapes, key order, surrogates, depth; AG-6, canonical_vectors.py)
   spec/vectors/floor-long-v1.json  fidune.floor-long-vectors.v1: the longest text the floor reads (MAX_TEXT_CHARS): at
                               the limit, one over, far over, in one script and mixed (AG-8, floor_vectors.py)
   spec/vectors/floor-money-v1.json  the same format for the `money` profile (schema revision 2, SCA-07/SCA-08)
@@ -536,6 +538,9 @@ def build() -> dict[str, bytes]:
                                     "cases": floor_vectors.cases()})
     files["floor-v2.json"] = _dump({"format": floor_vectors.V2_FORMAT, "spec": "spec/FORMAT.md#the-code-safety-floor",
                                     "cases": floor_vectors.v2_cases()}, ascii_only=True)
+    from . import canonical_vectors
+    files["canonical-json-v1.json"] = _dump({"format": canonical_vectors.FORMAT, "spec": "fidune_agents/canonical.py",
+                                             "cases": canonical_vectors.cases()}, ascii_only=True)
     files["floor-long-v1.json"] = _dump({"format": floor_vectors.LONG_FORMAT,
                                          "spec": "spec/FORMAT.md#the-code-safety-floor",
                                          "max_text_chars": floor_vectors.safety.MAX_TEXT_CHARS,
