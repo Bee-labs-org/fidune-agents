@@ -18,6 +18,8 @@ Writes:
                               (numbers, escapes, key order, surrogates, depth; AG-6, canonical_vectors.py)
   spec/vectors/floor-long-v1.json  fidune.floor-long-vectors.v1: the longest text the floor reads (MAX_TEXT_CHARS): at
                               the limit, one over, far over, in one script and mixed (AG-8, floor_vectors.py)
+  spec/vectors/floor-space-v1.json  fidune.floor-vectors.v2: two spaces, a tab, a line break and U+200B inside a phrase of
+                              each list, invisible characters, spans and clause breaks that a line ends (A-S1)
   spec/vectors/floor-money-v1.json  the same format for the `money` profile (schema revision 2, SCA-07/SCA-08)
   spec/vectors/review-v1.json  fidune.review-vectors.v1: the device's spaced review scheduler (review.py, SM-2 in whole numbers)
   spec/vectors/floor-es-v1.json  the same format: the crisis, age and "are you human?" rules in Spanish (phase 11)
@@ -553,6 +555,9 @@ def build() -> dict[str, bytes]:
                                          "spec": "spec/FORMAT.md#the-code-safety-floor",
                                          "max_text_chars": floor_vectors.safety.MAX_TEXT_CHARS,
                                          "cases": floor_vectors.long_cases()}, ascii_only=True)
+    files["floor-space-v1.json"] = _dump({"format": floor_vectors.SPACE_FORMAT,
+                                          "spec": "spec/FORMAT.md#the-code-safety-floor",
+                                          "cases": floor_vectors.space_cases()}, ascii_only=True)
     files["floor-money-v1.json"] = _dump({"format": floor_vectors.MONEY_FORMAT,
                                           "spec": "spec/FORMAT.md#the-code-safety-floor", "cases": floor_vectors.money_cases()})
     from . import review_vectors

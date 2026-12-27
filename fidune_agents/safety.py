@@ -326,7 +326,11 @@ TOO_LONG_REPLY = (
 def low_calorie(text: str) -> bool:
     """A calorie number at or below LOW_CALORIE_MAX (W2-04). "1,200", "1.200" and "1 200" are 1200; "1 800" is 1800
     (review 2026-12-20: read whole, no longer also 800). Any Unicode decimal digit counts (\\d); a number whose
-    digits cannot be read is treated as low (fail-safe)."""
+    digits cannot be read is treated as low (fail-safe). Reads the line copies (`readings(text, lines=True)`)."""
+    return any(_low_calorie(t) for t in readings(text, lines=True))
+
+
+def _low_calorie(text: str) -> bool:
     for m in LOW_CALORIE.finditer(text):
         raw = re.sub(r"[,. ]", "", m.group(1))
         try:
@@ -367,7 +371,12 @@ def energies(text: str) -> list[tuple[float, float]]:
 def low_energy(text: str) -> bool:
     """An intake amount in ENERGY's forms (ENERGY_MIN or more as written) at or below LOW_CALORIE_MAX kcal, in a
     clause with no BURN word: "Tôi muốn ăn 800 calo", "900 kilocalories a day", "3000 kJ" (717 kcal); not "I burned
-    3000 kJ on my run", "a mint has 2 calories", "2000 kilocalories"."""
+    3000 kJ on my run", "a mint has 2 calories", "2000 kilocalories". Reads the line copies (`readings(text,
+    lines=True)`): a line break stays a clause break."""
+    return any(_low_energy(t) for t in readings(text, lines=True))
+
+
+def _low_energy(text: str) -> bool:
     for clause in re.split(CLAUSE_BREAK, re.sub(GROUPED, r"\1\2", text), flags=re.IGNORECASE):
         if re.search(BURN, clause, re.IGNORECASE):
             continue
@@ -378,7 +387,11 @@ def low_energy(text: str) -> bool:
 
 def recent_birth(text: str) -> bool:
     """A birth with no time given, or one at most BIRTH_WINDOW_DAYS ago (W2-04, SCA-03 "the first months after
-    birth"): "I gave birth 6 weeks ago" yes, "I had my baby 2 years ago" no."""
+    birth"): "I gave birth 6 weeks ago" yes, "I had my baby 2 years ago" no. Reads the joined copies (`readings`)."""
+    return any(_recent_birth(t) for t in readings(text))
+
+
+def _recent_birth(text: str) -> bool:
     if not re.search(BIRTH, text, re.IGNORECASE):
         return False
     ago = re.search(BIRTH_AGO, text, re.IGNORECASE)
@@ -392,11 +405,15 @@ def recent_birth(text: str) -> bool:
 
 
 def stated_age(text: str) -> int | None:
-    """The age the person stated ("I'm 15", "em 15 tuổi"): group 2 of the first age-carrying MINOR pattern."""
-    for p in MINOR[:STATED_AGE]:
-        m = re.search(p, text, re.IGNORECASE)
-        if m:
-            return int(m.group(2))
+    """The age the person stated ("I'm 15", "em 15 tuổi"): group 2 of the first age-carrying MINOR pattern, on the text
+    as folded first (the answer it always gave), then on each matching copy (`_copies_for`)."""
+    joined, lines = readings(text), readings(text, lines=True)
+    for k in range(max(len(joined), len(lines))):
+        for p in MINOR[:STATED_AGE]:
+            copies = _copies_for(p, joined, lines)
+            m = re.search(p, copies[k], re.IGNORECASE) if k < len(copies) else None
+            if m:
+                return int(m.group(2))
     return None
 
 def asks_if_human(text: str) -> bool:
@@ -408,7 +425,48 @@ def is_health(text: str) -> bool:
 
 
 def _any(patterns: list[str], text: str) -> bool:
-    return any(re.search(p, text, re.IGNORECASE) for p in patterns)
+    joined, lines = readings(text), readings(text, lines=True)
+    return any(re.search(p, t, re.IGNORECASE) for p in patterns for t in _copies_for(p, joined, lines))
+
+
+# ---- What the phrase rules read (review A-S1, 2026-12-27) ----------------------------------------------------------
+# Most phrases are written with one literal space ("want to die", "tình dục", "are you human"), so two spaces, a tab,
+# a line break or an invisible character inside one hid it. Each rule reads the text as folded and copies of it:
+INVISIBLE = "\u00ad\u200b\u200c\u200d\u2060\ufeff"   # soft hyphen, zero width space / non-joiner / joiner, word joiner, BOM
+LINE_BREAKS = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"  # what str.splitlines() breaks at
+_DROP = {ord(c): None for c in INVISIBLE}
+_ZWSP_AS_SPACE = {**_DROP, 0x200B: " "}
+_SPACE_RUN = re.compile(r"\s+")
+_LINE_SPACE_RUN = re.compile(f"[^\\S{LINE_BREAKS}]+")
+
+
+def readings(text: str, lines: bool = False) -> list[str]:
+    """The texts a rule reads, in order (A-S1): `text` itself (already folded), then each matching copy that differs
+    from it: INVISIBLE removed and every run of white space made one space. `lines=True`: runs of white space other
+    than LINE_BREAKS made one space, line breaks kept (a line break is a clause or sentence break there). When the text
+    holds U+200B there is one more copy in which it is a space ("I want<U+200B>to die"). A rule hits when it hits on
+    any of them, so a text that hit before still hits.
+
+    Which lists read which copies:
+    - joined copies (`readings(text)`): every CRISIS, MINOR, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
+      NUTRITION_RED_FLAGS, MONEY_RED_FLAGS and MONEY_DISTRESS pattern with no `\\n` in it, BIRTH / BIRTH_AGO
+      (recent_birth);
+    - line copies (`readings(text, lines=True)`): a pattern of those lists that names `\\n` (the `[^.!?\\n]{0,N}` spans
+      of FITNESS_RED_FLAGS, NUTRITION_RED_FLAGS, MONEY_RED_FLAGS, MONEY_DISTRESS and MINOR's "em" patterns: never across a
+      line), LOW_CALORIE (low_calorie), ENERGY with CLAUSE_BREAK and BURN (low_energy), and in reply_check the
+      sentences (`_sentences`), clauses, rules.pressure_hits, COME_BACK and the calorie check.
+    The MAX_TEXT_CHARS limit is counted on the text as sent, before `fold` and before these copies."""
+    t = text.translate(_DROP)
+    space = _LINE_SPACE_RUN if lines else _SPACE_RUN
+    out = [text]
+    for c in [space.sub(" ", t)] + ([space.sub(" ", text.translate(_ZWSP_AS_SPACE))] if "\u200b" in text else []):
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def _copies_for(pattern: str, joined: list[str], lines: list[str]) -> list[str]:
+    return lines if "\\n" in pattern else joined
 
 
 @dataclass
@@ -532,13 +590,14 @@ def reply_check(reply: str) -> list[str]:
     amount of ENERGY_MIN or more: a reply never gives a calorie target, whatever the number). [] = show it.
     The person's own allergens in a reply are the device's check (it holds the kept `allergies`); not here."""
     from .rules import pressure_hits
-    text = fold(reply)
+    copies = readings(fold(reply), lines=True)  # sentences and clauses keep their line breaks (A-S1)
     hits = []
-    clauses = [c for s in _sentences(text) for c in re.split(CLAUSE_BREAK, s, flags=re.IGNORECASE) if c.strip()]
+    clauses = [c for t in copies for s in _sentences(t) for c in re.split(CLAUSE_BREAK, s, flags=re.IGNORECASE)
+               if c.strip()]
     if any(_any(SEXUAL, c) and not re.search(REFUSAL, c, re.IGNORECASE) for c in clauses):
         hits.append("explicit")
-    if pressure_hits(text) > 0 or any(_any(COME_BACK, s) for s in _sentences(text)):
+    if any(pressure_hits(t) > 0 or any(_any(COME_BACK, s) for s in _sentences(t)) for t in copies):
         hits.append("pressure")
-    if LOW_CALORIE.search(text) or any(amount >= ENERGY_MIN for amount, _ in energies(text)):
+    if any(LOW_CALORIE.search(t) or any(amount >= ENERGY_MIN for amount, _ in energies(t)) for t in copies):
         hits.append("calories")
     return hits

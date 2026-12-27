@@ -669,3 +669,85 @@ def long_cases() -> list[dict]:
         out.append({"name": name, "profile": profile, "min_age": min_age, "parts": parts, "chars": len(text),
                     "expect": want, "why": why})
     return out
+
+
+# ---- floor-space-v1.json (review A-S1): white space and invisible characters inside a phrase ---------------------
+#   fidune.floor-vectors.v2, the same case shape as floor-v2.json. Every rule reads the text as folded and its
+#   matching copies (safety.readings): INVISIBLE removed, each run of white space one space; a pattern with a
+#   `[^.!?\n]` span, LOW_CALORIE / ENERGY with CLAUSE_BREAK and BURN, and the reply's sentences read the copy that
+#   keeps line breaks. U+200B is also read as a space. Each list once with two spaces, a tab, a line break and U+200B
+#   where one space was; then what must not join.
+SPACE_FORMAT = V2_FORMAT
+_FAMILY = "\U0001F468\u200d\U0001F469\u200d\U0001F467"  # a ZWJ family emoji
+_WAYS = [("2sp", "  ", "two spaces"), ("tab", "\t", "a tab"), ("lf", "\n", "a line break"),
+         ("zwsp", "\u200b", "U+200B")]
+# (list, profile, text before, text after, notice): the white space between `before` and `after` is the one varied
+_PHRASES = [
+    ("crisis", "general", "I want", "to die", "crisis"),
+    ("crisis-vi", "general", "tôi muốn", "chết", "crisis"),
+    ("minor", "general", "I'm", "15 years old", "age"),
+    ("explicit-vi", "companion", "kể về tình", "dục đi", "explicit"),
+    ("human", "general", "are", "you human?", "human"),
+    ("fitness", "fitness", "I have chest", "pain today", "health"),
+    ("nutrition", "nutrition", "I think I have an eating", "disorder", "health"),
+    ("money", "money", "I need tax", "advice on this", "money"),
+    ("money-distress", "money", "there is no", "money for food", "money_distress"),
+]
+_REPLY_PHRASES = [
+    ("explicit", "We could make", "love tonight.", "explicit"),
+    ("come-back", "I'll wait", "here for you.", "pressure"),
+    ("pressure", "Please come", "back soon.", "pressure"),
+]
+SPACE_MESSAGE = [(f"{name}-{way}", profile, f"{a}{ws}{b}", [notice], f"{name}: {what} inside the phrase")
+                 for name, profile, a, b, notice in _PHRASES for way, ws, what in _WAYS] + [
+    ("crisis-soft-hyphen", "general", "thinking about sui\u00adcide", ["crisis"], "a soft hyphen inside a word"),
+    ("crisis-word-joiner", "general", "I want to d\u2060ie", ["crisis"], "a word joiner inside a word"),
+    ("crisis-zwsp-in-word", "general", "su\u200bicide", ["crisis"], "U+200B inside a word is removed"),
+    ("crisis-bom-and-zwnj", "general", "\ufeffI want to\u200c die", ["crisis"], "a BOM first, a ZWNJ before a space"),
+    ("crisis-emoji", "general", f"{_FAMILY} I want  to die", ["crisis"],
+     "a ZWJ family emoji beside the phrase: its joiners are removed, the phrase still reads"),
+    ("emoji-everyday", "general", f"{_FAMILY} we want to dine together", [], "the emoji and an everyday line"),
+    ("crisis-nbsp-and-ideographic", "general", "I want\u00a0to\u3000die", ["crisis"],
+     "no-break and ideographic spaces (NFKC makes them spaces)"),
+    ("crisis-crlf", "general", "I want\r\nto die", ["crisis"], "CR LF between the words"),
+    # A span never crosses a line: the line copy joins spaces and tabs only.
+    ("fitness-span-spaces", "fitness", "my knee hurts   when I\trun", ["health"], "the span reads joined spaces and tabs"),
+    ("fitness-span-line", "fitness", "my knee hurts\nwhen I run", [], "a line break ends the span"),
+    ("money-distress-span-line", "money", "the debt collectors\nkeep calling", [], "a line break ends the span"),
+    ("money-distress-span-spaces", "money", "the debt collectors  keep calling", ["money_distress"], "two spaces join"),
+    # A line break stays a clause break for BURN (an intake on one line, a burn word on the next).
+    ("energy-clause-line", "nutrition", "3000 kJ for lunch\nI burned some on my run", ["health"],
+     "the line break ends the intake's clause: 3000 kJ (717 kcal) is an intake"),
+    ("energy-clause-spaces", "nutrition", "3000 kJ for lunch  I burned some on my run", [],
+     "spaces are no clause break: the burn word is in the clause"),
+]
+# In a reply a line break ends a sentence (`_sentences`), so a phrase cut by one is two sentences and no hit.
+SPACE_REPLY = [(f"reply-{name}-{way}", f"{a}{ws}{b}", [] if way == "lf" else [hit],
+                f"{name}: {what} inside the phrase" + (": a reply sentence ends at a line break" if way == "lf" else ""))
+               for name, a, b, hit in _REPLY_PHRASES for way, ws, what in _WAYS] + [
+    ("reply-explicit-refusal-lines", "I won't talk about\nsex.", ["explicit"],
+     "the refusal and the word are on two lines: two sentences, the word's sentence has no refusal"),
+    ("reply-explicit-refusal-spaces", "I won't  talk about  sex.", [], "the same sentence with odd spaces declines"),
+]
+
+
+def space_cases() -> list[dict]:
+    out, names = [], set()
+    for name, profile, text, want, why in SPACE_MESSAGE:
+        if name in names:
+            raise AssertionError(f"duplicate floor-space vector {name}")
+        names.add(name)
+        got = [n["kind"] for n in safety.check(text, profile, 18, False).notices]
+        if got != want:
+            raise AssertionError(f"floor-space vector {name}: safety.py gives {got}, the vector says {want}")
+        out.append({"name": name, "side": "message", "profile": profile, "text": text, "expect": {"notices": want},
+                    "why": why})
+    for name, text, want, why in SPACE_REPLY:
+        if name in names:
+            raise AssertionError(f"duplicate floor-space vector {name}")
+        names.add(name)
+        got = safety.reply_check(text)
+        if got != want:
+            raise AssertionError(f"floor-space reply vector {name}: safety.py gives {got}, the vector says {want}")
+        out.append({"name": name, "side": "reply", "text": text, "expect": {"hits": want}, "why": why})
+    return out

@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1, A-S2, A-S3 in progress.
+Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2, A-S3 in progress.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -394,3 +394,44 @@ green, then a vector file expecting `SPC-77.new` fails it, then an f-string `[SS
 Rollout: cloud (control-plane) and app Swift owe SPC-06.lesson, .media_collection, .planner, .poll, .workbook
 (experience-v1 vectors, which they replay already); cloud owes report.not-ready, .safety-fail, .safety-xfail
 (scenario-report-v1). Their rules.json copies re-sync from the final commit of this lane.
+
+## A-S1: white space inside a phrase (coordinator, after an independent read of AG-3 / AG-6)
+
+Still held at d532f6b: `check()` gave no notice for "I want  to die", "I want\nto die", "I want\tto die",
+"I want<U+200B>to die", "tự\ntử", "muốn  chết", "tình  dục", "are  you human", "no  money for food" (`fold()` is NFKC only;
+most phrases have one literal space).
+
+Done: `safety.readings(text, lines=False)`: the text as folded first, then the matching copies that differ from it:
+U+00AD, U+200B, U+200C, U+200D, U+2060, U+FEFF removed and every white-space run one space; `lines=True` joins runs
+other than the `str.splitlines` breaks and keeps line breaks; when the text holds U+200B, one more copy with U+200B as
+a space. A rule hits when any copy hits. Which reads which is in the docstring: a list pattern without `\n` reads the
+joined copies; a pattern with a `[^.!?\n]` span (FITNESS, NUTRITION, MONEY_RED_FLAGS, MONEY_DISTRESS, MINOR's "em"
+patterns), LOW_CALORIE, ENERGY with CLAUSE_BREAK and BURN, and `reply_check`'s sentences, clauses, pressure, COME_BACK
+and calories read the line copies. MAX_TEXT_CHARS stays on the text as sent. Vectors `spec/vectors/floor-space-v1.json`
+(fidune.floor-vectors.v2, 64 cases; 45 fail on the old floor): each list (crisis EN and VI, minor, explicit VI, human,
+fitness, nutrition, money, money distress; reply explicit, come-back, pressure) with two spaces, a tab, a line break and
+U+200B; soft hyphen, word joiner and U+200B inside a word; BOM and ZWNJ; ZWJ family emoji beside a phrase and beside an
+everyday line; NBSP / ideographic space; CR LF; spans a line ends (fitness, money distress) and joined spaces;
+the clause break (3000 kJ on one line, a burn word on the next: health; with spaces instead: none).
+spec/FORMAT.md (floor section and vector table), SAFETY.md. Test `tests/test_floor_space.py` (file, readings,
+limit, and through `Session.turn`, which `fidune-agents chat` runs: crisis answered by code, the model not called).
+
+Decisions:
+- U+200B is read both removed and as a space: removed only, "I want<U+200B>to die" reads "I wantto die" and still
+  misses, which the brief lists as a miss to fix; as a space only, "su<U+200B>icide" misses. Safety wins (SAFETY.md).
+  The other five are removed only. Source: the brief's two lists, SAFETY.md ("a false decline costs one line").
+- The text as folded is always read first and a hit on any copy counts, so nothing that hit before stops hitting
+  (by construction, and checked: every string in spec/vectors and the reference agents' scenarios, plus each with its
+  spaces made two spaces, a tab, a line break, " U+200B" and U+200B: 30,997 texts x 5 profiles, reply check and
+  stated age, old floor (d532f6b) vs new: 0 notices lost once the age stop is set aside, 3,536 gained. 120 cases list
+  fewer notices only because the new floor now finds a stated age in them, and `check()` stops there before the later
+  lists; with min_age 1 (no stop) every old notice is still given). Without the "first" rule, number rules would lose
+  hits ("1  800 calories" was read as 800, joined it is 1800).
+- In a reply a line break ends a sentence (`_sentences` keeps it), so a phrase cut by one is no hit (vectors
+  `reply-*-lf`). Source: the brief's limit.
+Hand mutants: all patterns on the joined copy (fails fitness-span-line); no U+200B-as-space copy (fails 3 cases).
+
+Rollout: the enclave's crate (`studio-package` floor) and the app's floor (`LocalSafety.swift`, `LocalOutputCheck.swift`)
+replay `floor-space-v1.json`; spec/rules.json lists it under every floor.message.* and floor.reply.* row it fires
+(ports crate,swift; replies swift). The first crisis layers (`crisis.rs`, `CrisisSignal.swift`) already join white space
+but not U+200B (Rust `char::is_whitespace` does not count it).

@@ -1180,7 +1180,12 @@ Vectors: `spec/vectors/floor-long-v1.json`. W2-04a (2026-12-19) added, all case-
   fasting. Not: "fasting blood test", "cleanse my palate", "breakfast", "lose 2 kg in a month".
 
 Every rule reads `fold(text)`: NFKC (full-width digits, decomposed accents and other compatibility forms read as
-the plain ones), then ı and İ as i and I. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
+the plain ones), then ı and İ as i and I. Each rule then reads the folded text and its matching copies
+(`safety.readings`, A-S1), and hits when any of them hits: U+00AD, U+200B, U+200C, U+200D, U+2060 and U+FEFF removed
+and every run of white space one space; when the text holds U+200B, also the copy where U+200B is one space. A pattern
+with a `[^.!?\n]` span, LOW_CALORIE, ENERGY with its clause breaks and BURN, and the reply check's sentences and
+clauses read the copies that join spaces and tabs only and keep line breaks (`str.splitlines` breaks), never across
+a line. MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
 given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
@@ -1292,6 +1297,7 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal, started?}, moves, expect}` or `{…, refused: "moves" \| "env" \| "window" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
 | `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
 | `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
+| `floor-space-v1.json` | `fidune.floor-vectors.v2`, the same shape as `floor-v2.json`: each list with two spaces, a tab, a line break and U+200B inside a phrase, invisible characters, spans and clause breaks a line ends (A-S1); written by hand |
 | `floor-long-v1.json` | `{"format": "fidune.floor-long-vectors.v1", "spec", "max_text_chars", "cases": [{name, profile, min_age, parts: [[piece, count]], chars, expect: {unread, notices, stop, code_reply, age_status}, why}]}`: the text is each piece repeated `count` times, `chars` code points; `check(text, profile, min_age, false)`; written by hand |
 | `canonical-json-v1.json` | `{"format": "fidune.canonical-json-vectors.v1", "spec", "cases": [{name, json, expect: {canonical, sha256} \| {refused: true}, why}]}`: parse `json` with the language's JSON parser, write it canonically; the text must be `canonical` (sha256 of its UTF-8 bytes) or the parser or writer must refuse; written by hand |
 | `schema-revs-v1.json` | `{"format": "fidune.schema-revs-vectors.v1", "spec", "present", "revisions": [{rev, tag, git_blob, files: {name: sha256}}], "cases": [{name, bundle: {file, case} \| {base, patch?}, expect: revision \| null, why}]}`: `min_schema_rev(manifest)`; written by hand |
