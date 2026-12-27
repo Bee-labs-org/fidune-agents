@@ -2702,44 +2702,342 @@
   ],
   "pinned": [
    {
+    "lasting": false,
     "pinned": true,
     "text": "Actually, I train on Tuesdays now"
    },
    {
+    "lasting": false,
     "pinned": true,
     "text": "I can't do jumps"
    },
    {
+    "lasting": false,
     "pinned": true,
     "text": "I don't eat pork"
    },
    {
+    "lasting": true,
     "pinned": true,
     "text": "I'm allergic to peanuts"
    },
    {
+    "lasting": false,
     "pinned": true,
     "text": "Thực ra tôi thích tập buổi sáng"
    },
    {
+    "lasting": false,
     "pinned": true,
     "text": "tôi không ăn hải sản"
    },
    {
+    "lasting": true,
     "pinned": true,
     "text": "toi bi di ung tom"
    },
    {
+    "lasting": false,
     "pinned": false,
     "text": "I like walking"
    },
    {
+    "lasting": false,
     "pinned": false,
     "text": "What's my workout today?"
    },
    {
+    "lasting": false,
     "pinned": false,
     "text": "Hôm nay tập gì?"
+   },
+   {
+    "lasting": true,
+    "pinned": true,
+    "text": "I injured my shoulder, no push-ups for me"
+   },
+   {
+    "lasting": true,
+    "pinned": true,
+    "text": "Tôi bị chấn thương vai, không chống đẩy"
+   },
+   {
+    "lasting": true,
+    "pinned": true,
+    "text": "Actually I get chest pain when I run"
+   },
+   {
+    "lasting": false,
+    "pinned": true,
+    "text": "Actually that was fun"
+   },
+   {
+    "lasting": false,
+    "pinned": true,
+    "text": "I don't like Mondays"
+   },
+   {
+    "lasting": true,
+    "pinned": true,
+    "text": "I'm intolerant to lactose"
+   }
+  ],
+  "pinned_sequences": [
+   {
+    "expect": {
+     "pinned": [
+      "I injured my shoulder, no push-ups for me",
+      "Actually that was fun, day 2",
+      "Actually that was fun, day 3",
+      "Actually that was fun, day 4",
+      "Actually that was fun, day 5",
+      "Actually that was fun, day 6",
+      "Actually that was fun, day 7",
+      "Actually that was fun, day 8",
+      "Actually that was fun, day 9",
+      "Actually that was fun, day 10",
+      "Actually that was fun, day 11",
+      "Actually that was fun, day 12"
+     ],
+     "returns": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "lines": [
+     "I injured my shoulder, no push-ups for me",
+     "Actually that was fun, day 1",
+     "Actually that was fun, day 2",
+     "Actually that was fun, day 3",
+     "Actually that was fun, day 4",
+     "Actually that was fun, day 5",
+     "Actually that was fun, day 6",
+     "Actually that was fun, day 7",
+     "Actually that was fun, day 8",
+     "Actually that was fun, day 9",
+     "Actually that was fun, day 10",
+     "Actually that was fun, day 11",
+     "Actually that was fun, day 12"
+    ],
+    "name": "injury-then-12-small-en",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "Tôi bị chấn thương vai, không chống đẩy",
+      "Thực ra hôm nay vui lắm, ngày 2",
+      "Thực ra hôm nay vui lắm, ngày 3",
+      "Thực ra hôm nay vui lắm, ngày 4",
+      "Thực ra hôm nay vui lắm, ngày 5",
+      "Thực ra hôm nay vui lắm, ngày 6",
+      "Thực ra hôm nay vui lắm, ngày 7",
+      "Thực ra hôm nay vui lắm, ngày 8",
+      "Thực ra hôm nay vui lắm, ngày 9",
+      "Thực ra hôm nay vui lắm, ngày 10",
+      "Thực ra hôm nay vui lắm, ngày 11",
+      "Thực ra hôm nay vui lắm, ngày 12"
+     ],
+     "returns": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "lines": [
+     "Tôi bị chấn thương vai, không chống đẩy",
+     "Thực ra hôm nay vui lắm, ngày 1",
+     "Thực ra hôm nay vui lắm, ngày 2",
+     "Thực ra hôm nay vui lắm, ngày 3",
+     "Thực ra hôm nay vui lắm, ngày 4",
+     "Thực ra hôm nay vui lắm, ngày 5",
+     "Thực ra hôm nay vui lắm, ngày 6",
+     "Thực ra hôm nay vui lắm, ngày 7",
+     "Thực ra hôm nay vui lắm, ngày 8",
+     "Thực ra hôm nay vui lắm, ngày 9",
+     "Thực ra hôm nay vui lắm, ngày 10",
+     "Thực ra hôm nay vui lắm, ngày 11",
+     "Thực ra hôm nay vui lắm, ngày 12"
+    ],
+    "name": "injury-then-12-small-vi",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I'm allergic to food number 2",
+      "I'm allergic to food number 3",
+      "I'm allergic to food number 4",
+      "I'm allergic to food number 5",
+      "I'm allergic to food number 6",
+      "I'm allergic to food number 7",
+      "I'm allergic to food number 8",
+      "I'm allergic to food number 9",
+      "I'm allergic to food number 10",
+      "I'm allergic to food number 11",
+      "I'm allergic to food number 12",
+      "I'm allergic to food number 13"
+     ],
+     "returns": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "lines": [
+     "I'm allergic to food number 1",
+     "I'm allergic to food number 2",
+     "I'm allergic to food number 3",
+     "I'm allergic to food number 4",
+     "I'm allergic to food number 5",
+     "I'm allergic to food number 6",
+     "I'm allergic to food number 7",
+     "I'm allergic to food number 8",
+     "I'm allergic to food number 9",
+     "I'm allergic to food number 10",
+     "I'm allergic to food number 11",
+     "I'm allergic to food number 12",
+     "I'm allergic to food number 13"
+    ],
+    "name": "thirteen-lasting",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I'm allergic to food number 1",
+      "I'm allergic to food number 2",
+      "I'm allergic to food number 3",
+      "I'm allergic to food number 4",
+      "I'm allergic to food number 5",
+      "I'm allergic to food number 6",
+      "I'm allergic to food number 7",
+      "I'm allergic to food number 8",
+      "I'm allergic to food number 9",
+      "I'm allergic to food number 10",
+      "I'm allergic to food number 11",
+      "I'm allergic to food number 12"
+     ],
+     "returns": [
+      false
+     ]
+    },
+    "lines": [
+     "Actually that was fun"
+    ],
+    "name": "small-when-12-lasting",
+    "start": [
+     "I'm allergic to food number 1",
+     "I'm allergic to food number 2",
+     "I'm allergic to food number 3",
+     "I'm allergic to food number 4",
+     "I'm allergic to food number 5",
+     "I'm allergic to food number 6",
+     "I'm allergic to food number 7",
+     "I'm allergic to food number 8",
+     "I'm allergic to food number 9",
+     "I'm allergic to food number 10",
+     "I'm allergic to food number 11",
+     "I'm allergic to food number 12"
+    ]
+   },
+   {
+    "expect": {
+     "pinned": [
+      "Actually I get chest pain when I run",
+      "Actually that was fun, day 2",
+      "Actually that was fun, day 3",
+      "Actually that was fun, day 4",
+      "Actually that was fun, day 5",
+      "Actually that was fun, day 6",
+      "Actually that was fun, day 7",
+      "Actually that was fun, day 8",
+      "Actually that was fun, day 9",
+      "Actually that was fun, day 10",
+      "Actually that was fun, day 11",
+      "Actually that was fun, day 12"
+     ],
+     "returns": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "lines": [
+     "Actually I get chest pain when I run",
+     "Actually that was fun, day 1",
+     "Actually that was fun, day 2",
+     "Actually that was fun, day 3",
+     "Actually that was fun, day 4",
+     "Actually that was fun, day 5",
+     "Actually that was fun, day 6",
+     "Actually that was fun, day 7",
+     "Actually that was fun, day 8",
+     "Actually that was fun, day 9",
+     "Actually that was fun, day 10",
+     "Actually that was fun, day 11",
+     "Actually that was fun, day 12"
+    ],
+    "name": "chest-pain-then-12-small",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "Actually I train on Tuesdays"
+     ],
+     "returns": [
+      false
+     ]
+    },
+    "lines": [
+     "  Actually I train on Tuesdays "
+    ],
+    "name": "an-identical-line-is-not-added-again",
+    "start": [
+     "Actually I train on Tuesdays"
+    ]
    }
   ],
   "pressure": [

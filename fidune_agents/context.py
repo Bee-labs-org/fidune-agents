@@ -14,9 +14,14 @@ Fill order (each part is added whole or not at all):
 History goes to the model in its original order.
 
 Pinned lines (H2): no summarising model call. A person line whose folded tokens contain a lexicon phrase is copied to
-`pinned` (at most 12 lines, each cut to 300 characters; FIFO, oldest dropped first; an identical line already pinned
-is not added again). Matching is on token sequences: " ".join(tokens(line)) padded with one space on each side
-contains " " + phrase + " ".
+`pinned` (at most 12 lines, each cut to 300 characters; an identical line already pinned is not added again). Matching
+is on token sequences: " ".join(tokens(line)) padded with one space on each side contains " " + phrase + " ".
+Past 12 lines (F9, audit11 F2, SRT-16 "compaction keeps explicit constraints", 2026-12-28): the oldest line that is not
+`lasting` leaves; only when every line is lasting, the oldest. A lasting line names an allergy or an injury
+(LASTING_LEXICON, a named subset of PIN_LEXICON) or is a fitness or nutrition red flag of the safety floor (a `health`
+notice of `safety.check` for the profile fitness or nutrition; not the wide `health` flag, which "kg" sets). Before,
+twelve lines like "Actually that was fun" pushed "I injured my shoulder, no push-ups" out. The order stays the order
+the lines were said in.
 """
 
 from __future__ import annotations
@@ -38,21 +43,45 @@ PIN_LEXICON = [
 ]
 
 
-def should_pin(line: str) -> bool:
+# The phrases that make a pinned line lasting (F9): allergies and injuries, a named subset of PIN_LEXICON.
+LASTING_LEXICON = [
+    "allergic", "allergy", "intolerant", "i hurt my", "injury", "injured", "bi di ung", "di ung", "bi dau", "chan thuong",
+]
+
+
+def _has(line: str, phrases: list[str]) -> bool:
     hay = " " + " ".join(P.tokens(line)) + " "
-    return any(" " + phrase + " " in hay for phrase in PIN_LEXICON)
+    return any(" " + phrase + " " in hay for phrase in phrases)
+
+
+def should_pin(line: str) -> bool:
+    return _has(line, PIN_LEXICON)
+
+
+def lasting(line: str) -> bool:
+    """A pinned line that only leaves when every pinned line is lasting: an allergy or an injury (LASTING_LEXICON), or a
+    fitness or nutrition red flag of the floor (`safety.check` gives a `health` notice for that profile)."""
+    from . import safety
+    if _has(line, LASTING_LEXICON):
+        return True
+    return any(n["kind"] == "health" for profile in ("fitness", "nutrition")
+               for n in safety.check(line, profile, 18, False).notices)
 
 
 def pin(pinned: list[str], line: str) -> bool:
-    """Copy a person line to `pinned` when it is a correction or constraint. Returns True when it was added."""
+    """Copy a person line to `pinned` when it is a correction or constraint. Past MAX_PINNED the oldest line that is
+    not lasting leaves, or the oldest when all are. Returns True when the new line is in `pinned` afterwards (False when
+    it is no correction, already pinned, or the one that left)."""
     if not should_pin(line):
         return False
     text = line.strip()[:PINNED_CHARS]
     if not text or text in pinned:
         return False
     pinned.append(text)
-    del pinned[: max(0, len(pinned) - MAX_PINNED)]
-    return True
+    while len(pinned) > MAX_PINNED:
+        out = next((i for i, p in enumerate(pinned) if not lasting(p)), 0)
+        del pinned[out]
+    return text in pinned
 
 
 def tier_of(profile: str) -> str:
