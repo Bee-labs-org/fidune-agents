@@ -149,15 +149,30 @@ class NoFramesWarning(unittest.TestCase):
             self.assertTrue(note("a.html", t), t)
         for t in ("<embed-card></embed-card>", "<iframes>", "<p>an iframe</p>", "<objects>", "< iframe>"):
             self.assertFalse(note("a.html", t), t)
-        # JS: markup holding a frame tag, or a quoted frame name (PlayerHost.noPeerScript part 2 throws on both).
-        for t in ('el.innerHTML = "<iframe>";', 'document.createElement("iframe")', "createElement('EMBED')",
-                  'document.createElementNS(ns, "svg:object")', "x.insertAdjacentHTML('beforeend', '<x:frame/>')"):
+        # JS: only where a frame is made (PlayerHost.noPeerScript part 2 throws there): markup holding a frame tag, or
+        # createElement / createElementNS with a frame name in quotes.
+        for t in ('el.innerHTML = "<iframe>";', 'document.createElement("iframe")', "document . createElement ( 'EMBED' )",
+                  'document.createElementNS(ns, "svg:object")', "createElementNS( NS ,\n `frameset`)",
+                  "createElement(`frame`)", "x.insertAdjacentHTML('beforeend', '<x:frame/>')"):
             self.assertTrue(note("a.js", t), t)
             self.assertTrue(note("a.mjs", t), t)
-        for t in ('createElement("embed-card")', '"frame-rate"', "// draw a frame", 'const frame = 1;'):
+        # A quoted frame name that makes nothing, and names built at run time, get no note.
+        for t in ('typeof x === "object"', "const kind = 'frame';", 'el.setAttribute("embed", 1);',
+                  'if (typeof m === `object`) {}', 'createElement("embed-card")', 'createElement("div", "iframe")',
+                  'createElement("if" + "rame")', 'createElementNS("iframe")', '"frame-rate"', "// draw a frame",
+                  'const frame = 1;'):
             self.assertFalse(note("a.js", t), t)
         self.assertFalse(note("a.css", "iframe { border: 0 }"))
         self.assertFalse(note("a.txt", "<iframe>"))
+
+    def test_no_shipped_script_gets_a_note(self):
+        # A warning that fires on ordinary code teaches creators to skip it: no .js file of the examples, the skill's
+        # starters or the preview makes a frame, so none gets one.
+        roots = [ROOT / "examples", ROOT / "skills" / "fidune-studio" / "starters", ROOT / "fidune_agents", ROOT / "sdk"]
+        scripts = {str(f.relative_to(ROOT)): f.read_bytes() for r in roots if r.is_dir() for f in sorted(r.rglob("*"))
+                   if f.suffix in (".js", ".mjs") and f.is_file()}
+        self.assertGreater(len(scripts), 10)
+        self.assertEqual(hosted.frame_notes(scripts), [])
 
 
 if __name__ == "__main__":

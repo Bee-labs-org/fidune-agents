@@ -1128,10 +1128,14 @@ def works_in_fidune(surfaces) -> bool:
 # rule id, not in scan, not in hosted-v1: the vectors are frozen and the twin replays them): warning lines only.
 FRAME_NAMES = ("iframe", "frameset", "frame", "object", "embed")
 _FRAME_TAG = re.compile(r"</?(?:iframe|frameset|frame|object|embed)(?=[\t\n\f\r />]|\Z)", re.I | re.A)
-# In JS text: markup holding a frame tag (innerHTML and the like), or a quoted frame name (createElement("iframe")).
+# In JS text, only where a frame is made: markup holding a frame tag (innerHTML and the like), or createElement /
+# createElementNS (after one first argument) whose name argument is a frame name in quotes, with an optional prefix.
+# A quoted name elsewhere (`typeof x === "object"`) is no frame; a name built at run time gets no note (the player
+# throws there anyway; the scan never claims to see everything).
 _FRAME_MARKUP = re.compile(r"<(?:[^\t\n\f\r <>/:]*:)?(?:iframe|frameset|frame|object|embed)(?=[\t\n\f\r />]|\Z)",
                            re.I | re.A)
-_FRAME_NAME = re.compile(r"([\"'`])(?:[^\"'`:]*:)?(iframe|frameset|frame|object|embed)\1", re.I | re.A)
+_FRAME_CALL = re.compile(r"createElement(?:NS[\t\n\f\r ]*\([^,()]*,|[\t\n\f\r ]*\()[\t\n\f\r ]*"
+                         r"([\"'`])(?:[A-Za-z0-9_-]*:)?(?i:iframe|frameset|frame|object|embed)\1", re.A)
 
 
 def frame_notes(files: dict) -> list[str]:
@@ -1151,7 +1155,7 @@ def frame_notes(files: dict) -> list[str]:
                                      "(the player makes no iframe, frame, frameset, object or embed); link out "
                                      "with <a href=\"https://...\" rel=\"noopener\"> instead"))
         elif ext in ("js", "mjs"):
-            m = _FRAME_MARKUP.search(t) or _FRAME_NAME.search(t)
+            m = _FRAME_MARKUP.search(t) or _FRAME_CALL.search(t)
             if m:
                 out.append(printable(f"{p}: {m.group(0)} - making a frame element throws NotSupportedError on the "
                                      "device (the player makes no iframe, frame, frameset, object or embed)"))

@@ -322,8 +322,12 @@ limit change is `hosted-v2`"), plan.md ("a vector file that is published (a tag 
 `hosted-v1` exists), the coordinator's note. `hosted-network-v1.json` itself has no tag yet (added in 74fe4fd on this
 branch), so its `stopped_by` and `why` are edited in place; no `expect` changed. `hosted.frame_notes`
 (local only, not in `scan`, not a port contract) uses the app's byte rule for HTML (`<` or `</`, the name ASCII
-case-insensitive, then space, tab, LF, FF, CR, `/`, `>` or the end) and, for JS, markup with a frame tag or a quoted
-frame name. It prints a `note` line in `validate`, `bundle --hosted` (stderr), `preview --check` (so the skill's
+case-insensitive, then space, tab, LF, FF, CR, `/`, `>` or the end) and, for JS, only where a frame is made: markup
+with a frame tag, or `createElement(` / `createElementNS(<one argument>,` with a frame name in quotes (optional
+prefix such as `svg:`). A name built at run time gets no note (the player throws there anyway). Fix after review: the
+first version noted any quoted frame name, so `typeof x === "object"` got a note (3 of 26 .js files in this repo,
+none making a frame); a test now checks that no .js file of examples/, the skill's starters, the SDK or the preview
+gets one. It prints a `note` line in `validate`, `bundle --hosted` (stderr), `preview --check` (so the skill's
 `check.sh`) and `preview`. The preview does not copy the refusal (a desktop browser makes the frame; its CSP still
 loads nothing into it) and says so in one line at start.
 
