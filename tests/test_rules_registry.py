@@ -95,6 +95,23 @@ class RuleVectors(unittest.TestCase):
             self.assertIn("SPK-14.safety", out.stdout)
             self.assertIn("SPK-14.required", out.stdout)
 
+    def test_the_submit_command_refuses_memory_without_confirm_each(self):
+        # AG-7: an agent Fidune hosts asks before it keeps anything; `submit` is what makes Fidune host it
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "companion"
+            shutil.copytree(ROOT / "agents" / "companion", dst)
+            run = lambda: subprocess.run([sys.executable, "-m", "fidune_agents", "submit", str(dst)], cwd=ROOT,
+                                         capture_output=True, text=True)
+            out = run()
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertNotIn("SPK-02.confirm_each", out.stdout)
+            manifest = json.loads((dst / "agent.json").read_text(encoding="utf-8"))
+            manifest["memory"]["updates"] = "propose"
+            (dst / "agent.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+            out = run()
+            self.assertEqual(out.returncode, 1, out.stdout)
+            self.assertIn("SPK-02.confirm_each", out.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
