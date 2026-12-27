@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 from fidune_agents import experience, hosted, houses, package, play, preview, sdk_check
-from fidune_agents.hosted_vectors import BASE, html, js, man
+from tools.hosted_vectors import BASE, html, js, man
 from fidune_agents.package import PackageError
 
 ROOT = Path(__file__).resolve().parent.parent

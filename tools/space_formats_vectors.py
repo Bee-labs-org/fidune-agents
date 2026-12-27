@@ -23,7 +23,7 @@ import copy
 import hashlib
 import json
 
-from . import hosted, offer, publication, sponsor
+from fidune_agents import hosted, offer, publication, sponsor
 
 PUB_FORMAT = "fidune.publication-vectors.v1"
 OFFER_FORMAT = "fidune.offer-vectors.v1"

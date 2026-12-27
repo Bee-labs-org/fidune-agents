@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .sdk_check import Host
+from fidune_agents.sdk_check import Host
 
 FORMAT = "fidune.space-sdk-vectors.v1"
 V2_FORMAT = "fidune.space-sdk-vectors.v2"
@@ -279,7 +279,7 @@ def cases(v2: bool = False) -> list[dict]:
 
 
 def doc() -> dict:
-    from . import sdk_check as s
+    from fidune_agents import sdk_check as s
     return {"format": FORMAT, "spec": "spec/space-sdk.md", "version": s.VERSION,
             "limits": {"args_bytes": s.MAX_ARGS, "save_bytes": s.MAX_SAVE, "moves": s.MAX_MOVES, "id_max": s.MAX_ID,
                        "depth": s.MAX_DEPTH, "messages_per_window": s.MSG_LIMIT, "window_ms": s.MSG_WINDOW_MS,

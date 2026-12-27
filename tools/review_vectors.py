@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from . import review
+from fidune_agents import review
 
 FORMAT = "fidune.review-vectors.v1"
 ERR = "error"

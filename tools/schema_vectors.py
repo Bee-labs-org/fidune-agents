@@ -15,8 +15,8 @@ import copy
 import json
 import re
 
-from . import package as pkgmod
-from .bundle import FORMAT as BUNDLE_FORMAT, load_bundle
+from fidune_agents import package as pkgmod
+from fidune_agents.bundle import FORMAT as BUNDLE_FORMAT, load_bundle
 
 FORMAT = "fidune.schema-rev2-vectors.v1"
 HEX = "0123456789abcdef" * 4

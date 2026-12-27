@@ -38,8 +38,8 @@ import copy
 import hashlib
 import json
 
-from . import package as pkgmod, templates as T, template_lint
-from .bundle import FORMAT as BUNDLE_FORMAT, make_bundle
+from fidune_agents import package as pkgmod, templates as T, template_lint
+from fidune_agents.bundle import FORMAT as BUNDLE_FORMAT, make_bundle
 
 TEMPLATES_FORMAT = "fidune.templates-vectors.v1"
 UNICODE_FORMAT = "fidune.unicode-vectors.v1"
@@ -649,10 +649,10 @@ def lint_doc() -> dict:
 
 
 def domain_doc() -> dict:
-    from . import domain_parse
+    from fidune_agents import domain_parse
     return {"format": DOMAIN_FORMAT, "spec": "fidune_agents/domain_parse.py", "cases": domain_parse.cases()}
 
 
 def csv_doc() -> dict:
-    from . import csv_import
+    from fidune_agents import csv_import
     return {"format": CSV_FORMAT, "spec": "fidune_agents/csv_import.py", "cases": csv_import.cases()}

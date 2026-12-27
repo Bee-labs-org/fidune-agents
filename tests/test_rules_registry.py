@@ -11,7 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import registry, rule_vectors
+from fidune_agents import registry
+from tools import rule_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 

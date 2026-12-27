@@ -12,7 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import package, parity
+from fidune_agents import package
+from tools import parity
 from fidune_agents.cli import main
 from fidune_agents.lint import lint, lint_manifest
 

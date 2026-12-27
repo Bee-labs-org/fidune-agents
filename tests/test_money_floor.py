@@ -7,7 +7,8 @@ import json
 import unittest
 from pathlib import Path
 
-from fidune_agents import floor_vectors, safety
+from fidune_agents import safety
+from tools import floor_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 

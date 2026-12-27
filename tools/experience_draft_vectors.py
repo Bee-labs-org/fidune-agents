@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import hosted, remote
+from fidune_agents import hosted, remote
 
 FORMAT = "fidune.experience-draft-vectors.v1"
 STARTERS = Path(__file__).resolve().parent.parent / "skills" / "fidune-studio" / "starters"

@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from . import schema_revs
+from fidune_agents import schema_revs
 from .rule_vectors import ROOT, patched
 
 FORMAT = "fidune.schema-revs-vectors.v1"

@@ -29,7 +29,7 @@
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
     python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
-    python -m fidune_agents login [--env dev]       # device code approved on the owner's device (SBA-04, SBA-08)
+    python -m fidune_agents login [--env alpha]     # device code approved on the owner's device (SBA-04, SBA-08)
     python -m fidune_agents launch-kit <kit.json> --link https://fidune.ai/s/<space id>   # texts to post by hand
     python -m fidune_agents push <bundle-dir> [--note TEXT] [--submit] [--resume DRAFT]   # a hosted bundle as a draft; never publishes
     python -m fidune_agents drafts [<draft>]        # the Space's drafts, or one draft's checks and review notes
@@ -182,7 +182,7 @@ def _validate_one(path: str, args, label: bool) -> int:
         return 1
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
-    print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  fingerprint: {pkg.fingerprint}")
     from .schema_revs import min_schema_rev
     rev = min_schema_rev(m)
     print(f"    schema revision: {rev if rev is not None else '-'} (the lowest frozen revision that accepts it; AG-2)")
@@ -470,8 +470,22 @@ def cmd_bundle(args) -> int:
     return 0
 
 
+def _tool(name: str):
+    """A generator from tools/ (AG-10): the vector and parity generators are part of a clone, not of the installed
+    package. The commands stay `python3 -m fidune_agents vectors | parity` (CI and the ports call them)."""
+    import importlib
+    root = Path(__file__).resolve().parent.parent
+    if not (root / "tools" / f"{name}.py").is_file():
+        print(f"{name}: run it in a clone of fidune-agents (tools/{name}.py is not installed with the package)",
+              file=sys.stderr)
+        raise SystemExit(2)
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    return importlib.import_module(f"tools.{name}")
+
+
 def cmd_parity(args) -> int:
-    from . import parity
+    parity = _tool("parity")
     if args.check:
         problems = parity.check()
         for p in problems:
@@ -482,7 +496,7 @@ def cmd_parity(args) -> int:
 
 
 def cmd_vectors(args) -> int:
-    from . import vectors
+    vectors = _tool("vectors")
     if args.check:
         problems = vectors.check()
         for p in problems:
@@ -683,7 +697,10 @@ def cmd_submit(args) -> int:
         for p in problems:
             print("  - " + str(p))
         return 1
-    print(f"READY  {pkg.id} {pkg.version}  digest={pkg.digest}  (local checks only; staff submit it on the plane)")
+    # An experience's digest is the first 16 hex of its bundle digest; an agent package has a fingerprint (AG-10).
+    from .experience import Experience
+    mark = f"digest={pkg.digest}" if isinstance(pkg, Experience) else f"fingerprint={pkg.fingerprint}"
+    print(f"READY  {pkg.id} {pkg.version}  {mark}  (local checks only; staff submit it on the plane)")
     return 0
 
 
@@ -725,7 +742,7 @@ def _check_made(path: str) -> int:
             print("  - " + err)
         return 1
     out = fit(pkg)
-    print(f"OK  {pkg.id} {pkg.version}  digest={pkg.digest}")
+    print(f"OK  {pkg.id} {pkg.version}  fingerprint={pkg.fingerprint}")
     print(report(pkg, out))
     return 1 if out["errors"] else 0
 
@@ -884,6 +901,8 @@ def _remote(args, fn) -> int:
     2 usage or IO, 3 auth (run login again), 4 the server refused. Nothing escapes as a traceback or as 1: an
     unexpected IO error is 2, anything else unexpected is 4 (named by its type only: no text that could hold a token)."""
     from . import remote
+    # AG-10: say which plane, every time (a creator with logins on two planes sees where this goes).
+    print(f"Fidune plane: {args.env}", file=sys.stderr)
     try:
         make = getattr(args, "remote_builder", None) or (lambda env: remote.Builder(env=env))
         return fn(make(args.env), remote) or 0
@@ -1063,16 +1082,17 @@ def main(argv=None, *, remote_builder=None) -> int:
                    "and the Space) and exit: no server, no network (the skill's check.sh)")
     s.set_defaults(fn=cmd_preview)
     envs = ["dev", "alpha", "local"]
+    default_env = "alpha"  # remote.DEFAULT_ENV (tests/test_cli_push.py checks they agree)
     s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your device (drafts only)")
-    s.add_argument("--env", choices=envs, default="dev", help="which Fidune plane (a pinned address: dev, "
-                   "the default, or alpha, where the alpha testers' Spaces are; local = FIDUNE_AGENTS_LOCAL_BASE on "
-                   "127.0.0.1)")
+    s.add_argument("--env", choices=envs, default=default_env, help="which Fidune plane (a pinned address: alpha, "
+                   "the default, where the alpha testers' Spaces are, or dev, Fidune's development plane; local = "
+                   "FIDUNE_AGENTS_LOCAL_BASE on 127.0.0.1)")
     s.set_defaults(fn=cmd_login)
     s = sub.add_parser("logout", help="revoke this computer's grant and delete the stored token")
-    s.add_argument("--env", choices=envs, default="dev"); s.set_defaults(fn=cmd_logout)
+    s.add_argument("--env", choices=envs, default=default_env); s.set_defaults(fn=cmd_logout)
     s = sub.add_parser("push", help="check a hosted bundle locally, then upload it as a draft (never publishes)")
     s.add_argument("bundle", help="a folder with hosted.json (a game, a tool or a house)")
-    s.add_argument("--env", choices=envs, default="dev")
+    s.add_argument("--env", choices=envs, default=default_env)
     s.add_argument("--space", help="refuse unless the login is for this Space id")
     s.add_argument("--note", help="a short note for the owner (at most 200 characters)")
     s.add_argument("--submit", action="store_true", help="also put the checked draft in the owner's list for review "
@@ -1082,7 +1102,7 @@ def main(argv=None, *, remote_builder=None) -> int:
                    "gets whole files), then the same digest check")
     s.set_defaults(fn=cmd_push)
     s = sub.add_parser("drafts", help="the Space's drafts, or one draft's state, check problems and review notes")
-    s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default="dev")
+    s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default=default_env)
     s.add_argument("--space", help="refuse unless the login is for this Space id")
     s.set_defaults(fn=cmd_drafts)
     s = sub.add_parser("serve"); s.add_argument("packages", nargs="+"); s.add_argument("--port", type=int, default=8787)

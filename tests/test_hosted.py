@@ -12,9 +12,10 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from fidune_agents import hosted, hosted_vectors, package, schema
+from fidune_agents import hosted, package, schema
+from tools import hosted_vectors
 from fidune_agents.cli import main
-from fidune_agents.hosted_vectors import BASE, html, js, man
+from tools.hosted_vectors import BASE, html, js, man
 
 ROOT = Path(__file__).resolve().parent.parent
 VEC = ROOT / "spec" / "vectors" / "hosted-v1.json"
@@ -168,7 +169,7 @@ class Vectors(unittest.TestCase):
 
     def test_python_310_writes_the_same_vectors(self):
         """Run by hand and in CI on both interpreters; here: the file is what this interpreter writes."""
-        from fidune_agents import vectors
+        from tools import vectors
         self.assertNotIn("hosted-v1.json", vectors.check())
 
 

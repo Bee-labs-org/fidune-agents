@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-8 done; items 9-10 to do.
+Status: items 1-9 done; item 10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -235,3 +235,40 @@ Decisions:
 - No skill tag: tags are not this lane's (brief).
 
 Rollout: the cloud copies the skill 3.6.0 (control-plane assets, `scripts/sync-studio-fixtures.sh --skill`).
+
+## 9. AG-10, packaging
+
+Still held: the 25 `*_vectors.py` modules, `vectors.py` and `parity.py` were in `fidune_agents/` (so in the wheel);
+no type check in CI; `remote.DEFAULT_ENV = "dev"`; `Package.digest` was 16 hex of a hash over the loaded files,
+printed as `digest=` next to commands that also print bundle digests.
+
+Done:
+- Generators moved to `tools/` (27 files; imports of the package become `from fidune_agents import …`); `pyproject`
+  still lists only `fidune_agents` and `fidune_agents.models`, so the wheel has none of them. The commands stay:
+  `python3 -m fidune_agents vectors | parity` import them from `tools/` of a clone (`cli._tool`) and say so when
+  `tools/` is absent (exit 2). `registry.GENERATORS` is just `registry.py`. Tests import `tools.*`. Spec paths
+  (`spec/materials.md`, `spec/push.md`, `spec/EXPRESSIONS.md`) and README name `tools/`.
+- Type check: mypy 1.15.0 (pinned in CI and in `tools/typecheck.py`), `[tool.mypy]` in pyproject (Python 3.10,
+  `fidune_agents/`). CI step on the 3.14 leg: `python3 tools/typecheck.py --check`. The 175 errors the package has
+  today are `tools/mypy-baseline.txt` (no line numbers); a new error fails, and so does a fixed one until its line is
+  removed. Checked by hand: a function returning a str for an int fails the check.
+- `Package.digest` is `Package.fingerprint`; `validate`, `fit` and `submit` print `fingerprint` for an agent package
+  (an experience keeps `digest`: it is the first 16 hex of its bundle digest). `tests/golden/submit-output.json`
+  rewritten for that word (`tests/test_scenario_report.py --write-golden`).
+- Default plane `alpha`; `login`, `logout`, `push` and `drafts` print `Fidune plane: <name>` on stderr first.
+  CREATORS.md, CREATORS.vi.md, README and the `--env` help say so.
+- `tests/test_packaging.py`; `tests/test_cli_push.py` expects `alpha` (it pinned `dev`) and checks the printed plane.
+
+Decisions:
+- Default `alpha`: CREATORS.md "About `--env alpha`" says the testers' Spaces are on alpha and that without `--env`
+  the commands went to `dev`, "not where your app's Space lives"; README says the same. No document names a creator
+  use for `dev`. `dev` stays a choice.
+- The plane is printed on stderr: stdout of `push` and `drafts` is what scripts read (tests compare it).
+- A baseline rather than fixing 175 errors: the item asks for a check in CI; fixing them all would touch 36 modules
+  outside this item. The baseline can only shrink.
+- `fingerprint`, not a longer digest: nothing outside this repo reads the field (cloud and app sources searched);
+  the printed text is read by no consumer either (searched `READY`/`digest=` in cloud and app).
+
+Rollout: the cloud's `sync-studio-fixtures.sh` comments say `python3 -m fidune_agents parity --out` / `vectors --out`:
+unchanged, they still work in a clone. The plane's package-checks runner copies `fidune_agents/**` only: it never
+needed the generators.

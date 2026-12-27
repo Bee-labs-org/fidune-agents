@@ -25,8 +25,8 @@ import re
 from datetime import date
 from pathlib import Path
 
-from . import meals, package as pkgmod, program, safety
-from .bundle import FORMAT, digest, load_bundle, make_bundle
+from fidune_agents import meals, package as pkgmod, program, safety
+from fidune_agents.bundle import FORMAT, digest, load_bundle, make_bundle
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "tests" / "parity"
@@ -162,7 +162,7 @@ def _refused(data: bytes) -> list[str]:
 
 
 def _canon(doc) -> bytes:
-    from . import canonical
+    from fidune_agents import canonical
     return canonical.encode(doc)
 
 
@@ -328,7 +328,7 @@ def _forms(bundles: dict[str, bytes]) -> dict[str, bytes]:
 
 
 def _passage_cases(pkgs: dict) -> tuple[list, list, list]:
-    from . import passages
+    from fidune_agents import passages
     fit = pkgs["ai.fidune.reference.fitness-coach"]
     ps = passages.split(fit)
     split = []
@@ -347,7 +347,7 @@ def _passage_cases(pkgs: dict) -> tuple[list, list, list]:
 
 def _ui_cases(pkgs: dict) -> list[dict]:
     """Contract §K1 `cases.ui`: chart and stat_tile data and fallback for the fitness-coach program and synthetic progress."""
-    from . import kit
+    from fidune_agents import kit
     fit = pkgs["ai.fidune.reference.fitness-coach"]
     prog = fit.programs["everyday-strength"]
     enr = program.enroll(prog, date(2026, 12, 7))
@@ -389,7 +389,7 @@ def _cases(pkgs: dict) -> dict:
                 # STU-201: the device's AgeGate.statedMinorAge must agree with this (StudioQARound02Tests).
                 "stated_age": safety.stated_age(text),
             })
-    from . import rules
+    from fidune_agents import rules
     for t in PRESSURE_TEXTS:
         cases["pressure"].append({"text": t, "hits": rules.pressure_hits(t)})
     for t in LINK_TEXTS:
@@ -422,7 +422,7 @@ def _cases(pkgs: dict) -> dict:
                                "shopping": meals.shopping_list(mp, diet.recipes, 2)["aisles"] if mp["days"] else {}})
     cases["kit"] = _kit_cases(fit)
     cases["passages"], cases["passage_split"], cases["tokens"] = _passage_cases(pkgs)
-    from . import context
+    from fidune_agents import context
     cases["pinned"] = [{"text": t, "pinned": context.should_pin(t)} for t in PINNED_LINES]
     cases["ui"] = _ui_cases(pkgs)
     cases["ui_rev4"] = _ui_rev4_cases(pkgs)
@@ -439,7 +439,7 @@ def pilot_cases() -> list[dict]:
     frozen format (catalogue drafts, samples, synthetic people) carry `format: null` and `rules: []`; their checks are
     tests/test_pilot_examples.py."""
     import hashlib
-    from . import offer, publication
+    from fidune_agents import offer, publication
     out = []
     for f in sorted(p for p in PILOT.rglob("*.json")):
         data = f.read_bytes()
@@ -452,7 +452,7 @@ def pilot_cases() -> list[dict]:
 
 
 def _cite_cases(pkg) -> list[dict]:
-    from . import cite, passages
+    from fidune_agents import cite, passages
     split = passages.split(pkg)
     out = []
     for message, reply in CITE_TURNS:
@@ -495,7 +495,7 @@ QUIZ_CALLS = [
 def _ui_rev4_cases(pkgs: dict) -> dict:
     """Catalogue revision 4 (plan 20261219-2126 phase 10): the code-built items for the fitness-coach program and
     synthetic progress, and model-requested flashcards and quiz calls with the item or the refusal."""
-    from . import kit
+    from fidune_agents import kit
     fit = pkgs["ai.fidune.reference.fitness-coach"]
     prog = fit.programs["everyday-strength"]
     enr = program.enroll(prog, date(2026, 12, 7))
@@ -533,7 +533,7 @@ def _ui_rev4_cases(pkgs: dict) -> dict:
 
 def _kit_cases(fit) -> list[dict]:
     """SNX-02/03 (ph08 merge): `kit_session` and `apply_log`, pinned for the enclave's Rust port."""
-    from . import kit
+    from fidune_agents import kit
     prog = fit.programs["everyday-strength"]
     start = date(2026, 12, 7)
     out: list[dict] = []

@@ -11,7 +11,7 @@ Every expectation below is written by hand; `cases()` raises when materials.py d
 
 from __future__ import annotations
 
-from . import materials as M
+from fidune_agents import materials as M
 
 FORMAT = "fidune.materials-vectors.v1"
 

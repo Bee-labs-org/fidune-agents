@@ -7,7 +7,8 @@ import json
 import unittest
 from pathlib import Path
 
-from fidune_agents import a2ui, kit, surface, surface_vectors
+from fidune_agents import a2ui, kit, surface
+from tools import surface_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "surface-v1.json"

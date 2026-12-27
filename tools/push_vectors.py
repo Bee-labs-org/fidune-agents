@@ -23,7 +23,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from . import hosted, remote
+from fidune_agents import hosted, remote
 from .hosted_vectors import PNG, Rep, _b64, man
 
 FORMAT = "fidune.push-vectors.v1"

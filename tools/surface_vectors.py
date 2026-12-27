@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import copy
 
-from . import a2ui, surface
+from fidune_agents import a2ui, surface
 
 FORMAT = "fidune.surface-vectors.v1"
 

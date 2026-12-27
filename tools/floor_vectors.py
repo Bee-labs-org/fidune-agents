@@ -11,7 +11,7 @@ are the phrases that were in spec/floor-pending.json and their variants; negativ
 
 from __future__ import annotations
 
-from . import safety
+from fidune_agents import safety
 
 FORMAT = "fidune.floor-vectors.v1"
 H = ["health"]

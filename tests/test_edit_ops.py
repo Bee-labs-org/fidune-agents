@@ -12,7 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import edit_ops as E, edit_ops_vectors as V, templates as T, vectors
+from fidune_agents import edit_ops as E, templates as T
+from tools import edit_ops_vectors as V, vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 VEC = ROOT / "spec" / "vectors" / "edit-ops-v1.json"

@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import hosted
+from fidune_agents import hosted
 from .hosted_vectors import _b64, files, js
 
 FORMAT = "fidune.hosted-network-vectors.v1"

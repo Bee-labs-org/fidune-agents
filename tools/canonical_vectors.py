@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from . import canonical
+from fidune_agents import canonical
 
 FORMAT = "fidune.canonical-json-vectors.v1"
 R = None  # refused

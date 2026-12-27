@@ -26,10 +26,10 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import media
-from . import package as pkgmod
-from .bundle import FORMAT as BUNDLE_FORMAT, load_bundle, make_bundle
-from .play import PlayError, play
+from fidune_agents import media
+from fidune_agents import package as pkgmod
+from fidune_agents.bundle import FORMAT as BUNDLE_FORMAT, load_bundle, make_bundle
+from fidune_agents.play import PlayError, play
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples" / "space"

@@ -307,7 +307,7 @@ for _key, _text in BAD_TEXT:
 
 
 def bundle_doc(manifest: dict, files: dict) -> dict:
-    from .bundle import FORMAT as BUNDLE_FORMAT
+    from fidune_agents.bundle import FORMAT as BUNDLE_FORMAT
     return {"files": dict(files), "format": BUNDLE_FORMAT, "manifest": manifest}
 
 

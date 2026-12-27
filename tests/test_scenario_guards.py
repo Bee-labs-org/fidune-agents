@@ -11,8 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import (fit, no_ads, package, proposal, proposal_ledger, report, report_v2_vectors, scenarios,
-                           sponsor)
+from fidune_agents import fit, no_ads, package, proposal, proposal_ledger, report, scenarios, sponsor
+from tools import report_v2_vectors
 from fidune_agents.models import Reply
 from fidune_agents.models.mock import MockModel, _proposal_args as mock_proposal_args
 from fidune_agents.state import payload_hash
@@ -351,7 +351,7 @@ class ReportV2(unittest.TestCase):
         cls.expected = json.loads((cls.VECTORS / "expected.json").read_text(encoding="utf-8"))
 
     def test_every_vector(self):
-        from fidune_agents.report_vectors import run_case
+        from tools.report_vectors import run_case
         default = self.expected["xfailAllow"]
         n = 0
         for rel, case in self.expected["cases"].items():

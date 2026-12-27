@@ -59,7 +59,9 @@ ENVS: dict[str, str | None] = {
     "dev": "https://wbro4j0hhk.execute-api.us-east-1.amazonaws.com/dev",
     "alpha": "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha",
 }
-DEFAULT_ENV = "dev"
+# AG-10: the default is the plane creators use (CREATORS.md "About --env alpha": the testers' Spaces are on alpha);
+# it was `dev` until 2026-12-27, a plane no creator's Space is on. Every remote command prints the plane it uses.
+DEFAULT_ENV = "alpha"
 LOCAL_ENV = "local"
 LOCAL_BASE_VAR = "FIDUNE_AGENTS_LOCAL_BASE"
 _LOCAL_BASE = re.compile(r"http://127\.0\.0\.1:([0-9]{1,5})(/[A-Za-z0-9_-]{1,32})?")

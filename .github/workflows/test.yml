@@ -45,6 +45,11 @@ jobs:
         run: python3 -m fidune_agents vectors --check
       - name: Rule registry is up to date (spec/rules.json; every rule id in the code, each with a vector; AG-5)
         run: python3 -m fidune_agents rules --check
+      - name: Type check (mypy 1.15.0, pinned; no error beyond tools/mypy-baseline.txt; AG-10)
+        if: matrix.python == '3.14'
+        run: |
+          python3 -m pip install --quiet mypy==1.15.0
+          python3 tools/typecheck.py --check
       - name: Job templates lint (TPL-*; spec/templates.md, W3-04)
         run: python3 -m fidune_agents lint-template templates/*/template.json
       - name: Space examples validate (with the personal-data scan; package folders only, D-115)

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fidune_agents import preview
 from fidune_agents.cli import main
-from fidune_agents.hosted_vectors import BASE, js
+from tools.hosted_vectors import BASE, js
 
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "examples" / "hosted" / "reaction-game"

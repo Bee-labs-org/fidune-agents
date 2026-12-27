@@ -12,7 +12,8 @@ from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
 
-from fidune_agents import cli, package, vectors
+from fidune_agents import cli, package
+from tools import vectors
 from fidune_agents.bundle import MAX_BYTES, load_bundle, make_bundle
 from fidune_agents.experience import Experience
 from fidune_agents.play import PlayError, play

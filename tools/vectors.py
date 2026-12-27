@@ -89,7 +89,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import expr
+from fidune_agents import expr
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "spec" / "vectors"
@@ -542,7 +542,8 @@ def build() -> dict[str, bytes]:
                                     "cases": floor_vectors.cases()})
     files["floor-v2.json"] = _dump({"format": floor_vectors.V2_FORMAT, "spec": "spec/FORMAT.md#the-code-safety-floor",
                                     "cases": floor_vectors.v2_cases()}, ascii_only=True)
-    from . import canonical_vectors, schema_revs, schema_revs_vectors
+    from fidune_agents import schema_revs
+    from . import canonical_vectors, schema_revs_vectors
     files["schema-revs-v1.json"] = _dump({"format": schema_revs_vectors.FORMAT, "spec": "fidune_agents/schema_revs.py",
                                           "present": schema_revs.PRESENT, "revisions": schema_revs_vectors.revisions(),
                                           "cases": schema_revs_vectors.cases()})
@@ -618,7 +619,7 @@ def build() -> dict[str, bytes]:
     files["experience-draft-v1.json"] = _dump(experience_draft_vectors.doc(), ascii_only=True)
     from . import rule_vectors
     files["rules-v1.json"] = _dump(rule_vectors.doc(), ascii_only=True)
-    from . import social
+    from fidune_agents import social
     files["social-platforms-v1.json"] = social.FILE.read_bytes()
     files["SHA256SUMS"] = sha256sums(files)
     return files

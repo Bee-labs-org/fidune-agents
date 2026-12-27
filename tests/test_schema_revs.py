@@ -10,7 +10,8 @@ import sys
 import unittest
 from pathlib import Path
 
-from fidune_agents import schema_revs, schema_revs_vectors
+from fidune_agents import schema_revs
+from tools import schema_revs_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "schema-revs-v1.json"

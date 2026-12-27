@@ -19,7 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fidune_agents import package, report, report_vectors, vectors  # noqa: E402
+from fidune_agents import package, report  # noqa: E402
+from tools import report_vectors, vectors
 from fidune_agents.cli import main  # noqa: E402
 
 AGENTS = ROOT / "agents"

@@ -76,7 +76,7 @@ def patched(base: str, patch: list) -> dict:
 
 
 def _bundle(spec: dict):
-    from .bundle import load_bundle
+    from fidune_agents.bundle import load_bundle
     doc = patched(spec["base"], spec.get("patch", []))
     if doc.get("format") != "fidune.bundle.v1":  # an experience.json: its bundle names no files
         doc = {"files": {}, "format": "fidune.bundle.v1", "manifest": doc}
@@ -94,16 +94,16 @@ def _ids(lines: list[str]) -> list[str]:
 def run(entry: str, inp: dict) -> list:
     """The rule ids `entry` answers for `inp` (the replay every port of an entry copies)."""
     if entry == "launch_kit.problems":
-        from . import launch_kit
+        from fidune_agents import launch_kit
         return _ids(launch_kit.problems(inp["doc"]))
     if entry == "houses.place_problems":
-        from . import houses
+        from fidune_agents import houses
         return _ids(houses.place_problems(inp["text"]))
     if entry == "userspace.problems":
-        from . import userspace
+        from fidune_agents import userspace
         return _ids(userspace.problems(inp["doc"]))
     if entry == "publication.problems":
-        from . import publication
+        from fidune_agents import publication
         doc = copy.deepcopy(inp["doc"])
         if "fill" in inp:
             f = inp["fill"]
@@ -114,7 +114,7 @@ def run(entry: str, inp: dict) -> list:
             node[int(last) if isinstance(node, list) else last] = f["char"] * f["count"]
         return _ids(publication.problems(doc))
     if entry == "package.load_card":
-        from . import package
+        from fidune_agents import package
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "card.md"
             p.write_text(inp["text"], encoding="utf-8")
@@ -124,7 +124,7 @@ def run(entry: str, inp: dict) -> list:
                 return _ids(e.errors)
         return []
     if entry == "templates.apply":
-        from . import templates
+        from fidune_agents import templates
         t = patched(inp["template"]["base"], inp["template"].get("patch", []))
         try:
             templates.apply(t, inp["answers"])
@@ -132,16 +132,16 @@ def run(entry: str, inp: dict) -> list:
             return _ids(e.errors)
         return []
     if entry == "lint.lint_manifest":
-        from . import lint
+        from fidune_agents import lint
         got = lint.lint_manifest(inp["manifest"])
         return _ids(got["errors"] + got["notices"])
     if entry in ("lint.lint", "fit.fit"):
-        from . import fit, lint
+        from fidune_agents import fit, lint
         got = (lint.lint if entry == "lint.lint" else fit.fit)(_bundle(inp["bundle"]))
         return _ids(got["errors"] + got["notices"])
     if entry == "gateway.call":
-        from .gateway import Gateway
-        from .state import Store
+        from fidune_agents.gateway import Gateway
+        from fidune_agents.state import Store
         pkg = _bundle(inp["bundle"])
         with tempfile.TemporaryDirectory() as tmp:
             inst = Store(Path(tmp)).new_instance("u1", pkg.id, pkg.version, inp["grants"])
@@ -153,7 +153,7 @@ def run(entry: str, inp: dict) -> list:
                 out.append(m.group(1) if m else None)
             return out
     if entry == "cli.submit_check":
-        from .cli import submit_check
+        from fidune_agents.cli import submit_check
         got = submit_check(_bundle(inp["bundle"]), pending=inp.get("pending", []))
         return [p.rule for p in got["problems"]]
     raise AssertionError(f"unknown entry {entry}")

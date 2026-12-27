@@ -27,7 +27,8 @@ builders**, **Publish**).
 
 **Về `--env alpha`.** Các lệnh bên dưới dùng `--env alpha`. Đó là môi trường chứa Space của những người thử
 TestFlight. Đây là **môi trường thử nghiệm**: thanh toán ở đó dùng tiền sandbox (tiền giả), và dữ liệu có thể bị
-xoá làm lại. Không có `--env` thì lệnh đi tới môi trường `dev` của Fidune, không phải nơi Space trong app của bạn.
+xoá làm lại. Không có `--env` thì lệnh cũng đi tới `alpha` (từ 2026-12-27; trước đó lệnh đi tới môi trường `dev` của
+Fidune, không phải nơi Space trong app của bạn). Mỗi lệnh in ra môi trường nó dùng.
 
 ## Làm được gì, và đưa vào bằng cách nào
 

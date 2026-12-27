@@ -15,8 +15,9 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from fidune_agents import push_vectors, remote  # noqa: E402
-from fidune_agents.hosted_vectors import decode_files  # noqa: E402
+from fidune_agents import remote  # noqa: E402
+from tools import push_vectors
+from tools.hosted_vectors import decode_files  # noqa: E402
 
 import fake_builder  # noqa: E402
 from test_cli_push import World  # noqa: E402

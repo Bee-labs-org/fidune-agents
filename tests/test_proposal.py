@@ -10,9 +10,10 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from fidune_agents import catalogue, kit, proposal, proposal_vectors, schema_vectors
+from fidune_agents import catalogue, kit, proposal
+from tools import proposal_vectors, schema_vectors
 from fidune_agents.bundle import load_bundle
-from fidune_agents.schema_rev3_vectors import bundle_doc
+from tools.schema_rev3_vectors import bundle_doc
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "spec" / "vectors" / "proposal-v1.json"

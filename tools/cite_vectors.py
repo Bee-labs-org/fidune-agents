@@ -10,7 +10,7 @@ Expectations are written by hand; `cases()` raises if cite.py disagrees. Twins: 
 
 from __future__ import annotations
 
-from . import cite
+from fidune_agents import cite
 
 MATERIALS = [{"id": "workbook", "title": "Sourdough Workbook", "kind": "pdf"},
              {"id": "video", "title": "Shaping a Loaf", "kind": "captions"},

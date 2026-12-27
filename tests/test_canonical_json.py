@@ -11,7 +11,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from fidune_agents import bundle, canonical, experience, hosted, parity, proposal, publication, templates
+from fidune_agents import bundle, canonical, experience, hosted, proposal, publication, templates
+from tools import parity
 from fidune_agents.package import PackageError
 
 ROOT = Path(__file__).resolve().parent.parent

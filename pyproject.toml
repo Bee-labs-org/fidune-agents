@@ -24,3 +24,13 @@ packages = ["fidune_agents", "fidune_agents.models"]
 
 [tool.setuptools.package-data]
 fidune_agents = ["*.json", "*.html", "*.js"]
+
+# The pinned type check (AG-10): `python3 tools/typecheck.py --check` runs mypy 1.15.0 with these settings; errors
+# already there on 2026-12-27 are listed in tools/mypy-baseline.txt, and a new one fails CI.
+[tool.mypy]
+python_version = "3.10"
+files = ["fidune_agents"]
+
+[[tool.mypy.overrides]]
+module = ["anthropic", "anthropic.*"]
+ignore_missing_imports = true

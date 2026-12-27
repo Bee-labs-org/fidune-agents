@@ -322,7 +322,7 @@ class ReviewFixes(unittest.TestCase):
         self.assertEqual(rules_of(m), [])
 
     def test_agent_media_rights_text(self):
-        from fidune_agents.schema_vectors import HEX as AHEX, RIGHTS, bundle_doc, got_rules, m as agent
+        from tools.schema_vectors import HEX as AHEX, RIGHTS, bundle_doc, got_rules, m as agent
         def media_with(rights):
             return got_rules(bundle_doc(agent(content={"media": [{"id": AHEX, "kind": "image", "title": "A",
                                                                    "rights": rights}]})))

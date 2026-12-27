@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 from fidune_agents import experience, hosted, package, surface
-from fidune_agents.hosted_vectors import BASE, man
+from tools.hosted_vectors import BASE, man
 from fidune_agents.package import PackageError
 
 ROOT = Path(__file__).resolve().parent.parent

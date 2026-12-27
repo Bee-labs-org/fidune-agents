@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 from fidune_agents import hosted
-from fidune_agents.hosted_vectors import decode_files
+from tools.hosted_vectors import decode_files
 
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "hosted-network-v1.json"

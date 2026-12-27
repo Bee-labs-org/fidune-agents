@@ -23,7 +23,8 @@ The Publish button is in the Fidune app, and only you can tap it.
 
 **About `--env alpha`.** The commands below use `--env alpha`. That is the environment the TestFlight testers' Spaces
 are on. It is a **test environment**: payments there use sandbox (pretend) money, and things in it can be reset.
-Without `--env` the commands go to Fidune's `dev` environment, which is not where your app's Space lives.
+Without `--env` the commands go to `alpha` too (since 2026-12-27; before that they went to Fidune's `dev`
+environment, which is not where your app's Space lives). Each command prints the plane it uses.
 
 ## What you can make, and how it gets in
 

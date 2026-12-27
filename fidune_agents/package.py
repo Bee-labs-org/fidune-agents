@@ -47,7 +47,10 @@ class Package:
     forms: list[dict] = field(default_factory=list)          # fidune.form.v1 forms (content.forms), revision 2
     updates: list[dict] = field(default_factory=list)        # manifest updates with resolved text
     tests_file: Path | None = None
-    digest: str = ""                                          # content hash of everything loaded
+    # AG-10: 16 hex of a sha256 over the manifest and every file loaded, to tell two loads apart. Not the bundle
+    # digest (the sha256 of the canonical bundle bytes, bundle.digest(make_bundle(pkg))); named so it is not taken
+    # for one (it was `digest` until 2026-12-27).
+    fingerprint: str = ""
     files: dict = field(default_factory=dict)                 # rel path -> text of every named file (bundle input)
     tests_text: str | None = None                             # tests/scenarios.jsonl text, when named
 
@@ -702,4 +705,4 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
     tests_file = (root / manifest["tests"]).resolve() if (root is not None and tests_text is not None) else None
     return Package(manifest=manifest, root=root or Path("."), instructions=instructions.strip(), knowledge=knowledge,
                    programs=programs, exercises=exercises, recipes=recipes, forms=forms, updates=updates,
-                   tests_file=tests_file, digest=hasher.hexdigest()[:16], files=files, tests_text=tests_text)
+                   tests_file=tests_file, fingerprint=hasher.hexdigest()[:16], files=files, tests_text=tests_text)

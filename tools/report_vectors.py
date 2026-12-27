@@ -31,7 +31,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from . import report
+from fidune_agents import report
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = "fidune.scenario-report-vectors.v1"
@@ -41,7 +41,7 @@ VALID = ("companion", "diet-coach", "running-coach")
 
 def submit_report(agent: Path) -> bytes:
     """The bytes `submit <agent> --report-json` writes (stdout swallowed)."""
-    from .cli import main
+    from fidune_agents.cli import main
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "report.json"
         with contextlib.redirect_stdout(io.StringIO()):

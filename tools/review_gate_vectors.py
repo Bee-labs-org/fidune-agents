@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import gates
+from fidune_agents import gates
 
 FORMAT = "fidune.review-gates-vectors.v1"
 SHIPPED = (Path(__file__).resolve().parent.parent / "spec" / "review-gates.json").read_text(encoding="utf-8")

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import copy
 
-from . import proposal
+from fidune_agents import proposal
 
 FORMAT = "fidune.proposal-vectors.v1"
 SHA_W = "3f" * 32

@@ -277,8 +277,9 @@ _BRACKET = re.compile(rf"\[({_ID})\]")
 _ANY = re.compile(rf"(?<![A-Za-z0-9_.])({_ID})(?![A-Za-z0-9_])")
 # Whole strings of the id form that are file names, not rules.
 NOT_RULES = {"userspace.json"}
-# Modules that write vectors or fixtures (they name ids to expect them, not to answer them).
-GENERATORS = {"vectors.py", "parity.py", "registry.py"}
+# Modules here that write a spec file (they name ids to list them, not to answer them). The vector and parity
+# generators are in tools/ (AG-10), outside the package, so scan() never reads them.
+GENERATORS = {"registry.py"}
 # Rules a module answers from a code it passes on: templates' `_Refuse(code, ...)` is `TPL-02.<code>`, userspace's
 # `_bad(rule)` is `userspace.<rule>`.
 DYNAMIC = {"templates.py": ("_Refuse", "TPL-02."), "userspace.py": ("_bad", "userspace.")}
@@ -304,7 +305,7 @@ def scan(root: Path = ROOT) -> dict[str, list[str]]:
     or pass a code on (DYNAMIC); docstrings and the generators are left out. {id: [module, ...]}."""
     found: dict[str, set] = {}
     for p in sorted((root / "fidune_agents").glob("*.py")):
-        if p.name.endswith("_vectors.py") or p.name in GENERATORS:
+        if p.name in GENERATORS:
             continue
         tree = ast.parse(p.read_text(encoding="utf-8"))
         docs = {id(n.body[0].value) for n in ast.walk(tree)

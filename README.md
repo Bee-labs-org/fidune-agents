@@ -137,6 +137,9 @@ and functions (`python3 -m fidune_agents catalogue --check`).
 `python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
 template bundles, invalid packages with their rule IDs, play scripts, scenario reports, the job templates' apply,
 text, lint, phrase and CSV vectors, hosted bundles and SDK messages) that the app and cloud must also pass.
+The generators of those files (`vectors`, `parity` and the `*_vectors` modules) are in `tools/`, which is part of a
+clone and not of the installed package (AG-10); the commands stay the same. `python3 tools/typecheck.py --check` is
+the pinned type check (mypy 1.15.0): no error beyond the ones listed in `tools/mypy-baseline.txt`.
 `python3 -m fidune_agents rules --check` checks `spec/rules.json`, the rule registry: every rule id the validators,
 lints, the submit pre-check and the safety floor answer, with its severity, the kind of input, the ports that owe it
 (the cloud's Rust crate and TypeScript, the portal, the app's Swift) and the vector files that fire it. A port checks
@@ -167,8 +170,8 @@ into the folder). A ranked game posts its moves; Fidune's server works out the s
    python3 -m fidune_agents logout --env alpha         # revokes the grant
    ```
 
-   `--env alpha` is the plane the alpha testers' Spaces are on (0.2.1 and later); without `--env` the commands go
-   to `dev`.
+   `--env alpha` is the plane the alpha testers' Spaces are on (0.2.1 and later), and the default since
+   2026-12-27 (it was `dev`); every command prints the plane it uses.
 
    `login` is a device code you approve on your iPhone, for one Space and drafts only; the token is kept in
    `~/.config/fidune/credentials.json` (mode 0600). `push` runs the same checks first and sends nothing when they

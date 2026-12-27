@@ -9,7 +9,8 @@ import re
 import unittest
 from pathlib import Path
 
-from fidune_agents import expr, schema, vectors
+from fidune_agents import expr, schema
+from tools import vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "fidune_agents" / "fidune-experience-v1.schema.json").read_text())

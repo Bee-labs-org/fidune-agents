@@ -17,7 +17,7 @@ import copy
 import json
 from typing import Any
 
-from . import hosted
+from fidune_agents import hosted
 
 FORMAT = "fidune.hosted-vectors.v1"
 MIB = 1024 * 1024

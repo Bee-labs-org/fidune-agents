@@ -28,7 +28,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from . import report
+from fidune_agents import report
 from .report_vectors import CREATED_AT, _canonical, _parity_bundle, _recount
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,7 +39,7 @@ VALID = ("companion", "pilates-coach", "running-coach")
 
 def submit_report(agent: Path, fmt: str = "v2") -> bytes:
     """The bytes `submit <agent> --report-json --report-format <fmt>` writes (stdout swallowed)."""
-    from .cli import main
+    from fidune_agents.cli import main
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "report.json"
         with contextlib.redirect_stdout(io.StringIO()):
@@ -136,7 +136,7 @@ def _cross(base: dict, bundle: bytes, v1: bytes) -> tuple[dict, dict]:
 
     def as_report(data: bytes) -> dict:
         """base with each scenario's guards recomputed from a changed bundle (so only report.guards can refuse)."""
-        from .scenarios import guards_of
+        from fidune_agents.scenarios import guards_of
         _, scen = report.bundle_scenarios(data)
         by_id = {sc["id"]: guards_of(sc) for sc in scen}
         d = copy.deepcopy(base)
@@ -193,7 +193,7 @@ def _strip_all(b: dict) -> dict:
 
 
 def build() -> dict[str, bytes]:
-    from .scenarios import GUARDS, PROPOSAL_GUARDS
+    from fidune_agents.scenarios import GUARDS, PROPOSAL_GUARDS
     parity = json.loads((ROOT / "tests" / "parity" / "expected.json").read_text(encoding="utf-8"))["bundles"]
     files: dict[str, bytes] = {}
     cases: dict[str, dict] = {}

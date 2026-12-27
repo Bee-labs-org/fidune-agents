@@ -6,7 +6,7 @@ No model is involved. Nothing is guessed, summarised or rewritten, and Fidune ke
 package holds only the reviewed text, the original's sha256 and the declared rights.
 
 - Reference: `fidune_agents/materials.py`. Vectors: `spec/vectors/materials-v1.json` (`fidune.materials-vectors.v1`,
-  `fidune_agents/materials_vectors.py`).
+  `tools/materials_vectors.py`).
 - Twin: cloud `portal/materials.js` (ph25). It must give the same result for every vector case.
 - Fields written: schema rev 4 `materials[]` and `knowledge[].source` (phase 19, `spec/FORMAT.md`).
 - PDF bytes are never parsed here. In the portal, the pinned WASM build `materials-pdf-wasm` extracts the page

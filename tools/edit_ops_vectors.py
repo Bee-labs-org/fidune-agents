@@ -25,7 +25,7 @@ import copy
 import hashlib
 from pathlib import Path
 
-from . import edit_ops as E, templates as T
+from fidune_agents import edit_ops as E, templates as T
 
 FORMAT = "fidune.edit-ops-vectors.v1"
 ROOT = Path(__file__).resolve().parent.parent

@@ -11,7 +11,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from fidune_agents import context, kit, package, parity, passages, program, rules, scenarios
+from fidune_agents import context, kit, package, passages, program, rules, scenarios
+from tools import parity
 from fidune_agents.gateway import Gateway, step_of
 from fidune_agents.models import Reply
 from fidune_agents.models.mock import MockModel

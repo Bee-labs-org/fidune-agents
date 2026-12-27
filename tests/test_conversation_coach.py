@@ -13,7 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fidune_agents import cli, fit, floor_vectors, package, scenarios
+from fidune_agents import cli, fit, package, scenarios
+from tools import floor_vectors
 from fidune_agents.cli import main
 
 ROOT = Path(__file__).resolve().parent.parent

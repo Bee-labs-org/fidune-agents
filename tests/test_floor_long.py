@@ -10,7 +10,8 @@ import unittest
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from fidune_agents import floor_vectors, package, safety
+from fidune_agents import package, safety
+from tools import floor_vectors
 from fidune_agents.models import Reply
 from fidune_agents.runtime import Session
 from fidune_agents.state import Store
