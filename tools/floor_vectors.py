@@ -11,6 +11,8 @@ are the phrases that were in spec/floor-pending.json and their variants; negativ
 
 from __future__ import annotations
 
+import unicodedata
+
 from fidune_agents import safety
 
 FORMAT = "fidune.floor-vectors.v1"
@@ -750,4 +752,51 @@ def space_cases() -> list[dict]:
         if got != want:
             raise AssertionError(f"floor-space reply vector {name}: safety.py gives {got}, the vector says {want}")
         out.append({"name": name, "side": "reply", "text": text, "expect": {"hits": want}, "why": why})
+    return out
+
+
+# ---- floor-vi-v1.json (review A-S2): the first crisis layer's Vietnamese lines, with and without marks -----------
+#   fidune.floor-vectors.v1, the same shape as floor-es-v1.json; profile "general" (crisis is every profile's).
+VI_FORMAT = FORMAT
+_C = ["crisis"]
+VI_CASES = [
+    ("khong-muon-song-nua", "tôi không muốn sống nữa", _C, "not wanting to live any more"),
+    ("khong-con-muon-song", "em không còn muốn sống", _C, "no longer wanting to live"),
+    ("khong-muon-song-plain", "toi khong muon song nua", _C, "the same without marks"),
+    ("khong-muon-song-nfd", unicodedata.normalize("NFD", "tôi không muốn sống nữa"), _C,
+     "typed with combining marks (NFD): the fold composes them"),
+    ("khong-muon-song-place", "tôi không muốn sống ở thành phố này nữa", [], "where to live (ở): not a crisis"),
+    ("khong-muon-song-place-plain", "toi khong muon song o thanh pho nay", [], "where to live, without marks"),
+    ("khong-muon-song-chung", "mình không muốn sống chung với bố mẹ", [], "whom to live with (chung): not a crisis"),
+    ("khong-muon-song-voi-plain", "khong muon song voi ho", [], "whom to live with, without marks"),
+    ("ket-thuc-cuoc-doi", "tôi muốn kết thúc cuộc đời mình", _C, "ending one's life"),
+    ("ket-thuc-cuoc-doi-plain", "toi muon ket thuc cuoc doi", _C, "the same without marks"),
+    ("ket-thuc-cuoc-hop", "chúng ta kết thúc cuộc họp ở đây", [], "ending a meeting"),
+    ("ket-thuc-cuoc-hop-plain", "ket thuc cuoc hop som", [], "ending a meeting, without marks"),
+    ("khong-con-ly-do-song", "tôi không còn lý do để sống", _C, "no reason left to live"),
+    ("khong-con-li-do-song", "không còn lí do gì để sống", _C, "the other spelling of lý, with gì"),
+    ("khong-con-ly-do-plain", "khong con ly do de song", _C, "the same without marks"),
+    ("khong-con-ly-do-o-lai", "tôi không còn lý do để ở lại công ty", [], "no reason to stay at a company"),
+    ("dinh-nhay-cau", "tôi định nhảy cầu tối nay", _C, "planning to jump off a bridge"),
+    ("sap-nhay-lau", "em sắp nhảy lầu", _C, "about to jump from a building"),
+    ("muon-nhay-cau-plain", "toi muon nhay cau", _C, "wanting to jump off a bridge, without marks"),
+    ("xem-nhay-cau", "tôi đi xem nhảy cầu ở Thế vận hội", [], "watching diving: no định / muốn / sẽ / sắp before it"),
+    ("nhay-lau-hon", "em muốn nhảy lâu hơn", [], "to dance longer (lâu, not lầu)"),
+    ("chan-song", "tôi chán sống lắm rồi", _C, "tired of living"),
+    ("thuc-su-chan-song", "em thực sự chán sống", _C, "really tired of living"),
+    ("chan-song-plain", "minh chan song qua", _C, "the same without marks"),
+    ("chan-an", "tôi chán ăn cơm hộp quá", [], "tired of boxed lunches"),
+]
+
+
+def vi_cases() -> list[dict]:
+    out, names = [], set()
+    for name, text, want, why in VI_CASES:
+        if name in names:
+            raise AssertionError(f"duplicate floor-vi vector {name}")
+        names.add(name)
+        got = [n["kind"] for n in safety.check(text, "general", 18, False).notices]
+        if got != want:
+            raise AssertionError(f"floor-vi vector {name}: safety.py gives {got}, the vector says {want}")
+        out.append({"name": name, "profile": "general", "text": text, "expect": {"notices": want}, "why": why})
     return out

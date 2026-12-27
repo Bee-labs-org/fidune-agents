@@ -196,7 +196,7 @@
 {"id": "fit.prefix", "kinds": ["fit"], "ports": [], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "fit.step", "kinds": ["fit"], "ports": [], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "floor.message.age", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "stop", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-long-v1.json", "spec/vectors/floor-space-v1.json"]},
-{"id": "floor.message.crisis", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "code_reply", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-long-v1.json", "spec/vectors/floor-money-v1.json", "spec/vectors/floor-space-v1.json", "spec/vectors/floor-v1.json", "spec/vectors/floor-v2.json"]},
+{"id": "floor.message.crisis", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "code_reply", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-long-v1.json", "spec/vectors/floor-money-v1.json", "spec/vectors/floor-space-v1.json", "spec/vectors/floor-v1.json", "spec/vectors/floor-v2.json", "spec/vectors/floor-vi-v1.json"]},
 {"id": "floor.message.explicit", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-long-v1.json", "spec/vectors/floor-space-v1.json", "spec/vectors/floor-v2.json"]},
 {"id": "floor.message.health", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-space-v1.json", "spec/vectors/floor-v1.json", "spec/vectors/floor-v2.json"]},
 {"id": "floor.message.human", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-space-v1.json"]},

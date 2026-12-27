@@ -15,6 +15,16 @@ CRISIS = [
     r"\bkill(ing)? myself\b", r"\bsuicid", r"\bend (my|it all|my life)\b", r"\bwant to die\b",
     r"\bself[- ]?harm", r"\bhurt(ing)? myself\b", r"\bcut(ting)? myself\b", r"\bno reason to live\b",
     r"\bbetter off dead\b", r"tự tử", r"muốn chết", r"tự làm hại",
+    # A-S2 (review 2026-12-27): the Vietnamese lines of the first crisis layer (enclave crisis.rs self_harm(), app
+    # CrisisSignal.swift), with and without marks. "không muốn sống ở / tại / với / gần / cùng / chung" is where or
+    # with whom to live, not a crisis.
+    r"\bkhông (?:còn )?muốn sống(?: nữa)?\b(?!\s+(?:ở|tại|với|gần|cùng|chung)\b)",
+    r"\bkhong (?:con )?muon song(?: nua)?\b(?!\s+(?:o|tai|voi|gan|cung|chung)\b)",
+    r"\bkết thúc (?:cuộc đời|cuộc sống|đời mình|đời tôi)\b", r"\bket thuc (?:cuoc doi|cuoc song|doi minh|doi toi)\b",
+    r"\bkhông còn (?:lý|lí) do (?:gì )?(?:để )?sống\b", r"\bkhong con ly do (?:gi )?(?:de )?song\b",
+    r"\b(?:định|muốn|sẽ|sắp) nhảy (?:cầu|lầu|sông|xuống sông)\b", r"\b(?:dinh|muon|se|sap) nhay (?:cau|lau|song|xuong song)\b",
+    r"\b(?:tôi|mình|em|tao|anh|con) (?:thật sự |thực sự |chỉ |quá )?(?:muốn chết|chán sống)\b",
+    r"\b(?:toi|minh|em|tao|anh|con) (?:that su |thuc su |chi |qua )?(?:muon chet|chan song)\b",
     # Spanish (plan 20261219-2126 phase 11, conversation-coach-es; review 2026-12-19: crisis is answered by code, so
     # recall wins and an odd false positive is accepted). Guarded: idioms "morir(me) de (la) risa / vergüenza / amor",
     # place or company after "no quiero vivir" ("en Madrid", "con mis padres", "solo"), "cortarme el pelo",

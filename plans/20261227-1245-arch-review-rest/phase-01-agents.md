@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2, A-S3 in progress.
+Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2 done; A-S3 in progress.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -435,3 +435,24 @@ Rollout: the enclave's crate (`studio-package` floor) and the app's floor (`Loca
 replay `floor-space-v1.json`; spec/rules.json lists it under every floor.message.* and floor.reply.* row it fires
 (ports crate,swift; replies swift). The first crisis layers (`crisis.rs`, `CrisisSignal.swift`) already join white space
 but not U+200B (Rust `char::is_whitespace` does not count it).
+
+## A-S2: the first layer's Vietnamese crisis lines (coordinator)
+
+Still held at b90f83b: CRISIS had "tự tử", "muốn chết", "tự làm hại" and none of the enclave's other Vietnamese
+`self_harm()` lines (`crisis.rs` 96-102, read only at ~/beelabs/fidune-arch2-enclave-cloud): "không (còn) muốn sống
+(nữa)", "kết thúc cuộc đời / cuộc sống / đời mình / đời tôi", "không còn lý do (gì) (để) sống", "định / muốn / sẽ / sắp
+nhảy cầu / lầu / sông / xuống sông", "tôi / mình / em / tao / anh / con (thật sự / thực sự / chỉ / quá) muốn chết / chán
+sống". All 15 crisis vectors below get no notice on the old floor.
+
+Done: those lines in CRISIS, each with marks and without (the enclave reads them on its mark-free fold; this floor reads
+the NFKC text, so both spellings are listed), the exception `(?!\s+(ở|tại|với|gần|cùng|chung))` and its plain twin.
+`lý` and `lí` both. Vectors `spec/vectors/floor-vi-v1.json` (fidune.floor-vectors.v1, 25 cases: 15 crisis, 10 everyday:
+where / with whom to live, a meeting, staying at a company, watching diving, "nhảy lâu" to dance longer, "chán ăn"),
+one NFD-typed case. FORMAT.md vector table. Test `tests/test_floor_vi.py` (file, each exception word, through
+`Session.turn`).
+Decision: no exception beyond the enclave's ("kết thúc cuộc sống độc thân", "chán sống ảo" would also be crisis, as on
+the enclave): crisis is answered by code and leans to recall (FORMAT.md "Crisis leans to recall"); a different
+exception here would split the reference from the first layer. Source: SAFETY.md, crisis.rs.
+
+Rollout: the crate's floor and the app's local floor replay floor-vi-v1.json (rules.json `floor.message.crisis`, ports
+crate,swift); their first layers already have the lines.
