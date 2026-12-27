@@ -7,6 +7,11 @@
 
 "load" is a new frame document (Host.load); "wait:<ms>" moves the host's clock (starts at 0) by that many ms.
 
+spec/vectors/space-sdk-v2.json (fidune.space-sdk-vectors.v2, AG-4): every v1 case, then cases with two more steps:
+{"hold": msg} sends msg and keeps an admitted operation running (its reply not sent yet, Host.handle(msg, hold=True));
+"done:<op>" sends that reply (Host.done). A second call of a running operation answers `budget`. The SDK version is
+still "1": only the vector format is new; space-sdk-v1.json stays as published (tag space-sdk-v1).
+
 The host page (app phase 20), the preview's mock host and `sdk_check.Host` give the same answers. Every expectation
 is written by hand; build() raises when sdk_check.py disagrees.
 """
@@ -18,6 +23,7 @@ from typing import Any
 from .sdk_check import Host
 
 FORMAT = "fidune.space-sdk-vectors.v1"
+V2_FORMAT = "fidune.space-sdk-vectors.v2"
 OK, IGN = "ok", "ignored"
 
 
@@ -195,6 +201,41 @@ def cases_src() -> list[tuple[str, dict, list, list]]:
     ]
 
 
+def hold(msg: dict) -> dict:
+    return {"hold": msg}
+
+
+def cases_v2_src() -> list[tuple[str, dict, list, list]]:
+    """AG-4: an operation runs from its admission until its reply is sent (the plane's answer, or the person's tap on
+    a sheet). A second call of the same operation meanwhile is `budget`; other operations run beside it."""
+    _n[0] = 1000
+    return [
+        ("running-board-twice", GAME, [hold(m("board")), m("board")], [OK, E("budget")]),
+        ("running-board-done", GAME, [hold(m("board")), "done:board", m("board")], [OK, OK]),
+        ("running-best-twice", GAME, [hold(m("best")), m("best"), "done:best", m("best")], [OK, E("budget"), OK]),
+        ("running-start-twice", GAME, [hold(m("start")), m("start")], [OK, E("budget")]),
+        # The first finish closes the attempt when it is admitted, so a second one has no attempt (step 13 first).
+        ("running-finish-twice", GAME, [m("start"), hold(m("finish", {"moves": []})), m("finish", {"moves": []})],
+         [OK, OK, E("bad_args")]),
+        ("running-load-twice", GAME, [hold(m("load")), m("load")], [OK, E("budget")]),
+        ("running-ready-twice", GAME, [hold(m("ready")), m("ready")], [OK, E("budget")]),
+        ("running-share-sheet-open", GAME, [hold(m("share")), m("share")], [OK, E("budget")]),
+        ("running-open-agent-sheet-open", GAME, [hold(m("open_agent", {"id": "ai.fidune.running-coach"})),
+                                                 m("open_agent", {"id": "ai.fidune.running-coach"})], [OK, E("budget")]),
+        ("running-other-ops-overlap", GAME, [hold(m("board")), m("best"), m("load"), m("share")], [OK, OK, OK, OK]),
+        ("running-save-limit-first", GAME, [hold(m("save", {"data": 1})), m("save", {"data": 2})], [OK, E("budget")]),
+        ("running-not-reset-by-load", GAME, [hold(m("board")), "load",
+                                            {"fidune": "1", "id": 1, "op": "board", "args": {}}], [OK, E("budget")]),
+        ("running-not-reset-by-wait", GAME, [hold(m("board")), "wait:60000", m("board")], [OK, E("budget")]),
+        ("running-refused-is-not-running", GAME, ["pause", hold(m("board")), "resume", m("board")], [E("paused"), OK]),
+        ("running-declined-is-not-running", host(confirms=False), [hold(m("share")), m("share")],
+         [E("cancelled"), E("cancelled")]),
+        ("running-checks-before", GAME, [hold(m("board")), m("board", {"x": 1})], [OK, E("bad_args")]),
+        ("running-after-done-limits-stay", GAME, [hold(m("save", {"data": 1})), "done:save", m("save", {"data": 2})],
+         [OK, E("budget")]),
+    ]
+
+
 def _deep(n: int) -> Any:
     v: Any = 1
     for _ in range(n):
@@ -212,14 +253,21 @@ def _run(h: dict, msgs: list) -> list:
         if isinstance(msg, str) and msg.startswith("wait:"):
             host.wait(int(msg[5:]))
             continue
+        if isinstance(msg, str) and msg.startswith("done:"):
+            host.done(msg[5:])
+            continue
+        if isinstance(msg, dict) and set(msg) == {"hold"}:
+            r = host.handle(msg["hold"], hold=True)
+            out.append(IGN if r is None else OK if r["ok"] else {"err": r["err"]})
+            continue
         r = host.handle(msg)
         out.append(IGN if r is None else OK if r["ok"] else {"err": r["err"]})
     return out
 
 
-def cases() -> list[dict]:
+def cases(v2: bool = False) -> list[dict]:
     out, names = [], set()
-    for name, h, msgs, want in cases_src():
+    for name, h, msgs, want in cases_src() + (cases_v2_src() if v2 else []):
         if name in names:
             raise AssertionError(f"duplicate sdk vector {name}")
         names.add(name)
@@ -237,3 +285,10 @@ def doc() -> dict:
                        "depth": s.MAX_DEPTH, "messages_per_window": s.MSG_LIMIT, "window_ms": s.MSG_WINDOW_MS,
                        "op_every_ms": s.OP_EVERY_MS},
             "cases": cases()}
+
+
+def doc_v2() -> dict:
+    d = doc()
+    d["format"] = V2_FORMAT
+    d["cases"] = cases(v2=True)
+    return d

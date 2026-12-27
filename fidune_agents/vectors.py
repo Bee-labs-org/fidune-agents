@@ -42,6 +42,8 @@ Writes:
                               (hosted_vectors.py, spec/hosted.md; the cloud's hosted-check.ts twin replays it)
   spec/vectors/space-sdk-v1.json fidune.space-sdk-vectors.v1: frame -> host messages -> ok | ignored | {err}
                               (sdk_vectors.py, spec/space-sdk.md; the app's host page and the preview mock replay it)
+  spec/vectors/space-sdk-v2.json fidune.space-sdk-vectors.v2: every v1 case, plus held operations ({"hold": msg},
+                              "done:<op>"): a second call of a running operation is `budget` (AG-4)
   spec/vectors/push-v1.json   fidune.push-vectors.v1: bundle files -> what `push` declares, cuts and sends through the
                               builder door, and the digest (push_vectors.py, spec/push.md; W4-05, SBA-08)
   spec/vectors/materials-v1.json fidune.materials-vectors.v1: extracted material text (pdf page texts, captions, sheet,
@@ -573,6 +575,7 @@ def build() -> dict[str, bytes]:
     files["hosted-v1.json"] = _dump(hosted_vectors.doc(), ascii_only=True)
     from . import sdk_vectors
     files["space-sdk-v1.json"] = _dump(sdk_vectors.doc(), ascii_only=True)
+    files["space-sdk-v2.json"] = _dump(sdk_vectors.doc_v2(), ascii_only=True)
     from . import push_vectors
     files["push-v1.json"] = _dump(push_vectors.doc(), ascii_only=True)
     from . import materials_vectors

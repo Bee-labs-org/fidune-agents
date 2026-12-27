@@ -1,6 +1,6 @@
 // The preview's mock Fidune host (spec/space-sdk.md): the checks of fidune_agents/sdk_check.py in JavaScript, plus
 // in-memory values for ok replies. Used by preview_host.html and, under Node, by tests/test_preview.py, which replays
-// spec/vectors/space-sdk-v1.json through it. No network, no storage; the clock is cfg.clock() (Date.now in the preview,
+// spec/vectors/space-sdk-v1.json and space-sdk-v2.json through it. No network, no storage; the clock is cfg.clock() (Date.now in the preview,
 // a test clock under Node) and only the rate limits read it. Lists and seen ops use own-property lookups only.
 (function (g) {
   "use strict";
@@ -59,6 +59,9 @@
     var clock = typeof cfg.clock === "function" ? cfg.clock : function () { return Date.now(); };
     var confirm = typeof cfg.confirm === "function" ? cfg.confirm : function () { return cfg.confirms !== false; };
     var windowStart = null, windowCount = 0, lastOp = new Map();
+    // AG-4: operations admitted whose reply has not been sent; a second call of one meanwhile is `budget` (the
+    // phone's host does the same). Not reset by a frame load.
+    var running = new Set();
     var self = { lastRule: null, rateLimited: 0 };
 
     function err(id, code, why) {
@@ -116,7 +119,11 @@
     self.load = function () { lastId = 0; paused = false; attemptOpen = false; joined = false; };
     self.pause = function () { paused = true; };
     self.resume = function () { paused = false; };
-    self.handle = function (msg) {
+    // The reply of a held operation was sent: it may run again.
+    self.done = function (op) { running.delete(op); };
+    // opts.hold: keep the admitted operation running until done(op) (the preview's host page answers after a delay,
+    // as the phone answers after the plane, so overlapping calls show in preview).
+    self.handle = function (msg, opts) {
       self.lastRule = null;
       if (!isObj(msg) || !("fidune" in msg)) return null;
       var id = msg.id;
@@ -139,10 +146,12 @@
       var problem = argsProblem(op, args);
       if (problem) return err(id, problem[0], problem[1]);
       if (OP_EVERY_MS.has(op) && lastOp.has(op) && now - lastOp.get(op) < OP_EVERY_MS.get(op)) return err(id, "budget");
+      if (running.has(op)) { self.lastRule = "SPC-11.running"; return { fidune: VERSION, re: id, ok: false, err: "budget" }; }
       if (CONFIRM.indexOf(op) >= 0 && !confirm(op, args)) return err(id, "cancelled");
       if (OP_EVERY_MS.has(op)) lastOp.set(op, now);
       if (op === "start") attemptOpen = true;
       else if (op === "finish") attemptOpen = false;
+      if (opts && opts.hold) running.add(op);
       return { fidune: VERSION, re: id, ok: true, value: value(op, args) };
     };
     return self;

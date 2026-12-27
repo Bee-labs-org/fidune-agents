@@ -9,6 +9,7 @@
   // The sandbox (preview_host.html) keeps scripts and the frame's own origin (another port, so never this page's);
   // no forms, pop-ups, top navigation or downloads. Sheets the person confirms (spec/space-sdk.md): window.confirm.
   var paused = false;
+  var REPLY_MS = 150;
   var host = FiduneMockHost.makeHost(Object.assign({}, cfg, {
     confirm: function (op, args) {
       return window.confirm(op === "share" ? "The game asks to share. Share?" : "The game asks to open " + args.id + ". Open?");
@@ -41,14 +42,19 @@
   window.addEventListener("message", function (e) {
     if (e.source !== frame.contentWindow || e.origin !== cfg.frameOrigin) return;  // only the bundle's frame
     var msg = e.data;
-    var reply = host.handle(msg);
+    var reply = host.handle(msg, { hold: true });
     if (!reply) return log("ignored a message that is not an SDK message");
     var op = msg && typeof msg.op === "string" ? msg.op : "?";
     if (reply.ok) {
       log("ok " + op + (op.indexOf("open_") === 0 ? " -> the app would open " + msg.args.id : ""));
-    } else {
-      log("REFUSED " + op + " " + reply.err + " " + (host.lastRule || ""), { op: op, err: reply.err, rule: host.lastRule });
+      // AG-4: the phone answers after the plane, and a second call of an operation still running is `budget`. The
+      // preview answers after REPLY_MS too, so a game that sends one before awaiting the other sees it here first.
+      return setTimeout(function () {
+        host.done(op);
+        frame.contentWindow.postMessage(reply, cfg.frameOrigin);
+      }, REPLY_MS);
     }
+    log("REFUSED " + op + " " + reply.err + " " + (host.lastRule || ""), { op: op, err: reply.err, rule: host.lastRule });
     frame.contentWindow.postMessage(reply, cfg.frameOrigin);
   });
 

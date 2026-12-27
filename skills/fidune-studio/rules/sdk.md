@@ -39,6 +39,8 @@ Every method returns a promise; a refusal rejects with an `Error` whose `code` i
   at most 4 attempts per 30 minutes, and 5 challenges a day. A refusal is `budget`: show "try again later" or
   nothing.
 - At most 50 messages a second (`rate_limited`); each message's arguments at most 16 KiB of plain JSON.
+- Await a call before you make the same call again: a second `save`, `board`, `start`... sent while the first is
+  still running is refused with `budget` (on the phone and in `preview`, which answers after a short delay too).
 - `open_agent`, `open_booking` and `share` show Fidune's confirmation sheet; a person who declines gives `cancelled`:
   do nothing, and never ask again in a loop.
 - A message never carries who the person is, a key, a price or an id the frame could forge; Fidune fills them in.
