@@ -183,6 +183,9 @@ def _validate_one(path: str, args, label: bool) -> int:
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
     print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    from .schema_revs import min_schema_rev
+    rev = min_schema_rev(m)
+    print(f"    schema revision: {rev if rev is not None else '-'} (the lowest frozen revision that accepts it; AG-2)")
     return 0
 
 

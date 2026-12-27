@@ -777,6 +777,18 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SPK-03.control`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
+### Frozen schema revisions (AG-2)
+
+The `format` string `fidune.agent.v1` stays while its schema grows, so the revision is told apart in another way.
+`spec/schemas/rev<N>/` holds `fidune-agent-v1.schema.json` and `fidune-form-v1.schema.json` byte for byte as they were at
+the tag `schema-rev<N>` (N = 2..5; revision 5 is the present one: the live schema equals `spec/schemas/rev5/`, and a
+schema change adds `rev6/`). `fidune_agents/schema_revs.py` `min_schema_rev(package)` is the lowest revision whose
+frozen agent schema accepts the manifest, or none (a field no revision knows: a broken package, or one for a newer
+app than any revision). Revision 2 is the oldest frozen one, so 2 means any reader. `validate` prints it. The plane
+stamps it at submit (cloud plan P-12) and a reader older than it answers "needs a newer app" instead of a schema
+error. Vectors: `spec/vectors/schema-revs-v1.json` (every valid agent case of `schema-rev2..5-v1.json`, the reference
+bundles, and patched ones), with each revision's tag, git blob id and file sums.
+
 ### Schema revision 2 (2026-12-19, W2-04)
 
 One additive revision of `fidune.agent.v1` for the whole of wave 2 (one EIF): the `format` string stays, every new
@@ -1277,6 +1289,7 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
 | `floor-long-v1.json` | `{"format": "fidune.floor-long-vectors.v1", "spec", "max_text_chars", "cases": [{name, profile, min_age, parts: [[piece, count]], chars, expect: {unread, notices, stop, code_reply, age_status}, why}]}`: the text is each piece repeated `count` times, `chars` code points; `check(text, profile, min_age, false)`; written by hand |
 | `canonical-json-v1.json` | `{"format": "fidune.canonical-json-vectors.v1", "spec", "cases": [{name, json, expect: {canonical, sha256} \| {refused: true}, why}]}`: parse `json` with the language's JSON parser, write it canonically; the text must be `canonical` (sha256 of its UTF-8 bytes) or the parser or writer must refuse; written by hand |
+| `schema-revs-v1.json` | `{"format": "fidune.schema-revs-vectors.v1", "spec", "present", "revisions": [{rev, tag, git_blob, files: {name: sha256}}], "cases": [{name, bundle: {file, case} \| {base, patch?}, expect: revision \| null, why}]}`: `min_schema_rev(manifest)`; written by hand |
 | `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
 | `schema-rev3-v1.json` | Package schema revision 3: the same shape; a bundle may carry files (a program, recipes); `supersedes` names the frozen revision 2 cases a revision 3 reader skips |
 | `review-gates-v1.json` | `{"format": "fidune.review-gates-vectors.v1", "cases": [{name, gates_text, manifest, expect: {rules}, why}]}`: `gates.problems(manifest, gates.parse(gates_text))` in order |

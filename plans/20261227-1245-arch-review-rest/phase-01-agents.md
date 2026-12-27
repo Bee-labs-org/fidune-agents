@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-5 done; items 6-10 to do.
+Status: items 1-6 done; items 7-10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -156,3 +156,31 @@ Decisions:
 
 Rollout: the cloud lane replays canonical-json-v1.json in the portal (`portal/lib/bundle.js` `dumpJson`: already the
 rule; check `1e21`, `1e23`, key order, lone surrogates) and in the crate's writer if it has one.
+
+## 6. AG-2, schema revisions (this repo's part)
+
+Still held: no `spec/schemas/`, no `min_schema_rev`; the revisions existed only as tags (`schema-rev2`..`schema-rev5`).
+
+Done: `spec/schemas/rev2..rev5/` (`fidune-agent-v1.schema.json`, `fidune-form-v1.schema.json`), byte copies of
+the files at each tag (git blob ids recorded in `schema_revs.REVISIONS` and in the vector file, checked by
+`vectors --check` and the test). `fidune_agents/schema_revs.py` `min_schema_rev(package)`; `validate` prints
+"schema revision: N". `spec/vectors/schema-revs-v1.json` (`fidune.schema-revs-vectors.v1`, 84 cases: every valid
+agent case of `schema-rev2..5-v1.json` by reference, five parity bundles, six patched ones; answers 2, 3, 4, 5 and
+none). `spec/FORMAT.md` "Frozen schema revisions (AG-2)". `.gitattributes` `spec/schemas/** -text`.
+
+Decisions:
+- The present revision is 5: the live agent and form schemas equal the `schema-rev5` files byte for byte, so no
+  "present" folder apart from `rev5/` (a duplicate would drift). `tests/test_schema_revs.py` fails when the live
+  schema changes without a new `rev<N>/` and `PRESENT`.
+- A revision is of `fidune.agent.v1` only (spec/FORMAT.md "Schema revision 2..5" are revisions of that format);
+  experiences, hosted, offer, publication and sponsor documents have their own `format` ids and are not frozen
+  here. `min_schema_rev` raises on another format.
+- Schema only: the lowest revision whose frozen schema accepts the manifest. Code rules that changed with a revision
+  are in that revision's own vector file. The form schema is the same at every tag, so forms cannot change the
+  answer (a test fails if a revision ever changes it).
+- No revision 1 folder: there is no tag for it; 2 is the oldest frozen revision and every revision 1 package
+  passes it (revision 2 is additive, FORMAT.md), so 2 means any reader.
+
+Rollout: the crate ports `min_schema_rev` with the frozen schemas from `spec/schemas/` and replays
+schema-revs-v1.json; the plane stamps the revision at submit (cloud P-12); the app answers "needs a newer app" for a
+revision above its own.
