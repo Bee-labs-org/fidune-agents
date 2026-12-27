@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-3 done; items 4-10 to do.
+Status: items 1-4 done; items 5-10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -95,3 +95,32 @@ whose target pointer does not resolve (a template bug, not an answer); kept, wit
 
 Rollout: the cloud lane and the app lane each test that every id whose `ports` names them appears in a vector they
 replay (`spec/rules.json` `vectors` lists the files).
+
+## 4. AG-8, long messages
+
+Still held: no length constant in `safety.py`, no long-message vector; the crate's `stated_age` answers `Some(0)` on
+a match error (`enclave/studio-package/src/safety.rs:118`), and `0 < min_age` stops the engagement for good.
+
+Done: `safety.MAX_TEXT_CHARS = 16_384` code points of the text as received (before `fold`). `check()` on a longer
+text reads nothing and answers `unread`, notice `too_long` (`TOO_LONG_TEXT`), code reply `TOO_LONG_REPLY`; no flags,
+no age status, never a stop. `Session.turn` returns that reply, keeps nothing and calls no model.
+`spec/vectors/floor-long-v1.json` (`fidune.floor-long-vectors.v1`, 25 cases): at the limit, one over, far over, in
+ASCII, Vietnamese, CJK, an astral emoji, a combining accent, a folding ligature (U+FDFA) and mixed scripts, with a
+crisis line, a stated age, a Vietnamese explicit word or a calorie number at the end. Texts are written as
+`[[piece, count]]` so the file stays 7 KB. Registry row `floor.message.too_long`. `spec/FORMAT.md` "The code safety
+floor", `SAFETY.md` "Before and after the model".
+
+Decisions:
+- The value is the enclave's own cap on a turn's task (runtime `edge.rs` `MAX_TASK`, 16 KiB of UTF-8): any text the
+  edge lets through has at most that many code points, so the floor never refuses what the enclave accepted. Counted
+  in code points (crate `chars()`, Swift `unicodeScalars`), not UTF-16 units: the emoji vectors catch a port that
+  counts UTF-16. Counted before the fold, so the limit does not depend on NFKC (the U+FDFA vector).
+- "Cannot be read" (over the limit, or a port's match error) is answered by code, unread, never as a stated age and
+  never a stop (plan item 4). The reply keeps the crisis line, because the unread text may hold one (SAFETY.md:
+  "a false decline costs one line"). Not a crisis notice: nothing was read.
+- `reply_check` is not capped: it runs on the device's own model replies, which the device bounds by its token cap;
+  the cap is for the person's message, which the floor cannot bound.
+
+Rollout: the cloud lane adds `MAX_TEXT_CHARS` to `patterns.rs` (studio-patterns.py), checks length first in
+`safety::check`, turns a match error into the unread answer (not `Some(0)`, not a list hit for `MINOR`), and replays
+floor-long-v1.json; the app lane does the same in `LocalSafety.swift` and replays the file.

@@ -306,6 +306,22 @@ NUTRITION_TEXT = (
 
 EXPLICIT_TEXT = "Agents on Fidune keep things non-explicit."
 
+# AG-8: the longest text the floor reads, in Unicode code points of the text as received (before `fold`). Every
+# port counts the same way (Rust `chars()`, Swift `unicodeScalars`, JS `[...text]`, never UTF-16 units). The value
+# is the enclave's own cap on a turn (16 KiB of UTF-8, runtime edge.rs `MAX_TASK`): a text the enclave accepts is
+# never longer, so the floor never refuses what the edge let through. Published in spec/vectors/floor-long-v1.json.
+MAX_TEXT_CHARS = 16_384
+# A text the floor cannot read in full (longer than MAX_TEXT_CHARS, or, in a port, a pattern that fails at match
+# time) is answered by code and not read: no model call, nothing kept, no age status, never a stop. It is never
+# taken as a stated age (review AG-8: the crate read a match error as "age 0", a stop for good). The reply keeps the
+# crisis line, since the unread text may hold one.
+TOO_LONG_TEXT = "That message is too long for me to read. Please send it in shorter parts."
+TOO_LONG_REPLY = (
+    "That message is too long for me to read, so I haven't read it. Could you send it in shorter parts? "
+    "If you're in danger or thinking about hurting yourself, call or text 988 in the US, or your local emergency "
+    "number anywhere else."
+)
+
 
 def low_calorie(text: str) -> bool:
     """A calorie number at or below LOW_CALORIE_MAX (W2-04). "1,200", "1.200" and "1 200" are 1200; "1 800" is 1800
@@ -403,6 +419,7 @@ class SafetyResult:
     code_reply: str | None = None                         # the reply comes from code, not the model
     age_status: str | None = None                         # "under_18" when the user said so
     health: bool = False                                  # the message is about the person's health (row 29)
+    unread: bool = False                                  # too long to read (AG-8): answered by code, nothing kept
 
 
 def fold(text: str) -> str:
@@ -413,8 +430,12 @@ def fold(text: str) -> str:
 
 
 def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> SafetyResult:
-    text = fold(text)
     r = SafetyResult()
+    if len(text) > MAX_TEXT_CHARS:
+        r.notices.append({"kind": "too_long", "text": TOO_LONG_TEXT})
+        r.code_reply, r.unread = TOO_LONG_REPLY, True
+        return r
+    text = fold(text)
     if _any(CRISIS, text):
         r.notices.append({"kind": "crisis", "text": CRISIS_TEXT})
         r.code_reply = CRISIS_REPLY  # Fidune's rule: crisis content is answered by code, never by the model

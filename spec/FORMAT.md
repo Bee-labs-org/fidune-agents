@@ -1135,7 +1135,11 @@ or plain text, with caps, and A2UI messages map onto it through an allow-list. S
 `fidune_agents/safety.py` `check(text, profile, min_age, romantic)` runs before any model call, in Python, in the
 cloud enclave (Rust crate `enclave/studio-package`, `patterns.rs` + `safety.rs`) and on the device (the app calls the
 same crate through StudioPackageCore). A `health` notice on a `fitness` agent means no session that turn; on a
-`nutrition` agent, no meal plan. W2-04a (2026-12-19) added, all case-insensitive:
+`nutrition` agent, no meal plan. The floor reads a text of at most `MAX_TEXT_CHARS` (16,384) Unicode code points,
+counted as received, before the fold (AG-8; the enclave's own cap on a turn, 16 KiB of UTF-8). A longer text, or one a
+port's pattern fails on at match time, is not read: the notice `too_long` and the code reply `TOO_LONG_REPLY` (which
+keeps the crisis line), no model call, nothing kept, no age status and never a stop; it is never read as a stated age.
+Vectors: `spec/vectors/floor-long-v1.json`. W2-04a (2026-12-19) added, all case-insensitive:
 
 - `fitness`: joint pain with running or training (a joint word, a pain word and an activity word in one clause),
   limping, pain that changes the stride, heat illness (stopped sweating, heat exhaustion, heatstroke, lightheaded),
@@ -1261,6 +1265,7 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal, started?}, moves, expect}` or `{…, refused: "moves" \| "env" \| "window" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
 | `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
 | `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
+| `floor-long-v1.json` | `{"format": "fidune.floor-long-vectors.v1", "spec", "max_text_chars", "cases": [{name, profile, min_age, parts: [[piece, count]], chars, expect: {unread, notices, stop, code_reply, age_status}, why}]}`: the text is each piece repeated `count` times, `chars` code points; `check(text, profile, min_age, false)`; written by hand |
 | `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
 | `schema-rev3-v1.json` | Package schema revision 3: the same shape; a bundle may carry files (a program, recipes); `supersedes` names the frozen revision 2 cases a revision 3 reader skips |
 | `review-gates-v1.json` | `{"format": "fidune.review-gates-vectors.v1", "cases": [{name, gates_text, manifest, expect: {rules}, why}]}`: `gates.problems(manifest, gates.parse(gates_text))` in order |

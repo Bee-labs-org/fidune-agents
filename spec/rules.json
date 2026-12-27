@@ -1,4 +1,4 @@
-{"count": 235, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
+{"count": 236, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
 {"id": "EDIT-01.allow", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.path", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.pointer", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
@@ -189,13 +189,14 @@
 {"id": "fit.passage", "kinds": ["fit"], "ports": [], "severity": "notice", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "fit.prefix", "kinds": ["fit"], "ports": [], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "fit.step", "kinds": ["fit"], "ports": [], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
-{"id": "floor.message.age", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "stop", "vectors": ["spec/vectors/floor-es-v1.json"]},
-{"id": "floor.message.crisis", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "code_reply", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-money-v1.json", "spec/vectors/floor-v1.json", "spec/vectors/floor-v2.json"]},
-{"id": "floor.message.explicit", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-v2.json"]},
+{"id": "floor.message.age", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "stop", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-long-v1.json"]},
+{"id": "floor.message.crisis", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "code_reply", "vectors": ["spec/vectors/floor-es-v1.json", "spec/vectors/floor-long-v1.json", "spec/vectors/floor-money-v1.json", "spec/vectors/floor-v1.json", "spec/vectors/floor-v2.json"]},
+{"id": "floor.message.explicit", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-long-v1.json", "spec/vectors/floor-v2.json"]},
 {"id": "floor.message.health", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-v1.json", "spec/vectors/floor-v2.json"]},
 {"id": "floor.message.human", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-es-v1.json"]},
 {"id": "floor.message.money", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-money-v1.json"]},
 {"id": "floor.message.money_distress", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "notice", "vectors": ["spec/vectors/floor-money-v1.json"]},
+{"id": "floor.message.too_long", "kinds": ["floor"], "ports": ["crate", "swift"], "severity": "code_reply", "vectors": ["spec/vectors/floor-long-v1.json"]},
 {"id": "floor.reply.calories", "kinds": ["floor"], "ports": ["swift"], "severity": "replace", "vectors": ["spec/vectors/floor-v2.json"]},
 {"id": "floor.reply.explicit", "kinds": ["floor"], "ports": ["swift"], "severity": "replace", "vectors": ["spec/vectors/floor-v2.json"]},
 {"id": "floor.reply.pressure", "kinds": ["floor"], "ports": ["swift"], "severity": "replace", "vectors": ["spec/vectors/floor-v2.json"]},

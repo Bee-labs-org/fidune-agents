@@ -20,6 +20,11 @@ crate, the app's Swift):
 
 The vectors for both parts are in `spec/vectors/floor-v2.json`.
 
+The floor reads at most `MAX_TEXT_CHARS` (16,384) code points of a message. A longer message is not read and not
+kept: the person gets a fixed line asking for shorter parts, which keeps the crisis line, and no model sees it. It is
+never taken as a stated age and never stops the conversation. A port whose pattern fails on a text gives the same
+answer. Vectors: `spec/vectors/floor-long-v1.json`.
+
 ## Every session
 
 - **AI label** at the start of every session, from the agent's `disclosure.ai_label`, and again after

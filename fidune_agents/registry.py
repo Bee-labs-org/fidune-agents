@@ -265,6 +265,7 @@ floor.message.human       floor                     notice  crate,swift
 floor.message.health      floor                     notice  crate,swift
 floor.message.money       floor                     notice  crate,swift
 floor.message.money_distress floor                  notice  crate,swift
+floor.message.too_long    floor                     code_reply crate,swift
 floor.reply.explicit      floor                     replace swift
 floor.reply.pressure      floor                     replace swift
 floor.reply.calories      floor                     replace swift

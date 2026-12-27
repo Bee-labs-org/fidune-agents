@@ -157,6 +157,10 @@ class Session:
         profile = "companion" if self._is_companion() else m.get("safety", {}).get("profile", "general")
         check = safety.check(text, profile, m["audience"]["min_age"], romantic)
         result.notices.extend(check.notices)
+        if check.unread:
+            # AG-8: a text too long for the floor is answered by code and neither read, kept nor sent to a model.
+            result.reply = check.code_reply
+            return result
         if check.age_status:
             inst["age_status"] = check.age_status
         if check.stop:

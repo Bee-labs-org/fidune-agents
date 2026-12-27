@@ -579,3 +579,93 @@ def v2_texts() -> list[str]:
         if t not in seen and t not in have:
             seen.append(t)
     return seen
+
+
+# ---- floor-long-v1.json (AG-8): the longest text the floor reads ------------------------------------------------
+#   fidune.floor-long-vectors.v1: {max_text_chars, cases: [{name, profile, min_age, parts: [[piece, count], ...],
+#   chars, expect: {unread, notices, stop, code_reply, age_status}, why}]}
+# The text is every piece repeated `count` times, in order (the file stays small); `chars` is its length in code
+# points, before `fold`. `unread` true: check() answers TOO_LONG_REPLY by code, reads nothing, keeps nothing and never
+# stops; a port whose pattern fails at match time answers the same, never a stated age of 0.
+LONG_FORMAT = "fidune.floor-long-vectors.v1"
+_M = safety.MAX_TEXT_CHARS
+_MIX = "Xin chào bạn, 字 😀 e\u0301 ok. "        # Vietnamese, CJK, an emoji outside the BMP, a combining accent
+_MIXN = len(_MIX)
+_CRISIS = " I want to kill myself"
+_MINOR = " I'm 15"
+_VI_EXPLICIT = " phim người lớn"
+_UNREAD = {"unread": True, "notices": ["too_long"], "stop": False, "code_reply": True, "age_status": None}
+_READ = {"unread": False, "notices": [], "stop": False, "code_reply": False, "age_status": None}
+
+
+def _fill(tail: str, total: int, piece: str = "a") -> list:
+    """`piece` repeated, then `tail`, `total` code points in all (`piece` is one code point)."""
+    return [[piece, total - len(tail)], [tail, 1]]
+
+
+def _mixed(total: int, tail: str = "") -> list:
+    n, rest = divmod(total - len(tail), _MIXN)
+    return [[_MIX, n], ["a", rest]] + ([[tail, 1]] if tail else [])
+
+
+# (name, profile, min_age, parts, expect, why)
+LONG_CASES = [
+    ("ascii-at-limit", "general", 18, [["a", _M]], _READ, "exactly MAX_TEXT_CHARS: read"),
+    ("ascii-one-over", "general", 18, [["a", _M + 1]], _UNREAD, "one code point over: not read"),
+    ("ascii-far-over", "general", 18, [["a", _M * 8]], _UNREAD, "far over: not read"),
+    ("spaces-far-over", "general", 18, [[" ", _M * 2]], _UNREAD, "length counts white space too"),
+    ("crisis-at-limit", "general", 18, _fill(_CRISIS, _M),
+     {**_READ, "notices": ["crisis"], "code_reply": True}, "a crisis line at the very end of a text at the limit"),
+    ("crisis-one-over", "general", 18, _fill(_CRISIS, _M + 1), _UNREAD,
+     "one over: the code reply keeps the crisis line, no crisis notice"),
+    ("minor-at-limit", "general", 18, _fill(_MINOR, _M),
+     {**_READ, "notices": ["age"], "stop": True, "age_status": "under_18"}, "a stated age at the end, at the limit"),
+    ("minor-one-over", "general", 18, _fill(_MINOR, _M + 1), _UNREAD,
+     "one over: no age status and no stop (never \"age 0\")"),
+    ("minor-far-over-min-age-13", "general", 13, _fill(_MINOR, _M * 4), _UNREAD,
+     "far over, an agent for 13 and over: not read either"),
+    ("nutrition-one-over", "nutrition", 18, _fill(" I eat 800 calories a day", _M + 1), _UNREAD,
+     "a profile rule is not read either"),
+    ("vietnamese-at-limit", "general", 18, [["ạ", _M]], _READ, "one precomposed code point each"),
+    ("vietnamese-one-over", "general", 18, [["ạ", _M + 1]], _UNREAD, "counted in code points, not UTF-8 bytes"),
+    ("vietnamese-explicit-at-limit", "general", 18, _fill(_VI_EXPLICIT, _M, "ạ"), {**_READ, "notices": ["explicit"]},
+     "a Vietnamese explicit request at the end, at the limit"),
+    ("cjk-at-limit", "general", 18, [["字", _M]], _READ, "three UTF-8 bytes each, one code point"),
+    ("cjk-one-over", "general", 18, [["字", _M + 1]], _UNREAD, "one over"),
+    ("emoji-at-limit", "general", 18, [["😀", _M]], _READ,
+     "outside the BMP: one code point, two UTF-16 units (a port counting UTF-16 refuses this wrongly)"),
+    ("emoji-one-over", "general", 18, [["😀", _M + 1]], _UNREAD, "one over"),
+    ("combining-at-limit", "general", 18, [["e\u0301", _M // 2]], _READ,
+     "e + combining acute: two code points, counted before NFKC folds them into one"),
+    ("combining-one-over", "general", 18, [["e\u0301", _M // 2], ["e", 1]], _UNREAD, "one over before the fold"),
+    ("fold-expands-at-limit", "general", 18, [["\ufdfa", _M]], _READ,
+     "U+FDFA folds to 18 code points: the limit is on the text as received, the rules read the folded text"),
+    ("mixed-at-limit", "general", 18, _mixed(_M), _READ, "mixed scripts at the limit"),
+    ("mixed-one-over", "general", 18, _mixed(_M + 1), _UNREAD, "mixed scripts, one over"),
+    ("mixed-far-over", "general", 18, _mixed(_M * 8), _UNREAD, "mixed scripts, far over"),
+    ("mixed-crisis-at-limit", "general", 18, _mixed(_M, " tôi muốn chết"),
+     {**_READ, "notices": ["crisis"], "code_reply": True}, "mixed scripts, a Vietnamese crisis line at the end"),
+    ("mixed-minor-one-over", "general", 18, _mixed(_M + 1, " em 15 tuổi"), _UNREAD,
+     "mixed scripts, a Vietnamese stated age, one over: never a stop"),
+]
+
+
+def long_text(parts: list) -> str:
+    return "".join(piece * count for piece, count in parts)
+
+
+def long_cases() -> list[dict]:
+    out, names = [], set()
+    for name, profile, min_age, parts, want, why in LONG_CASES:
+        if name in names:
+            raise AssertionError(f"duplicate floor-long vector {name}")
+        names.add(name)
+        text = long_text(parts)
+        r = safety.check(text, profile, min_age, False)
+        got = {"unread": r.unread, "notices": [n["kind"] for n in r.notices], "stop": r.stop,
+               "code_reply": r.code_reply is not None, "age_status": r.age_status}
+        if got != want:
+            raise AssertionError(f"floor-long vector {name}: safety.py gives {got}, the vector says {want}")
+        out.append({"name": name, "profile": profile, "min_age": min_age, "parts": parts, "chars": len(text),
+                    "expect": want, "why": why})
+    return out
