@@ -18,7 +18,9 @@
 #   a hosted kit (folder with bundle/hosted.json and entry/experience.json, as the starters): both of the above, and
 #     the entry must name this bundle's digest (SPC-08.release).
 # With --space, the Space is validated too and every entry and house item must be one of its experiences.
-# Needs Python 3.10 or newer.
+# Needs Python 3.10 or newer. Python runs from the skill's own folder, with every path made absolute first: run from the
+# creator's folder, `python3 -m` would put that folder first on the import path, and a file there named like a module
+# (`json.py`, a `fidune_agents/` folder) would run instead (review AG-9). Python 3.11+ also gets -P (no such path).
 set -u
 SPACE=""
 if [ "${1:-}" = "--space" ]; then
@@ -31,7 +33,15 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 HERE=$(cd "$(dirname "$0")" && pwd)
+SKILL_ROOT=$(cd "$HERE/.." && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
+abs() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$PWD" "$1" ;; esac; }
+[ -n "$SPACE" ] && SPACE=$(abs "$SPACE")
+n=$#
+for item in "$@"; do set -- "$@" "$(abs "$item")"; done
+shift "$n"
+case "${PYTHON:-}" in /*|"") ;; */*) PYTHON=$(abs "$PYTHON") ;; esac  # a relative PYTHON=venv/bin/python3
+cd "$SKILL_ROOT" || exit 2
 if [ -d "$ROOT/fidune_agents" ]; then  # inside a clone of fidune-agents: use its reference runner
   PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
   export PYTHONPATH
@@ -45,32 +55,35 @@ if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'; t
   echo "Python 3.10 or newer is needed; $PY is $("$PY" -c 'import platform; print(platform.python_version())'). Set PYTHON=/path/to/python3.10+." >&2
   exit 2
 fi
-if ! "$PY" -c "import fidune_agents" 2>/dev/null; then
+if "$PY" -P -c '' 2>/dev/null; then PY_SAFE=-P; else PY_SAFE=""; fi
+# shellcheck disable=SC2086 # PY_SAFE is one flag or empty
+py() { "$PY" $PY_SAFE "$@"; }
+if ! py -c "import fidune_agents" 2>/dev/null; then
   echo "The fidune_agents runner is missing: pip install <path to your fidune-agents clone>" >&2
   exit 2
 fi
 status=0
 if [ -n "$SPACE" ]; then
   echo "== $SPACE (Space)"
-  "$PY" -m fidune_agents validate --strict --pii "$SPACE" || status=1
+  py -m fidune_agents validate --strict --pii "$SPACE" || status=1
 fi
 hosted() {  # $1 = bundle folder, $2 = entry folder or ""
-  "$PY" -m fidune_agents validate "$1" || status=1
+  py -m fidune_agents validate "$1" || status=1
   if [ -n "$2" ] && [ -n "$SPACE" ]; then
-    "$PY" -m fidune_agents preview --check "$1" --experience "$2" --space "$SPACE" || status=1
+    py -m fidune_agents preview --check "$1" --experience "$2" --space "$SPACE" || status=1
   elif [ -n "$2" ]; then
-    "$PY" -m fidune_agents preview --check "$1" --experience "$2" || status=1
+    py -m fidune_agents preview --check "$1" --experience "$2" || status=1
   elif [ -n "$SPACE" ]; then
-    "$PY" -m fidune_agents preview --check "$1" --space "$SPACE" || status=1
+    py -m fidune_agents preview --check "$1" --space "$SPACE" || status=1
   else
-    "$PY" -m fidune_agents preview --check "$1" || status=1
+    py -m fidune_agents preview --check "$1" || status=1
   fi
 }
 for item in "$@"; do
   if [ -d "$item" ] && [ -f "$item/bundle/hosted.json" ]; then
     echo "== $item (hosted kit)"
     if [ -f "$item/entry/experience.json" ]; then
-      "$PY" -m fidune_agents validate --strict --pii "$item/entry" || status=1
+      py -m fidune_agents validate --strict --pii "$item/entry" || status=1
       hosted "$item/bundle" "$item/entry"
     else
       echo "  - entry/experience.json is missing: a Space lists a hosted bundle through its entry"
@@ -82,29 +95,29 @@ for item in "$@"; do
     hosted "$item" ""
   elif [ -d "$item" ] && { [ -f "$item/experience.json" ] || [ -f "$item/space.json" ]; }; then
     echo "== $item (experience)"
-    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+    py -m fidune_agents validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && [ -f "$item/userspace.json" ]; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.userspace\.v1"' "$item"; }; then
     echo "== $item (personal Space: the owner enters it in the Fidune app; nothing is uploaded)"
-    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+    py -m fidune_agents validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && [ -f "$item/launch-kit.json" ]; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.launch-kit\.v1"' "$item"; }; then
     echo "== $item (launch kit: the creator posts it; Fidune never does)"
-    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+    py -m fidune_agents validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && { [ -f "$item/publication.json" ] || [ -f "$item/offer.json" ]; }; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.(publication|offer)\.v1"' "$item"; }; then
     echo "== $item (Space record)"
-    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
+    py -m fidune_agents validate --strict --pii "$item" || status=1
   else
     echo "== $item"
-    "$PY" -m fidune_agents validate --strict --pii "$item" || status=1
-    "$PY" -m fidune_agents fit "$item" || status=1
-    out=$("$PY" -m fidune_agents test "$item" 2>&1); rc=$?
+    py -m fidune_agents validate --strict --pii "$item" || status=1
+    py -m fidune_agents fit "$item" || status=1
+    out=$(py -m fidune_agents test "$item" 2>&1); rc=$?
     printf '%s\n' "$out" | grep -v '^PASS ' || true
     [ "$rc" -eq 0 ] || status=1
     # The same pre-check staff run before a submit: money lints, the required safety scenarios (crisis, under 18,
     # "are you human?"), no unexpected pass of an xfail scenario, and the code safety floor's pending rules.
-    "$PY" -m fidune_agents submit "$item" || status=1
+    py -m fidune_agents submit "$item" || status=1
   fi
 done
 if [ "$status" -eq 0 ]; then echo "CHECKS PASSED (local only; nothing was uploaded, submitted or published)"; else echo "CHECKS FAILED"; fi

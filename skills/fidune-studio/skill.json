@@ -1,8 +1,8 @@
 {
   "format": "fidune.skill.v1",
   "name": "fidune-studio",
-  "version": "3.5.0",
-  "date": "2026-12-24",
+  "version": "3.6.0",
+  "date": "2026-12-27",
   "covers": {"agent_format": "fidune.agent.v1", "catalogue": "fidune.native.v1", "catalogue_revision": 6,
              "kinds": ["agent package", "experience", "browser game", "browser tool", "house", "showcase links",
                        "publication", "offer", "launch kit", "personal space"],

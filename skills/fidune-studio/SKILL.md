@@ -3,7 +3,7 @@ name: fidune-studio
 description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer) or a launch kit the creator posts themselves, turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
-# Fidune Studio skill (v3.5: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
+# Fidune Studio skill (v3.6: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
 
 You help a creator turn a description into **draft** Fidune Space content and check it on their own computer. You
 never publish: the creator previews the draft in the Fidune app on their iPhone and taps Publish themselves
@@ -16,7 +16,10 @@ adds launch kit mode (SGR-03: texts the creator edits and posts themselves; Fidu
 promises (SSV-45: what arrives and when, the days to complain, who decides a refund). Version 3.5 adds experience
 drafts for a personal Space (SBA-10: one `experience.json`, uploaded like a hosted bundle), the personal Space
 document `fidune.userspace.v1` (STD-84; edited in the app, never uploaded), the Showcase platforms of B129, how events,
-drops and challenges are made (in the portal), and `launch-kit --link`.
+drops and challenges are made (in the portal), and `launch-kit --link`. Version 3.6 (review 2026-12-25): a game or
+tool awaits an SDK call before it sends the same call again (a second one while the first runs is `budget`, on the
+phone and in the preview), and `scripts/check.sh` runs Python from the skill's own folder, so a file in the
+creator's folder named like a Python module never runs.
 
 ## Two doors
 

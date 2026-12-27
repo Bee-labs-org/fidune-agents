@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-7 done; items 8-10 to do.
+Status: items 1-8 done; items 9-10 to do.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -210,3 +210,28 @@ Decisions:
 
 Rollout: the cloud's `hosted-check.ts` replays hosted-network-v1.json (same answers, misses included); the app's
 player tests can take the built forms as probes.
+
+## 8. AG-9, a creator's own machine
+
+Still held: `serve.py` read no Host header and no Origin (`do_GET` and `do_POST` answered any Host); `check.sh`
+ran `python3 -m fidune_agents` from the creator's folder, so that folder came first on the import path.
+
+Done:
+- `serve.py`: every request whose Host is not `127.0.0.1:<port>` or `localhost:<port>` gets 421 (`preview.Preview.host_ok`,
+  the preview's own check); a POST with an Origin other than the server's own, or `Sec-Fetch-Site: cross-site` /
+  `same-site`, gets 403. A client that is not a browser (no Origin, no Sec-Fetch-Site) is not refused by the second
+  check; the `X-Fidune-User` rule is unchanged. Test `tests/test_serve_host.py` (a real server, raw Host headers).
+- `skills/fidune-studio/scripts/check.sh`: item, `--space` and a relative `PYTHON` are made absolute, then the
+  script changes to the skill's root before any Python runs, and passes `-P` where Python has it (3.11+). Test
+  `tests/test_skill_check_isolated.py`: a creator folder holding `fidune_agents/` and `json.py` that would print a
+  mark; the mark never prints and the checks pass (the same test fails on the old script: the mark printed).
+- Skill version 3.6.0 (2026-12-27) for this and item 2's `rules/sdk.md` line: `skill.json`, `evals/requests.json`,
+  `SKILL.md`, `SHA256SUMS`; `tests/test_skill.py` expects 3.6.0.
+
+Decisions:
+- Same-site is refused too: another port on 127.0.0.1 is same-site and is the usual local attacker (plan item 8:
+  "refuse a browser's cross-site POST"; the preview refuses any Origin but its own, preview.py review L5).
+- A reverse proxy in front of `serve` must send Host `127.0.0.1:<port>`; serve.py's docstring says so.
+- No skill tag: tags are not this lane's (brief).
+
+Rollout: the cloud copies the skill 3.6.0 (control-plane assets, `scripts/sync-studio-fixtures.sh --skill`).

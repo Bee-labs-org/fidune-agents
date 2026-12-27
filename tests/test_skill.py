@@ -155,9 +155,11 @@ class SkillV2Files(unittest.TestCase):
         3.3.0 (2026-12-22): the course and booking review gates are open; the rules say so (same kinds and tasks).
         3.4.0 (2026-12-24): launch kit mode (SGR-03, kind "launch kit", format launch_kit v1) and an offer's three
         promises (SSV-45). 3.5.0 (2026-12-24): experience drafts for a personal Space (SBA-10, builder-wire v1.5), the
-        personal Space document (STD-84, kind "personal space", format userspace v1), B129 Showcase platforms, events."""
+        personal Space document (STD-84, kind "personal space", format userspace v1), B129 Showcase platforms, events.
+        3.6.0 (2026-12-27): await an SDK call before the same call again (AG-4); check.sh runs from the skill root
+        (AG-9); same kinds, tasks and formats."""
         m = self.meta
-        self.assertEqual(m["version"], "3.5.0")
+        self.assertEqual(m["version"], "3.6.0")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
