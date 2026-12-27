@@ -32,7 +32,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import __version__, schema
+from . import __version__, canonical, schema
 from .paths import SPEC
 
 FORMAT = "fidune.scenario-report.v1"
@@ -147,7 +147,9 @@ def build(pkg, results: list[dict], problems: list[Problem], bundle_sha256: str,
 
 
 def dumps(doc: dict) -> bytes:
-    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    """The report's bytes: canonical JSON (canonical.py, AG-6 / A-S3; the same bytes as before for every report this
+    runner writes, spec/vectors/scenario-report-v*)."""
+    return canonical.encode(doc)
 
 
 def encode(doc: dict) -> bytes:

@@ -617,6 +617,9 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
     if pii:
         rules.pii(manifest, "manifest", errors)
 
+    # Not canonical.py (A-S3): the fingerprint is printed by validate, from-template and submit (staff record it,
+    # tests/golden/submit-output.json); new bytes would change every package's fingerprint. tests/test_canonical_json.py
+    # pins those of the reference agents.
     hasher = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode())
     files: dict[str, str] = {}
 

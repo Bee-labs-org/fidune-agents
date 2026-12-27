@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2 done; A-S3 in progress.
+Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1 done; A-S2 done; A-S3 done.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -456,3 +456,28 @@ exception here would split the reference from the first layer. Source: SAFETY.md
 
 Rollout: the crate's floor and the app's local floor replay floor-vi-v1.json (rules.json `floor.message.crisis`, ports
 crate,swift); their first layers already have the lines.
+
+## A-S3: JSON written to hash or compare outside canonical.py (coordinator)
+
+Still held at 060330c: `report.dumps`, `surface.canonical`, `state.payload_hash` and the package fingerprint
+(`package.build`, manifest with default separators) used their own `json.dumps`; canonical.py said "every writer here".
+
+Done:
+- `report.dumps` and `surface.canonical` call `canonical.encode`. Same bytes for today's data: every vector file is
+  unchanged (`vectors --check`; scenario-report-v1/v2 are tagged and written by report.encode), and a test compares
+  the old writer with the new one on every scenario report and every surface input of the vectors that holds no float
+  (1 of 179 surface inputs holds an integral float: 2 bytes shorter now, the same outcome). Nothing outside compares
+  these bytes: the plane re-checks a report's content, the caps are this package's (the crate measures its CBOR).
+- `state.payload_hash` stays: it is stored in every instance's cases (`payload_hash`, `approved_hash`), shown to the
+  person and sent back to approve (serve.py `/case/approve`); new bytes would void stored approvals.
+- The package fingerprint stays: printed by validate, from-template and submit, recorded by staff and in
+  tests/golden/submit-output.json; canonical bytes would change every package's fingerprint.
+- One line in each of the two places and in canonical.py's docstring (which now lists the writers it covers).
+- Test `tests/test_canonical_json.py`: report.dumps and surface.canonical replay canonical-json-v1.json with the other
+  writers; class OneWriterSameBytes pins every reference agent's fingerprint and bundle digest at 060330c (12
+  packages), and through `validate agents/companion`.
+Other writers seen, not in the brief and not changed: `fit.py:99` (tool text whose tokens are counted), `gateway.py:207`
+(an in-memory key for repeated tool calls), `kit.py:274`, `kit.py:749` (item and forms size caps, same form as the
+surface caps), `userspace.py:145`. Leftover for the format owner: move the two kit.py caps to canonical.py with the
+same check.
+Rollout: none (no published byte changed).

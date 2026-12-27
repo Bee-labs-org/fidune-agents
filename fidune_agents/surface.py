@@ -14,10 +14,9 @@ when there is no clean text, and each replacement is listed in `refusals`.
 
 from __future__ import annotations
 
-import json
 import re
 
-from . import rules
+from . import canonical as _canonical, rules
 
 FORMAT = 1
 LAYOUTS = ("stack", "grid", "section", "tabs")
@@ -52,7 +51,9 @@ BIDI = "[\u202a-\u202e\u2066-\u2069]"
 
 
 def canonical(value) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    """The bytes the caps measure: canonical JSON (canonical.py, AG-6 / A-S3). NaN or an infinity raises ValueError,
+    which too_big() counts as over the cap."""
+    return _canonical.encode(value)
 
 
 def clean_text(s) -> bool:

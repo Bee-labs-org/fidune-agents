@@ -10,9 +10,12 @@
   (the shortest digits that read back the same, exponent form below 1e-4: 1e-05, 1.5e-07). NaN and infinities
   are refused.
 
-Vectors: spec/vectors/canonical-json-v1.json (canonical_vectors.py). Every writer here replays it: bundles
+Vectors: spec/vectors/canonical-json-v1.json (canonical_vectors.py). These writers use it: bundles
 (`bundle.make_bundle`, `experience.canonical_bundle`), hosted release manifests (`hosted.canonical`), templates
-(`templates.dump_json`), publications and proposals; the portal's `lib/bundle.js` and the ports replay the same file.
+(`templates.dump_json`), publications, proposals, scenario reports (`report.dumps`) and the surface caps
+(`surface.canonical`); the portal's `lib/bundle.js` and the ports replay the same file. Two hashes do not, because
+their bytes are stored or recorded (review A-S3): `state.payload_hash` (kept in every instance's cases and sent back to
+approve) and the package fingerprint (`package.build`, printed by validate and submit).
 Until 2026-12-27 the Python writers wrote an integral float as `1.0` and the portal as `1` (review AG-6).
 """
 

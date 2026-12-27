@@ -31,6 +31,8 @@ def _check_name(kind: str, value: str) -> str:
 
 
 def payload_hash(payload: dict) -> str:
+    # Not canonical.py (A-S3): this hash is stored in every instance's cases (`payload_hash`, `approved_hash`), shown to
+    # the person and sent back by the device to approve (serve.py /case/approve); new bytes would void stored approvals.
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 

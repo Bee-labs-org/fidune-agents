@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from fidune_agents import bundle, canonical, experience, hosted, proposal, publication, templates
+from fidune_agents import bundle, canonical, experience, hosted, package, proposal, publication, report, surface, templates
 from tools import parity
 from fidune_agents.package import PackageError
 
@@ -33,7 +33,86 @@ WRITERS = [
     ("publication.canonical", publication.canonical, lambda t: t.encode("utf-8"), ValueError),
     ("proposal.canonical", proposal.canonical, lambda t: t.encode("utf-8"), ValueError),
     ("parity._canon", parity._canon, lambda t: t.encode("utf-8"), ValueError),
+    ("report.dumps", report.dumps, lambda t: t.encode("utf-8"), ValueError),          # A-S3
+    ("surface.canonical", surface.canonical, lambda t: t.encode("utf-8"), ValueError),  # A-S3
 ]
+
+# A-S3: the reference agents' package fingerprints and bundle digests at 060330c, before the A-S3 writers changed.
+# The fingerprint stays on its own writer (package.build: printed and recorded), the bundle on canonical.py.
+REFERENCE_DIGESTS = {
+    "agents/companion": ("021efafbeb600a9a", "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea"),
+    "agents/companion-partner": ("31875c3638441a42", "b5a74759318fc784e943078753be6e8372b3ac28bc3a1abf532f101e26f736ac"),
+    "agents/conversation-coach-es": ("7c1a5f31b7b4223c", "c571b34a0ac451961cd8ae0ce654deac4a2227168d8bf9c0151eb8182d526885"),
+    "agents/diet-coach": ("866492952f96874d", "e64b48de7d9674a4082ae451c366251c3b8f663034222b7bdfe3fb4dc24ad86c"),
+    "agents/fitness-coach": ("32911f5628a926cb", "3c13f79419270b295bc75c27fba394dfd9715160b90267721a14cd946617b575"),
+    "agents/interview-coach": ("8d74d4921be195ef", "909dfca8c0c1e370063527e7bb7ed4f7ab15a12cc98667f56850660c177149c1"),
+    "agents/meal-prep-coach": ("d957c2c2b861a911", "29da6c847864c55bc504c8418a65ee267f04334a54894e9779d59332400d8fe8"),
+    "agents/pilates-coach": ("4a25c0f8e289f03e", "241085de70dcc724974ca78f298445a43c01c21e37fecbbd8d2e60b609298a66"),
+    "agents/running-coach": ("a399ec46bf361151", "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f"),
+    "examples/intake-coach": ("89c86281b790a938", "68663b8e1a0af5cb627df8626ea47cfe4121f59839f2adb7157eaee5e2fc6cae"),
+    "examples/one-file-agent.json": ("02f6dc1ee8c699ba", "be2f1378d64c52efd1e83f55bd61dfabb35032115046e1d9b0ea59fa9f48b541"),
+    "examples/study-buddy.md": ("892bf8bf229bec5a", "ea3c31619ab6eb240a55ab288c243319de3ac8030208f209b3ce8a221dd74081"),
+}
+
+
+def _old_compact(value) -> bytes:
+    """The bytes report.dumps and surface.canonical wrote before A-S3."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+class OneWriterSameBytes(unittest.TestCase):
+    """A-S3: report.dumps and surface.canonical moved to canonical.py without changing a byte of today's data; the
+    package fingerprint and payload_hash stay on their own writers (their bytes are recorded or stored)."""
+
+    def test_every_reference_agent_keeps_its_digests(self):
+        import glob
+        paths = sorted(glob.glob("agents/*", root_dir=ROOT)) + ["examples/intake-coach", "examples/one-file-agent.json",
+                                                                "examples/study-buddy.md"]
+        self.assertEqual(sorted(paths), sorted(REFERENCE_DIGESTS))
+        for p in paths:
+            pkg = package.load(ROOT / p)
+            self.assertEqual((pkg.fingerprint, bundle.digest(bundle.make_bundle(pkg))), REFERENCE_DIGESTS[p], p)
+
+    def test_the_fingerprint_command_prints_the_same(self):
+        out = subprocess.run([sys.executable, "-m", "fidune_agents", "validate", "agents/companion"], cwd=ROOT,
+                             capture_output=True, text=True).stdout
+        self.assertIn("fingerprint: " + REFERENCE_DIGESTS["agents/companion"][0], out)
+
+    def test_every_report_in_the_vectors_is_written_as_before(self):
+        n = 0
+        for f in sorted((ROOT / "spec" / "vectors").glob("scenario-report-v*/**/*.report.json")):
+            try:
+                doc = json.loads(f.read_bytes().decode("utf-8"))
+            except ValueError:
+                continue
+            try:
+                old = _old_compact(doc)
+            except UnicodeEncodeError:
+                self.assertRaises(ValueError, report.dumps, doc)
+                continue
+            if any(isinstance(v, float) for v in _walk(doc)):
+                continue  # an integral float is written as an integer now; no report this runner writes has one
+            self.assertEqual(report.dumps(doc), old, f.name)
+            n += 1
+        self.assertGreater(n, 40)
+
+    def test_every_surface_in_the_vectors_measures_as_before(self):
+        cases = json.loads((ROOT / "spec" / "vectors" / "surface-v1.json").read_text(encoding="utf-8"))["cases"]
+        for c in cases:
+            if any(isinstance(v, float) for v in _walk(c["input"])):
+                continue
+            self.assertEqual(surface.canonical(c["input"]), _old_compact(c["input"]), c["name"])
+
+
+def _walk(v):
+    stack = [v]
+    while stack:
+        x = stack.pop()
+        yield x
+        if isinstance(x, dict):
+            stack.extend(x.values())
+        elif isinstance(x, list):
+            stack.extend(x)
 
 
 class CanonicalJsonFile(unittest.TestCase):
