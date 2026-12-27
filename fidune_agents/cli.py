@@ -641,6 +641,13 @@ def submit_check(pkg, pending: list[dict] | None = None, allow_floor_pending: bo
         # experiences, content.course and jobs (phases 11 and 17); the plane ports the same vectors.
         from . import gates
         problems.extend(Problem(rule, msg) for rule, msg in gates.problems(pkg.manifest, _gates()))
+        # AG-7 (spec/FORMAT.md "Agents hosted by Fidune"): a package does not say where it runs; submitting it to the
+        # plane is what makes Fidune host it, so this pre-check, and the plane at submit (cloud P-12), refuse
+        # memory kept without the owner's confirmation. `propose` stays valid for other deployments (load, serve).
+        updates = pkg.manifest.get("memory", {}).get("updates")
+        if updates is not None and updates != "confirm_each":
+            problems.append(Problem("SPK-02.confirm_each", f"memory.updates is '{updates}': agents hosted by Fidune "
+                                    "keep memory only when the owner confirms each fact (confirm_each)"))
         for key in scenarios.missing_guards(pkg.manifest, pkg.scenarios):  # phase 24: SSV-06..08, SSV-18
             problems.append(Problem("SSV-06.guards", f"the package declares `proposal`, but no enforced scenario "
                                     f"sets \"{key}\": true"))

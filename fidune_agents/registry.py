@@ -121,6 +121,7 @@ SPC-27.eval               hosted                    error   cloud
 SPC-27.network            hosted                    error   cloud
 SPC-27.storage            hosted                    error   cloud
 SPK-02.card               agent                     error   crate
+SPK-02.confirm_each       submit                    error   cloud
 SPK-02.instructions       agent                     error   crate
 SPK-02.json               agent                     error   crate
 SPK-02.knowledge          agent                     error   crate

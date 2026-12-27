@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-9 done; item 10 to do.
+Status: items 1-10 done.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -272,3 +272,28 @@ Decisions:
 Rollout: the cloud's `sync-studio-fixtures.sh` comments say `python3 -m fidune_agents parity --out` / `vectors --out`:
 unchanged, they still work in a clone. The plane's package-checks runner copies `fidune_agents/**` only: it never
 needed the generators.
+
+## 10. AG-7, `confirm_each` for agents hosted by Fidune
+
+Still held: "Agents hosted by Fidune use `confirm_each` for every field" (spec/FORMAT.md) was checked nowhere; only a
+health field needs it (`SPK-02.memory`).
+
+Decision: a package does not show that Fidune hosts it, and cannot: `fidune.agent.v1` has no deployment field, and
+the same folder runs under `serve` or a creator's own runner, where FORMAT.md keeps `propose` valid ("for other
+deployments"). Submitting it to Fidune's plane (staff submit, `push`, the builder) is what makes Fidune host it. So
+the rule is checked at submit, for every package with a `memory` section, and no lint is added to `load` or
+`validate`. Source: spec/FORMAT.md rows "Agents hosted by Fidune…" and "Three ways to submit the same package", plan item 10
+("a lint here if the package itself can tell": it cannot).
+
+Done: the local submit pre-check (`cli.submit_check`, the staff step before the plane submit) refuses
+`memory.updates` other than `confirm_each` with `SPK-02.confirm_each`; the same id is the plane's (cloud P-12).
+Registry row `SPK-02.confirm_each` (submit, ports cloud); rule vector `submit-memory-propose` in rules-v1.json
+(companion with `propose`: `SPK-02.confirm_each` and its memory scenario's `SRT-20.scenario`). FORMAT.md: the row
+points to the check, and the submit paragraph says how a package becomes hosted.
+
+Leftover: `card.py` turns a card with no health field into `propose` (pinned by `tests/test_runner.py` Cards); such a
+card is refused at submit until its `agent.json` says `confirm_each`. Whether a card should write `confirm_each`
+itself is the format owner's call (it changes the parity bundle `example.study-buddy`); not changed here.
+
+Rollout: the plane refuses `SPK-02.confirm_each` at submit (P-12; it reads the packages on alpha first and warns if a
+live one breaks it).

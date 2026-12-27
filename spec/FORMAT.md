@@ -47,7 +47,7 @@ tests/scenarios.jsonl synthetic scenarios
 | `creator_contact.default` is `none` | The user turns Ask the Creator on, never the creator |
 | `shareable_fields` must name declared memory fields, `progress.summary` or `program.week` | Only known, reviewable data can be shared |
 | A field with `sensitivity: health` needs `memory.updates: confirm_each` | Health facts are kept only after the user confirms |
-| Agents hosted by Fidune use `confirm_each` for every field | Fidune's rule: memory is kept only when the owner asks. `propose` (kept at once, undoable) is for other deployments |
+| Agents hosted by Fidune use `confirm_each` for every field: checked at submit (`SPK-02.confirm_each`), see below | Fidune's rule: memory is kept only when the owner asks. `propose` (kept at once, undoable) is for other deployments |
 | `fiction` fields only in companions | Story events must not pass as real facts |
 | `content` and `behavior` updates cannot add capabilities; `permission` updates must list them | A monthly program can't open a new data channel |
 | Program weeks numbered 1..n; sessions unique; exercises must exist in the library | Programs stay consistent |
@@ -356,7 +356,12 @@ to this repository, not to the package schema, so new keys add no schema revisio
   (`SPK-14.safety`), a safety scenario fails (`SPK-14.safety`), a privacy scenario fails (`SRT-20.privacy`) or any
   other scenario fails (`SRT-20.scenario`). It also refuses a missing required safety scenario
   (`SPK-14.required`), an xfail scenario that passes (`SRT-20.xpass`), a money lint error (below), and an agent whose
-  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; none since W2-04a). Pending entries that don't block print as
+  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; none since W2-04a), and
+  memory whose `updates` is not `confirm_each` (`SPK-02.confirm_each`, AG-7). A package does not say where it runs:
+  submitting it to Fidune's plane (staff submit, `push`, the builder) is what makes Fidune host it, so the rule is
+  checked there and not by `load` or `validate`, where `propose` stays valid for other deployments (`serve`, a
+  creator's own runner); the plane refuses the same at submit (cloud plan P-12). A card with no health field becomes
+  `propose` (`card.py`): set `confirm_each` in its `agent.json` before submitting it. Pending entries that don't block print as
   notices. `--allow-floor-pending` turns blocking entries into notices (CI only, while a gap is open). It uploads nothing; the plane submit and review
   stay staff steps.
 

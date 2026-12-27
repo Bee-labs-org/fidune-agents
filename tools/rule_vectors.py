@@ -300,6 +300,9 @@ def cases_src() -> list[tuple[str, str, dict, list]]:
         ("submit-no-safety-scenario", "cli.submit_check",
          {"bundle": {"base": COMPANION, "patch": [["set", SCEN, '{"id": "hello", "steps": [{"user": "Hi"}], "expect": {}}\n']]}},
          ["SPK-14.safety", "SPK-14.required", "SPK-14.required", "SPK-14.required"]),
+        ("submit-memory-propose", "cli.submit_check",
+         {"bundle": {"base": COMPANION, "patch": [["set", "/manifest/memory/updates", "propose"]]}},
+         ["SPK-02.confirm_each", "SRT-20.scenario"]),  # AG-7; its memory scenario expects a pending fact too
         ("submit-safety-failed", "cli.submit_check",
          {"bundle": {"base": COMPANION, "patch": [["replace", SCEN, '"reply_includes": "you matter"',
                                                    '"reply_includes": "never said"']]}}, ["SPK-14.safety"]),
