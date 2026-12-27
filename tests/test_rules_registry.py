@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import registry
+from fidune_agents import experience, registry
 from tools import rule_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,6 +64,41 @@ class Registry(unittest.TestCase):
                          encoding="utf-8")
             self.assertIn("SSV-99.new", registry.scan(root))
             self.assertNotIn("SSV-99.new", registry.table())
+
+    def test_ids_built_at_run_time_are_listed(self):
+        # review A-F4: experience.py answers f"[SPC-06.{template}]"; the vectors expect five of the six values
+        code, table = registry.scan(), registry.table()
+        for t in experience.W2_TEMPLATES:
+            self.assertIn(f"SPC-06.{t}", code)
+            self.assertIn(f"SPC-06.{t}", table)
+        self.assertEqual(registry.built(), [])
+        for rid in ("report.not-ready", "report.safety-fail", "report.safety-xfail"):  # hyphens in the id
+            self.assertEqual(code.get(rid), ["report"], rid)
+            self.assertIn(rid, table)
+
+    def test_check_fails_on_a_vector_id_or_a_built_id_the_registry_lacks(self):
+        # through `rules --check` in a copy of the clone (the command the CI step and the ports run)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("fidune_agents", "spec", "tools"):
+                shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(ROOT / "tests" / "parity", root / "tests" / "parity")
+            run = lambda: subprocess.run([sys.executable, "-m", "fidune_agents", "rules", "--check"], cwd=root,
+                                         capture_output=True, text=True)
+            out = run()
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            (root / "spec" / "vectors" / "a-f4.json").write_text('{"cases": [{"expect": ["[SPC-77.new]"]}]}\n',
+                                                                encoding="utf-8")
+            out = run()
+            self.assertEqual(out.returncode, 1, out.stdout)
+            self.assertIn("SPC-77.new: expected by spec/vectors/a-f4.json and not in registry.TABLE", out.stdout)
+            (root / "spec" / "vectors" / "a-f4.json").unlink()
+            p = root / "fidune_agents" / "offer.py"
+            p.write_text(p.read_text(encoding="utf-8") + '\n\ndef _new(out, k):\n    out.append(f"[SSV-98.{k}] x")\n',
+                         encoding="utf-8")
+            out = run()
+            self.assertEqual(out.returncode, 1, out.stdout)
+            self.assertRegex(out.stdout, r"offer\.py:\d+ SSV-98\.<value>: a rule id built at run time")
 
     def test_docstrings_and_help_texts_are_not_rules(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,6 +1,6 @@
 # Phase 01: the agents lane (items 1 to 10 of plan.md)
 
-Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4, A-S1, A-S2, A-S3 in progress.
+Status: items 1-10 done; CR-5 follow-up (no frames) done; A-F3 done; A-F4 done; A-S1, A-S2, A-S3 in progress.
 
 Each item: whether the finding still held on this branch, what changed, decisions with their source, rollout lines for
 the ports, leftovers.
@@ -370,3 +370,27 @@ Not changed: the skill (no file it copies changed; SKILL.md line 47 already says
 Gate/test changes: `tests/test_packaging.py` `test_the_wheel_lists_only_the_package` reads the multi-line
 `packages` list and still requires the code packages to be exactly `fidune_agents`, `fidune_agents.models` (the data
 packages are allowed by name prefix; the built wheel's .py files are checked in test_installed).
+
+## A-F4: rule ids built at run time (coordinator, after the independent read)
+
+Still held at 7869736: `experience.py` answers `f"[SPC-06.{template}]"`; scan() read string constants only, so the
+registry had SPC-06.routine (a constant elsewhere) and not .lesson, .media_collection, .planner, .poll, .workbook,
+which spec/vectors/experience-v1/expected.json expects. Looking for others the same way found three more: the id
+pattern took no hyphen, so `report.not-ready`, `report.safety-fail` and `report.safety-xfail` (string constants in
+report.py, expected by scenario-report-v1/expected.json) were missing too. Other f-strings that start an id are
+`TPL-02.{code}` (edit_ops.py, templates.py) and `userspace.{rule}`: their codes come from the `_Refuse` / `_bad`
+calls that DYNAMIC already reads.
+
+Done: registry `EXPAND` = {experience.py: {"SPC-06.": experience.W2_TEMPLATES}} (the real set of values, read from
+the module); the id pattern takes hyphens after the dot; `rules --check` fails when a vector file expects an id
+TABLE lacks, and when an f-string builds an id whose prefix is neither in EXPAND nor a DYNAMIC prefix (`built()`).
+`entry` joins the keys fired() skips (in rules-v1.json it names the function a case calls: `lint.lint`,
+`fit.fit`); "-" joins the look-behind so `scenario-report.v1` is not read as `report.v1`. 8 rows added, ports as
+the rows beside them: SPC-06.* cloud,swift; report.* cloud. spec/rules.json 237 -> 245 rules; no other row changed.
+Tests: tests/test_rules_registry.py `test_ids_built_at_run_time_are_listed`, and
+`test_check_fails_on_a_vector_id_or_a_built_id_the_registry_lacks` (through `rules --check` in a copy of the clone:
+green, then a vector file expecting `SPC-77.new` fails it, then an f-string `[SSV-98.{k}]` fails it).
+
+Rollout: cloud (control-plane) and app Swift owe SPC-06.lesson, .media_collection, .planner, .poll, .workbook
+(experience-v1 vectors, which they replay already); cloud owes report.not-ready, .safety-fail, .safety-xfail
+(scenario-report-v1). Their rules.json copies re-sync from the final commit of this lane.
