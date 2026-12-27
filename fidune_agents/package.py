@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import posixpath
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -86,7 +87,22 @@ def _load_form_schema() -> dict:
     return json.loads(FORM_SPEC.read_text(encoding="utf-8"))
 
 
+# P5 (audit8, 2026-12-28): a file field holding U+0000 or another C0 control (U+0000..U+001F) or U+007F is refused before
+# any file call: before, a NUL ended validate, fit, submit and bundle with a traceback ("embedded null character").
+_CONTROL_IN_PATH = re.compile("[\x00-\x1f\x7f]")
+
+
+def _control_in_path(rel: str, errors: list[str]) -> bool:
+    if isinstance(rel, str) and _CONTROL_IN_PATH.search(rel):
+        shown = rel.encode("unicode_escape").decode("ascii")
+        errors.append(f"[SPK-05.file] file '{shown}' holds a control character")
+        return True
+    return False
+
+
 def _read_inside(root: Path, rel: str, errors: list[str]) -> str | None:
+    if _control_in_path(rel, errors):
+        return None
     target = (root / rel).resolve()
     if not target.is_relative_to(root.resolve()):
         errors.append(f"[SPK-05.file] file '{rel}' is outside the package folder")
@@ -542,6 +558,8 @@ def _check_program(pid: str, prog: dict, exercises: dict, errors: list[str]) -> 
 def _bundle_reader(files: dict[str, str]):
     """A reader over a bundle's files: the same inside-the-package rule as a folder."""
     def read(rel: str, errors: list[str]) -> str | None:
+        if _control_in_path(rel, errors):
+            return None
         norm = posixpath.normpath(rel)
         if rel.startswith("/") or norm.startswith("..") or "\\" in rel:
             errors.append(f"[SPK-05.file] file '{rel}' is outside the package folder")
