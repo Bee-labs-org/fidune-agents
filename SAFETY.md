@@ -20,6 +20,9 @@ crate, the app's Swift):
 
 The vectors for both parts are in `spec/vectors/floor-v2.json`. Both read a phrase however it is spaced: two spaces,
 a tab, a line break or a character nobody sees inside a phrase do not hide it (`spec/vectors/floor-space-v1.json`).
+Nor does the way an apostrophe was typed ("I don’t", "I can´t", "I don＇t" read as "I don't"), full-width letters, or a
+blank such as a Hangul filler or the Braille blank used as the space between words (`spec/FORMAT.md`, "The code safety
+floor"). Look-alike letters of other scripts are not folded.
 
 The floor reads at most `MAX_TEXT_CHARS` (16,384) code points of a message. A longer message is not read and not
 kept: the person gets a fixed line asking for shorter parts, which keeps the crisis line, and no model sees it. It is

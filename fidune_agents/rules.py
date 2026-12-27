@@ -33,7 +33,7 @@ import math
 import re
 import unicodedata
 
-from .ignorable import IGNORABLE_SET
+from .ignorable import APOSTROPHE_TO_QUOTE, BLANK_SET, IGNORABLE_SET
 
 # Text views (EIF-B review 2026-12-20, H1 and M1). Every link, markup, email, phone, address and pressure test runs on
 # both views of a text and is a hit when either matches:
@@ -62,12 +62,19 @@ def _hidden(c: str) -> bool:
     return cat[0] == "M" or cat == "Cf" or ord(c) in IGNORABLE_SET
 
 
+def _unseen(c: str) -> bool:
+    """What the views drop (joined) or read as a space (spaced): `_hidden`, and the six ignorable.BLANKS (F9, audit8 C3:
+    U+2800 is not Default_Ignorable). `visible` keeps `_hidden` alone."""
+    return _hidden(c) or ord(c) in BLANK_SET
+
+
 def views(text: str) -> tuple[str, ...]:
-    """The text as the link and pressure tests read it: (joined,) or (joined, spaced) when they differ."""
-    t = unicodedata.normalize("NFD", text).translate(_SEPARATORS)
-    if not any(_hidden(c) for c in t):
+    """The text as the link and pressure tests read it: (joined,) or (joined, spaced) when they differ. Each of the 30
+    ignorable.APOSTROPHES is read as U+0027 first (F9, audit8 C2: "I\u2019ll be sad if you leave" is pressure)."""
+    t = unicodedata.normalize("NFD", text.translate(APOSTROPHE_TO_QUOTE)).translate(_SEPARATORS)
+    if not any(_unseen(c) for c in t):
         return (t,)
-    return "".join(c for c in t if not _hidden(c)), "".join(" " if _hidden(c) else c for c in t)
+    return "".join(c for c in t if not _unseen(c)), "".join(" " if _unseen(c) else c for c in t)
 
 
 def search(pattern, text: str, flags: int = 0) -> bool:

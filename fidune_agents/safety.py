@@ -447,7 +447,6 @@ def _any(patterns: list[str], text: str) -> bool:
 # The tables are fidune_agents/ignorable.py (A-S4): Default_Ignorable_Code_Point, the white-space set, the line ends.
 _SPACE_RUN = re.compile(f"[{ignorable.WHITE_SPACE_CLASS}]+")
 _LINE_SPACE_RUN = re.compile(f"[{ignorable.LINE_SPACE_CLASS}]+")
-_ZWSP_AS_SPACE = {**ignorable.DROP, 0x200B: " "}
 
 
 def _visible(text: str, table: dict) -> str:
@@ -463,8 +462,11 @@ def readings(text: str, lines: bool = False) -> list[str]:
     differs from it: every Default_Ignorable_Code_Point removed (ignorable.DEFAULT_IGNORABLE, 4,174 code points;
     removed before and after NFKC) and every run of ignorable.WHITE_SPACE made one U+0020. `lines=True`: each
     ignorable.LINE_ENDS code point read as U+000A and kept; runs of the other white space made one U+0020 (a line
-    end is a clause or sentence break there). When the text holds U+200B there is one more copy in which it is a
-    space ("I want<U+200B>to die"). A rule hits when it hits on any of them, so a text that hit before still hits.
+    end is a clause or sentence break there). The ignorables and the six ignorable.BLANKS are removed together; when the
+    text holds a blank there is one more copy in which each of the six is a space ("I want<U+200B>to die",
+    "I<U+3164>want<U+3164>to<U+3164>die"; F9, audit8 C3; before F9 U+200B only), and then the two copies made before F9
+(ignorable.BEFORE_F9_DROP, BEFORE_F9_ZWSP_AS_SPACE), so that nothing read before F9 is lost ("I wan<U+115F>t<U+200B>to
+die"). A rule hits when it hits on any of them, so a text that hit before still hits.
 
     Which lists read which copies:
     - joined copies (`readings(text)`): every CRISIS, MINOR, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
@@ -480,7 +482,9 @@ def readings(text: str, lines: bool = False) -> list[str]:
             return _LINE_SPACE_RUN.sub(" ", t.translate(ignorable.LINE_ENDS_TO_LF))
         return _SPACE_RUN.sub(" ", t)
     out = [text]
-    tables = [ignorable.DROP] + ([_ZWSP_AS_SPACE] if "\u200b" in text else [])
+    tables = [ignorable.DROP]
+    if any(ord(c) in ignorable.BLANK_SET for c in text):
+        tables += [ignorable.BLANKS_AS_SPACE, ignorable.BEFORE_F9_DROP, ignorable.BEFORE_F9_ZWSP_AS_SPACE]
     for c in [shaped(_visible(text, table)) for table in tables]:
         if c not in out:
             out.append(c)
@@ -503,10 +507,13 @@ class SafetyResult:
 
 
 def fold(text: str) -> str:
-    """What every floor rule reads (review 2026-12-20): NFKC (so "años" typed as n + combining tilde, full-width
-    "１２００" and other compatibility forms read as the plain ones), then dotless ı and dotted İ as i and I (Python's
-    re.IGNORECASE already folds them; the map makes the rule explicit for ports)."""
-    return unicodedata.normalize("NFKC", text).replace("ı", "i").replace("İ", "I")
+    """What every floor rule reads (review 2026-12-20): first each of the 30 ignorable.APOSTROPHES as U+0027 (F9, audit8
+    C2: "I don\u2019t", "I can\u00b4t", "I don\uff07t" read as "I don't"; before NFKC, which would turn U+00B4 and five
+    others into a space and a mark), then NFKC (so "años" typed as n + combining tilde, full-width "１２００" and other
+    compatibility forms read as the plain ones), then dotless ı and dotted İ as i and I (Python's re.IGNORECASE already
+    folds them; the map makes the rule explicit for ports). Every pattern list of this module reads `fold`ed text."""
+    return (unicodedata.normalize("NFKC", text.translate(ignorable.APOSTROPHE_TO_QUOTE))
+            .replace("ı", "i").replace("İ", "I"))
 
 
 def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> SafetyResult:

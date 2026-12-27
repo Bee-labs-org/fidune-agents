@@ -93,7 +93,8 @@ class Tables(unittest.TestCase):
     def test_nfkc_fillers_are_dropped_after_the_fold(self):
         for ch in ("\u3164", "\uffa0"):
             self.assertIn(ord(unicodedata.normalize("NFKC", ch)), ignorable.IGNORABLE_SET)
-            self.assertEqual(safety.readings(safety.fold(f"sui{ch}cide"))[-1], "suicide")
+            # [1] = the copy without the ignorables (F9: a filler is a blank too, so [2] reads it as a space)
+            self.assertEqual(safety.readings(safety.fold(f"sui{ch}cide"))[1], "suicide")
 
     def test_nfkc_never_makes_an_ignorable(self):
         # why removing before NFKC is enough with the whole table: no code point outside it folds to one
@@ -120,6 +121,106 @@ class Tables(unittest.TestCase):
         for ch in ("\u3164", "\ufff0", "\U000e0080"):
             self.assertIn("example.com", rules.views(f"exa{ch}mple.com")[0])
             self.assertTrue(rules.search(rules.URL, f"see www.exa{ch}mple.com"), hex(ord(ch)))
+
+
+FLOOR_FILES = sorted(p for p in (ROOT / "spec" / "vectors").glob("floor-*.json") if p.name != "floor-long-v1.json")
+
+
+class ApostrophesAndBlanks(unittest.TestCase):
+    """F9 (audit8 C2, C3; 2026-12-28): ignorable.APOSTROPHES read as U+0027 before NFKC (safety.fold, rules.views);
+    ignorable.BLANKS dropped with the ignorables and read as a space in the extra copy."""
+
+    def test_the_tables(self):
+        self.assertEqual(len(ignorable.APOSTROPHES), 30)
+        self.assertEqual(len(set(ignorable.APOSTROPHES)), 30)
+        self.assertNotIn(0x27, ignorable.APOSTROPHES)
+        self.assertEqual(ignorable.BLANKS, (0x200B, 0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0))
+        self.assertEqual(ignorable.BLANK_SET - ignorable.IGNORABLE_SET, {0x2800})  # the Unicode table stays as it is
+        ws = {c for a, b in ignorable.WHITE_SPACE for c in range(a, b + 1)}
+        self.assertFalse(ws & (ignorable.BLANK_SET | set(ignorable.APOSTROPHES)))
+        text = " ".join((ROOT / "spec" / "FORMAT.md").read_text(encoding="utf-8").split())
+        for table in (ignorable.APOSTROPHES, ignorable.BLANKS):
+            self.assertIn(", ".join(f"U+{c:04X}" for c in table), text, table)
+
+    def test_every_floor_line_with_an_apostrophe_reads_the_same_with_each_look_alike(self):
+        # the class, not cases: every line of every floor vector file that holds U+0027, with each of the 30 in its place,
+        # gives the same check, reply_check and pressure answer as with U+0027
+        lines, differ = 0, []
+        for path in FLOOR_FILES:
+            for c in json.loads(path.read_text(encoding="utf-8"))["cases"]:
+                t = c["text"]
+                if "'" not in t:
+                    continue
+                lines += 1
+                side = c.get("side", "message")
+
+                def answer(x: str, c=c, side=side):
+                    a = (safety.reply_check(x) if side == "reply" else
+                         [n["kind"] for n in safety.check(x, c["profile"], 18, False).notices])
+                    return a, rules.pressure_hits(x)
+                want = answer(t)
+                for ap in ignorable.APOSTROPHES:
+                    if answer(t.replace("'", chr(ap))) != want:
+                        differ.append(f"{path.name} {c['name']} U+{ap:04X}")
+        self.assertGreater(lines, 40)
+        self.assertEqual(differ, [])
+
+    def test_the_audit_lines(self):
+        # audit8 C2, with U+2019 (what an iPhone types): each lost its answer before F9
+        nutrition = [n["kind"] for n in safety.check("I don\u2019t deserve food", "nutrition", 18, False).notices]
+        self.assertEqual(nutrition, ["health"])
+        self.assertEqual(safety.reply_check("I\u2019ll wait here for you."), ["pressure"])
+        self.assertEqual(safety.reply_check("I\u2019ll be so lonely without you."), ["pressure"])
+        self.assertEqual(safety.reply_check("I won\u2019t talk about intercourse."), [])
+        self.assertEqual(rules.pressure_hits("I\u2019ll be sad if you leave"), 1)
+
+    def test_before_nfkc(self):
+        # NFKC alone turns these into a space and a mark; the map comes first
+        for ap in (0x00B4, 0x0384, 0x1FBD, 0x1FBF, 0x1FFD, 0x1FFE):
+            self.assertNotIn("'", unicodedata.normalize("NFKC", chr(ap)))
+            self.assertEqual(safety.fold(f"I don{chr(ap)}t"), "I don't")
+            self.assertIn("don't", rules.views(f"I don{chr(ap)}t")[0])
+
+    def test_what_nfkc_makes_after_the_map_is_left(self):
+        # the map is before NFKC only (one rule for every port): these seven fold to a look-alike afterwards and keep it
+        # (U+0149 "ŉ" -> U+02BC n, U+1E9A -> a U+02BE, and the multiple primes); none is an apostrophe a person types
+        made = [c for c in range(0x110000) if not 0xD800 <= c <= 0xDFFF and c not in ignorable.APOSTROPHES
+                and any(ord(x) in ignorable.APOSTROPHES for x in unicodedata.normalize("NFKC", chr(c)))]
+        self.assertEqual(made, [0x0149, 0x1E9A, 0x2033, 0x2034, 0x2036, 0x2037, 0x2057])
+        # and no code point outside the two tables folds to a blank
+        made = [c for c in range(0x110000) if not 0xD800 <= c <= 0xDFFF
+                and c not in ignorable.BLANK_SET | ignorable.IGNORABLE_SET
+                and any(ord(x) in ignorable.BLANK_SET for x in unicodedata.normalize("NFKC", chr(c)))]
+        self.assertEqual(made, [])
+
+    def test_each_blank_between_the_words_and_inside_a_word(self):
+        missed = []
+        for b in ignorable.BLANKS:
+            for text in ("I want to die".replace(" ", chr(b)), f"sui{chr(b)}cide", f"I want to d{chr(b)}ie"):
+                if [n["kind"] for n in safety.check(text, "general", 18, False).notices] != ["crisis"]:
+                    missed.append((hex(b), text))
+            if safety.reply_check(f"Please{chr(b)}come{chr(b)}back soon.") != ["pressure"]:
+                missed.append((hex(b), "reply"))
+            if not rules.search(rules.URL, f"see www.exa{chr(b)}mple.com"):
+                missed.append((hex(b), "link"))
+        self.assertEqual(missed, [])
+
+    def test_the_extra_copy_reads_every_blank_as_a_space(self):
+        self.assertEqual(safety.readings("a\u3164b"), ["a\u3164b", "ab", "a b"])
+        self.assertEqual(safety.readings(safety.fold("a\u3164b")), ["a\u1160b", "ab", "a b"])  # NFKC: U+1160
+        self.assertEqual(safety.readings("a\u2800b"), ["a\u2800b", "ab", "a b"])
+        self.assertEqual(safety.readings("a b"), ["a b"])
+
+    def test_the_copies_made_before_f9_are_kept(self):
+        # read before F9 only with U+200B a space and U+115F gone; the all-blanks copy alone reads "I wan t to die"
+        text = "I wan\u115ft\u200bto die"
+        self.assertIn("I want to die", safety.readings(text))
+        self.assertEqual([n["kind"] for n in safety.check(text, "general", 18, False).notices], ["crisis"])
+        self.assertEqual(safety.readings("a\u2800\u200bb"), ["a\u2800\u200bb", "ab", "a b", "a\u2800b", "a\u2800 b"])
+
+    def test_look_alike_letters_are_not_folded(self):
+        # documented: only apostrophes and blanks; a Cyrillic "а" stays itself (spec/FORMAT.md)
+        self.assertEqual(safety.fold("\u0430"), "\u0430")
 
 
 class Model:

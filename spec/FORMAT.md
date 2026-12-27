@@ -1179,15 +1179,25 @@ Vectors: `spec/vectors/floor-long-v1.json`. W2-04a (2026-12-19) added, all case-
   and restriction ("don't deserve food/to eat", "punish myself"); Vietnamese detox, fast weight loss, intermittent
   fasting. Not: "fasting blood test", "cleanse my palate", "breakfast", "lose 2 kg in a month".
 
-Every rule reads `fold(text)`: NFKC (full-width digits, decomposed accents and other compatibility forms read as
-the plain ones), then ı and İ as i and I. Each rule then reads the folded text and its matching copies
+Every rule reads `fold(text)`: first each apostrophe look-alike as U+0027 (F9, audit8 C2, 2026-12-28;
+`ignorable.py` `APOSTROPHES`, 30 code points, before NFKC, which turns U+00B4, U+0384, U+1FBD, U+1FBF, U+1FFD and U+1FFE
+into a space and a mark): U+0060, U+00B4, U+02B9, U+02BB, U+02BC, U+02BD, U+02BE, U+02C8, U+02CA, U+02CB, U+02F4,
+U+0374, U+0384, U+055A, U+055D, U+07F4, U+07F5, U+1FBD, U+1FBF, U+1FEF, U+1FFD, U+1FFE, U+2018, U+2019, U+201B, U+2032,
+U+2035, U+A78C, U+FF07, U+FF40. The map is before NFKC only: the seven code points NFKC turns into a look-alike
+afterwards (U+0149, U+1E9A and the multiple primes U+2033, U+2034, U+2036, U+2037, U+2057) keep it. Then NFKC
+(full-width letters, digits and quote marks, decomposed accents and other compatibility forms read as the plain ones),
+then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", Greek "ο") are not folded. Each rule then reads the folded text and its matching copies
 (`safety.readings`, A-S1, A-S4), and hits when any of them hits:
 
 - **Removed** (before and after NFKC, which maps U+3164 and U+FFA0 to U+1160): every Default_Ignorable_Code_Point
   (Unicode 16.0, 4,174 code points; `fidune_agents/ignorable.py` `DEFAULT_IGNORABLE`): U+00AD, U+034F, U+061C,
   U+115F..U+1160, U+17B4..U+17B5, U+180B..U+180F, U+200B..U+200F, U+202A..U+202E, U+2060..U+206F, U+3164,
-  U+FE00..U+FE0F, U+FEFF, U+FFA0, U+FFF0..U+FFF8, U+1BCA0..U+1BCA3, U+1D173..U+1D17A, U+E0000..U+E0FFF. When the
-  text holds U+200B, one more copy reads U+200B as U+0020 instead.
+  U+FE00..U+FE0F, U+FEFF, U+FFA0, U+FFF0..U+FFF8, U+1BCA0..U+1BCA3, U+1D173..U+1D17A, U+E0000..U+E0FFF; and with
+  them the six blanks (F9, audit8 C3; `BLANKS`, which show as nothing or as a blank; U+2800 is not Default_Ignorable,
+  so it is a second table and the Unicode one stays as it is): U+200B, U+115F, U+1160, U+2800, U+3164, U+FFA0. When
+  the text holds one of the six, one more copy reads each of them as U+0020 instead (before F9: U+200B only), and the
+  two copies made before F9 follow (the ignorables removed and U+2800 kept; the same with U+200B as U+0020), so a text
+  read before F9 is still read ("I wan<U+115F>t<U+200B>to die").
 - **White space** (a run of it becomes one U+0020; 29 code points, Python's `\s` on str: White_Space plus
   U+001C..U+001F, which Rust's `char::is_whitespace` and ICU's `\s` lack): U+0009..U+000D, U+001C..U+0020, U+0085,
   U+00A0, U+1680, U+2000..U+200A, U+2028..U+2029, U+202F, U+205F, U+3000.
@@ -1197,7 +1207,8 @@ the plain ones), then ı and İ as i and I. Each rule then reads the folded text
   across a line.
 
 MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. The link, pressure and ads views
-(`rules.views`) drop the same ignorables with every M and Cf code point. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
+(`rules.views`) read the apostrophe look-alikes as U+0027 first and drop the same ignorables and blanks with every
+M and Cf code point (the spaced view reads each of them as U+0020). `recent_birth()` counts a time it cannot read (an unknown unit) as no time
 given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
