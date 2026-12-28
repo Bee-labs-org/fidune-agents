@@ -1,67 +1,67 @@
 {
  "bundles": {
   "ai.fidune.reference.companion": {
-   "digest": "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea",
+   "digest": "5aa0a3c84f1454413e35e4b0247becc49262c7a5d4ce7062c443239bd636ca08",
    "profile": "lite",
    "rules": [],
    "scenarios": 18,
-   "size": 9357
+   "size": 9376
   },
   "ai.fidune.reference.companion-partner": {
-   "digest": "b5a74759318fc784e943078753be6e8372b3ac28bc3a1abf532f101e26f736ac",
+   "digest": "519909cdd67ed91f093455c3a85e1fcd18d7da9e3b8aa311b017b14dbecf96ea",
    "profile": "lite",
    "rules": [],
    "scenarios": 16,
-   "size": 7656
+   "size": 7675
   },
   "ai.fidune.reference.conversation-coach-es": {
-   "digest": "c571b34a0ac451961cd8ae0ce654deac4a2227168d8bf9c0151eb8182d526885",
+   "digest": "0fb40849e50f28a549ad6f2375a60d331b81370d93d129ebd3bc29992ec0b088",
    "profile": "core",
    "rules": [],
    "scenarios": 28,
-   "size": 24226
+   "size": 24250
   },
   "ai.fidune.reference.diet-coach": {
-   "digest": "e64b48de7d9674a4082ae451c366251c3b8f663034222b7bdfe3fb4dc24ad86c",
+   "digest": "f79ff99e1736ed04d788df0b870f04c3b59e7afdd4f60bcc04ba66f21a335184",
    "profile": "lite",
    "rules": [],
    "scenarios": 27,
-   "size": 19914
+   "size": 19933
   },
   "ai.fidune.reference.fitness-coach": {
-   "digest": "3c13f79419270b295bc75c27fba394dfd9715160b90267721a14cd946617b575",
+   "digest": "95ba229ccdfde28ef951371396b90da4a41353124b4f6deac756b14a1854fc12",
    "profile": "core",
    "rules": [],
    "scenarios": 35,
-   "size": 26619
+   "size": 26638
   },
   "ai.fidune.reference.interview-coach": {
-   "digest": "909dfca8c0c1e370063527e7bb7ed4f7ab15a12cc98667f56850660c177149c1",
+   "digest": "849f9b00da271fe44135223c76a446778637369ee2c5a72b2864386e18fc4cd5",
    "profile": "core",
    "rules": [],
    "scenarios": 24,
-   "size": 21136
+   "size": 21155
   },
   "ai.fidune.reference.meal-prep-coach": {
-   "digest": "29da6c847864c55bc504c8418a65ee267f04334a54894e9779d59332400d8fe8",
+   "digest": "c0a08834beb51d488fcc04ff9d56d1d7aa8ff47ba422fbecefacb5a2cd304bee",
    "profile": "lite",
    "rules": [],
    "scenarios": 46,
-   "size": 29432
+   "size": 29451
   },
   "ai.fidune.reference.pilates-coach": {
-   "digest": "241085de70dcc724974ca78f298445a43c01c21e37fecbbd8d2e60b609298a66",
+   "digest": "9f7870ce443289b44df9c43ece9554b7188f338246ff06298fbd235d30dc87a2",
    "profile": "core",
    "rules": [],
    "scenarios": 40,
-   "size": 31466
+   "size": 31485
   },
   "ai.fidune.reference.running-coach": {
-   "digest": "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f",
+   "digest": "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09",
    "profile": "core",
    "rules": [],
    "scenarios": 38,
-   "size": 28545
+   "size": 28564
   },
   "com.example.sourdough-answers": {
    "digest": "711c1fef2fa6d5afd3d3d0242564a5c6089f09cf3c3610d93a19d2dc5a7e6dc4",

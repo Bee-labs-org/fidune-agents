@@ -51,6 +51,7 @@ SAG-04.min_age            agent,experience          error   crate,cloud,swift
 SAG-06.pressure           experience,text           error   crate,cloud,swift
 SAG-09.romance            agent                     error   crate
 SAG-11.release            agent,experience          error   crate,cloud,swift
+SAG-15.languages_untested agent                     notice  crate
 SBA-10.experience         hosted                    error   cloud
 SBA-10.level              experience,hosted         error   cloud,swift
 SCA-08.gate               review-gates              error   cloud

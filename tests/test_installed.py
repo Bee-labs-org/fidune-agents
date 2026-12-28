@@ -190,7 +190,8 @@ class Installed(unittest.TestCase):
 
     def test_validate_each_format(self):
         out = self.ok("validate", "companion")
-        self.assertIn("schema revision: 5", out)
+        self.assertIn("schema revision: 6", out)
+        self.assertIn("languages: en", out)
         self.assertIn("schema revision: 2", self.ok("validate", "--strict", "--pii", "intake-coach"))  # with a form
         self.assertIn("kind=experience", self.ok("validate", "--strict", "--pii", "experience-quiz"))
         self.ok("validate", "--strict", "--pii", "publication", "offer", "launch-kit", "personal-space", "space")

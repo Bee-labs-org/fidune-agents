@@ -188,6 +188,9 @@ def _validate_one(path: str, args, label: bool) -> int:
     from .schema_revs import min_schema_rev
     rev = min_schema_rev(m)
     print(f"    schema revision: {rev if rev is not None else '-'} (the lowest frozen revision that accepts it; AG-2)")
+    print(f"    languages: {', '.join(m['languages']) if 'languages' in m else 'not declared'}")
+    for w in pkgmod.language_warnings(m):
+        print("  warning " + w)
     return 0
 
 
@@ -641,6 +644,8 @@ def submit_check(pkg, pending: list[dict] | None = None, allow_floor_pending: bo
     printed: list[str] = []
     linted = lint(pkg)
     problems.extend(Problem.parse(e) for e in linted["errors"])
+    for w in pkgmod.language_warnings(pkg.manifest):  # SAG-15: a warning here too; the plane refuses outside alpha
+        print("  warning " + w)
     results = None
     if not isinstance(pkg, Experience):
         problems.extend(Problem.parse(e) for e in fit(pkg)["errors"])

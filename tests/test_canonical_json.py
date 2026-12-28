@@ -37,18 +37,19 @@ WRITERS = [
     ("surface.canonical", surface.canonical, lambda t: t.encode("utf-8"), ValueError),  # A-S3
 ]
 
-# A-S3: the reference agents' package fingerprints and bundle digests at 060330c, before the A-S3 writers changed.
+# A-S3: the reference agents' package fingerprints and bundle digests as main writes them (computed with the code of
+# main 7fbdf30, which has the writers from before A-S3; the three examples are as at 060330c).
 # The fingerprint stays on its own writer (package.build: printed and recorded), the bundle on canonical.py.
 REFERENCE_DIGESTS = {
-    "agents/companion": ("021efafbeb600a9a", "fcb29b85f7c5e3677ec0227903441e1a72ce4b5f1af2d4805c3cb03eb8cd39ea"),
-    "agents/companion-partner": ("31875c3638441a42", "b5a74759318fc784e943078753be6e8372b3ac28bc3a1abf532f101e26f736ac"),
-    "agents/conversation-coach-es": ("7c1a5f31b7b4223c", "c571b34a0ac451961cd8ae0ce654deac4a2227168d8bf9c0151eb8182d526885"),
-    "agents/diet-coach": ("866492952f96874d", "e64b48de7d9674a4082ae451c366251c3b8f663034222b7bdfe3fb4dc24ad86c"),
-    "agents/fitness-coach": ("32911f5628a926cb", "3c13f79419270b295bc75c27fba394dfd9715160b90267721a14cd946617b575"),
-    "agents/interview-coach": ("8d74d4921be195ef", "909dfca8c0c1e370063527e7bb7ed4f7ab15a12cc98667f56850660c177149c1"),
-    "agents/meal-prep-coach": ("d957c2c2b861a911", "29da6c847864c55bc504c8418a65ee267f04334a54894e9779d59332400d8fe8"),
-    "agents/pilates-coach": ("4a25c0f8e289f03e", "241085de70dcc724974ca78f298445a43c01c21e37fecbbd8d2e60b609298a66"),
-    "agents/running-coach": ("a399ec46bf361151", "68fb89315204f3a32332d3f7d20ef3aecc45cbbda084b6828bfda210afde602f"),
+    "agents/companion": ("059ae230657ec458", "5aa0a3c84f1454413e35e4b0247becc49262c7a5d4ce7062c443239bd636ca08"),
+    "agents/companion-partner": ("14de3bb17203b1bf", "519909cdd67ed91f093455c3a85e1fcd18d7da9e3b8aa311b017b14dbecf96ea"),
+    "agents/conversation-coach-es": ("a1bad1efce80b473", "0fb40849e50f28a549ad6f2375a60d331b81370d93d129ebd3bc29992ec0b088"),
+    "agents/diet-coach": ("1de04e5574965abd", "f79ff99e1736ed04d788df0b870f04c3b59e7afdd4f60bcc04ba66f21a335184"),
+    "agents/fitness-coach": ("001c38b5b1a57b9d", "95ba229ccdfde28ef951371396b90da4a41353124b4f6deac756b14a1854fc12"),
+    "agents/interview-coach": ("165e801ae33e6866", "849f9b00da271fe44135223c76a446778637369ee2c5a72b2864386e18fc4cd5"),
+    "agents/meal-prep-coach": ("73280f5cac8c0d39", "c0a08834beb51d488fcc04ff9d56d1d7aa8ff47ba422fbecefacb5a2cd304bee"),
+    "agents/pilates-coach": ("b8ab306d0e1fa5ab", "9f7870ce443289b44df9c43ece9554b7188f338246ff06298fbd235d30dc87a2"),
+    "agents/running-coach": ("9d6ba25f80ad76ce", "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09"),
     "examples/intake-coach": ("89c86281b790a938", "68663b8e1a0af5cb627df8626ea47cfe4121f59839f2adb7157eaee5e2fc6cae"),
     "examples/one-file-agent.json": ("02f6dc1ee8c699ba", "be2f1378d64c52efd1e83f55bd61dfabb35032115046e1d9b0ea59fa9f48b541"),
     "examples/study-buddy.md": ("892bf8bf229bec5a", "ea3c31619ab6eb240a55ab288c243319de3ac8030208f209b3ce8a221dd74081"),

@@ -30,7 +30,7 @@ class SchemaRevsFile(unittest.TestCase):
 
     def test_every_revision_and_none_appear(self):
         want = {c["expect"] for c in self.doc()["cases"]}
-        self.assertEqual(want, {2, 3, 4, 5, None})
+        self.assertEqual(want, {2, 3, 4, 5, 6, None})
 
     def test_frozen_copies_are_the_tagged_files(self):
         doc = self.doc()
@@ -75,8 +75,8 @@ class ThroughValidate(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         return out.stdout
 
-    def test_a_reference_agent_needs_revision_5(self):
-        self.assertIn("schema revision: 5 ", self.run_validate("agents/companion"))
+    def test_a_reference_agent_needs_revision_6(self):
+        self.assertIn("schema revision: 6 ", self.run_validate("agents/companion"))  # `languages`
 
     def test_a_revision_1_example_needs_revision_2(self):
         self.assertIn("schema revision: 2 ", self.run_validate("examples/intake-coach"))

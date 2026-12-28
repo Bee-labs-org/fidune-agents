@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fidune-agents"
-version = "0.3.0"
+version = "0.4.0"
 description = "Reference agents, Space experiences and a small runner for the Fidune Studio package formats (fidune.agent.v1, fidune.experience.v1)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -27,8 +27,8 @@ fidune-agents = "fidune_agents.cli:main"
 # the same set skills/fidune-studio/SHA256SUMS lists) go into the wheel, for `fidune-agents skill install`.
 packages = ["fidune_agents", "fidune_agents.models", "fidune_agents._spec", "fidune_agents._spec.components",
             "fidune_agents._spec.schemas.rev2", "fidune_agents._spec.schemas.rev3", "fidune_agents._spec.schemas.rev4",
-            "fidune_agents._spec.schemas.rev5", "fidune_agents._templates", "fidune_agents._templates.planner",
-            "fidune_agents._templates.tutor", "fidune_agents.skill_data"]
+            "fidune_agents._spec.schemas.rev5", "fidune_agents._spec.schemas.rev6", "fidune_agents._templates",
+            "fidune_agents._templates.planner", "fidune_agents._templates.tutor", "fidune_agents.skill_data"]
 
 # Only the patterns of package-data below: without this setuptools adds what its manifest lists as well, takes
 # skill_data's folders for packages that `packages` leaves out, and warns about each.
@@ -48,6 +48,7 @@ fidune_agents = ["*.json", "*.html", "*.js"]
 "fidune_agents._spec.schemas.rev3" = ["*.schema.json"]
 "fidune_agents._spec.schemas.rev4" = ["*.schema.json"]
 "fidune_agents._spec.schemas.rev5" = ["*.schema.json"]
+"fidune_agents._spec.schemas.rev6" = ["*.schema.json"]
 "fidune_agents._templates" = ["*/template.json"]
 "fidune_agents._templates.planner" = ["template.json"]
 "fidune_agents._templates.tutor" = ["template.json"]

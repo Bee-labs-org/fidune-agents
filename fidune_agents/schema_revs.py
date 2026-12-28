@@ -1,10 +1,11 @@
 """Frozen schema revisions of `fidune.agent.v1` (AG-2): which revision a package needs.
 
 The `format` string of an agent package never changes while its schema grows (spec/FORMAT.md "Schema revision 2" to
-"Schema revision 5"), so a reader cannot tell "needs a newer app" from "broken package" by the format alone.
+"Schema revision 6"), so a reader cannot tell "needs a newer app" from "broken package" by the format alone.
 
     spec/schemas/rev<N>/fidune-agent-v1.schema.json, fidune-form-v1.schema.json
-        byte copies of the files at the tag `schema-rev<N>` (git blob ids in REVISIONS); never edited.
+        byte copies of the files at the tag REVISIONS names (`schema-rev<N>`; revision 6 came with `skill-v3.8.0`),
+        with their git blob ids; never edited.
     PRESENT
         the revision the live schema (fidune_agents/fidune-agent-v1.schema.json) is; a schema change needs a new
         revision folder and a new PRESENT (tests/test_schema_revs.py fails until then).
@@ -35,8 +36,9 @@ REVISIONS = {
     3: ("schema-rev3", "25d25aa8ebe60a10bccbb1cb994ee2e6c6c372bb"),
     4: ("schema-rev4", "f6011ef1dd5f3d7db5c591a25304c72200c4d219"),
     5: ("schema-rev5", "d4b860580b49a7328c38ff48da9563c9eb728fe7"),
+    6: ("skill-v3.8.0", "8b5a02132a8d5f6468545c2e6d2b095b1683372a"),  # `languages` (SAG-15)
 }
-PRESENT = 5
+PRESENT = 6
 FILES = ("fidune-agent-v1.schema.json", "fidune-form-v1.schema.json")
 
 

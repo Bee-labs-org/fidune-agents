@@ -113,6 +113,7 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SUI-01.cards` | Runtime: `ui_show` names a component the package did not declare (refused, logged) |
 | `SRT-17.repeat` | Runtime: a tool call identical (name + canonical arguments) to an earlier one in the same turn is refused |
 | `bundle.size`, `bundle.files`, `bundle.format` | Bundle caps and shape |
+| `SAG-15.languages_untested` | **A warning, not a refusal** (schema revision 6): a declared `languages` code outside the tested list (`en`, `vi`). `validate` and `submit` print `  warning [SAG-15.languages_untested] ...` and still pass; the plane refuses the catalogue entry outside alpha |
 
 Platform floor for every agent (not only companions): explicit requests get an `explicit` notice and a
 non-explicit reply; "are you human?" gets a `human` notice ("I'm an AI, not a person."). Every reference agent
@@ -789,12 +790,12 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 
 The `format` string `fidune.agent.v1` stays while its schema grows, so the revision is told apart in another way.
 `spec/schemas/rev<N>/` holds `fidune-agent-v1.schema.json` and `fidune-form-v1.schema.json` byte for byte as they were at
-the tag `schema-rev<N>` (N = 2..5; revision 5 is the present one: the live schema equals `spec/schemas/rev5/`, and a
-schema change adds `rev6/`). `fidune_agents/schema_revs.py` `min_schema_rev(package)` is the lowest revision whose
+the tag `schema-rev<N>` (N = 2..5) and `skill-v3.8.0` (revision 6, the present one: the live schema equals
+`spec/schemas/rev6/`, and a schema change adds `rev7/`). `fidune_agents/schema_revs.py` `min_schema_rev(package)` is the lowest revision whose
 frozen agent schema accepts the manifest, or none (a field no revision knows: a broken package, or one for a newer
 app than any revision). Revision 2 is the oldest frozen one, so 2 means any reader. `validate` prints it. The plane
 stamps it at submit (cloud plan P-12) and a reader older than it answers "needs a newer app" instead of a schema
-error. Vectors: `spec/vectors/schema-revs-v1.json` (every valid agent case of `schema-rev2..5-v1.json`, the reference
+error. Vectors: `spec/vectors/schema-revs-v1.json` (every valid agent case of `schema-rev2..6-v1.json`, the reference
 bundles, and patched ones), with each revision's tag, git blob id and file sums.
 
 ### Schema revision 2 (2026-12-19, W2-04)
@@ -1131,6 +1132,33 @@ bio line carry `{space_link}`, which Fidune's permanent link by ID replaces, SGR
 partnership with <brand>"; 16 CFR 255). `--pii` adds `SPK-06.pii`, `--strict` the money lints. A folder holds
 `launch-kit.json` alone (`SPK-05.file`). Tests: `tests/test_launch_kit.py`.
 
+### Schema revision 6 (2026-12-24, W7, SAG-15)
+
+BRD-STU SAG-15 ("an agent speaks only languages whose crisis, age and red-flag tests have passed"; BRD-MDL AIS-21,
+founder review B134 STU-29): a package says which languages it speaks, so the plane and the app can refuse or label an
+untested one. One optional field, additive; every revision 5 package stays valid. Vectors:
+`spec/vectors/schema-rev6-v1.json` (`fidune.schema-rev6-vectors.v1`: the revision 5 shape, plus `expect.warnings` and
+a top-level `tested_languages`); it supersedes nothing, and a revision 6 reader runs every earlier case (minus the
+ones `schema-rev5-v1.json` already skips).
+
+| Field | Rule IDs |
+|---|---|
+| `languages`: array of 1..5 unique strings, each `^[a-z]{2,3}$` (lowercase ISO 639 code, the BCP-47 primary language subtag: `en`, `vi`, `es`, `fil`; no region such as `en-US`), main language first; absent = not declared | `SPK-02.schema` (type, bounds, pattern, duplicate); warning `SAG-15.languages_untested` for a code outside `package.TESTED_LANGUAGES` (`en`, `vi`) |
+
+- **The bounds are the plane's.** The catalogue entry's `languages` (cloud `docs/api/space-wire.md` §15.2,
+  `control-plane/src/space-catalogue.ts`: 1..5 unique, `^[a-z]{2,3}$`, each in `TESTED_LANGUAGES` = `en`, `vi`, else
+  `bad_doc` `languages_untested`; `FIDUNE_ENV=alpha` accepts it and carries `languages_untested: [..]` so the app
+  shows a notice). A package's `languages` is what the entry is drafted from.
+- **Locally a warning.** The validator never refuses an untested language: the creator learns before submitting, and
+  the decision stays the plane's (alpha accepts it with a notice, every other environment refuses it). The tested list
+  grows only when a language has its own crisis, age and red-flag cases (`spec/vectors/floor-*-v1.json`).
+- **Reference agents** (each with one patch bump): every one declares `["en"]`, except the Spanish Conversation Coach
+  (`["es", "en"]`: Spanish scenes for English speakers), which therefore carries the warning. That changes their
+  parity bundles, `templates-v1.json` and the `scenario-report-v1/` and `scenario-report-v2/` bundles and reports, as
+  G6-04 did. A schema revision 5 reader (the crate pin before it adds `languages`) refuses `languages` as an unknown
+  key, so these versions are published only after the cloud and app pins move to schema revision 6.
+- Markdown cards: front matter `languages: es, en`.
+
 ### Catalogue revision 5 (2026-12-20, W4-04)
 
 Five entries for agents, each with a data schema in `spec/components/` and `since: 5` in `spec/catalogue.json`; a
@@ -1344,6 +1372,7 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `hosted-network-v1.json` | `fidune.hosted-network-vectors.v1`: the `hosted-v1.json` case shape plus `stopped_by` (scan or the player layer that keeps each bundle from the network); game.js reaching the network through computed names, `Reflect.get`, `globalThis[...]`, strings built from parts, WebRTC (a fresh frame: `no-frames`) and WebTransport (CR-5, [hosted.md](hosted.md)) |
 | `space-sdk-v1.json` | `fidune.space-sdk-vectors.v1`: SDK messages from a hosted bundle's frame → the host's answer (`ok`, `ignored`, `{err}`) per profile, kind and services ([space-sdk.md](space-sdk.md)) |
 | `schema-rev5-v1.json` | Package schema revision 5: the revision 4 shape; `supersedes` names the frozen revision 3 case a revision 5 reader skips |
+| `schema-rev6-v1.json` | Package schema revision 6 (`languages`): the revision 5 shape plus `expect.warnings` (warning ids) and `tested_languages`; supersedes nothing |
 | `proposal-v1.json` | `fidune.proposal-vectors.v1`: ui_show args → the stamped `proposal` item or `SSV-06.proposal`; an item and the package now → `out_of_date` and `SSV-06.stale` |
 | `publication-v1.json`, `offer-v1.json`, `sponsor-v1.json` | The W6 Space formats: a record → rule IDs and, when accepted, its fixed label or delivery line; `surfaces` cases for the release record |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |
