@@ -31,7 +31,7 @@ from .experience import HOSTED_TEMPLATES
 
 #: The skill tag these docs belong to (skills/fidune-studio/skill.json `version`; tests check they agree). Links point
 #: at that tag, so they match the files SHA256SUMS signs; the same files are in every checkout of it.
-SKILL_TAG = "skill-v3.6.0"
+SKILL_TAG = "skill-v3.6.1"
 DOCS_BASE = f"https://github.com/Bee-labs-org/fidune-agents/blob/{SKILL_TAG}/"
 HOSTED_DOC, FORMAT_DOC, PUSH_DOC = "spec/hosted.md", "spec/FORMAT.md", "spec/push.md"
 #: Rule families explained in spec/hosted.md (bundle files, the player's sandbox, houses); exact ids first.
@@ -180,7 +180,7 @@ def run(args, builder: "remote.Builder", out: Callable[[str], None] = print) -> 
         raise
     m = plan["manifest"]
     out(f"{' ' * 13}Checked locally: {m['kind']} '{remote.shown(m['title'], 60)}'  passed")
-    step(3, f"Bundled {len(plan['declare'])} file(s), {_size(plan['bytes'])}, digest={plan['digest']}")
+    step(3, f"Bundled {len(plan['declare'])} file(s), {_size(plan['bytes'])}, digest={plan['digest']}  age={m['age']}+")
     if builder.creds.get(env) is None and interactive and not getattr(args, "no_login", False):
         out(f"{' ' * 13}Not signed in to {env} yet: sign in now, then the upload goes on.")
         builder.login()

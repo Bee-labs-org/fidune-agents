@@ -9,7 +9,8 @@ stay frozen; this file adds what the cloud's `hosted-check.ts scan` and builder 
      "push": [{name, files, expect: {declare, parts, calls, digest}}]}
 
 `cases`: the scan; `expect.problems` is the sorted set of rule ids, and when empty the release `digest` and
-`manifest`. Only outcomes decided before or after the experience rules themselves (size, JSON, kind and template,
+`manifest`, whose `age` is the content band (hosted.experience_age: 17 for outside content or an audience above 18,
+else 4; each case names its band by hand). Only outcomes decided before or after the experience rules themselves (size, JSON, kind and template,
 Fidune media, secrets, a second file), so a port that stops at the first experience-rule refusal gives the same ids.
 `push`: what `fidune-agents push` declares, cuts and sends for the folder, as push-v1's shape. Every expectation is
 written by hand; build() raises when hosted.py or remote.py disagrees.
@@ -35,10 +36,28 @@ def _quiz(**over: Any) -> bytes:
     return json.dumps(m, indent=2, ensure_ascii=False).encode("utf-8") + b"\n"
 
 
+def _youtube_collection(**over: Any) -> bytes:
+    """The media-collection starter with its Fidune media taken out: YouTube media only, as a personal Space may."""
+    m = json.loads((STARTERS / "experience-media-collection" / "experience.json").read_text(encoding="utf-8"))
+    m["media"] = [x for x in m["media"] if x.get("provider") != "fidune"]
+    m.update(over)
+    return json.dumps(m, indent=2, ensure_ascii=False).encode("utf-8") + b"\n"
+
+
+#: The hand-written content band of each valid case (spec/push.md "Experience drafts"); a valid case not named is 4.
+AGES = {"valid-media-collection-youtube": 17, "valid-quiz-with-links": 17, "valid-quiz-with-creator-url": 17,
+        "valid-quiz-audience-21": 17, "valid-quiz-audience-18": 4}
+
+
 def _cases() -> list[tuple[str, dict, list[str]]]:
     quiz = _quiz()
     return [
         ("valid-quiz-starter", {"experience.json": quiz}, []),
+        ("valid-media-collection-youtube", {"experience.json": _youtube_collection()}, []),
+        ("valid-quiz-with-links", {"experience.json": _quiz(links=[{"title": "Read more", "url": "https://example.com/more"}])}, []),
+        ("valid-quiz-with-creator-url", {"experience.json": _quiz(creator={"name": "Example Studio", "url": "https://example.com"})}, []),
+        ("valid-quiz-audience-21", {"experience.json": _quiz(audience={"min_age": 21})}, []),
+        ("valid-quiz-audience-18", {"experience.json": _quiz(audience={"min_age": 18})}, []),
         ("valid-every-other-template", {}, []),  # expanded below: one case per starter template but media_collection
         ("too-large", {"experience.json": quiz + b" " * hosted.MAX_EXPERIENCE}, ["bundle.size"]),
         ("exactly-the-limit-is-read", {"experience.json": quiz + b" " * (hosted.MAX_EXPERIENCE - len(quiz))}, []),
@@ -84,7 +103,7 @@ def cases() -> list[dict]:
         if not want:
             m = r.manifest
             if (m["kind"], m["age"], m["profile"], m["level"], [f["path"] for f in m["files"]]) != \
-                    ("experience", 17, "local", "basic", ["experience.json"]):
+                    ("experience", AGES.get(name, 4), "local", "basic", ["experience.json"]):
                 raise AssertionError(f"experience draft vector {name}: not an experience release {m}")
             if r.digest != hashlib.sha256(hosted.canonical(m)).hexdigest():
                 raise AssertionError(f"experience draft vector {name}: digest is not the canonical manifest's")

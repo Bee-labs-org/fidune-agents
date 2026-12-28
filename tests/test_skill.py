@@ -157,9 +157,10 @@ class SkillV2Files(unittest.TestCase):
         promises (SSV-45). 3.5.0 (2026-12-24): experience drafts for a personal Space (SBA-10, builder-wire v1.5), the
         personal Space document (STD-84, kind "personal space", format userspace v1), B129 Showcase platforms, events.
         3.6.0 (2026-12-28): a template experience previews locally, and `push <folder>` is the one command (finds,
-        checks, bundles, uploads; exit 5 for an expired approval); same kinds, tasks and formats."""
+        checks, bundles, uploads; exit 5 for an expired approval); same kinds, tasks and formats. 3.6.1 (2026-12-28): an
+        experience draft's age band comes from its content (4, or 17 with outside content); same kinds, tasks and formats."""
         m = self.meta
-        self.assertEqual(m["version"], "3.6.0")
+        self.assertEqual(m["version"], "3.6.1")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",

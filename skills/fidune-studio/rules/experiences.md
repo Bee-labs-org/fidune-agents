@@ -80,8 +80,10 @@ verify them (SPC-40 to SPC-43).
 The owner of a personal Space can upload one of the eleven template experiences as a **draft**: the folder holding
 its `experience.json` (no `hosted.json`), with the connector's `upload_draft` or `fidune-agents push <folder>`. The
 server runs the same experience rules, refuses Fidune media (`fidune` provider: not in a personal Space) and anything
-else in the folder is not sent. The owner previews the draft on the iPhone (Space > Drafts) and publishes it; the app
-then shows its id, `<space>.h<n>`. Locally, `fidune-agents preview <folder>` plays a template experience in the
+else in the folder is not sent. The draft's age band comes from its content (`push` prints `age=4+` or `age=17+`):
+17 when it shows outside content (the `media_collection` template, any `media`, `links` or `creator.url`, or
+`audience.min_age` above 18), else 4; review may raise it. The owner previews the draft on the device (Space > Drafts)
+and publishes it; the app then shows its id, `<space>.h<n>`. Locally, `fidune-agents preview <folder>` plays a template experience in the
 browser (the reference player's rules and a pretend Space; plainer than the app), and `scripts/check.sh` validates
 it. A creator's package Space submits its experiences in the portal.
 

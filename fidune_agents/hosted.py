@@ -968,7 +968,25 @@ MAX_EXPERIENCE = 64 * 1024
 #: The eleven templates a personal Space may upload as an experience draft (hosted templates upload as bundles).
 EXPERIENCE_TEMPLATES = ("daily_challenge", "calculator", "quiz", "tracker", "chart", "routine", "planner", "lesson",
                         "poll", "media_collection", "workbook")
-EXPERIENCE_AGE = 17  # an experience names no content band: the release takes the highest one (fail closed)
+#: The lowest band (SPC-19): a template experience with no outside content (calculator, poll, tracker ...).
+EXPERIENCE_AGE_BASE = 4
+#: The highest band: outside content no review saw (App Store "unrestricted web access" is 16+; Fidune's bands are
+#: 4 / 9 / 12 / 17, so it rounds up to 17), or an `audience.min_age` above Fidune's own 18 (a 21+ audience).
+EXPERIENCE_AGE_OUTSIDE = 17
+
+
+def experience_age(m: dict) -> int:
+    """The content band of an experience draft (spec/push.md "Experience drafts"): 17 when the experience shows outside
+    content or names an audience above 18 (the media_collection template; any `media`, `links` or `creator.url`;
+    `audience.min_age` > 18), else 4. `audience.min_age` 18 is the platform's own minimum (SAG-04), not a content
+    signal. The creator writes the text, review checks it."""
+    creator = m.get("creator")
+    audience = m.get("audience")
+    if m.get("template") == "media_collection" or m.get("media") or m.get("links") \
+            or (isinstance(creator, dict) and creator.get("url")) \
+            or (isinstance(audience, dict) and isinstance(audience.get("min_age"), int) and audience["min_age"] > 18):
+        return EXPERIENCE_AGE_OUTSIDE
+    return EXPERIENCE_AGE_BASE
 
 
 def _names_fidune_media(v: Any) -> bool:
@@ -984,7 +1002,8 @@ def scan_experience(raw: bytes) -> Result:
     `hosted.json`. Checks in order (the first failing one of 1..3 ends the scan): 1 size, 2 strict UTF-8 JSON object,
     3 format / kind / one of the eleven templates, 4 no Fidune media (a personal Space has none), 5 the experience
     rules (the validator's lines, each named `experience.json`), 6 no secret. Pass: the release manifest
-    `{age: 17, entry, files: [experience.json], format, kind: "experience", level: basic, profile: local, sdk, title}`
+    `{age, entry, files: [experience.json], format, kind: "experience", level: basic, profile: local, sdk, title}`
+    (`age` from `experience_age`)
     and its digest, as a hosted release (the cloud's hosted-check.ts twin)."""
     from .experience import build_experience, duplicate_key_errors, parse_json
     from .package import PackageError
@@ -1030,7 +1049,7 @@ def scan_experience(raw: bytes) -> Result:
     title = m.get("name")
     manifest = None
     if isinstance(title, str):
-        manifest = {"age": EXPERIENCE_AGE, "entry": EXPERIENCE,
+        manifest = {"age": experience_age(m), "entry": EXPERIENCE,
                     "files": [{"bytes": len(raw), "path": EXPERIENCE, "sha256": hashlib.sha256(raw).hexdigest(),
                                "type": "application/json"}],
                     "format": FORMAT, "kind": "experience", "level": "basic", "profile": "local", "sdk": "1",

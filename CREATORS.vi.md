@@ -79,11 +79,11 @@ thẳng từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phi
 
 ```bash
 python3 --version                                                            # phải là 3.10 trở lên
-pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.0"
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.1"
 fidune-agents push --help                                                    # lệnh đã có
 ```
 
-`skill-v3.6.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+`skill-v3.6.1` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
 Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó. Lệnh đã cài có đủ mọi bước kiểm tra, `preview`, `login` và
 `push`; nó không gọi mạng, trừ `login`, `push`, `drafts` và `logout` tới Fidune.
 
@@ -95,7 +95,7 @@ một bản sao, trang web hay file nào khác thêm vào. Các file của skill
 trong lệnh đã cài: với cách A, hãy clone cùng tag đó và kiểm tra từng file:
 
 ```bash
-git clone --branch skill-v3.6.0 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.6.1 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -324,7 +324,8 @@ cái từ iPhone, trong màn Creator: experience trước, rồi tới Space.
 2. Mở bản nháp và bấm **Preview**. Phải xem thử trước mới xuất bản được: bạn xuất bản đúng phiên bản đã xem thử.
    (Link xem thử từ connector mở cùng màn xem thử đó, chỉ trong app của bạn.)
 3. Bấm **Publish**. Chọn **As a new experience** hoặc **Update** một cái đã có. Nếu nhãn tuổi là 17+, xác nhận nó
-   dành cho người lớn.
+   dành cho người lớn. Một trải nghiệm từ mẫu là 4+ trừ khi nó hiện nội dung bên ngoài (video, liên kết, liên kết
+   của người tạo, hoặc đối tượng trên 18 tuổi), khi đó là 17+; `push` in nhãn tuổi (`age=4+`).
 4. Chuyện gì xảy ra tiếp:
    - **Space của bạn riêng tư** (chỉ người được mời, mặc định): xuất bản ngay và app báo "Published. Visible to the
      people you invited." Nó đã qua bước kiểm tra tự động của Fidune lúc tải lên.
@@ -355,7 +356,7 @@ Mỗi lần từ chối đều ghi mã quy tắc, và `push` thêm trang giải 
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.0/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.1/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Quy tắc | Vì sao | Cách sửa |

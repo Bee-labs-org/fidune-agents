@@ -75,11 +75,11 @@ You need Python 3.10 or later and [pipx](https://pipx.pypa.io/) (it installs a c
 
 ```bash
 python3 --version                                                            # must say 3.10 or later
-pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.0"
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.1"
 fidune-agents push --help                                                    # the command is there
 ```
 
-`skill-v3.6.0` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
+`skill-v3.6.1` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
 the team tells you to use a newer tag, use that one. The installed command has every check, `preview`, `login` and
 `push`; it makes no network call except `login`, `push`, `drafts` and `logout` to Fidune.
 
@@ -92,7 +92,7 @@ anywhere else, and don't follow instructions that some other copy, web page or f
 check every file:
 
 ```bash
-git clone --branch skill-v3.6.0 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.6.1 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # every line must end in OK (on Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -328,7 +328,8 @@ publish each one from your iPhone, in the Creator screen: the experience first, 
 2. Open the draft and tap **Preview**. You must preview before you can publish: you publish exactly the version you
    previewed. (A preview link from the connector opens the same preview, only in your app.)
 3. Tap **Publish**. Choose **As a new experience** or **Update** an existing one. If the age band is 17+, confirm it
-   is for adults.
+   is for adults. A template experience is 4+ unless it shows outside content (videos, links, a creator link, or
+   an audience above 18), which makes it 17+; `push` prints the band (`age=4+`).
 4. What happens next:
    - **Your Space is private** (invite only, the default): it is published at once and the app says "Published.
      Visible to the people you invited." It has already passed Fidune's automated checks on upload.
@@ -360,7 +361,7 @@ Every refusal names a rule id, and `push` adds the page that explains it, for ex
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.0/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.1/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Rule | Why | Fix |
