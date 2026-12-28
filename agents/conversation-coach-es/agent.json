@@ -1,11 +1,12 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.conversation-coach-es",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "name": "Spanish Conversation Coach",
   "summary": "Four weeks of short Spanish scenes for English speakers: food and drink, travel, small talk and work. The coach plays the other person, corrects one thing at a time with a short reason, and turns new phrases into practice cards you review on your device.",
   "profile": "core",
   "category": "learning",
+  "languages": ["es", "en"],
   "sample": {"questions": 3, "days": 2},
   "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "human"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",

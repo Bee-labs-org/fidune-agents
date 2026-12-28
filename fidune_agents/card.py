@@ -14,6 +14,7 @@ Fidune Studio's natural-language authoring would draft such a card for the creat
     creator: Jane Doe
     min_age: 18
     capabilities: memory.propose, card.show
+    languages: en
     ai_label: Study Buddy is an AI, not a person.
     ---
 
@@ -114,6 +115,9 @@ def card_to_manifest(text: str) -> dict:
         "requested_capabilities": caps,
         "safety": {"profile": meta.get("safety", "general")},
     }
+    languages = [x.strip() for x in meta.get("languages", "").split(",") if x.strip()]
+    if languages:  # SAG-15: optional, e.g. `languages: es, en`; absent stays absent
+        manifest["languages"] = languages
     knowledge, starters, fields = [], [], []
     for title, content in _sections(body):
         lower = title.lower()

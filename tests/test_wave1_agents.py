@@ -27,8 +27,9 @@ START = date(2026, 12, 7)
 # schema rev 3 (W4-04, phase 17, tag schema-rev3; rev 2 was fdeedee9...f911; review fixes 2026-12-20 before the tag) is wave 4's one change (D-1, EIF-C);
 # schema rev 4 (W5-01a, phase 19, tag schema-rev4; rev 3 was f085d5e8...cf24) is wave 5's one change (D-47..D-49, EIF-D);
 # schema rev 5 (W6-01, phase 23, tag schema-rev5; rev 4 was c154b905...4740) is wave 6's one change (D-69, EIF-E);
-# any later change waits for wave 7.
-SCHEMA_SHA256 = "1f7808be126839f7ad139be32bc793b9276b194816d99e4b305e2ef2978e8d48"
+# schema rev 6 (W7, 2026-12-24, BRD-STU SAG-15; rev 5 was 1f7808be...8d48) is wave 7's one change: optional `languages`;
+# any later change waits for wave 8.
+SCHEMA_SHA256 = "40ddabc88a8aaabff07e635040d3f6d1b4ce305207f24d5d42fd197c25804d3e"
 # The app's RepTarget.parse: a leading number or range, then "sec..." for a timed set, then an optional "each ...".
 REPS = re.compile(r"^[1-9][0-9]*(-[1-9][0-9]*)?( seconds)?( each (side|leg|arm))?$")
 

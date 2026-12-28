@@ -206,7 +206,11 @@ Spanish content by no careers adviser or qualified language teacher (BRD-STU SCA
 
 ## Status
 
-Version 0.2.1 (2026-12-23): `login`, `push`, `drafts` and `logout` reach the alpha plane with `--env alpha`
+Version 0.4.0 (2026-12-28): schema revision 6 of `fidune.agent.v1` adds an optional `languages` list
+(BRD-STU SAG-15); `validate` and `submit` print the warning `SAG-15.languages_untested` for a language outside the
+tested list (en, vi) ([spec/FORMAT.md](spec/FORMAT.md#schema-revision-6-2026-12-24-w7-sag-15)). Version 0.3.0
+(2026-12-28): the package ships the Fidune Studio skill, and `fidune-agents skill install` copies it, checked, into
+Claude Code's skills folder ([CREATORS.md](CREATORS.md)). Version 0.2.1 (2026-12-23): `login`, `push`, `drafts` and `logout` reach the alpha plane with `--env alpha`
 ([spec/push.md](spec/push.md)). Version 0.2.0 (2026-12-16), a proposal: adds Fidune Space experiences (`fidune.experience.v1`, expressions, the five
 templates and conformance vectors); the agent format `fidune.agent.v1` is unchanged. The formats and runner may change before
 Fidune Studio launches. This is not the Fidune production runtime.

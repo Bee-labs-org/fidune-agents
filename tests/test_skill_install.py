@@ -160,6 +160,16 @@ class Packaging(unittest.TestCase):
                        if p.is_file() and not SF._skip(p.relative_to(ROOT))}
         self.assertEqual(picked, set(SF.files(ROOT)) | {SF.SUMS.as_posix()})
 
+    def test_the_package_version_is_the_runner_version(self):
+        """pyproject's version is the one the runner reports (scenario reports, the CLI's user agent)."""
+        try:
+            import tomllib
+        except ModuleNotFoundError:  # Python 3.10
+            self.skipTest("tomllib needs Python 3.11")
+        import fidune_agents
+        doc = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(doc["project"]["version"], fidune_agents.__version__)
+
     def test_a_source_checkout_reads_the_repository(self):
         if (SI.PACKAGED / SF.SUMS).is_file():
             self.skipTest("running from an installed wheel")

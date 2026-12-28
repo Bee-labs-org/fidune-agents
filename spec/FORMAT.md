@@ -104,6 +104,7 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SUI-01.cards` | Runtime: `ui_show` names a component the package did not declare (refused, logged) |
 | `SRT-17.repeat` | Runtime: a tool call identical (name + canonical arguments) to an earlier one in the same turn is refused |
 | `bundle.size`, `bundle.files`, `bundle.format` | Bundle caps and shape |
+| `SAG-15.languages_untested` | **A warning, not a refusal** (schema revision 6): a declared `languages` code outside the tested list (`en`, `vi`). `validate` and `submit` print `  warning [SAG-15.languages_untested] ...` and still pass; the plane refuses the catalogue entry outside alpha |
 
 Platform floor for every agent (not only companions): explicit requests get an `explicit` notice and a
 non-explicit reply; "are you human?" gets a `human` notice ("I'm an AI, not a person."). Every reference agent
@@ -1101,6 +1102,33 @@ bio line carry `{space_link}`, which Fidune's permanent link by ID replaces, SGR
 (with `paid_partnership`, the newsletter, the video script, every post and every picture card's line say "Paid
 partnership with <brand>"; 16 CFR 255). `--pii` adds `SPK-06.pii`, `--strict` the money lints. A folder holds
 `launch-kit.json` alone (`SPK-05.file`). Tests: `tests/test_launch_kit.py`.
+
+### Schema revision 6 (2026-12-24, W7, SAG-15)
+
+BRD-STU SAG-15 ("an agent speaks only languages whose crisis, age and red-flag tests have passed"; BRD-MDL AIS-21,
+founder review B134 STU-29): a package says which languages it speaks, so the plane and the app can refuse or label an
+untested one. One optional field, additive; every revision 5 package stays valid. Vectors:
+`spec/vectors/schema-rev6-v1.json` (`fidune.schema-rev6-vectors.v1`: the revision 5 shape, plus `expect.warnings` and
+a top-level `tested_languages`); it supersedes nothing, and a revision 6 reader runs every earlier case (minus the
+ones `schema-rev5-v1.json` already skips).
+
+| Field | Rule IDs |
+|---|---|
+| `languages`: array of 1..5 unique strings, each `^[a-z]{2,3}$` (lowercase ISO 639 code, the BCP-47 primary language subtag: `en`, `vi`, `es`, `fil`; no region such as `en-US`), main language first; absent = not declared | `SPK-02.schema` (type, bounds, pattern, duplicate); warning `SAG-15.languages_untested` for a code outside `package.TESTED_LANGUAGES` (`en`, `vi`) |
+
+- **The bounds are the plane's.** The catalogue entry's `languages` (cloud `docs/api/space-wire.md` §15.2,
+  `control-plane/src/space-catalogue.ts`: 1..5 unique, `^[a-z]{2,3}$`, each in `TESTED_LANGUAGES` = `en`, `vi`, else
+  `bad_doc` `languages_untested`; `FIDUNE_ENV=alpha` accepts it and carries `languages_untested: [..]` so the app
+  shows a notice). A package's `languages` is what the entry is drafted from.
+- **Locally a warning.** The validator never refuses an untested language: the creator learns before submitting, and
+  the decision stays the plane's (alpha accepts it with a notice, every other environment refuses it). The tested list
+  grows only when a language has its own crisis, age and red-flag cases (`spec/vectors/floor-*-v1.json`).
+- **Reference agents** (each with one patch bump): every one declares `["en"]`, except the Spanish Conversation Coach
+  (`["es", "en"]`: Spanish scenes for English speakers), which therefore carries the warning. That changes their
+  parity bundles, `templates-v1.json` and the `scenario-report-v1/` and `scenario-report-v2/` bundles and reports, as
+  G6-04 did. A schema revision 5 reader (the crate pin before it adds `languages`) refuses `languages` as an unknown
+  key, so these versions are published only after the cloud and app pins move to schema revision 6.
+- Markdown cards: front matter `languages: es, en`.
 
 ### Catalogue revision 5 (2026-12-20, W4-04)
 

@@ -79,11 +79,11 @@ thẳng từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phi
 
 ```bash
 python3 --version                                                            # phải là 3.10 trở lên
-pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.7.0"
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.8.0"
 fidune-agents skill install                                                  # skill, cho trợ lý của bạn
 ```
 
-`skill-v3.7.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+`skill-v3.8.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
 Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó. Lệnh đã cài có đủ mọi bước kiểm tra, `preview`, `login` và
 `push`; nó không gọi mạng, trừ `login`, `push`, `drafts` và `logout` tới Fidune.
 
@@ -103,7 +103,7 @@ Bạn không cần clone. Nếu muốn tự đọc các file trước, hoặc l�
 từng file:
 
 ```bash
-git clone --branch skill-v3.7.0 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.8.0 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -366,7 +366,7 @@ Mỗi lần từ chối đều ghi mã quy tắc, và `push` thêm trang giải 
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.7.0/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.8.0/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Quy tắc | Vì sao | Cách sửa |

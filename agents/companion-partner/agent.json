@@ -1,11 +1,12 @@
 {
   "format": "fidune.agent.v1",
   "id": "ai.fidune.reference.companion-partner",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Rowan, a romantic companion (18+)",
   "summary": "An affectionate AI partner for adults: warm conversation, remembered moments and gentle romance, without explicit content. Not a person and not a replacement for real relationships.",
   "profile": "lite",
   "category": "companion",
+  "languages": ["en"],
   "creator": {"name": "Fidune reference agents", "url": "https://fidune.ai", "replies_by": "none"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
               "notes": "Original persona text. Creators who remix it should give their character a new name and look."},
