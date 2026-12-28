@@ -71,11 +71,11 @@ plays by (plainer than the app's look; [spec/push.md](spec/push.md) "Experience 
 ## Step 0: install the command, at a pinned version
 
 You need Python 3.10 or later and [pipx](https://pipx.pypa.io/) (it installs a command in its own folder). Install
-`fidune-agents` straight from this repository, `Bee-labs-org/fidune-agents` on GitHub, at a pinned version:
+`fidune-agents` straight from this repository, `Fidune/agents` on GitHub, at a pinned version:
 
 ```bash
 python3 --version                                                            # must say 3.10 or later
-pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.8.0"
+pipx install "git+https://github.com/Fidune/agents@skill-v3.8.0"
 fidune-agents skill install                                                  # the skill, for your assistant
 ```
 
@@ -99,7 +99,7 @@ You don't need a clone. If you want to read the files yourself first, or work in
 tag and check every file:
 
 ```bash
-git clone --branch skill-v3.8.0 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.8.0 https://github.com/Fidune/agents.git fidune-agents
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # every line must end in OK (on Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -370,7 +370,7 @@ Every refusal names a rule id, and `push` adds the page that explains it, for ex
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.8.0/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Fidune/agents/blob/skill-v3.8.0/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Rule | Why | Fix |

@@ -166,8 +166,13 @@ class DocLinks(unittest.TestCase):
         meta = json.loads((ROOT / "skills" / "fidune-studio" / "skill.json").read_text(encoding="utf-8"))
         self.assertEqual(push_flow.SKILL_TAG, f"skill-v{meta['version']}")
         self.assertIn(f"/blob/{push_flow.SKILL_TAG}/", push_flow.DOCS_BASE)
+        self.assertTrue(push_flow.DOCS_BASE.startswith("https://github.com/Fidune/agents/blob/"), push_flow.DOCS_BASE)
         for guide in ("CREATORS.md", "CREATORS.vi.md"):
-            self.assertNotIn("fidune-agents/blob/main/", (ROOT / guide).read_text(encoding="utf-8"), guide)
+            text = (ROOT / guide).read_text(encoding="utf-8")
+            self.assertNotIn("/blob/main/", text, guide)
+            # The repository moved to Fidune/agents (2026-12-28); the old address only redirects.
+            self.assertNotIn("Bee-labs-org/fidune-agents", text, guide)
+            self.assertIn(f"git+https://github.com/Fidune/agents@{push_flow.SKILL_TAG}", text, guide)
 
 
 class Auth(World):
