@@ -4,14 +4,14 @@
   "id": "com.example.quick-quiz",
   "version": "1.0.0",
   "name": "Five quick questions",
-  "summary": "Five general-knowledge questions. Each right answer is 20 points, ranked just for fun.",
+  "summary": "Five general-knowledge questions. See how many you got right; nothing is ranked or kept.",
   "creator": {
     "name": "Your name"
   },
   "license": {
     "code": "Apache-2.0",
     "content": "CC-BY-4.0",
-    "notes": "Starter text from the Fidune Studio skill; replace it with your own."
+    "notes": "Starter text; replace it with your own."
   },
   "audience": {
     "min_age": 18
@@ -26,23 +26,13 @@
       },
       "stat_tile": {
         "version": 1
-      },
-      "leaderboard": {
-        "version": 1
       }
     },
     "fallback": "update"
   },
   "services": [
-    "attempts",
-    "rankings",
     "share"
   ],
-  "ranked": true,
-  "scoring": {
-    "score": "score",
-    "label": "For fun"
-  },
   "data": [
     {
       "id": "a1",
@@ -185,19 +175,6 @@
               0
             ]
           }
-        ]
-      }
-    },
-    {
-      "id": "score",
-      "expr": {
-        "*": [
-          {
-            "var": [
-              "/formulas/correct"
-            ]
-          },
-          20
         ]
       }
     }
@@ -510,67 +487,20 @@
     },
     {
       "id": "result",
-      "title": "Your score",
+      "title": "Your answers",
       "show": [
         {
           "c": "stat_tile",
           "bind": [
             {
               "slot": "label",
-              "value": "Points (for fun)"
+              "value": "Right answers (out of 5)"
             },
             {
               "slot": "value",
               "value": {
                 "var": [
-                  "/formulas/score"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "c": "stat_tile",
-          "bind": [
-            {
-              "slot": "label",
-              "value": "Your best this round"
-            },
-            {
-              "slot": "value",
-              "value": {
-                "var": [
-                  "/shared/best"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "c": "leaderboard",
-          "bind": [
-            {
-              "slot": "rows",
-              "value": {
-                "var": [
-                  "/shared/board/rows"
-                ]
-              }
-            },
-            {
-              "slot": "you",
-              "value": {
-                "var": [
-                  "/shared/board/you"
-                ]
-              }
-            },
-            {
-              "slot": "joined",
-              "value": {
-                "var": [
-                  "/shared/board/joined",
-                  false
+                  "/formulas/correct"
                 ]
               }
             }

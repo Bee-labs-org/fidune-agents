@@ -6,7 +6,7 @@
 #   an agent package (folder, agent.json or card.md): validate --strict --pii (money lints), fit (Studio Free, on the
 #     device), its scenarios, and the `submit` pre-check (which uploads nothing);
 #   an experience or a Space (folder with experience.json or space.json): validate --strict --pii (a template
-#     experience has no local preview: it is played first on the iPhone, from Drafts or after publishing);
+#     experience previews locally with `fidune-agents preview <folder>`; this script does not start it);
 #   a personal Space doc (STD-84: a .json file whose format is fidune.userspace.v1, or a folder with userspace.json):
 #     validate --strict --pii (the server's userspace.* rules); the owner enters it in the app, nothing is uploaded;
 #   a launch kit (SGR-03: a .json file whose format is fidune.launch-kit.v1, or a folder with launch-kit.json):

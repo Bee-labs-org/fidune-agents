@@ -56,8 +56,10 @@ class Fingerprint(unittest.TestCase):
 
 class DefaultPlane(unittest.TestCase):
     def test_the_default_is_the_plane_creators_md_describes(self):
-        self.assertEqual(remote.DEFAULT_ENV, "alpha")
-        self.assertIn("Without `--env` the commands go to `alpha`", (ROOT / "CREATORS.md").read_text(encoding="utf-8"))
+        self.assertEqual(remote.DEFAULT_CREATOR_ENV, "alpha")
+        self.assertEqual(remote.DEFAULT_ENV, remote.DEFAULT_CREATOR_ENV)
+        self.assertIn("Without `--env`, a command uses the environment you last logged in to, and alpha when you haven't "
+                      "logged in yet", (ROOT / "CREATORS.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

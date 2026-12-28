@@ -36,6 +36,8 @@ EXAMPLES = {
     "practice": ("tracker-reviewer", "practice-log"), "intake": ("intake-personalize", "career-change"),
 }
 STARTER = "lite"  # skills/fidune-studio/starters/lite-agent, no template
+#: The lite starter's licence note when edit-ops-v1.json was frozen (see packages()).
+FROZEN_LITE_NOTES = "Starter text from the Fidune Studio skill; replace it with your own."
 
 PROG = "programs/program.json#"
 EXS = "content/exercises.json#/exercises"
@@ -51,8 +53,12 @@ def packages() -> dict:
     for name, (job, ex) in EXAMPLES.items():
         t = T.load(job)
         out[name] = {"job": job, "package": T.apply(t, T.load_example(job, f"examples/{ex}.answers.json"))}
-    out[STARTER] = {"job": None,
-                    "package": T.package_from_dir(ROOT / "skills" / "fidune-studio" / "starters" / "lite-agent")}
+    lite = T.package_from_dir(ROOT / "skills" / "fidune-studio" / "starters" / "lite-agent")
+    # edit-ops-v1.json is frozen (tests/test_schema_rev5.py FROZEN): its lite package keeps the starter's licence note
+    # as it was when the file was frozen. The starter's own note changed on 2026-12-28 (no product name in text a
+    # visitor may read); the vector's input does not.
+    lite["manifest"]["license"]["notes"] = FROZEN_LITE_NOTES
+    out[STARTER] = {"job": None, "package": lite}
     return out
 
 

@@ -17,7 +17,7 @@ own prefix such as `com.example.`), `version` (`1.0.0`), `name` (≤ 60), `summa
 |---|---|---|
 | `daily_challenge` | `experience-daily-challenge` | the `checkin` service (join and check in) |
 | `calculator` | `experience-calculator` | an input and a formula |
-| `quiz` | `experience-quiz` | a step showing `choice_chips`; may be ranked "For fun" |
+| `quiz` | `experience-quiz` (unranked) | a step showing `choice_chips`; may be ranked "For fun" in a creator package (portal only) |
 | `tracker` | `experience-tracker` | a personal `list` field |
 | `chart` | `experience-chart` | a dated `dataset {as_of, source_title, series}`, always shown as "Data as of …" |
 | `routine` | `experience-routine` | ≥ 2 steps in order; a personal `date` or `list` of dates; steps may have a `timer` |
@@ -37,6 +37,9 @@ own prefix such as `com.example.`), `version` (`1.0.0`), `name` (≤ 60), `summa
   arithmetic, comparisons, `if`, `in`, `count`, `sum`, dates, `concat`. Nothing else runs.
 - `ranked: true` needs `scoring {score: <formula id>, label: "For fun"}` and the `attempts` and `rankings` services;
   the score formula reads only session inputs, formulas and `content`, and gives a whole number.
+- **A personal Space can't publish a ranked or scored experience; leave ranked off.** No `ranked`, `scoring`,
+  `attempts` or `rankings` in an experience for a personal Space (the starters are unranked). A ranked quiz or a
+  scored game is published from a creator package in the Fidune portal.
 
 ## Hosted entries: `browser_game`, `browser_tool`, `house`
 
@@ -77,8 +80,11 @@ verify them (SPC-40 to SPC-43).
 The owner of a personal Space can upload one of the eleven template experiences as a **draft**: the folder holding
 its `experience.json` (no `hosted.json`), with the connector's `upload_draft` or `fidune-agents push <folder>`. The
 server runs the same experience rules, refuses Fidune media (`fidune` provider: not in a personal Space) and anything
-else in the folder is not sent. The owner previews the draft on the iPhone (Space > Drafts) and publishes it; the app
-then shows its id, `<space>.h<n>`. There is no local preview of a template experience: `scripts/check.sh` validates
-it, and the iPhone is where it is played first. A creator's package Space submits its experiences in the portal.
+else in the folder is not sent. The draft's age band comes from its content (`push` prints `age=4+` or `age=17+`):
+17 when it shows outside content (the `media_collection` template, any `media`, `links` or `creator.url`, or
+`audience.min_age` above 18), else 4; review may raise it. The owner previews the draft on the device (Space > Drafts)
+and publishes it; the app then shows its id, `<space>.h<n>`. Locally, `fidune-agents preview <folder>` plays a template experience in the
+browser (the reference player's rules and a pretend Space; plainer than the app), and `scripts/check.sh` validates
+it. A creator's package Space submits its experiences in the portal.
 
 Run `scripts/check.sh --space <space folder> <every experience and kit>` before handing back.

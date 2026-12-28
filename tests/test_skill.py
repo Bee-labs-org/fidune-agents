@@ -156,10 +156,13 @@ class SkillV2Files(unittest.TestCase):
         3.4.0 (2026-12-24): launch kit mode (SGR-03, kind "launch kit", format launch_kit v1) and an offer's three
         promises (SSV-45). 3.5.0 (2026-12-24): experience drafts for a personal Space (SBA-10, builder-wire v1.5), the
         personal Space document (STD-84, kind "personal space", format userspace v1), B129 Showcase platforms, events.
-        3.6.0 (2026-12-27): await an SDK call before the same call again (AG-4); check.sh runs from the skill root
-        (AG-9); same kinds, tasks and formats."""
+        3.6.0 (2026-12-28): a template experience previews locally, and `push <folder>` is the one command (finds,
+        checks, bundles, uploads; exit 5 for an expired approval); same kinds, tasks and formats. 3.6.1 (2026-12-28): an
+        experience draft's age band comes from its content (4, or 17 with outside content); same kinds, tasks and formats.
+        3.6.2 (2026-12-28, architecture review): await an SDK call before the same call again (AG-4); check.sh runs from
+        the skill root (AG-9); a bundle cannot make a frame element (CR-5); same kinds, tasks and formats."""
         m = self.meta
-        self.assertEqual(m["version"], "3.6.0")
+        self.assertEqual(m["version"], "3.6.2")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
@@ -313,6 +316,39 @@ class SkillV2Starters(unittest.TestCase):
                 self.assertIn(pkg.id, space["experiences"])
         self.assertEqual(space["house"], package.load(STARTERS / "room-house" / "entry").id)
         self.assertTrue(space["links"], "Showcase links")
+
+    def test_experience_starters_are_unranked_for_a_personal_space(self):
+        """UX review 2026-12-28 #5: a personal Space can't publish a ranked or scored experience, so no experience
+        starter is ranked (the rules say so, and the skill warns before building)."""
+        for folder in sorted(STARTERS.glob("experience-*")):
+            with self.subTest(folder.name):
+                m = json.loads((folder / "experience.json").read_text(encoding="utf-8"))
+                self.assertFalse(m.get("ranked", False))
+                self.assertNotIn("scoring", m)
+                self.assertFalse({"attempts", "rankings"} & set(m.get("services") or []))
+                self.assertNotIn("leaderboard", (m.get("ui") or {}).get("components", {}))
+        rules = (SKILL / "rules" / "experiences.md").read_text(encoding="utf-8")
+        self.assertIn("A personal Space can't publish a ranked or scored experience; leave ranked off.", rules)
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        workflow = skill[skill.index("## Workflow"):skill.index("2. **Pick the kind")]
+        self.assertIn("can't publish a ranked or scored experience", workflow, "warned before building")
+
+    def test_skill_md_heading_is_the_skill_json_version(self):
+        meta = json.loads((SKILL / "skill.json").read_text(encoding="utf-8"))
+        major, minor, _ = meta["version"].split(".")
+        heading = next(l for l in (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines() if l.startswith("# "))
+        self.assertIn(f"(v{major}.{minor}:", heading)
+
+    def test_starter_texts_do_not_name_fidune(self):
+        """UX review 2026-12-28: visitor-visible starter text (license notes) never names Fidune: the plane's text check
+        flags it (cloud space-blocklist.ts) and sends a private Space's publish to review."""
+        for f in sorted(STARTERS.rglob("*.json")):
+            if "launch-kit" in f.parts or f.name in ("hosted.json", "skill.json"):
+                continue  # the launch kit is text the creator posts elsewhere, about their Space on Fidune
+            with self.subTest(str(f.relative_to(STARTERS))):
+                m = json.loads(f.read_text(encoding="utf-8"))
+                notes = (m.get("license") or {}).get("notes", "")
+                self.assertNotIn("fidune", notes.lower())
 
     def test_the_quiz_game_scores_from_moves(self):
         from fidune_agents import play

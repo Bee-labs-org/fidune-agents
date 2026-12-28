@@ -8,8 +8,10 @@ library only; nothing else in the package imports it). Vectors: [`spec/vectors/p
 
 ## Where
 
-`--env dev | alpha | local` picks a pinned base `B` (no `--url`: a phishing guard). `dev` (the default) is the dev
-stack's public API; `alpha` (since 0.2.1, issue #665) is the alpha stack's public API,
+`--env dev | alpha | local` picks a pinned base `B` (no `--url`: a phishing guard). Without `--env` a command uses
+the env of the last login (credentials.json `default`, while that login is stored), else `alpha` (while only alpha
+takes creators; `remote.DEFAULT_CREATOR_ENV`); an explicit `--env` always wins, and `push` prints it first
+(`Uploading to: alpha (test)`). `dev` is the dev stack's public API; `alpha` (since 0.2.1, issue #665) is the alpha stack's public API,
 `https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha`, the issuer and resource its door publishes at
 `https://alpha.fidune.ai/v1/builder/.well-known/oauth-authorization-server` (the door names the execute-api host,
 never the custom domain, so `B` is that host); a version without an address refuses it (exit 2); `local` is a plane on this
@@ -25,16 +27,19 @@ Any failure to get a whole answer (network, TLS, a dropped or short answer) is e
    `revocation_endpoint` must be exactly `I`, `I/oauth/token`, `I/oauth/device_authorization`, `I/oauth/revoke`, and
    the device grant must be listed; else nothing is sent (exit 4).
 2. `POST I/oauth/device_authorization` `client_id=fidune-agents`, `resource=R`, `scope=drafts`. The user code
-   (`ABCD-EFGH`) is printed with "Open Fidune on your iPhone: Space > Connected builders > Approve a builder", the
-   client's name and host, and "Only approve a code you started just now".
+   (`ABCD-EFGH`) is printed with "On your device: Fidune > Library > Spaces > Your Space > ... > Edit your Space >
+   Connected builders > Approve a builder" (`remote.APPROVE_ROUTE`, one string), the client's name and host, "Only
+   approve a code you started just now" and "works for 10 min; a new code appears if it runs out".
 3. Poll `POST I/oauth/token` (`grant_type=urn:ietf:params:oauth:grant-type:device_code`, `device_code`,
    `client_id`, `resource`) every `interval` seconds (at most 60 s, also after slowing down); `slow_down` and an
    HTTP 429 (a gateway throttle) add 5 s; up to 3 transient failures in a row (no answer, or a 5xx without an OAuth
-   error) are polled through, a 4th ends the login (exit 2 or 4); `access_denied`, `expired_token` and anything else
-   end the login (exit 3).
+   error) are polled through, a 4th ends the login (exit 2 or 4); `access_denied` and anything else end the login
+   (exit 3). A code that runs out (`expired_token`, or its `expires_in` passed) is replaced: a new device
+   authorization and a new code are printed, `remote.MAX_NEW_CODES` (3) times; then the login ends (exit 3).
 4. The refresh token is stored; the access token stays in memory. If it cannot be stored, the new refresh token is
    revoked at once (best effort: no grant is left that nobody holds) and the login exits 2. `list_space` names the
-   Space the owner picked. An earlier login for the same environment is revoked (its grant ends).
+   Space the owner picked, and this env becomes the `default`. An earlier login for the same environment is revoked
+   (its grant ends).
 
 There is no browser flow, PKCE or loopback redirect here: the wire gives the built-in client `fidune-agents` the
 device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 refuses it at authorize).
@@ -59,12 +64,38 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
   token is removed if possible (a later run presenting it after the grace would revoke the grant), and one line
   says `warning: could not save the login (...); this run continues, then run fidune-agents login again`.
 - `invalid_grant` or `invalid_client` (revoked, expired, reused, client removed) deletes the stored login, only while
-  it still holds the token this run sent (another run may have stored a newer one), and exits 3 at once (SBA-04).
+  it still holds the token this run sent, and exits 5 at once (SBA-04; `EXIT_AUTH_EXPIRED`, before 2026-12-28 it
+  was 3). When another run has already stored a newer token, the stored login is kept and the exit is 3 (run again).
   A 401 from the MCP endpoint refreshes once and retries once.
 - Tokens are checked against their shapes (`fba_`/`fbr_`/`fbd_` + 43 base64url) before use, sent only in a form body
   or the `Authorization` header, never in a URL, argv, a log line or the terminal.
 
 ## push
+
+`push <folder>` is the one command (`fidune_agents/push_flow.py`, 2026-12-28). It prints `Step n of 4` lines:
+
+- **1, find.** The folder itself, or else each direct subfolder (a starter kit: `bundle/` with `hosted.json` next to
+  `entry/`), is a candidate when it holds `hosted.json` (named by its `kind`: game, tool or house) or an
+  `experience.json` whose `template` is one of the eleven (a `browser_game` / `browser_tool` / `house`
+  experience.json is a hosted entry, never an upload of its own). One candidate is taken. Two or more: on a
+  terminal it lists them and asks which (a number); otherwise exit 2 naming them; `--as template|hosted|house`
+  picks without asking. None: exit 2 (an `agent.json` folder is pointed to the portal). Nothing is sent.
+- **2, check** (point 1 below). A failure prints each `[rule]` line with `how to fix: <doc link> (look for <rule>)`,
+  the document that explains it: `spec/hosted.md` for `SPC-08`, `SPC-09`, `SPC-24` and `SPC-27`, `spec/push.md` for
+  `SBA-10.experience`, `spec/FORMAT.md` for the rest (and for `SPC-10`/`11`/`12` and `SBA-10.level` when the upload
+  is a template experience; `spec/hosted.md` for a bundle). A test keeps every rule id the checks can emit present
+  in the document it links to. The server's `failed` lines (point 4) get the same links.
+- **3, bundle:** files, size and the digest the server must give back.
+- **4, upload** (points 2 to 5), with the stored login. Not signed in: on a terminal (stdin and stdout), the login
+  above runs here, after the local checks, and the upload goes on; with `--no-login` or without a terminal, exit 3
+  with the `login` line to run. A stored login that no longer works: exit 5.
+- **Then:** `Done. Draft '<title>' is in your Space. Nothing was published.` and `In Fidune: <remote.DRAFTS_ROUTE> >
+  '<title>' > Preview > Publish`; when `list_space` lists a live experience of the same kind and title (the Space
+  names a published one by its Space id, not the manifest's id), `Publishing will update '<title>'`.
+
+The chosen candidate decides what is read: a template experience sends only `experience.json` even when the folder
+also holds `hosted.json` (`remote.upload_plan(folder, template=True)`), and the plan checked in step 2 is the plan
+uploaded in step 4. `validate`, `preview` and `bundle --hosted` stay as separate, optional commands.
 
 1. Locally, before any request: the folder must hold `hosted.json` (games, tools, houses) or, for a personal Space,
    `experience.json` (a template experience, "Experience drafts" below; agent packages and a creator package
@@ -121,7 +152,11 @@ is 16+, which rounds up to Fidune's 17 band); otherwise **4** (calculator, poll,
 carry only the creator's own text, which review checks like any label). At 17 the owner confirms "for adults" at
 publish. The
 server signs it as any release; the owner previews it from Drafts on the iPhone and publishes it into the Space
-(`<space>.h<n>`). There is no local preview of a template experience (the preview server plays hosted bundles only).
+(`<space>.h<n>`). Locally, `preview <folder>` serves a template experience (`fidune_agents/experience_preview.py`):
+the same two origins and player CSP as a hosted bundle; the frame page draws each step's components generically,
+the preview server plays every move with the reference player (`play.play`, host page `POST /__play`), and the Space
+services go as SDK messages to the hosted preview's mock host (`preview_mock.js`), so refusals print with their rule.
+It is close to the app's behaviour, not its look. `preview --check` runs the same checks as `push`.
 Only a user Space (`u:` owner) publishes one; on a creator package Space the server fails the draft with
 `SBA-10.experience` (a package Space's experiences are submitted in the portal). Showcase links and the rest of the
 personal Space are not drafts: the owner edits them in the app (`rules/personal-space.md`).
@@ -193,8 +228,12 @@ builder-wire §10.1) is tried once more after 1 s; a retried begin may leave one
 
 ## Exit codes
 
-`0` ok, `1` checks failed (local or the server's), `2` usage or IO (no network, bad folder, unsafe credentials file),
-`3` auth (not logged in, declined, expired, revoked: run `login` again), `4` the server refused. Nothing ends in a
+`0` ok, `1` checks failed (local or the server's), `2` usage or IO (no network, bad folder, unsafe credentials file,
+no choice made between two candidates), `3` auth (not logged in here, a login code declined or expired, another
+Space than `--space`, a token another run spent at the same moment: run `login` or run again), `4` the server
+refused, `5` the stored login expired or was revoked (the token endpoint answers `invalid_grant` / `invalid_client`
+for the stored token, or a tool call is 401 again with a fresh access token; the stored login is deleted: run `login`
+again; added 2026-12-28, before it these were `3`). Nothing ends in a
 traceback or in `1` by accident: an unexpected IO error is `2`, any other unexpected error `4`, named by its type
 only (no text that could hold a token).
 

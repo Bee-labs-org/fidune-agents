@@ -7,7 +7,7 @@
   "profile": "core",
   "category": "fitness",
   "creator": {"name": "Your name", "replies_by": "none"},
-  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Starter program from the Fidune Studio skill; not reviewed by a certified trainer. Replace it with your own and have it reviewed."},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Starter program; not reviewed by a certified trainer. Replace it with your own and have it reviewed."},
   "audience": {"min_age": 18, "content_rating": "general"},
   "disclosure": {
     "ai_label": "This coach is an AI, not a personal trainer. It follows the creator's plan and can make mistakes.",
