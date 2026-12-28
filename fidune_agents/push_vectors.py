@@ -39,8 +39,15 @@ def _base(**extra: Any) -> dict:
     return {"hosted.json": man(), "index.html": HTML, "game.js": JS, **extra}
 
 
+# push-v1.json is frozen (tag push-v1): its starter case keeps the first released SDK v1 client, which the starter
+# carried then. The starter itself now carries the client with Fidune.ai (2026-12-28, SPC-36).
+FIRST_V1_CLIENT = ROOT / "sdk" / "released" / "fidune-space-v1.0.js"
+
+
 def _starter() -> dict:
-    return {p: b for p, b in sorted(hosted.read_dir(STARTER).items())}
+    files = dict(hosted.read_dir(STARTER))
+    files["fidune-space.js"] = FIRST_V1_CLIENT.read_bytes()
+    return {p: b for p, b in sorted(files.items())}
 
 
 # (name, files, {path: expected part count}, expected number of continue calls)

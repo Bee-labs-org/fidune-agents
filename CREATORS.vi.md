@@ -79,11 +79,11 @@ thẳng từ repo này, `Fidune/agents` trên GitHub, ở một phiên bản c�
 
 ```bash
 python3 --version                                                            # phải là 3.10 trở lên
-pipx install "git+https://github.com/Fidune/agents@skill-v3.8.1"
+pipx install "git+https://github.com/Fidune/agents@skill-v3.9.0"
 fidune-agents skill install                                                  # skill, cho trợ lý của bạn
 ```
 
-`skill-v3.8.1` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+`skill-v3.9.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
 Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó. Lệnh đã cài có đủ mọi bước kiểm tra, `preview`, `login` và
 `push`; nó không gọi mạng, trừ `login`, `push`, `drafts` và `logout` tới Fidune.
 
@@ -103,7 +103,7 @@ Bạn không cần clone. Nếu muốn tự đọc các file trước, hoặc l�
 từng file:
 
 ```bash
-git clone --branch skill-v3.8.1 https://github.com/Fidune/agents.git fidune-agents
+git clone --branch skill-v3.9.0 https://github.com/Fidune/agents.git fidune-agents
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -346,6 +346,43 @@ cái từ iPhone, trong màn Creator: experience trước, rồi tới Space.
 5. Sau đó: **Stop showing** ẩn một trải nghiệm (các phiên bản vẫn được giữ), và bạn có thể cho hiện lại phiên bản cũ.
    **Discard** xoá một bản nháp. Bản nháp không xuất bản sẽ bị xoá sau 30 ngày. Một Space hiện tối đa 24 trải nghiệm.
 
+## F. AI trong game hoặc công cụ của bạn (alpha, mặc định tắt)
+
+Một game hoặc công cụ hosted có thể nhờ AI của Fidune viết chữ, ví dụ một gợi ý hay một câu trả lời ngắn. Đây là
+tính năng **alpha** và **mặc định tắt**: khi Fidune chưa bật cho bạn, mọi lệnh gọi đều trả về `not_enabled`.
+
+1. Trong `experience.json` của entry, thêm dịch vụ `ai` và ghi rõ bạn dùng class nào, ai trả tiền:
+   ```json
+   "services": ["progress", "ai"],
+   "ai": {"classes": ["text.fast"], "payer": "creator"}
+   ```
+   Các class là `text.fast`, `text.standard` và `text.deep`. Bạn chọn class, không bao giờ chọn model. `payer` là
+   `creator`, `member_allowance` hoặc `person`. Chỉ `browser_game` hoặc `browser_tool` được dùng AI (quy tắc
+   `SPC-36.ai`).
+2. Trong bundle, gọi qua SDK client mà bạn vẫn chép vào:
+   ```js
+   try {
+     const r = await Fidune.ai.text({class: "text.fast", system: "Give one short hint.",
+                                     messages: [{role: "user", content: question}]});
+     show(r.text);            // r.credits là số Fidune đã tính, đúng như Fidune báo
+   } catch (e) {
+     if (e.code === "unknown") retryLater(e.ref);   // thử lại với Fidune.ai.text({..., ref: e.ref}): chỉ tính một lần
+     else show("No hint right now.");               // e.message nói lý do bằng lời dễ hiểu
+   }
+   ```
+   Với một cuộc trò chuyện, hãy tạo một mã hex 32 ký tự và truyền nó vào `conversation` ở mỗi lệnh gọi của cuộc trò
+   chuyện đó: Fidune sẽ làm tròn chi phí của chúng cùng nhau, không làm tròn lên từng lệnh gọi.
+   Đừng bao giờ để khóa AI, tên model hay địa chỉ AI trong bundle. Fidune giữ chúng, và bước kiểm tra sẽ từ chối
+   khóa và lệnh gọi mạng.
+3. Lần đầu có người dùng AI trong trải nghiệm của bạn, Fidune hỏi họ trước. Fidune nói rõ những gì được gửi đi và
+   gửi cho ai. Nếu họ từ chối, lệnh gọi kết thúc với `cancelled`. Trên thiết bị ở chế độ local, chỉ `text.fast` chạy
+   được, bằng model trên chính thiết bị. Không có model đó thì câu trả lời là `not_available`. Không có gì được gửi
+   lên cloud thay vào đó.
+4. Bản xem thử local không bao giờ gọi AI. Sau cùng câu hỏi đó nó trả về `not_available`, vì vậy hãy kiểm tra rằng
+   game của bạn vẫn chạy khi không có AI.
+
+Tài liệu SDK: [space-sdk.md](spec/space-sdk.md#ai-through-fidune-ai_text-spc-36-alpha-off-by-default).
+
 ## Xử lý sự cố
 
 ### Mã thoát của dòng lệnh
@@ -366,7 +403,7 @@ Mỗi lần từ chối đều ghi mã quy tắc, và `push` thêm trang giải 
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Fidune/agents/blob/skill-v3.8.1/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Fidune/agents/blob/skill-v3.9.0/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Quy tắc | Vì sao | Cách sửa |

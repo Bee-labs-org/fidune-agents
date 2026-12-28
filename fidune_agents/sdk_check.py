@@ -11,6 +11,11 @@ budget per profile (D-28, SPC-11), the house's two operations (SPC-24), the serv
 plane (space-wire.md) or the app; here an ok reply has no `value`. No network and no real clock: `wait(ms)` moves
 the host's clock (the rate limits), `load()` is a new frame document (ids and session state start again), and
 `confirms` is what the person answers on the confirmation sheet (security review 2026-12-20, M6).
+
+`ai_text` (SPC-36, AI services stage 1, alpha and off by default): `ai` is the entry's declaration
+`{"classes": [...], "payer": ...}`; the first AI call of an experience opens the sheet that says what is sent and to
+whom (it is not asked again after a yes, also after a reload). `ai_offline` is a host with no AI gateway behind it
+(the preview: nothing leaves the computer), which answers a well-formed call `not_available`.
 """
 
 from __future__ import annotations
@@ -22,9 +27,18 @@ from typing import Any
 
 VERSION = "1"
 OPS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share", "challenge",
-       "open_agent", "open_booking", "open_experience")
+       "open_agent", "open_booking", "open_experience", "ai_text")
 ERRORS = ("bad_args", "budget", "paused", "stopped", "not_joined", "offline", "consent_needed", "unsupported",
           "rate_limited", "cancelled")
+# The gateway's answers to ai_text (cloud plan 20261228-1938 phase D; ai-wire.md). The host passes them through.
+AI_ERRORS = ("not_enabled", "no_payer", "not_open", "not_sellable", "no_price", "no_terms", "data_not_allowed",
+             "credits_limit", "not_available", "unknown", "too_large")
+AI_CLASSES = ("text.fast", "text.standard", "text.deep")
+AI_PAYERS = ("creator", "member_allowance", "person")
+AI_KEYS = ("class", "messages", "system", "max_out", "ref", "conversation")
+AI_MAX_MESSAGES = 100
+AI_MAX_OUT = 8192          # the model route's cap on output tokens per call
+_REF = re.compile(r"[0-9a-f]{32}")
 PROFILES = ("local", "ranked", "friend_challenge")
 KINDS = ("game", "tool", "house")
 MAX_ID = 2_147_483_647
@@ -39,7 +53,7 @@ NOT_IN_PROFILE = {"local": ("start", "finish", "best", "board", "challenge"), "r
 # The experience.v1 service an operation needs (SPC-10); without it the host answers `unsupported`.
 NEEDS = {"start": "attempts", "finish": "attempts", "best": "attempts", "board": "rankings", "save": "progress",
          "load": "progress", "join": "checkin", "checkin": "checkin", "vote": "vote", "share": "share",
-         "challenge": "attempts"}
+         "challenge": "attempts", "ai_text": "ai"}
 # Operations whose args must be exactly {}.
 EMPTY = ("ready", "start", "best", "board", "load", "join", "checkin", "share", "challenge")
 _ID = re.compile(r"[a-z0-9][a-z0-9.-]{0,63}")
@@ -121,13 +135,17 @@ def _is_int(v: Any) -> bool:
 
 class Host:
     def __init__(self, profile: str, kind: str = "game", services: list | tuple = (), index: list | tuple = (),
-                 agents: list | tuple = (), options: int = 0, confirms: bool = True):
+                 agents: list | tuple = (), options: int = 0, confirms: bool = True, ai: dict | None = None,
+                 ai_offline: bool = False):
         if profile not in PROFILES or kind not in KINDS:
             raise ValueError("profile or kind")
         self.profile, self.kind = profile, kind
         self.services = set(services)
         self.index, self.agents, self.options = set(index), set(agents), options
         self.confirms = confirms
+        self.ai = ai or {}
+        self.ai_offline = ai_offline
+        self.ai_agreed = False            # the person said yes to the first AI call's sheet (kept across loads)
         self.now = 0                      # ms; moved only by wait()
         self.window_start: int | None = None
         self.window_count = 0
@@ -196,6 +214,13 @@ class Host:
             return self._err(mid, "budget")
         if op in CONFIRM and not self.confirms:
             return self._err(mid, "cancelled")
+        if op == "ai_text":
+            if not self.ai_agreed:
+                if not self.confirms:
+                    return self._err(mid, "cancelled")
+                self.ai_agreed = True
+            if self.ai_offline:
+                return self._err(mid, "not_available")
         if op in OP_EVERY_MS:
             self.last_op[op] = self.now
         if op == "start":
@@ -226,6 +251,8 @@ class Host:
             if set(args) != {"data"} or json_bytes(args["data"]) > MAX_SAVE:
                 return "bad_args"
             return None
+        if op == "ai_text":
+            return self._ai_problem(args)
         if op == "vote":
             o = args.get("option")
             if set(args) != {"option"} or not _is_int(o) or not 0 <= o < self.options:
@@ -238,3 +265,29 @@ class Host:
         if op == "open_experience":
             return None if _ID.fullmatch(i) and i in self.index else "bad_args"
         return None if _AGENT.fullmatch(i) and len(i) <= 120 and i in self.agents else "bad_args"
+
+    def _ai_problem(self, args: dict) -> str | None:
+        """ai_text's arguments: {class, messages, ref} and optionally system, max_out and conversation, nothing else.
+        The class is one the entry declares; messages are 1..100 turns {role: user|assistant, content: text}; ref is
+        32 hex; conversation (PNM-18: the calls whose cost is rounded together) is 32 hex too."""
+        if not set(args) <= set(AI_KEYS) or not {"class", "messages", "ref"} <= set(args):
+            return "bad_args"
+        if args["class"] not in self.ai.get("classes", ()):
+            return "bad_args"
+        msgs = args["messages"]
+        if not isinstance(msgs, list) or not 1 <= len(msgs) <= AI_MAX_MESSAGES:
+            return "bad_args"
+        for t in msgs:
+            if not isinstance(t, dict) or set(t) != {"role", "content"} or t["role"] not in ("user", "assistant") \
+                    or not isinstance(t["content"], str) or not t["content"]:
+                return "bad_args"
+        if "system" in args and not isinstance(args["system"], str):
+            return "bad_args"
+        if "max_out" in args and not (_is_int(args["max_out"]) and 1 <= args["max_out"] <= AI_MAX_OUT):
+            return "bad_args"
+        if not isinstance(args["ref"], str) or not _REF.fullmatch(args["ref"]):
+            return "bad_args"
+        if "conversation" in args and not (isinstance(args["conversation"], str)
+                                           and _REF.fullmatch(args["conversation"])):
+            return "bad_args"
+        return None

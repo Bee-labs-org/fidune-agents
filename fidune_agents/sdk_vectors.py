@@ -1,7 +1,8 @@
-"""Space SDK message vectors (spec/vectors/space-sdk-v1.json), written by vectors.py.
+"""Space SDK message vectors (spec/vectors/space-sdk-v1.json, frozen; spec/vectors/space-sdk-ai-v1.json, the ai_text
+cases of 2026-12-28), written by vectors.py.
 
     {"format": "fidune.space-sdk-vectors.v1", "spec": "spec/space-sdk.md", "version": "1",
-     "cases": [{name, host: {profile, kind, services, index, agents, options, confirms?},
+     "cases": [{name, host: {profile, kind, services, index, agents, options, confirms?, ai?, ai_offline?},
                 msgs: [msg | "pause" | "resume" | "load" | "wait:<ms>"],
                 expect: ["ok" | "ignored" | {"err": code}, one per msg that is an SDK message]}]}
 
@@ -39,6 +40,10 @@ LOCAL = host(profile="local", services=["share", "progress", "checkin"])
 FRIEND = host(profile="friend_challenge")
 HOUSE = host(profile="local", kind="house", services=[])
 POLL = host(profile="local", services=["vote"], options=3)
+# SPC-36 (alpha, off by default): `ai` is the entry's {classes, payer}; ai_offline is a host with no AI behind it.
+AI = host(services=["attempts", "rankings", "ai"], ai={"classes": ["text.fast", "text.standard"], "payer": "creator"})
+AI_OFF = dict(AI, ai_offline=True)
+REF = "0123456789abcdef0123456789abcdef"
 _n = [0]
 
 
@@ -51,6 +56,16 @@ def m(name: str, args: Any = None, /, **over: Any) -> dict:
         else:
             msg[k] = v
     return msg
+
+
+def ai(**over: Any) -> dict:
+    a = {"class": "text.fast", "messages": [{"role": "user", "content": "Give me a hint."}], "ref": REF}
+    for k, v in over.items():
+        if v is None:
+            a.pop(k, None)
+        else:
+            a[k] = v
+    return a
 
 
 def mv(i: int, v: Any) -> dict:
@@ -195,6 +210,60 @@ def cases_src() -> list[tuple[str, dict, list, list]]:
     ]
 
 
+def ai_cases_src() -> list[tuple[str, dict, list, list]]:
+    """ai_text (2026-12-28): spec/vectors/space-sdk-ai-v1.json, a file of its own (space-sdk-v1.json is frozen)."""
+    _n[0] = 0
+    return [
+        # ---------------------------------------------------------------- ai_text (SPC-36, alpha, off by default)
+        # The host passes a well-formed call to Fidune's AI gateway and its answer back; the checks here run first.
+        ("ai-text", AI, [m("ai_text", ai()), m("ai_text", ai(**{"class": "text.standard"}, system="Be brief.",
+                                                                max_out=200))], [OK, OK]),
+        ("ai-text-conversation", AI, [m("ai_text", ai(messages=[{"role": "user", "content": "Hi"},
+                                                               {"role": "assistant", "content": "Hello"},
+                                                               {"role": "user", "content": "A hint?"}]))], [OK]),
+        ("ai-text-undeclared-class", AI, [m("ai_text", ai(**{"class": "text.deep"}))], [E("bad_args")]),
+        ("ai-text-model-name", AI, [m("ai_text", ai(**{"class": "gpt-x"})), m("ai_text", ai(model="gpt-x"))],
+         [E("bad_args"), E("bad_args")]),
+        ("ai-text-no-key-or-url", AI, [m("ai_text", ai(key="sk-x")), m("ai_text", ai(url="https://api.example"))],
+         [E("bad_args"), E("bad_args")]),
+        ("ai-text-missing", AI, [m("ai_text", ai(**{"class": None})), m("ai_text", ai(messages=None)),
+                                 m("ai_text", ai(ref=None))], [E("bad_args")] * 3),
+        ("ai-text-ref-shape", AI, [m("ai_text", ai(ref="0123")), m("ai_text", ai(ref=REF.upper())),
+                                   m("ai_text", ai(ref=7))], [E("bad_args")] * 3),
+        ("ai-text-messages-shape", AI, [m("ai_text", ai(messages=[])),
+                                        m("ai_text", ai(messages=[{"role": "system", "content": "x"}])),
+                                        m("ai_text", ai(messages=[{"role": "user", "content": ""}])),
+                                        m("ai_text", ai(messages=[{"role": "user", "content": "x", "name": "a"}])),
+                                        m("ai_text", ai(messages="Give me a hint."))], [E("bad_args")] * 5),
+        ("ai-text-100-messages", AI, [m("ai_text", ai(messages=[{"role": "user", "content": "x"}] * 100))], [OK]),
+        ("ai-text-101-messages", AI, [m("ai_text", ai(messages=[{"role": "user", "content": "x"}] * 101))],
+         [E("bad_args")]),
+        ("ai-text-max-out", AI, [m("ai_text", ai(max_out=8192)), m("ai_text", ai(max_out=8193)),
+                                 m("ai_text", ai(max_out=0)), m("ai_text", ai(max_out=1.5))],
+         [OK, E("bad_args"), E("bad_args"), E("bad_args")]),
+        ("ai-text-system-not-text", AI, [m("ai_text", ai(system=["x"]))], [E("bad_args")]),
+        ("ai-text-over-16-kib", AI, [m("ai_text", ai(messages=[{"role": "user", "content": "x" * 16400}]))],
+         [E("bad_args")]),
+        ("ai-text-without-service", GAME, [m("ai_text", ai())], [E("unsupported")]),
+        ("ai-text-in-a-house", HOUSE, [m("ai_text", ai())], [E("unsupported")]),
+        ("ai-text-paused", AI, ["pause", m("ai_text", ai())], [E("paused")]),
+        # The first call shows what is sent and to whom; no sheet again after a yes, also after a frame load.
+        ("ai-text-declined", host(services=["ai"], ai={"classes": ["text.fast"], "payer": "person"}, confirms=False),
+         [m("ai_text", ai()), m("ai_text", ai())], [E("cancelled"), E("cancelled")]),
+        # PNM-18: an optional conversation (32 hex) groups the calls whose cost the ledger rounds together.
+        ("ai-text-conversation-id", AI, [m("ai_text", ai(conversation="fedcba9876543210fedcba9876543210")),
+                                         m("ai_text", ai(conversation="fedcba98")),
+                                         m("ai_text", ai(conversation="FEDCBA9876543210FEDCBA9876543210")),
+                                         m("ai_text", ai(conversation=12))], [OK] + [E("bad_args")] * 3),
+        ("ai-text-not-limited", AI, [m("ai_text", ai()), m("ai_text", ai()), "load",
+                                     {"fidune": "1", "id": 1, "op": "ai_text", "args": ai()}], [OK, OK, OK]),
+        # No AI behind the host (the preview, a device without its model in local mode): not_available, never a
+        # silent fallback to some other AI.
+        ("ai-text-not-available", AI_OFF, [m("ai_text", ai())], [E("not_available")]),
+        ("ai-text-not-available-after-checks", AI_OFF, [m("ai_text", ai(**{"class": "text.deep"}))], [E("bad_args")]),
+    ]
+
+
 def _deep(n: int) -> Any:
     v: Any = 1
     for _ in range(n):
@@ -217,9 +286,9 @@ def _run(h: dict, msgs: list) -> list:
     return out
 
 
-def cases() -> list[dict]:
+def cases(src=cases_src) -> list[dict]:
     out, names = [], set()
-    for name, h, msgs, want in cases_src():
+    for name, h, msgs, want in src():
         if name in names:
             raise AssertionError(f"duplicate sdk vector {name}")
         names.add(name)
@@ -237,3 +306,10 @@ def doc() -> dict:
                        "depth": s.MAX_DEPTH, "messages_per_window": s.MSG_LIMIT, "window_ms": s.MSG_WINDOW_MS,
                        "op_every_ms": s.OP_EVERY_MS},
             "cases": cases()}
+
+
+def doc_ai() -> dict:
+    """The ai_text cases: same format and limits as space-sdk-v1.json; the host's `ai` and `ai_offline` settings."""
+    d = doc()
+    d["cases"] = cases(ai_cases_src)
+    return d

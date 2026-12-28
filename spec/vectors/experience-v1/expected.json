@@ -241,6 +241,21 @@
   "spc-24-house-not-indexed.bundle.json": [
    "SPC-24.house"
   ],
+  "spc-36-ai-class-names-a-model.bundle.json": [
+   "SPC-36.ai"
+  ],
+  "spc-36-ai-declaration-without-service.bundle.json": [
+   "SPC-36.ai"
+  ],
+  "spc-36-ai-on-a-quiz.bundle.json": [
+   "SPC-36.ai"
+  ],
+  "spc-36-ai-service-without-declaration.bundle.json": [
+   "SPC-36.ai"
+  ],
+  "spc-36-ai-without-payer.bundle.json": [
+   "SPC-36.ai"
+  ],
   "spk-02-schema-duplicate-key.bundle.json": [
    "SPK-02.schema"
   ],
@@ -347,7 +362,7 @@
    "version": "1.0.1"
   },
   "reaction-game.bundle.json": {
-   "digest": "a79eb3cfb0440c37b1ecfc09db588c59ed70f72ce8b7939e765c04bb0cbcd383",
+   "digest": "1bbafe2b85a7edcbbfcd540b8b593a387a8a3de69255c6148c1baec0fa983a05",
    "id": "beelabs.reaction-tap",
    "kind": "experience",
    "template": "browser_game",

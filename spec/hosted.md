@@ -139,7 +139,10 @@ An experience.v1 manifest with template `browser_game`, `browser_tool` or `house
   unchanged (vectors `hosted-reaction-*` in `play-v1.json`).
 - `services`: `progress` needs no personal field here (the SDK saves the frame's own JSON); `vote` is allowed when
   `content.options` holds 2..6 unique options (strings or `{id, label}`, labels 1..80), which the SDK's
-  `vote {option}` indexes (`SPC-10.services`).
+  `vote {option}` indexes (`SPC-10.services`). `ai` (2026-12-28, alpha, off by default) goes with the entry's
+  `ai: {classes, payer}` and lets the bundle call `Fidune.ai.text` (`SPC-36.ai`, game or tool only;
+  [space-sdk.md](space-sdk.md#ai-through-fidune-ai_text-spc-36-alpha-off-by-default)). The bundle holds no AI key or
+  address: the scan's `SPC-08.secret` and `SPC-27.network` rules stay as they are.
 - A Space's optional `house: <experience id>` names its one house; it must be in `experiences` (`SPC-24.house`).
 
 **Entry ↔ release** (`hosted.entry_problems(entry, release, digest)`, `SPC-08.release`): `hosted.manifest` equals the

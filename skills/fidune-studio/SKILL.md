@@ -3,7 +3,7 @@ name: fidune-studio
 description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer) or a launch kit the creator posts themselves, turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
-# Fidune Studio skill (v3.8: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
+# Fidune Studio skill (v3.9: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
 
 You help a creator turn a description into **draft** Fidune Space content and check it on their own computer. You
 never publish: the creator previews the draft in the Fidune app on their iPhone and taps Publish themselves

@@ -161,9 +161,9 @@ class SkillV2Files(unittest.TestCase):
         experience draft's age band comes from its content (4, or 17 with outside content); same kinds, tasks and formats. 3.7.0 (2026-12-28): the package ships
         the skill and `fidune-agents skill install` copies it, checked, into ~/.claude/skills; check.sh falls back to the
         `fidune-agents` command (pipx); same kinds, tasks and formats. 3.8.0 (2026-12-28): agent schema revision 6, the
-        optional `languages` list (SAG-15). 3.8.1 (2026-12-28): the repository moved to github.com/Fidune/agents; same kinds, tasks and formats."""
+        optional `languages` list (SAG-15). 3.8.1 (2026-12-28): the repository moved to github.com/Fidune/agents; same kinds, tasks and formats. 3.9.0 (2026-12-28): the Space SDK's Fidune.ai.text (op ai_text, SPC-36, alpha, off by default) and an entry's ai {classes, payer}; same kinds, tasks and formats."""
         m = self.meta
-        self.assertEqual(m["version"], "3.8.1")
+        self.assertEqual(m["version"], "3.9.0")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",

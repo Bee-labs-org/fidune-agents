@@ -40,7 +40,9 @@ RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-0
          # W4 hosted entries
          "SBA-10.level", "SPC-10.scoring", "SPC-11.profile", "SPC-24.house",
          # security review 2026-12-20
-         "SPK-03.bidi"}
+         "SPK-03.bidi",
+         # AI services stage 1 (2026-12-28)
+         "SPC-36.ai"}
 
 
 def load(name: str) -> Experience:

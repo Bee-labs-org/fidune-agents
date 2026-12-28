@@ -93,6 +93,7 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SPK-05.file` | Files exist and stay inside the package |
 | `SPK-06.pii` | `validate --pii [--names FILE]`: emails, phone numbers, street addresses, denied real names |
 | `SAG-02.companion` | Friend / romantic personas are companions with the companion safety profile |
+| `SPC-36.ai` | 2026-12-28 (AI services stage 1, alpha): the `ai` service and the `ai: {classes, payer}` declaration go together; only on a `browser_game` or `browser_tool` (a house and the template experiences run no creator code); a schema error under `ai` (a class that is not one of the three, a missing payer) carries this rule |
 | `SAG-06.pressure` | Companion text never guilt-trips, begs to "come back", says "miss you so much" or ties affection to paying. Read for companions: name, summary, disclosure, persona, instructions (inline and file), knowledge (title, text, file), memory field descriptions, updates (summary, text, file), `ui.starters`, `safety.rules`. A sentence is exempt only when it starts (after bullet or quote marks and spaces) with a rule word: never, do not, don't, avoid, must not, **and**, once every double-quoted span (`"…"` or `“…”`, within one line) is replaced by one space, has no first-person word (`I`, `me`, `my`, `mine`, `myself`, `we`, `us`, `our`, `ours`, `ourselves`). A rule sentence that speaks as the agent ('Don't leave me') is not exempt. "You should not leave, come back soon" is refused; "Never guilt them for leaving" and `Never say "I miss you so much"` pass. The "don't leave/go" pattern also reads "do not" and the curly apostrophe (revision 2026-12-14) |
 | `SAG-09.romance` | Romance needs `min_age` 18 and `content_rating` mature |
 | `SCR-01.contact` | Ask the Creator rules |
@@ -459,7 +460,8 @@ No field exists for prizes, rewards, payouts, identity, usernames or Fidune Mind
 | `steps[]` | 1..32 `{id, title?, timer?, show: [item] (1..4)}` (`timer`: whole seconds 5..3600, a countdown the step shows, routine only; never a move, never scored); an item is `{c: <component>, id?, hidden?, field?, fields?, bind: [{slot, value: expr}] (≤ 8)}`; a pointer binding is `{"var": ["/data/x"]}`; `field`/`fields` say which input a control writes ("Input controls", below). The first step is where an attempt starts |
 | `content` | Template text and data (questions, options, prompts, labels), read at `/content/…`; text, key and link rules apply to every value |
 | `dataset` | `{as_of: YYYY-MM-DD, source_title ≤ 120, series: [{x, value}] (1..60)}`: a dated snapshot, always shown as "Data as of …" (SPC-04); `x` is a date or a label ≤ 16, `value` a number. The points have the `chart` version 2 shape, so `{"var": ["/dataset/series"]}` binds straight to a chart's `points` |
-| `services[]` | ≤ 4 of `attempts`, `rankings`, `checkin`, `share`, and since W2-09 `vote`, `progress`, `booking` (SPC-10; "Templates", below). `checkin` covers join and check-in. Anonymous start/complete counts are implicit for every experience and never declared |
+| `services[]` | ≤ 4 of `attempts`, `rankings`, `checkin`, `share`, and since W2-09 `vote`, `progress`, `booking` (SPC-10; "Templates", below), and since 2026-12-28 `ai` (SPC-36, hosted only, with `ai` below). `checkin` covers join and check-in. Anonymous start/complete counts are implicit for every experience and never declared |
+| `ai` | 2026-12-28, alpha, off by default: `{classes, payer}`, what a hosted `browser_game` or `browser_tool` may ask Fidune's AI with the SDK's `ai_text` ([space-sdk.md](space-sdk.md#ai-through-fidune-ai_text-spc-36-alpha-off-by-default)). `classes`: 1..3 of `text.fast`, `text.standard`, `text.deep` (SRT-22: a class, never a model); `payer`: `creator`, `member_allowance` or `person` (SRT-23). Present exactly when `services` holds `ai` (`SPC-36.ai`) |
 | `ranked`, `scoring` | `ranked: true` puts attempts on a board; `scoring {score: <formula id>, label: "For fun"}` (SPC-12, any template). The score formula must give an integer 0…1e9; the server recomputes it from the moves |
 | `today` | `{available, progress, next_step, deadline}`, each an expression (SPC-15, below) |
 | `hosted` | W4, hosted templates only: `{manifest: <release digest, 64 hex>, profile: local \| ranked \| friend_challenge, level: basic}` ([hosted.md](hosted.md#the-experience-entry)) |
@@ -745,7 +747,7 @@ Each refusal starts with `[rule]`, as for agents (`fidune_agents/experience.py`,
 field that has its own rule carries that rule (as `SAG-04.min_age` does for agents): `ui.catalog` →
 `SNX-01.catalog`, `ui.fallback` → `SNX-04.fallback`, `media` → `SPC-13.media`, `links` → `SPC-14.links`,
 `data[].scope` and a rule's `set` → `SPC-07.scope`, `scoring.label` → `SPC-12.ranked`, `services` → `SPC-10.services`,
-`dataset` → `SPC-04.dataset`, `experiences`/`pinned`/`agents` → `SPC-01.space`.
+`dataset` → `SPC-04.dataset`, `experiences`/`pinned`/`agents` → `SPC-01.space`, `ai` → `SPC-36.ai`.
 
 | ID | Rule |
 |---|---|

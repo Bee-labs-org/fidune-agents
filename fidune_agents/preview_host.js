@@ -11,6 +11,8 @@
   var paused = false;
   var host = FiduneMockHost.makeHost(Object.assign({}, cfg, {
     confirm: function (op, args) {
+      if (op === "ai_text") return window.confirm("The game asks to send what you type to Fidune's AI (" + args.class +
+        "). In the app, Fidune sends it to the AI company behind that class. This preview sends nothing. Allow?");
       return window.confirm(op === "share" ? "The game asks to share. Share?" : "The game asks to open " + args.id + ". Open?");
     }
   }));

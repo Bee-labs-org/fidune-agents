@@ -197,6 +197,37 @@ class Examples(unittest.TestCase):
         m["services"] = ["share"]
         build_experience(m)
 
+    def test_hosted_entry_ai(self):
+        # SPC-36 (alpha, off by default): `ai` service <-> ai {classes, payer}; a game or a tool, never a house
+        from fidune_agents.experience import build_experience
+        from fidune_agents.package import PackageError
+        game = json.loads((ROOT / "examples" / "space" / "reaction-game" / "experience.json").read_text())
+        tool = json.loads((ROOT / "skills" / "fidune-studio" / "starters" / "tip-calculator" / "entry" /
+                           "experience.json").read_text())
+        decl = {"classes": ["text.fast", "text.deep"], "payer": "member_allowance"}
+        for m in (game, tool):
+            m["services"] = m["services"] + ["ai"]
+            m["ai"] = decl
+            self.assertEqual(build_experience(m).manifest["ai"], decl)
+
+        def rules(m):
+            with self.assertRaises(PackageError) as cm:
+                build_experience(m)
+            return {e.split("]")[0][1:] for e in cm.exception.errors}
+        house = dict(tool, template="house")
+        self.assertIn("SPC-36.ai", rules(house))
+        # the declaration alone on a house: both halves of the rule speak (it goes with the service; not on a house)
+        with self.assertRaises(PackageError) as cm:
+            build_experience(dict(house, services=["progress"]))
+        ai_errors = [e for e in cm.exception.errors if e.startswith("[SPC-36.ai]")]
+        self.assertEqual(len(ai_errors), 2, ai_errors)
+        self.assertEqual(rules(dict(tool, services=["progress"])), {"SPC-36.ai"})
+        self.assertEqual(rules({k: v for k, v in tool.items() if k != "ai"}), {"SPC-36.ai"})
+        for bad in ({"classes": [], "payer": "creator"}, {"classes": ["text.fast", "text.fast"], "payer": "creator"},
+                    {"classes": ["text.fast"], "payer": "fidune"}, {"classes": ["text.fast"], "payer": "creator",
+                                                                    "model": "x"}):
+            self.assertEqual(rules(dict(tool, ai=bad)), {"SPC-36.ai"}, bad)
+
     def test_cli(self):
         out = io.StringIO()
         with redirect_stdout(out):

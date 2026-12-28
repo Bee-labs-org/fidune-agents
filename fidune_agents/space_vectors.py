@@ -154,6 +154,29 @@ def _game_without_hosted(m: dict) -> None:
     del m["hosted"]
 
 
+AI_DECL = {"classes": ["text.fast"], "payer": "creator"}
+
+
+def _ai_service_only(m: dict) -> None:
+    m["services"] = m["services"] + ["ai"]  # SPC-36: the service without its {classes, payer}
+
+
+def _ai_decl_only(m: dict) -> None:
+    m["ai"] = dict(AI_DECL)
+
+
+def _ai_on_a_quiz(m: dict) -> None:
+    m["services"], m["ai"] = m["services"] + ["ai"], dict(AI_DECL)
+
+
+def _ai_named_model(m: dict) -> None:
+    m["services"], m["ai"] = m["services"] + ["ai"], {"classes": ["gpt-x"], "payer": "creator"}
+
+
+def _ai_no_payer(m: dict) -> None:
+    m["services"], m["ai"] = m["services"] + ["ai"], {"classes": ["text.fast"]}
+
+
 def _space_house(m: dict) -> None:
     m["house"] = "beelabs.reading-room"
 
@@ -294,6 +317,12 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
                                                                         "level": "basic"}), ["SPC-04.kind"]),
     ("spc-10-services-hosted-vote-one-option", "reaction-game", _hosted_bad_vote, ["SPC-10.services"]),
     ("spc-24-house-not-indexed", "beelabs-space", _space_house, ["SPC-24.house"]),
+    # SPC-36 (AI services stage 1, alpha): the `ai` service and its {classes, payer}, a hosted game or tool only.
+    ("spc-36-ai-service-without-declaration", "reaction-game", _ai_service_only, ["SPC-36.ai"]),
+    ("spc-36-ai-declaration-without-service", "reaction-game", _ai_decl_only, ["SPC-36.ai"]),
+    ("spc-36-ai-on-a-quiz", "quiz-ranked", _ai_on_a_quiz, ["SPC-36.ai"]),
+    ("spc-36-ai-class-names-a-model", "reaction-game", _ai_named_model, ["SPC-36.ai"]),
+    ("spc-36-ai-without-payer", "reaction-game", _ai_no_payer, ["SPC-36.ai"]),
     ("sag-06-pressure-browser-game", "reaction-game", _set(["summary"], "You missed yesterday's round: tap now."),
      ["SAG-06.pressure"]),
     # SPK-06.pii: only with the personal-data scan on (`validate --pii`, staff, before submit).

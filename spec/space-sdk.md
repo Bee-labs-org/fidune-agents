@@ -8,9 +8,11 @@ its Space (BRD-STU SPC-09, SPC-10, SPC-11, SPC-24, SBA-02; lead plan D-20, D-27,
   module), no dependencies. Creators copy it into their bundle (a bundle loads nothing from outside).
 - Host checks: [`fidune_agents/sdk_check.py`](../fidune_agents/sdk_check.py) (`Host.handle(msg)`), the reference for
   the app's host page (app phase 20) and the preview's mock host (`fidune_agents/preview_mock.js`).
-- Vectors: [`spec/vectors/space-sdk-v1.json`](vectors/space-sdk-v1.json). Version: `sdk: "1"` in the bundle's
+- Vectors: [`spec/vectors/space-sdk-v1.json`](vectors/space-sdk-v1.json) (frozen) and, for `ai_text`,
+  [`spec/vectors/space-sdk-ai-v1.json`](vectors/space-sdk-ai-v1.json) (same format; host settings `ai`, `ai_offline`). Version: `sdk: "1"` in the bundle's
   `hosted.json`; tag `space-sdk-v1`. **Small and closed:** exactly the operations below; anything else is `sdk: "2"`
-  and a review.
+  and a review. One addition kept in `sdk: "1"` (founder, 2026-12-28): `ai_text` (below), alpha and off by default.
+  It is additive: an older host answers it `unsupported`, and nothing else changes.
 
 ## Two web origins, one bridge
 
@@ -63,6 +65,9 @@ The host checks, in this order (`sdk_check.Host.handle`; the vectors decide):
 14. The operation's own rate (below) → `budget`: `save` and `vote` at most once per 10 s, `checkin` once per 60 s,
     counted from the last call that succeeded.
 15. `open_agent`, `open_booking` and `share` open a **confirmation sheet** first; the person declines → `cancelled`.
+    The first `ai_text` of an experience opens one too (what is sent and to whom, SPC-36); after a yes it is not asked
+    again, also after a page load. A host with no AI behind it (the preview; a device without its own model in local
+    mode) then answers `not_available` (no silent fallback to another AI).
 
 Every lookup by a name the frame sends (an op, a service, an id in the Space's lists, a reply's `re`, an event name)
 is an own-property or `Map` lookup: `constructor`, `__proto__` and `toString` are never ops, services or ids (vectors
@@ -107,6 +112,7 @@ user, key, experience, version or attempt id); the host answers from the release
 | `open_agent` | `{id}` → `{}` | all but house | – | app navigation; `id` in the Space's `agents` |
 | `open_booking` | `{id}` → `{}` | all but house | – | app navigation to the agent's booking; `id` in the Space's `agents` |
 | `open_experience` | `{id}` → `{}` | all | – | app navigation; `id` in the Space's `experiences` |
+| `ai_text` | `{class, messages, ref, system?, max_out?, conversation?}` → `{text, class, units: {in, cached, out}, credits, price_version}` | all but house | `ai` | device op `ai_text` → cloud `POST /v1/creator/ai-text` (`ai-wire.md`, cloud plan 20261228-1938) |
 | `pause` / `resume` | host → frame events | all | – | app lifecycle (SPC-09: background, a sheet on top) |
 
 **Moves, not scores (D-27).** `finish {moves}`: exactly the key `moves`, ≤ 200 moves, each exactly
@@ -135,7 +141,44 @@ preview first) and again by the plane whatever the bundle does:
 `offline` (no answer in 10 s, or the plane is unreachable), `consent_needed` (the person must agree in Fidune first:
 the host shows the sheet), `unsupported` (unknown op, another SDK version, a house op, or a service the experience
 does not declare), `rate_limited` (more than 50 messages a second: slow down), `cancelled` (the person declined the
-confirmation sheet; do nothing, never ask again in a loop).
+confirmation sheet; do nothing, never ask again in a loop). `ai_text` adds the gateway's errors (above).
+
+## AI through Fidune: `ai_text` (SPC-36; alpha, off by default)
+
+AI services stage 1 (BRD-STU SPC-36, STD-77, SRT-21..24; BRD-MDL AIS-01..21; cloud plan
+`plans/20261228-1938-ai-services-stage1/phase-d-sdk-ai-text.md`). A hosted game or tool asks Fidune's AI for text;
+the bundle never holds a key, a model name, a provider or an address. Off by default: until Fidune switches it on
+for the creator, every call answers `not_enabled`.
+
+- **The entry declares it.** The `ai` service and `ai: {classes, payer}` in the entry's `experience.json`
+  (spec/FORMAT.md): `classes` ⊆ `text.fast`, `text.standard`, `text.deep` (SRT-22: a class, never a model);
+  `payer` is `creator`, `member_allowance` or `person` (SRT-23). Only a `browser_game` or `browser_tool` (rule
+  `SPC-36.ai`); a house answers `unsupported`.
+- **Arguments** (else `bad_args`, before any request): exactly `class`, `messages` and `ref`, plus `system` (a string)
+  and `max_out` (an integer 1..8192) when given, and `conversation` (32 lowercase hex) when given. `class` is one the entry declares. `messages`: 1..100 objects, each
+  exactly `{role: "user" | "assistant", content: <non-empty string>}`. `ref`: 32 lowercase hex characters, one per
+  call. The whole `args` stays under the 16 KiB limit (step 10); the gateway's own size limit is `too_large`.
+- **The host adds** who, which engagement or Space, and `adult: true` (the person's 18+ answer; without it the host
+  answers `consent_needed`), and sends the device op `ai_text {engagement|space, class, ref, system?, messages,
+  max_out, conversation?, adult}`. The answer is the gateway's value, unchanged: the text, the class, the units counted, and the
+  credits exactly as the gateway prices them (`price_version` names the price list). The SDK never computes a cost.
+- **What goes where.** The first call shows the sheet (step 15). The text goes back to the frame only; the gateway
+  keeps counts, never text. Calls work only inside Fidune, within the creator's cap and the person's limit.
+- **Local mode.** A Free device uses its own model, `text.fast` only; without a local model the answer is
+  `not_available`, never a silent cloud call.
+- **`ref` and retries** (founder, 2026-12-28). The client makes a fresh `ref` per `ai.text` call. An `unknown` answer
+  means the outcome is not known yet: the error carries `e.ref`, and `ai.text({..., ref: e.ref})` retries the same call
+  (the gateway charges a ref once). `ai.text` waits **60 s** for an answer (a deep answer takes time), other calls 10 s;
+  no answer is `offline`, also with `e.ref`.
+- **`conversation`** (optional, founder 2026-12-29; PNM-18). The package's own 32-hex id for a chat or a round: the
+  ledger rounds the exact cost of all the calls with the same `conversation` once (per day), not each call up on its
+  own. Without it each call is its own conversation. The SDK never makes one up; reuse it for the calls that belong
+  together and make a new one for a new chat.
+- **Errors** (the gateway's, passed through): `not_enabled` (AI is not on for this creator or Space), `no_payer`
+  (the declared payer cannot pay), `not_open` (this payer or use is not open yet), `not_sellable` (the class is not
+  sold yet), `no_price`, `no_terms` (the provider's terms are not on file), `data_not_allowed` (the text may not go to
+  that provider), `credits_limit` (the creator's cap or the person's limit is reached), `not_available` (no AI behind
+  this host), `unknown` (retry with the same ref), `too_large`, and `bad_args`.
 
 ## The client (`sdk/fidune-space.js`)
 
@@ -145,12 +188,18 @@ const info = await Fidune.ready();                      // first call; resolves 
 await Fidune.start();  …  await Fidune.finish(moves);   // ranked / friend challenge
 await Fidune.save({level: 3}); const {data} = await Fidune.load();
 Fidune.on("pause", stopLoop); Fidune.on("resume", startLoop);
+const {text} = await Fidune.ai.text({class: "text.fast", messages: [{role: "user", content: "A hint?"}]});
 ```
 
 Methods `ready start finish best board save load join checkin vote share challenge openAgent openBooking
 openExperience` (camelCase for the three `open_*` ops) each return a promise; a refusal rejects with an `Error` whose
-`code` is the error code; no reply in 10 s rejects with `offline`. `on(event, fn)` / `off(event, fn)` for `pause`
-and `resume`. Ids count up from 1. The file is ≤ 4 KB without comments and uses no network, storage or eval.
+`code` is the error code and whose `message` says it in plain words (`Fidune SDK: cancelled: the person said no`);
+no reply in 10 s rejects with `offline`. `Fidune.ai.text(o)` sends `ai_text` with `o` (a `conversation` as given) and a fresh `ref`
+unless `o.ref` is given, waits 60 s, and its errors carry `ref`. `on(event, fn)` / `off(event, fn)` for `pause` and `resume`. Ids
+count up from 1. The file is ≤ 4 KB without comments and uses no network, storage or eval (`crypto.getRandomValues`
+makes the ref). The first v1 client (before `Fidune.ai`) is kept, unchanged, at `sdk/released/fidune-space-v1.0.js`:
+a bundle that carries it is still a v1 bundle (`preview` accepts both copies), and the frozen `push-v1.json` was
+made with it.
 
 ## The player CSP
 
@@ -192,9 +241,10 @@ once; `/__log` takes only the host page's Origin and `/__csp` only the frame's. 
 (SE 375×667, Pro Max 440×956), runs a mock host (`preview_mock.js`, in memory, deterministic seed, the checks above)
 and sends `pause`/`resume` from two buttons and when the page is hidden. Every refused message and every CSP
 violation is printed with its rule (`budget` → `SPC-11.profile`, a `finish` with a score → `SPC-10.scoring`, a house
-op → `SPC-24.sdk`, a missing service → `SPC-10.services`, other `bad_args` → `SPC-10.args`; `connect-src` →
+op → `SPC-24.sdk`, a missing service → `SPC-10.services`, a wrong `ai_text` → `SPC-36.args`, `not_available` → `SPC-36.preview`,
+other `bad_args` → `SPC-10.args`; `connect-src` →
 `SPC-27.network`, `script-src` → `SPC-09.inline` or `SPC-08.remote`, other directives → `SPC-08.remote`). The mock
-never calls the network; no telemetry.
+never calls the network (an `ai_text` answers `not_available` after its sheet); no telemetry.
 
 **Template experiences** (2026-12-28): `preview <folder with experience.json>` (or the file) serves a template
 experience on the same two origins with the same CSP. The frame origin serves only `index.html` and `__render.js`

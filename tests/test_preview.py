@@ -191,6 +191,37 @@ class Refused(unittest.TestCase):
                 preview.Preview(d, port=0, anyway=True)
 
 
+class SdkCopyAndAi(unittest.TestCase):
+    def test_a_changed_client_is_noted_and_the_released_ones_are_not(self):
+        _, _, notes = preview.check(GAME)
+        self.assertFalse(any("not the SDK v1 file" in n for n in notes), notes)
+        # the first v1 client (before Fidune.ai, 2026-12-28) stays a released v1 copy: bundles made with it pass
+        self.assertEqual(preview.SDK_V1_SHA256S,
+                         (preview.SDK_V1_SHA256, "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e2"))
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(GAME, d, dirs_exist_ok=True)
+            p = Path(d) / "fidune-space.js"
+            p.write_bytes(p.read_bytes() + b"\n")
+            _, _, notes = preview.check(d)
+            self.assertTrue(any("not the SDK v1 file" in n for n in notes), notes)
+
+    def test_the_preview_has_no_ai_behind_it(self):
+        # SPC-36: the mock host gets the entry's ai declaration and answers a well-formed ai_text not_available
+        entry = json.loads((ROOT / "examples" / "space" / "reaction-game" / "experience.json").read_text())
+        entry["services"].append("ai")
+        entry["ai"] = {"classes": ["text.fast"], "payer": "creator"}
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "experience.json").write_text(json.dumps(entry))
+            p = preview.Preview(GAME, port=0, experience=Path(d), out=lambda s: None)
+            try:
+                p.start()
+                self.assertEqual(p.cfg["ai"], entry["ai"])
+                self.assertIs(p.cfg["ai_offline"], True)
+                self.assertIn("ai", p.cfg["services"])
+            finally:
+                p.stop()
+
+
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class MockHostAndClientUnderNode(unittest.TestCase):
     def test_vectors_and_client(self):

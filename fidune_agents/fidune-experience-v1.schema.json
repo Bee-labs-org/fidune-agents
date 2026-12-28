@@ -707,7 +707,7 @@
       "type": "array",
       "maxItems": 4,
       "uniqueItems": true,
-      "description": "SPC-10. checkin covers join and check-in; vote is the poll template's service (/shared/votes); progress saves the experience's personal fields as a blob only the device can read (D-11); booking shows a disabled Book button until booking ships (W4-04); anonymous start/complete counts are implicit and never declared.",
+      "description": "SPC-10. checkin covers join and check-in; vote is the poll template's service (/shared/votes); progress saves the experience's personal fields as a blob only the device can read (D-11); booking shows a disabled Book button until booking ships (W4-04); anonymous start/complete counts are implicit and never declared. ai (SPC-36, alpha, off by default): a hosted game or tool calls Fidune.ai.text with the classes and payer declared in `ai`.",
       "items": {
         "type": "string",
         "enum": [
@@ -717,8 +717,42 @@
           "share",
           "vote",
           "progress",
-          "booking"
+          "booking",
+          "ai"
         ]
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classes",
+        "payer"
+      ],
+      "description": "SPC-36 (alpha, off by default): what the hosted bundle's Fidune.ai.text may use. classes: the text classes it calls (SRT-22; no model is ever named); payer: who pays for the AI (SRT-23, AIS-04). Needs the 'ai' service, and only on a browser_game or browser_tool.",
+      "properties": {
+        "classes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "text.fast",
+              "text.standard",
+              "text.deep"
+            ]
+          }
+        },
+        "payer": {
+          "type": "string",
+          "enum": [
+            "creator",
+            "member_allowance",
+            "person"
+          ]
+        }
       }
     },
     "ranked": {

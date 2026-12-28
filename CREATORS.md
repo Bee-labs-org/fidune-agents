@@ -75,11 +75,11 @@ You need Python 3.10 or later and [pipx](https://pipx.pypa.io/) (it installs a c
 
 ```bash
 python3 --version                                                            # must say 3.10 or later
-pipx install "git+https://github.com/Fidune/agents@skill-v3.8.1"
+pipx install "git+https://github.com/Fidune/agents@skill-v3.9.0"
 fidune-agents skill install                                                  # the skill, for your assistant
 ```
 
-`skill-v3.8.1` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
+`skill-v3.9.0` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
 the team tells you to use a newer tag, use that one. The installed command has every check, `preview`, `login` and
 `push`; it makes no network call except `login`, `push`, `drafts` and `logout` to Fidune.
 
@@ -99,7 +99,7 @@ You don't need a clone. If you want to read the files yourself first, or work in
 tag and check every file:
 
 ```bash
-git clone --branch skill-v3.8.1 https://github.com/Fidune/agents.git fidune-agents
+git clone --branch skill-v3.9.0 https://github.com/Fidune/agents.git fidune-agents
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # every line must end in OK (on Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -350,6 +350,41 @@ publish each one from your iPhone, in the Creator screen: the experience first, 
    **Discard** deletes a draft. Drafts you don't publish are deleted after 30 days. A Space shows at most 24
    experiences.
 
+## F. AI in your game or tool (alpha, off by default)
+
+A hosted game or tool can ask Fidune's AI for text, for example a hint or a short reply. This is an **alpha**
+feature and it is **off by default**: until Fidune switches it on for you, every call answers `not_enabled`.
+
+1. In the entry's `experience.json`, add the `ai` service and say which classes you use and who pays:
+   ```json
+   "services": ["progress", "ai"],
+   "ai": {"classes": ["text.fast"], "payer": "creator"}
+   ```
+   The classes are `text.fast`, `text.standard` and `text.deep`. You choose a class, never a model. `payer` is
+   `creator`, `member_allowance` or `person`. Only a `browser_game` or `browser_tool` can use AI (rule `SPC-36.ai`).
+2. In the bundle, call it through the SDK client you already copy in:
+   ```js
+   try {
+     const r = await Fidune.ai.text({class: "text.fast", system: "Give one short hint.",
+                                     messages: [{role: "user", content: question}]});
+     show(r.text);            // r.credits is what Fidune charged, exactly as Fidune reports it
+   } catch (e) {
+     if (e.code === "unknown") retryLater(e.ref);   // retry with Fidune.ai.text({..., ref: e.ref}): charged once
+     else show("No hint right now.");               // e.message says why in plain words
+   }
+   ```
+   For a chat, make one 32-character hex id and pass it as `conversation` on each of its calls: Fidune then rounds
+   their cost together, not each call up on its own.
+   Never put an AI key, a model name or an AI address in your bundle. Fidune holds them, and the checks refuse keys
+   and network calls.
+3. The first time someone uses AI in your experience, Fidune asks them first. It tells them what is sent and to whom.
+   If they say no, the call ends with `cancelled`. On a device in local mode, only `text.fast` works, on the
+   device's own model. Without that model the answer is `not_available`. Nothing goes to the cloud instead.
+4. The local preview never calls any AI. After the same question it answers `not_available`, so test that your game
+   still works without AI.
+
+The SDK reference: [space-sdk.md](spec/space-sdk.md#ai-through-fidune-ai_text-spc-36-alpha-off-by-default).
+
 ## Troubleshooting
 
 ### Command line exit codes
@@ -370,7 +405,7 @@ Every refusal names a rule id, and `push` adds the page that explains it, for ex
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Fidune/agents/blob/skill-v3.8.1/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Fidune/agents/blob/skill-v3.9.0/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Rule | Why | Fix |

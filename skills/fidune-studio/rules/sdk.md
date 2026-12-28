@@ -26,6 +26,7 @@ Every method returns a promise; a refusal rejects with an `Error` whose `code` i
 | `Fidune.openAgent(id)` (`open_agent`) | `{}`; `id` in the Space's `agents` | all but house | – |
 | `Fidune.openBooking(id)` (`open_booking`) | `{}`; `id` in the Space's `agents` | all but house | – |
 | `Fidune.openExperience(id)` (`open_experience`) | `{}`; `id` in the Space's `experiences` | all | – |
+| `Fidune.ai.text({class, messages, system?, max_out?, ref?, conversation?})` (`ai_text`; alpha, off by default) | `{text, class, units, credits, price_version}`; waits 60 s | all but house | `ai` |
 | `Fidune.on("pause" \| "resume", fn)`, `Fidune.off(…)` | host events: stop timers and sound on `pause` | all | – |
 
 ## Rules
@@ -46,7 +47,15 @@ Every method returns a promise; a refusal rejects with an `Error` whose `code` i
   `offline` (no answer in 10 s), `consent_needed`, `unsupported` (unknown op, a missing service, a house op),
   `rate_limited`, `cancelled`. Handle every promise's rejection; a game must stay playable when Fidune is offline.
 - Rankings stay "For fun" (`scoring.label`): no prize, no money (SPC-12).
+- **AI (SPC-36; alpha, off by default).** Only when the creator asks for it, in a `browser_game` or `browser_tool`:
+  the entry gets the `ai` service and `"ai": {"classes": ["text.fast"], "payer": "creator"}` (classes `text.fast`,
+  `text.standard`, `text.deep`; payer `creator`, `member_allowance` or `person`; `SPC-36.ai`). Name a class, never a
+  model; never put an AI key, model name or URL in the bundle. Messages are `{role: "user" | "assistant", content}`.
+  Show `credits` only as returned. For a chat, make one 32-hex `conversation` id and pass it on each of its calls
+  (their cost is rounded together, PNM-18). Errors add `not_enabled` (the default), `not_available` (the preview, a device
+  without its model), `credits_limit`, `unknown` (retry with `ref: e.ref`) and the other gateway codes in
+  spec/space-sdk.md. The game must work without AI.
 
 `python3 -m fidune_agents preview <bundle> --experience <entry>` runs a mock of this host with the same checks and
 prints each refused message with its rule (`SPC-11.profile`, `SPC-10.scoring`, `SPC-24.sdk`, `SPC-10.services`,
-`SPC-10.args`).
+`SPC-10.args`, `SPC-36.args`, `SPC-36.preview`).

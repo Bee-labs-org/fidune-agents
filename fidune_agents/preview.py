@@ -103,13 +103,16 @@ class Preview:
             self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
             cfg = {"profile": m["profile"], "kind": m["kind"], "entry": m["entry"], "device": device,
                    "services": list(DEFAULT_SERVICES[m["profile"]]) if m["kind"] != "house" else [],
-                   "index": None, "agents": None, "options": 0, "seed": int(self.digest[:8], 16)}
+                   "index": None, "agents": None, "options": 0, "seed": int(self.digest[:8], 16),
+                   # SPC-36: the preview has no AI gateway; a well-formed ai_text is answered not_available.
+                   "ai": None, "ai_offline": True}
         if experience and self.template is None:
             from . import package
             entry = package.load(experience).manifest
             for p in hosted.entry_problems(entry, m, self.digest):
                 out(f"note  {p}")
             cfg["services"] = list(entry.get("services", []))
+            cfg["ai"] = entry.get("ai")
             options = entry.get("content", {}).get("options")
             cfg["options"] = len(options) if isinstance(options, list) else 0
         if space:
@@ -314,7 +317,9 @@ class _BoundedServer(ThreadingHTTPServer):
 
 
 # sha256 of sdk/fidune-space.js, SDK v1 (tag space-sdk-v1); starters and templates carry this exact copy.
-SDK_V1_SHA256 = "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e2"
+# 2026-12-28 (SPC-36): the copy with Fidune.ai.text; the first v1 copy (without it) is still a released v1 client.
+SDK_V1_SHA256 = "1734df757171461ab55732f414ee34d73011c45c705729b4c33b892e2ee9c361"
+SDK_V1_SHA256S = (SDK_V1_SHA256, "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e2")
 
 
 def check(bundle: str | Path, experience: str | Path | None = None,
@@ -349,7 +354,7 @@ def check(bundle: str | Path, experience: str | Path | None = None,
         except (UnicodeDecodeError, ValueError, AttributeError):
             items = []
     sdk = files.get("fidune-space.js")
-    if isinstance(sdk, bytes) and hashlib.sha256(sdk).hexdigest() != SDK_V1_SHA256:
+    if isinstance(sdk, bytes) and hashlib.sha256(sdk).hexdigest() not in SDK_V1_SHA256S:
         notes.append("fidune-space.js is not the SDK v1 file (sdk/fidune-space.js); copy it again unchanged")
     digest = r.digest
     entry_id = None

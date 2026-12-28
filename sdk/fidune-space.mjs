@@ -2,4 +2,6 @@
 import "./fidune-space.js";
 
 export const Fidune = globalThis.Fidune;
+// AI through Fidune (alpha, off by default): `await ai.text({class: "text.fast", messages: [...]})`.
+export const ai = Fidune.ai;
 export default Fidune;

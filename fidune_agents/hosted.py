@@ -61,9 +61,9 @@ REFUSED_AT_BASIC = {"svg": "SVG can carry script", "svgz": "SVG can carry script
 KIND_TEMPLATE = {"game": "browser_game", "tool": "browser_tool", "house": "house"}
 # The SDK methods a frame can call (spec/space-sdk.md); a house may call only these two (and listen with on/off).
 SDK_METHODS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
-               "challenge", "openAgent", "openBooking", "openExperience")
+               "challenge", "openAgent", "openBooking", "openExperience", "ai")
 SDK_OPS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
-           "challenge", "open_agent", "open_booking", "open_experience")
+           "challenge", "open_agent", "open_booking", "open_experience", "ai_text")
 HOUSE_METHODS = ("ready", "openExperience", "on", "off")
 HOUSE_OPS = ("ready", "open_experience")
 

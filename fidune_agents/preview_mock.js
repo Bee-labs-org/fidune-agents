@@ -6,25 +6,28 @@
   "use strict";
   var VERSION = "1";
   var OPS = ["ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
-             "challenge", "open_agent", "open_booking", "open_experience"];
+             "challenge", "open_agent", "open_booking", "open_experience", "ai_text"];
   var MAX_ID = 2147483647, MAX_ARGS = 16384, MAX_SAVE = 12000, MAX_MOVES = 200, MAX_DEPTH = 32;
   var HOUSE_OPS = ["ready", "open_experience"];
   var NOT_IN_PROFILE = { local: ["start", "finish", "best", "board", "challenge"], ranked: ["challenge"],
                          friend_challenge: [] };
   var NEEDS = { start: "attempts", finish: "attempts", best: "attempts", board: "rankings", save: "progress",
                 load: "progress", join: "checkin", checkin: "checkin", vote: "vote", share: "share",
-                challenge: "attempts" };
+                challenge: "attempts", ai_text: "ai" };
   var EMPTY = ["ready", "start", "best", "board", "load", "join", "checkin", "share", "challenge"];
   var ID = /^[a-z0-9][a-z0-9.-]{0,63}$/, AGENT = /^[a-z0-9]+(\.[a-z0-9-]+)+$/, POINTER = /^\/data\/[a-z0-9][a-z0-9_-]*$/;
   var LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/;
   // Why a refusal happened, as a rule id for the preview log (SBA-02).
   var RULE = { budget: "SPC-11.profile", unsupported: "SPC-10.services", paused: "SPC-09.pause",
                not_joined: "SPC-10.checkin", bad_args: "SPC-10.args", rate_limited: "SPC-09.rate",
-               cancelled: "SPC-09.confirm" };
+               cancelled: "SPC-09.confirm", not_available: "SPC-36.preview" };
   // Security review 2026-12-20 (M6): the message rate, the per-operation limits and the confirmation sheet.
   var MSG_LIMIT = 50, MSG_WINDOW_MS = 1000;
   var OP_EVERY_MS = new Map([["save", 10000], ["vote", 10000], ["checkin", 60000]]);
   var CONFIRM = ["open_agent", "open_booking", "share"];
+  // ai_text (SPC-36, alpha, off by default): the entry's classes, 1..100 turns, a 32-hex ref, max_out 1..8192.
+  var AI_KEYS = ["class", "conversation", "max_out", "messages", "ref", "system"], AI_MAX_MESSAGES = 100, AI_MAX_OUT = 8192;
+  var REF = /^[0-9a-f]{32}$/;
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // Only what JSON can hold: a structured clone also delivers Date, Map, typed arrays and sparse arrays.
@@ -59,6 +62,9 @@
     var clock = typeof cfg.clock === "function" ? cfg.clock : function () { return Date.now(); };
     var confirm = typeof cfg.confirm === "function" ? cfg.confirm : function () { return cfg.confirms !== false; };
     var windowStart = null, windowCount = 0, lastOp = new Map();
+    // cfg.ai: the entry's {classes, payer}; cfg.ai_offline: no gateway behind this host (the preview), so a
+    // well-formed ai_text answers not_available and nothing leaves; else cfg.aiReply(args) is the gateway's value.
+    var ai = cfg.ai || {}, aiAgreed = false;
     var self = { lastRule: null, rateLimited: 0 };
 
     function err(id, code, why) {
@@ -84,6 +90,7 @@
         return attemptOpen ? null : ["bad_args"];
       }
       if (op === "save") return keysAre(args, ["data"]) && bytes(args.data) <= MAX_SAVE ? null : ["bad_args"];
+      if (op === "ai_text") return aiProblem(args) ? ["bad_args", "SPC-36.args"] : null;
       if (op === "vote") {
         var o = args.option;
         return keysAre(args, ["option"]) && typeof o === "number" && Number.isInteger(o) && o >= 0 && o < (cfg.options || 0)
@@ -93,6 +100,24 @@
       if (!keysAre(args, ["id"]) || typeof id !== "string") return ["bad_args"];
       if (op === "open_experience") return ID.test(id) && listed(index, id) ? null : ["bad_args"];
       return AGENT.test(id) && id.length <= 120 && listed(agents, id) ? null : ["bad_args"];
+    }
+
+    function aiProblem(args) {
+      var ks = Object.keys(args);
+      if (!ks.every(function (k) { return AI_KEYS.indexOf(k) >= 0; })) return true;
+      if (!has(args, "class") || !has(args, "messages") || !has(args, "ref")) return true;
+      if (!Array.isArray(ai.classes) || typeof args.class !== "string" || ai.classes.indexOf(args.class) < 0) return true;
+      var m = args.messages;
+      if (!Array.isArray(m) || m.length < 1 || m.length > AI_MAX_MESSAGES) return true;
+      for (var i = 0; i < m.length; i++) {
+        var t = m[i];
+        if (!isObj(t) || !keysAre(t, ["content", "role"]) || (t.role !== "user" && t.role !== "assistant") ||
+            typeof t.content !== "string" || !t.content) return true;
+      }
+      if (has(args, "system") && typeof args.system !== "string") return true;
+      if (has(args, "max_out") && !(Number.isInteger(args.max_out) && args.max_out >= 1 && args.max_out <= AI_MAX_OUT)) return true;
+      if (has(args, "conversation") && (typeof args.conversation !== "string" || !REF.test(args.conversation))) return true;
+      return typeof args.ref !== "string" || !REF.test(args.ref);
     }
 
     function value(op, args) {
@@ -108,6 +133,7 @@
         case "join": joined = true; return { joined: true, checkins: checkins };
         case "checkin": checkins += 1; return { joined: true, checkins: checkins };
         case "vote": return { counts: null };
+        case "ai_text": return typeof cfg.aiReply === "function" ? cfg.aiReply(args) : {};
         default: return {};
       }
     }
@@ -140,6 +166,11 @@
       if (problem) return err(id, problem[0], problem[1]);
       if (OP_EVERY_MS.has(op) && lastOp.has(op) && now - lastOp.get(op) < OP_EVERY_MS.get(op)) return err(id, "budget");
       if (CONFIRM.indexOf(op) >= 0 && !confirm(op, args)) return err(id, "cancelled");
+      if (op === "ai_text") {
+        // The first AI call shows what is sent and to whom (SPC-36); a yes holds for this experience.
+        if (!aiAgreed) { if (!confirm(op, args)) return err(id, "cancelled"); aiAgreed = true; }
+        if (cfg.ai_offline) return err(id, "not_available");
+      }
       if (OP_EVERY_MS.has(op)) lastOp.set(op, now);
       if (op === "start") attemptOpen = true;
       else if (op === "finish") attemptOpen = false;

@@ -29,7 +29,9 @@ SPEC = Path(__file__).resolve().parent / "fidune-experience-v1.schema.json"
 MANIFESTS = {"experience.json": "experience", "space.json": "space"}
 
 EXPERIENCE_FIELDS = ("template", "ui", "data", "formulas", "rules", "steps", "content", "dataset", "services",
-                     "ranked", "scoring", "today", "hosted")
+                     "ranked", "scoring", "today", "hosted", "ai")
+# SPC-36 (AI services stage 1, alpha, off by default): the frame's Fidune.ai.text, only in a hosted game or tool.
+AI_TEMPLATES = ("browser_game", "browser_tool")
 SPACE_FIELDS = ("cover", "experiences", "pinned", "agents", "house")
 # W4 (SP-2, spec/hosted.md): templates whose view is an uploaded fidune.hosted.v1 bundle. The bundle draws itself, so
 # such an entry has no ui, steps, rules, today or dataset; data, formulas, scoring and content stay (the server replays
@@ -80,6 +82,7 @@ SCHEMA_RULES = [
     (re.compile(r"\$\.rules\[\d+\]\.do\[\d+\]\.set:"), "SPC-07.scope"),
     (re.compile(r"\$\.scoring\.label:"), "SPC-12.ranked"),
     (re.compile(r"\$\.services\[\d+\]:"), "SPC-10.services"),
+    (re.compile(r"\$\.ai[\[.:]"), "SPC-36.ai"),
     (re.compile(r"\$\.dataset[\[.:]"), "SPC-04.dataset"),
     (re.compile(r"\$\.(experiences|pinned|agents)[\[.:]"), "SPC-01.space"),
     (re.compile(r"\$\.house:"), "SPC-24.house"),
@@ -1078,6 +1081,18 @@ def _space_checks(m: dict, errors: list[str]) -> None:
         errors.append(f"[SPC-24.house] house '{m['house']}' is not in the Space's experiences")
 
 
+def _ai_checks(m: dict, errors: list[str]) -> None:
+    """SPC-36: the `ai` service and the `ai` declaration go together (the classes the frame may call and who pays,
+    SRT-22, SRT-23); only a hosted game or tool calls AI (a house and a template experience run no creator code)."""
+    if m.get("kind") != "experience":
+        return
+    has_service, has_decl = "ai" in m.get("services", []), "ai" in m
+    if has_service != has_decl:
+        errors.append("[SPC-36.ai] the 'ai' service and the 'ai' declaration {classes, payer} go together")
+    if (has_service or has_decl) and m.get("template") not in AI_TEMPLATES:
+        errors.append("[SPC-36.ai] only a hosted browser_game or browser_tool calls Fidune's AI (Fidune.ai.text)")
+
+
 def _hosted_checks(m: dict, errors: list[str]) -> None:
     """W4 (spec/hosted.md): a hosted entry's level and profile. SBA-10.level: only basic is open (D-24).
     SPC-11.profile: a tool or a house is local; local makes no gameplay request (no ranked, scoring, attempts or
@@ -1182,6 +1197,7 @@ def build_experience(manifest: dict, root: Path | None = None, pii: bool = False
     _today_checks(manifest, errors)
     _space_checks(manifest, errors)
     _hosted_checks(manifest, errors)
+    _ai_checks(manifest, errors)
     _sponsor_checks(manifest, errors)
     rules.declarative(manifest, "manifest", errors, links=True)
     _text_checks(manifest, errors, pii)

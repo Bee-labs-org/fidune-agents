@@ -12,7 +12,9 @@ const { makeHost } = globalThis.FiduneMockHost;
 const failures = [];
 
 const doc = JSON.parse(fs.readFileSync(path.join(root, "spec", "vectors", "space-sdk-v1.json"), "utf8"));
-for (const c of doc.cases) {
+const aiDoc = JSON.parse(fs.readFileSync(path.join(root, "spec", "vectors", "space-sdk-ai-v1.json"), "utf8"));
+if (aiDoc.format !== doc.format || aiDoc.cases.length < 20) failures.push("space-sdk-ai-v1.json");
+for (const c of doc.cases.concat(aiDoc.cases)) {
   let now = 0;  // the vectors' clock: "wait:<ms>" moves it
   const host = makeHost(Object.assign({}, c.host, { clock: () => now }));
   const got = [];
@@ -50,10 +52,13 @@ function frame(cfg, answer = true) {
     clearTimeout: (t) => { if (timers[t - 1]) timers[t - 1].fn = null; },
     addEventListener: (type, fn) => { if (type === "message") listeners.push(fn); },
     Promise, Object, Error,
+    crypto: require("crypto").webcrypto,  // a frame's crypto.getRandomValues (ai.text's ref)
   };
+  const sent = [];
   ctx.parent = {
     postMessage: (msg, target) => {
       if (target !== "*") failures.push("the client must post to '*' (only its parent listens)");
+      sent.push(JSON.parse(JSON.stringify(msg)));
       if (!answer) return;
       const reply = host.handle(JSON.parse(JSON.stringify(msg)));
       if (reply) Promise.resolve().then(() => listeners.forEach((fn) => fn({ source: ctx.parent, data: reply })));
@@ -64,6 +69,7 @@ function frame(cfg, answer = true) {
   vm.runInContext(fs.readFileSync(path.join(root, "sdk", "fidune-space.js"), "utf8"), ctx);
   ctx.emit = (data, source) => listeners.forEach((fn) => fn({ source: source || ctx.parent, data }));
   ctx.timers = timers;
+  ctx.sent = sent;
   return ctx;
 }
 
@@ -136,5 +142,60 @@ async function expectCode(p, code, name) {
   t.fn();
   await expectCode(p, "offline", "timeout");
 
-  console.log(JSON.stringify({ ok: failures.length === 0, cases: doc.cases.length, failures }));
+  // ai.text (SPC-36, alpha, off by default): one ai_text message, a fresh 32-hex ref per call, a given ref kept,
+  // the gateway's value passed through untouched, a 60 s wait (other calls keep 10 s), e.ref on any refusal.
+  const aiHost = { profile: "local", kind: "tool", services: ["ai"], index: [], agents: [],
+                   ai: { classes: ["text.fast"], payer: "creator" } };
+  const value = { text: "Try the corner.", class: "text.fast", units: { in: 12, cached: 0, out: 5 }, credits: 0.02,
+                  price_version: "p1" };
+  f = frame(Object.assign({}, aiHost, { aiReply: () => value }));
+  const msgs = [{ role: "user", content: "A hint?" }];
+  const got = await f.Fidune.ai.text({ class: "text.fast", messages: msgs });
+  if (JSON.stringify(got) !== JSON.stringify(value)) failures.push(`ai.text value: ${JSON.stringify(got)}`);
+  await f.Fidune.ai.text({ class: "text.fast", messages: msgs });
+  const [m1, m2] = f.sent;
+  if (m1.op !== "ai_text" || JSON.stringify(Object.keys(m1.args).sort()) !== '["class","messages","ref"]')
+    failures.push(`ai.text message: ${JSON.stringify(m1)}`);
+  if (!/^[0-9a-f]{32}$/.test(m1.args.ref) || m1.args.ref === m2.args.ref) failures.push(`ai.text refs ${m1.args.ref} ${m2.args.ref}`);
+  const mine = "0123456789abcdef0123456789abcdef";
+  await f.Fidune.ai.text({ class: "text.fast", messages: msgs, ref: mine });
+  if (f.sent[2].args.ref !== mine) failures.push("ai.text keeps the ref it is given (the retry after unknown)");
+  // PNM-18: a conversation id passes through unchanged; the client never makes one up
+  const conv = "fedcba9876543210fedcba9876543210";
+  await f.Fidune.ai.text({ class: "text.fast", messages: msgs, conversation: conv });
+  if (f.sent[3].args.conversation !== conv || f.sent[3].args.ref === conv) failures.push("ai.text conversation");
+  if ("conversation" in f.sent[0].args) failures.push("ai.text made up a conversation");
+  if (Object.isFrozen(f.Fidune.ai) !== true) failures.push("Fidune.ai is frozen");
+  await expectCode(f.Fidune.ai.text({ class: "text.deep", messages: msgs }), "bad_args", "undeclared class");
+
+  f = frame(Object.assign({}, aiHost, { ai_offline: true }));
+  try { await f.Fidune.ai.text({ class: "text.fast", messages: msgs }); failures.push("offline AI resolved"); }
+  catch (e) {
+    if (e.code !== "not_available" || e.ref !== f.sent[0].args.ref) failures.push(`not_available: ${e.code} ${e.ref}`);
+    if (!/^Fidune SDK: not_available: AI is not available right now$/.test(e.message)) failures.push(`words: ${e.message}`);
+  }
+
+  // unknown: the outcome is not known; the error carries the ref, and a retry with it names the same call.
+  f = frame(aiHost, false);
+  const pu = f.Fidune.ai.text({ class: "text.fast", messages: msgs });
+  const tu = f.timers[f.timers.length - 1];
+  if (tu.ms !== 60000) failures.push(`ai.text timeout ${tu.ms}`);
+  f.emit({ fidune: "1", re: f.sent[0].id, ok: false, err: "unknown" });
+  try { await pu; failures.push("unknown resolved"); }
+  catch (e) {
+    if (e.code !== "unknown" || e.ref !== f.sent[0].args.ref) failures.push(`unknown: ${e.code} ${e.ref}`);
+    if (e.message.indexOf("try again with the same ref") < 0) failures.push(`unknown words: ${e.message}`);
+    f.Fidune.ai.text({ class: "text.fast", messages: msgs, ref: e.ref });
+    if (f.sent[1].args.ref !== f.sent[0].args.ref) failures.push("retry with e.ref");
+  }
+  // no answer in 60 s: offline, with the ref (the call may still have happened)
+  const pt = f.Fidune.ai.text({ class: "text.fast", messages: msgs });
+  f.timers[f.timers.length - 1].fn();
+  try { await pt; failures.push("ai timeout resolved"); }
+  catch (e) { if (e.code !== "offline" || e.ref !== f.sent[2].args.ref) failures.push(`ai timeout: ${e.code} ${e.ref}`); }
+  // other calls: no ref on their errors
+  try { const q = f.Fidune.ready(); f.timers[f.timers.length - 1].fn(); await q; }
+  catch (e) { if (e.ref !== undefined || f.timers[f.timers.length - 1].ms !== 10000) failures.push("ready: no ref, 10 s"); }
+
+  console.log(JSON.stringify({ ok: failures.length === 0, cases: doc.cases.length + aiDoc.cases.length, failures }));
 })().catch((e) => { console.log(JSON.stringify({ ok: false, failures: [String(e && e.stack || e)] })); });
