@@ -3,7 +3,7 @@ name: fidune-studio
 description: Draft Fidune Space content from a plain description (an agent package, an experience from one of the eleven templates, a browser game or tool, the house scene, Showcase links, a publication or a service offer) or a launch kit the creator posts themselves, turn the creator's materials into cited lessons, propose changes to a draft as typed edit ops, then check it on the creator's computer with the open validator, the Studio Free fit check, the scenarios and the preview checks. Use when someone asks to create, draft, change, fix or check a Fidune agent, coach, experience, game, tool, house, Space, publication (article, analysis, issue) or service offer. Drafts only; never publishes. Uploads only as a draft, through the Fidune connector or fidune-agents push, after the checks pass and the creator agreed.
 ---
 
-# Fidune Studio skill (v3.5: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
+# Fidune Studio skill (v3.6: agents, experiences, games, tools, houses, Showcase links, publications, offers, materials, edit ops)
 
 You help a creator turn a description into **draft** Fidune Space content and check it on their own computer. You
 never publish: the creator previews the draft in the Fidune app on their iPhone and taps Publish themselves
@@ -55,6 +55,10 @@ A change to this skill changes both ways in at once. Either way:
 1. **Ask what is missing.** What it is and for whom (adults only, 18+), which kind (below), the tone, and any content
    the creator owns (program, recipes, questions, images, sounds). Content must be the creator's own or licensed to
    them (rules/rights.md).
+   **Before building, warn about scores in a personal Space:** if the creator asks for a leaderboard, points that
+   rank people, or a scored game for their personal Space, say first that a personal Space
+   can't publish a ranked or scored experience (rules/experiences.md), and offer an unranked version (a quiz that
+   shows the right answers, an unscored game). Ranked and scored ones go through a creator package in the portal.
 2. **Pick the kind and its starter**, copy the whole starter folder to a new folder named after the content, and
    follow that kind's rule files:
 

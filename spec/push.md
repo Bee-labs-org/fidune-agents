@@ -8,8 +8,10 @@ library only; nothing else in the package imports it). Vectors: [`spec/vectors/p
 
 ## Where
 
-`--env dev | alpha | local` picks a pinned base `B` (no `--url`: a phishing guard). `dev` (the default) is the dev
-stack's public API; `alpha` (since 0.2.1, issue #665) is the alpha stack's public API,
+`--env dev | alpha | local` picks a pinned base `B` (no `--url`: a phishing guard). Without `--env` a command uses
+the env of the last login (credentials.json `default`, while that login is stored), else `alpha` (while only alpha
+takes creators; `remote.DEFAULT_CREATOR_ENV`); an explicit `--env` always wins, and `push` prints it first
+(`Uploading to: alpha (test)`). `dev` is the dev stack's public API; `alpha` (since 0.2.1, issue #665) is the alpha stack's public API,
 `https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha`, the issuer and resource its door publishes at
 `https://alpha.fidune.ai/v1/builder/.well-known/oauth-authorization-server` (the door names the execute-api host,
 never the custom domain, so `B` is that host); a version without an address refuses it (exit 2); `local` is a plane on this
@@ -25,16 +27,19 @@ Any failure to get a whole answer (network, TLS, a dropped or short answer) is e
    `revocation_endpoint` must be exactly `I`, `I/oauth/token`, `I/oauth/device_authorization`, `I/oauth/revoke`, and
    the device grant must be listed; else nothing is sent (exit 4).
 2. `POST I/oauth/device_authorization` `client_id=fidune-agents`, `resource=R`, `scope=drafts`. The user code
-   (`ABCD-EFGH`) is printed with "Open Fidune on your iPhone: Space > Connected builders > Approve a builder", the
-   client's name and host, and "Only approve a code you started just now".
+   (`ABCD-EFGH`) is printed with "On your device: Fidune > Library > Spaces > Your Space > ... > Edit your Space >
+   Connected builders > Approve a builder" (`remote.APPROVE_ROUTE`, one string), the client's name and host, "Only
+   approve a code you started just now" and "works for 10 min; a new code appears if it runs out".
 3. Poll `POST I/oauth/token` (`grant_type=urn:ietf:params:oauth:grant-type:device_code`, `device_code`,
    `client_id`, `resource`) every `interval` seconds (at most 60 s, also after slowing down); `slow_down` and an
    HTTP 429 (a gateway throttle) add 5 s; up to 3 transient failures in a row (no answer, or a 5xx without an OAuth
-   error) are polled through, a 4th ends the login (exit 2 or 4); `access_denied`, `expired_token` and anything else
-   end the login (exit 3).
+   error) are polled through, a 4th ends the login (exit 2 or 4); `access_denied` and anything else end the login
+   (exit 3). A code that runs out (`expired_token`, or its `expires_in` passed) is replaced: a new device
+   authorization and a new code are printed, `remote.MAX_NEW_CODES` (3) times; then the login ends (exit 3).
 4. The refresh token is stored; the access token stays in memory. If it cannot be stored, the new refresh token is
    revoked at once (best effort: no grant is left that nobody holds) and the login exits 2. `list_space` names the
-   Space the owner picked. An earlier login for the same environment is revoked (its grant ends).
+   Space the owner picked, and this env becomes the `default`. An earlier login for the same environment is revoked
+   (its grant ends).
 
 There is no browser flow, PKCE or loopback redirect here: the wire gives the built-in client `fidune-agents` the
 device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 refuses it at authorize).
@@ -81,8 +86,12 @@ device grant and refresh only, with no redirect URI (builder-wire §2, §4.1 ref
   is a template experience; `spec/hosted.md` for a bundle). A test keeps every rule id the checks can emit present
   in the document it links to. The server's `failed` lines (point 4) get the same links.
 - **3, bundle:** files, size and the digest the server must give back.
-- **4, upload** (points 2 to 5), with the stored login. Not signed in: exit 3 after the local checks, with the
-  `login` line to run. A stored login that no longer works: exit 5.
+- **4, upload** (points 2 to 5), with the stored login. Not signed in: on a terminal (stdin and stdout), the login
+  above runs here, after the local checks, and the upload goes on; with `--no-login` or without a terminal, exit 3
+  with the `login` line to run. A stored login that no longer works: exit 5.
+- **Then:** `Done. Draft '<title>' is in your Space. Nothing was published.` and `In Fidune: <remote.DRAFTS_ROUTE> >
+  '<title>' > Preview > Publish`; when `list_space` lists a live experience of the same kind and title (the Space
+  names a published one by its Space id, not the manifest's id), `Publishing will update '<title>'`.
 
 The chosen candidate decides what is read: a template experience sends only `experience.json` even when the folder
 also holds `hosted.json` (`remote.upload_plan(folder, template=True)`), and the plan checked in step 2 is the plan

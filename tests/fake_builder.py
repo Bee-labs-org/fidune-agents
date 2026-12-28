@@ -54,12 +54,17 @@ def tok(prefix: str) -> str:
 
 
 class Builder:
-    """State and knobs. `device_script` is what successive device polls answer ("approved" mints the grant)."""
+    """State and knobs. `device_script` is what successive device polls answer ("approved" mints the grant);
+    `device_scripts`, when set, gives each new device code its own script in turn (a code that runs out, then the next
+    one). `experiences` is what list_space lists as live in the Space."""
 
     def __init__(self):
         self.lock = threading.Lock()
         self.log: list[dict] = []
         self.device_script = ["authorization_pending", "approved"]
+        self.device_scripts: list[list[str]] = []
+        self.experiences: list[dict] = []
+        self.user_codes = iter(())  # each new code's user_code; ABCD-EFGH when none is left
         self.device_codes: dict[str, dict] = {}
         self.grants: dict[str, dict] = {}
         self.access: dict[str, str] = {}      # access token -> grant
@@ -268,7 +273,7 @@ class Builder:
             ds = [{"draft": d["draft"], "state": d["state"], "digest": d["digest"], "way": d["way"],
                    "updated_at": 1797411603000} for d in self.drafts.values() if d["state"] != "discarded"]
             return {"id": self.space["id"], "name": self.unicode_name or self.space["name"],
-                    "experiences": [], "drafts": ds}, False
+                    "experiences": list(self.experiences), "drafts": ds}, False
         if name == "upload_draft":
             out = self.upload(grant, a, parts)
             return out, "err" in out
@@ -369,8 +374,9 @@ def serve(state: Builder) -> tuple[ThreadingHTTPServer, str]:
                         if form.get("resource") != resource:
                             return self._send(400, {"error": "invalid_target"})
                         dc = tok("fbd_")
-                        state.device_codes[dc] = {"script": list(state.device_script), "done": False}
-                        return self._send(200, {"device_code": dc, "user_code": "ABCD-EFGH",
+                        script = state.device_scripts.pop(0) if state.device_scripts else state.device_script
+                        state.device_codes[dc] = {"script": list(script), "done": False}
+                        return self._send(200, {"device_code": dc, "user_code": next(state.user_codes, "ABCD-EFGH"),
                                                 "verification_uri": f"{issuer}/oauth/device", "expires_in": 600,
                                                 "interval": state.device_interval})
                     if op == "token":

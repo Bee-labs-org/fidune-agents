@@ -60,6 +60,18 @@ ENVS: dict[str, str | None] = {
     "alpha": "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha",
 }
 DEFAULT_ENV = "dev"
+#: The env a command uses when `--env` is not given and no login names one (credentials.json `default`): alpha, while
+#: only alpha takes creators (UX review 2026-12-28). An explicit `--env` always wins.
+DEFAULT_CREATOR_ENV = "alpha"
+#: How each env is named on screen ("Uploading to: alpha (test)").
+ENV_LABELS = {"alpha": "alpha (test)", "dev": "dev (development)", "local": "local (this computer)"}
+#: Where the owner approves a code in the app. One string: when the one-tap "Approve a builder" row on the Your Space
+#: page ships (w7-loading), this becomes "Your Space > Approve a builder". Shown after "Fidune > ".
+APPROVE_ROUTE = "Library > Spaces > Your Space > ... > Edit your Space > Connected builders > Approve a builder"
+#: Where the owner finds a draft in the app (then the draft, Preview, Publish). Shown after "In Fidune: ".
+DRAFTS_ROUTE = "Library > Spaces > Your Space > ... > Edit your Space > Drafts"
+#: A device code that runs out unapproved is replaced by a new one this many times, then login stops (exit 3).
+MAX_NEW_CODES = 3
 LOCAL_ENV = "local"
 LOCAL_BASE_VAR = "FIDUNE_AGENTS_LOCAL_BASE"
 _LOCAL_BASE = re.compile(r"http://127\.0\.0\.1:([0-9]{1,5})(/[A-Za-z0-9_-]{1,32})?")
@@ -99,6 +111,10 @@ EXIT_OK, EXIT_CHECKS, EXIT_USAGE, EXIT_AUTH, EXIT_REFUSED = 0, 1, 2, 3, 4
 # The stored login no longer works: its grant expired (30 days) or was revoked on the device, or the refresh token was
 # reused (which ends the grant). 3 stays for "never signed in here" and a login that was declined or timed out.
 EXIT_AUTH_EXPIRED = 5
+
+
+def env_label(env: str) -> str:
+    return ENV_LABELS.get(env, env)
 TOOL_ERRORS = {
     "not_found": "not found (another Space's draft, or an expired one)",
     "bad_files": "the file list or a file's bytes do not match what was declared",
@@ -259,7 +275,8 @@ _O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)  # a FIFO planted at the path must no
 
 
 class Credentials:
-    """`<config>/fidune/credentials.json`: {"format", "envs": {env: {base, refresh_token, space, space_name}}}.
+    """`<config>/fidune/credentials.json`: {"format", "envs": {env: {base, refresh_token, space, space_name}},
+    "default"?: the env of the last login, used when a command has no `--env`}.
     Written atomically with mode 0600 in a 0700 folder; refused when others can read it (as ssh refuses a key).
     Read through one descriptor opened without following a link, checked with fstat (no check-then-open race).
     Read-modify-write (and a whole refresh, `Builder.refresh`) runs under an exclusive `flock` on the sibling
@@ -348,6 +365,26 @@ class Credentials:
         if not isinstance(doc, dict) or doc.get("format") != CRED_FORMAT or not isinstance(doc.get("envs"), dict):
             raise RemoteError(EXIT_USAGE, f"{self.path} is not a fidune credentials file")
         return doc
+
+    def default_env(self) -> str | None:
+        """The env of the last login (`default`), while its login is still stored; else None."""
+        doc = self.load()
+        env = doc.get("default")
+        if isinstance(env, str) and env in doc["envs"] and self.get(env) is not None:
+            return env
+        return None
+
+    def remember(self, env: str) -> None:
+        """Make `env` the default for commands run without `--env` (the last login's)."""
+        with self.locked():
+            doc = self.load()
+            if env not in doc["envs"] or doc.get("default") == env:
+                return
+            doc["default"] = env
+            try:
+                self._write(doc)
+            except OSError as e:
+                raise RemoteError(EXIT_USAGE, f"cannot write {self.path} ({_os_reason(e)})")
 
     def get(self, env: str) -> dict | None:
         e = self.load()["envs"].get(env)
@@ -554,15 +591,18 @@ class Builder:
     """One environment's builder door: OAuth endpoints under the issuer I = B/v1/builder and the MCP endpoint
     R = B/v1/builder/mcp (builder-wire §1). `out` prints a line; `sleep`/`clock` are injected for tests."""
 
-    def __init__(self, env: str = DEFAULT_ENV, http: Http | None = None, creds: Credentials | None = None,
+    def __init__(self, env: str | None = DEFAULT_ENV, http: Http | None = None, creds: Credentials | None = None,
                  out: Callable[[str], None] = print, sleep: Callable[[float], None] | None = None,
                  clock: Callable[[], float] | None = None, environ: dict | None = None):
+        """`env` None (no `--env` on the command line): the last login's env, else DEFAULT_CREATOR_ENV."""
+        self.creds = creds or Credentials()
+        if env is None:
+            env = self.creds.default_env() or DEFAULT_CREATOR_ENV
         self.env = env
         self.base = base_for(env, environ)
         self.issuer = f"{self.base}/v1/builder"
         self.resource = f"{self.issuer}/mcp"
         self.http = http or Http(local=env == LOCAL_ENV)
-        self.creds = creds or Credentials()
         self.out, self.sleep, self.clock = out, sleep or time.sleep, clock or time.monotonic
         self.access: str | None = None
         self._refresh_mem: str | None = None  # a rotated refresh token the file would not take (see refresh)
@@ -598,10 +638,8 @@ class Builder:
             raise RemoteError(EXIT_AUTH, "the token answer is not a builder token; run `fidune-agents login` again")
         return doc["access_token"], doc["refresh_token"]
 
-    def login(self) -> dict:
-        """RFC 8628: device authorization, the code shown, polling until the owner approves on their device. Keeps the
-        refresh token (0600), then names the Space the owner picked (list_space). An earlier login is revoked."""
-        self.metadata()
+    def _device_code(self) -> tuple[str, str, int, int]:
+        """A new device code: (device_code, user_code, expires_in, interval), each checked."""
         status, _, doc = self.http.form(f"{self.issuer}/oauth/device_authorization",
                                         {"client_id": CLIENT_ID, "resource": self.resource, "scope": SCOPE})
         if status != 200 or not isinstance(doc, dict):
@@ -616,19 +654,17 @@ class Builder:
         expires = expires if isinstance(expires, int) and not isinstance(expires, bool) and 0 < expires <= 3600 else 600
         interval = min(interval, POLL_MAX_INTERVAL) if isinstance(interval, int) and not isinstance(interval, bool) \
             and interval >= 1 else 5
-        self.out("To approve, open Fidune on your device: Space > Connected builders > Approve a builder, and type")
-        self.out("")
-        self.out(f"    {user}")
-        self.out("")
-        self.out(f"{CLIENT_NAME} ({CLIENT_ID}) asks to put drafts into one of your Spaces. It cannot publish, delete, change")
-        self.out("who sees your Space or set prices. Only approve a code you started just now.")
-        self.out(f"Waiting for the approval (the code works for {expires // 60} minutes; Ctrl-C stops)...")
+        return code, user, expires, interval
+
+    def _poll(self, code: str, expires: int, interval: int) -> tuple[str, str] | None:
+        """Poll the token endpoint for one device code: (access, refresh) once approved, None when the code ran out
+        (its time passed or `expired_token`). Declined, refused and server failures raise."""
         deadline = self.clock() + expires
         failures = 0  # consecutive transient failures (network, 5xx): POLL_TRANSIENT are tolerated
         while True:
             self.sleep(interval)
             if self.clock() > deadline + interval:
-                raise RemoteError(EXIT_AUTH, "the code expired before it was approved; run `fidune-agents login` again")
+                return None
             try:
                 status, _, doc = self.http.form(f"{self.issuer}/oauth/token", {
                     "grant_type": DEVICE_GRANT, "device_code": code, "client_id": CLIENT_ID, "resource": self.resource})
@@ -638,8 +674,7 @@ class Builder:
                 failures += 1
                 continue
             if status == 200:
-                access, refresh = self._token_answer(doc)
-                break
+                return self._token_answer(doc)
             err = doc.get("error") if isinstance(doc, dict) else None
             if status >= 500 and err is None:
                 if failures >= POLL_TRANSIENT:
@@ -656,10 +691,41 @@ class Builder:
             if err == "access_denied":
                 raise RemoteError(EXIT_AUTH, "the owner declined on their device; nothing was connected")
             if err == "expired_token":
-                raise RemoteError(EXIT_AUTH, "the code expired before it was approved; run `fidune-agents login` again")
+                return None
             if status >= 500:
                 raise RemoteError(EXIT_REFUSED, f"the token endpoint answered {status}; try `fidune-agents login` again later")
             raise RemoteError(EXIT_AUTH, f"login refused ({shown(err or status, 40)}); run `fidune-agents login` again")
+
+    def login(self) -> dict:
+        """RFC 8628: device authorization, the code shown, polling until the owner approves on their device. A code
+        that runs out unapproved is replaced by a new one, MAX_NEW_CODES times; then exit 3. Keeps the refresh token
+        (0600), then names the Space the owner picked (list_space) and makes this env the default. An earlier login is
+        revoked."""
+        self.metadata()
+        self.out(f"Signing in to: {env_label(self.env)}")
+        for n in range(MAX_NEW_CODES + 1):
+            code, user, expires, interval = self._device_code()
+            if n == 0:
+                self.out(f"On your device: Fidune > {APPROVE_ROUTE}, and type")
+            else:
+                self.out(f"The code ran out before it was approved. A new code ({n} of {MAX_NEW_CODES}); type this one "
+                         "instead:")
+            self.out("")
+            self.out(f"    {user}")
+            self.out("")
+            if n == 0:
+                self.out(f"{CLIENT_NAME} ({CLIENT_ID}) asks to put drafts into one of your Spaces. It cannot publish, "
+                         "delete, change")
+                self.out("who sees your Space or set prices. Only approve a code you started just now.")
+            self.out(f"Waiting for the approval (works for {max(1, expires // 60)} min; a new code appears if it runs "
+                     "out; Ctrl-C stops)...")
+            got = self._poll(code, expires, interval)
+            if got is not None:
+                access, refresh = got
+                break
+        else:
+            raise RemoteError(EXIT_AUTH, f"the code expired {MAX_NEW_CODES + 1} times before it was approved (a new "
+                                         "code each time); run `fidune-agents login` again")
         old = self.creds.get(self.env)
         self.access = access
         try:
@@ -670,6 +736,7 @@ class Builder:
             raise
         space = self.tool("list_space", {})
         entry = self._store(refresh, {"space": shown(space.get("id", ""), 80), "space_name": shown(space.get("name", ""), 80)})
+        self.creds.remember(self.env)
         if old and old.get("refresh_token") != refresh:
             self._revoke(old["refresh_token"])  # best effort: the earlier grant ends
         self.out(f"Connected to the Space \"{entry['space_name']}\" ({entry['space']}) in {self.env}, drafts only.")
@@ -872,9 +939,10 @@ class Builder:
         return s
 
     def push(self, folder: str | Path, note: str | None = None, submit: bool = False, space: str | None = None,
-             resume: str | None = None, plan: dict | None = None) -> dict:
+             resume: str | None = None, plan: dict | None = None, hint: bool = True) -> dict:
         """Upload `folder` as a draft. `plan` is upload_plan(folder) already made and shown by the caller
-        (push_flow.py: the bytes uploaded are the bytes it checked); without it the folder is read and checked here."""
+        (push_flow.py: the bytes uploaded are the bytes it checked); without it the folder is read and checked here.
+        `hint` False: the caller says where the draft is in the app (push_flow.py), so the generic line is left out."""
         if resume is not None:
             if not DRAFT.fullmatch(resume):
                 raise RemoteError(EXIT_USAGE, "a draft id is 8..64 of A-Z a-z 0-9 _ -")
@@ -926,7 +994,7 @@ class Builder:
         sent = 0
         if resume is None or r.get("state") in UPLOADING:
             r, sent = self._upload_needed(draft, plan, r, folder)
-        return self._conclude(draft, plan, r, sent, submit, resumed=resume is not None)
+        return self._conclude(draft, plan, r, sent, submit, resumed=resume is not None, hint=hint)
 
     def _upload_needed(self, draft: str, plan: dict, r: dict, folder: str | Path) -> tuple[dict, int]:
         """Continue calls for what the server `need`s, up to ROUNDS rounds. A v1.4 door (`parts: true`) names the
@@ -956,7 +1024,7 @@ class Builder:
                               base.lines)
         return r, sent
 
-    def _conclude(self, draft: str, plan: dict, r: dict, sent: int, submit: bool, resumed: bool) -> dict:
+    def _conclude(self, draft: str, plan: dict, r: dict, sent: int, submit: bool, resumed: bool, hint: bool = True) -> dict:
         """The checked draft: a `failed` one prints the server's problems (exit 1); a checked one must carry this
         folder's digest (else exit 4: do not publish) before any submit."""
         state, digest = r.get("state"), r.get("digest")
@@ -983,7 +1051,8 @@ class Builder:
             s = self.tool("submit_draft", {"draft": draft})
             state = s.get("state")
             self.out(f"Submitted for your review: {shown(state, 20)} (not published)")
-        self.out("Open Fidune on your device to preview the draft and publish it. Nothing was published.")
+        if hint:
+            self.out("Open Fidune on your device to preview the draft and publish it. Nothing was published.")
         return {"draft": draft, "state": state, "digest": digest}
 
     def drafts(self, draft: str | None = None, space: str | None = None) -> dict:

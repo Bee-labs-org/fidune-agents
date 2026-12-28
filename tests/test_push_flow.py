@@ -33,7 +33,7 @@ class Detect(World):
         steps = re.findall(r"^Step (\d) of 4  (\w+)", out, re.M)
         self.assertEqual([n for n, _ in steps], ["1", "2", "3", "4"])
         self.assertIn("Found a template experience (experience.json)", out)
-        self.assertIn("Done. Next, on your device:", out)
+        self.assertIn("Done. Draft 'Five quick questions' is in your Space.", out)
         (d,) = self.door.drafts.values()
         self.assertEqual(sorted(d["files"]), [hosted.EXPERIENCE])
 
@@ -161,6 +161,15 @@ class Problems(World):
                     self.assertIn(rule, (ROOT / doc).read_text(encoding="utf-8"))
 
 
+class DocLinks(unittest.TestCase):
+    def test_doc_links_name_the_skill_tag_not_main(self):
+        meta = json.loads((ROOT / "skills" / "fidune-studio" / "skill.json").read_text(encoding="utf-8"))
+        self.assertEqual(push_flow.SKILL_TAG, f"skill-v{meta['version']}")
+        self.assertIn(f"/blob/{push_flow.SKILL_TAG}/", push_flow.DOCS_BASE)
+        for guide in ("CREATORS.md", "CREATORS.vi.md"):
+            self.assertNotIn("fidune-agents/blob/main/", (ROOT / guide).read_text(encoding="utf-8"), guide)
+
+
 class Auth(World):
     def test_not_signed_in_is_3_after_the_local_checks(self):
         code, out, err = self.cli("push", str(QUIZ), "--env", "local")
@@ -179,6 +188,122 @@ class Auth(World):
         self.assertFalse(self.cred_path.exists())
         code, _, err = self.cli("drafts", "--env", "local")
         self.assertEqual(code, remote.EXIT_AUTH, "the login was forgotten: now simply not signed in")
+
+
+def run_cli(world: World, argv: list[str], interactive: bool | None = None) -> tuple[int, str, str]:
+    """The real command line with this world's door and credentials; `interactive` as a terminal would set it."""
+    import contextlib
+    import io
+    from fidune_agents import cli
+    out, err = io.StringIO(), io.StringIO()
+    made = lambda env: remote.Builder(env=env, creds=remote.Credentials(world.cred_path), sleep=world.sleeps.append,
+                                      environ=world.environ)
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = cli.main(argv, remote_builder=made, interactive=interactive)
+    return code, out.getvalue(), err.getvalue()
+
+
+class InlineLogin(World):
+    """UX review 2026-12-28 #3: push when not signed in signs in on a terminal, then uploads."""
+
+    def test_on_a_terminal_push_signs_in_then_uploads(self):
+        code, out, err = run_cli(self, ["push", str(QUIZ), "--env", "local"], interactive=True)
+        self.assertEqual(code, 0, out + err)
+        self.assertLess(out.index("Step 3 of 4"), out.index("Not signed in to local yet"), "checks first")
+        self.assertLess(out.index("ABCD-EFGH"), out.index("Step 4 of 4"))
+        self.assertIn('Connected to the Space "Morning picks"', out)
+        (d,) = self.door.drafts.values()
+        self.assertEqual(d["state"], "ready")
+        self.assertTrue(self.cred_path.exists(), "the login is kept for the next push")
+
+    def test_signed_in_on_a_terminal_asks_for_no_code(self):
+        self.login()
+        self.door.log.clear()
+        code, out, err = run_cli(self, ["push", str(QUIZ), "--env", "local"], interactive=True)
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("Not signed in", out)
+        self.assertEqual([e for e in self.door.log if e["path"].endswith("/device_authorization")], [])
+
+    def test_no_login_or_no_terminal_keeps_exit_3(self):
+        for argv, interactive in ((["--no-login"], True), ([], False)):
+            with self.subTest(argv=argv, interactive=interactive):
+                code, out, err = run_cli(self, ["push", str(QUIZ), "--env", "local", *argv], interactive=interactive)
+                self.assertEqual(code, remote.EXIT_AUTH)
+                self.assertNotIn("ABCD-EFGH", out)
+                self.assertEqual([e for e in self.door.log if e["path"].endswith("/device_authorization")], [])
+                self.assertEqual(self.door.drafts, {})
+
+    def test_a_failing_folder_never_asks_to_sign_in(self):
+        bad = Path(self.tmp.name) / "bad"
+        shutil.copytree(QUIZ, bad)
+        (bad / hosted.EXPERIENCE).write_text("{}", encoding="utf-8")
+        code, out, _ = run_cli(self, ["push", str(bad), "--env", "local"], interactive=True)
+        self.assertEqual(code, remote.EXIT_CHECKS)
+        self.assertEqual(self.door.log, [], "nothing sent, no code asked for")
+
+
+class Env(World):
+    """UX review 2026-12-28 #4: the env of the last login is the default; else alpha; --env wins; always printed."""
+
+    def test_the_last_login_env_is_the_default(self):
+        self.assertEqual(run_cli(self, ["login", "--env", "local"])[0], 0)
+        self.assertEqual(json.loads(self.cred_path.read_text())["default"], "local")
+        self.door.log.clear()
+        code, out, err = run_cli(self, ["push", str(QUIZ)])
+        self.assertEqual(code, 0, out + err)
+        self.assertTrue(out.startswith("Uploading to: local (this computer)\n"))
+        self.assertEqual(len(self.door.drafts), 1)
+        code, out, _ = run_cli(self, ["drafts"])
+        self.assertEqual(code, 0)
+        self.assertIn("in local", out)
+
+    def test_nothing_stored_is_alpha(self):
+        code, out, err = run_cli(self, ["push", str(QUIZ)], interactive=False)
+        self.assertEqual(code, remote.EXIT_AUTH)
+        self.assertIn("Uploading to: alpha (test)", out)
+        self.assertIn("login --env alpha", out)
+        self.assertEqual(self.door.log, [], "nothing went anywhere")
+        self.assertEqual(remote.Builder(env=None, creds=remote.Credentials(self.cred_path)).env, "alpha")
+
+    def test_an_explicit_env_wins_and_a_logout_forgets_the_default(self):
+        self.assertEqual(run_cli(self, ["login", "--env", "local"])[0], 0)
+        code, out, _ = run_cli(self, ["push", str(QUIZ), "--env", "dev"], interactive=False)
+        self.assertEqual(code, remote.EXIT_AUTH)
+        self.assertIn("Uploading to: dev (development)", out)
+        self.assertEqual(self.door.drafts, {})
+        self.assertEqual(run_cli(self, ["logout"])[0], 0, "logout without --env: the default, local")
+        self.assertFalse(self.cred_path.exists())
+        self.assertEqual(remote.Builder(env=None, creds=remote.Credentials(self.cred_path)).env, "alpha")
+
+
+class AfterPush(World):
+    """UX review 2026-12-28 #7: the title, where it is in the app, and whether publishing updates a live one."""
+
+    def setUp(self):
+        super().setUp()
+        self.login()
+
+    def test_the_title_and_the_route(self):
+        code, out, err = run_cli(self, ["push", str(QUIZ), "--env", "local"])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("Done. Draft 'Five quick questions' is in your Space. Nothing was published.", out)
+        self.assertIn("In Fidune: Library > Spaces > Your Space > ... > Edit your Space > Drafts > "
+                      "'Five quick questions' > Preview > Publish", out)
+        self.assertNotIn("Publishing will update", out)
+        self.assertNotIn("Open Fidune on your device to preview", out, "said once, with the route")
+
+    def test_a_live_one_of_that_kind_and_title_is_named(self):
+        self.door.experiences = [{"id": "u-3f2a9c1b7d.h1", "kind": "experience", "title": "Five quick questions",
+                                  "digest": "0" * 64}]
+        code, out, err = run_cli(self, ["push", str(QUIZ), "--env", "local"])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("Publishing will update 'Five quick questions'", out)
+        # Another kind with that title is not the same experience.
+        self.door.experiences = [{"id": "u-3f2a9c1b7d.h1", "kind": "tool", "title": "Five quick questions",
+                                  "digest": "0" * 64}]
+        code, out, _ = run_cli(self, ["push", str(QUIZ), "--env", "local"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("Publishing will update", out)
 
 
 if __name__ == "__main__":

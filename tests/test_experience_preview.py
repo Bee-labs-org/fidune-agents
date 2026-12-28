@@ -124,7 +124,8 @@ class Progress(unittest.TestCase):
         self.assertEqual(a["personal"], {"items": [item]})
 
     def test_a_ranked_quiz_finishes_with_its_score(self):
-        m = json.loads((QUIZ / "experience.json").read_text())
+        # The quiz starter is unranked (a personal Space can't publish a ranked one); the ranked quiz of the vectors is.
+        m = json.loads((ROOT / "spec" / "vectors" / "experience-v1" / "valid" / "quiz-ranked.bundle.json").read_text())["manifest"]
         answers = [{"set": f"/data/a{i + 1}", "value": q["answer"]} for i, q in enumerate(m["content"]["questions"])]
         a = xp.handle_play(m, {"moves": answers}, today="2026-12-28")
         self.assertTrue(a["result"]["finished"])

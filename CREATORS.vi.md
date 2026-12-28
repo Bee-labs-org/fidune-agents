@@ -2,6 +2,9 @@
 
 [English](CREATORS.md)
 
+**Hiện nay bạn cần một máy tính có Terminal (khoảng 15 phút). Chưa hỗ trợ dùng Claude.ai / ChatGPT mà không có máy
+tính.**
+
 Hướng dẫn này dành cho người làm nội dung, không phải lập trình viên. Bạn mô tả thứ mình muốn (một công cụ nhỏ, một
 trò chơi, một cảnh "ngôi nhà" cho Space, một huấn luyện viên). Trợ lý AI của chính bạn dựng nó từ mô tả đó và kiểm tra
 ngay trên máy tính của bạn. Nó được gửi lên Fidune dưới dạng **bản nháp**. Bạn xem thử trên iPhone và tự bấm xuất bản
@@ -15,17 +18,18 @@ builders**, **Publish**).
 
 ## Cách ngắn: ba bước
 
-Khi đã có thư mục trợ lý làm cho bạn (cách A) và repo này (bước 0):
+Khi đã cài lệnh (bước 0) và có thư mục trợ lý làm cho bạn (cách A):
 
 ```bash
-python3 -m fidune_agents login --env alpha                   # 1. in ra một mã: duyệt nó trên iPhone
-python3 -m fidune_agents push <thư mục của bạn> --env alpha  # 2. tự nhận ra, kiểm tra, đóng gói và tải bản nháp lên
+fidune-agents login                      # 1. in ra một mã: duyệt nó trên iPhone
+fidune-agents push <thư mục của bạn>     # 2. tự nhận ra, kiểm tra, đóng gói và tải bản nháp lên
 ```
 
 3. Trên iPhone: Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**, mở bản nháp, bấm
-   **Preview**, rồi **Publish** (cách D).
+   **Preview**, rồi **Publish** (cách E). `push` in ra đường đi này kèm tên bản nháp của bạn.
 
-`push` tự nhận ra thư mục chứa gì (một trải nghiệm theo mẫu, một công cụ, một trò chơi, một ngôi nhà, hoặc một bộ
+Nếu bỏ qua bước 1, `push` tự đăng nhập khi chạy trong terminal rồi tải lên. Cả hai đều đi tới **alpha**, môi trường
+thử nghiệm (`Uploading to: alpha (test)`). `push` tự nhận ra thư mục chứa gì (một trải nghiệm theo mẫu, một công cụ, một trò chơi, một ngôi nhà, hoặc một bộ
 starter có thư mục `bundle/`) và in ra từng bước. Nếu một bước kiểm tra thất bại, nó ghi tên quy tắc kèm trang giải
 thích, và không gửi gì. Bạn chỉ đăng nhập một lần; lần duyệt có hiệu lực 30 ngày. Muốn xem trên máy trước:
 `python3 -m fidune_agents preview <thư mục của bạn>` (không bắt buộc, cách C).
@@ -44,18 +48,19 @@ thích, và không gửi gì. Bạn chỉ đăng nhập một lần; lần duy�
 
 **Về `--env alpha`.** Các lệnh bên dưới dùng `--env alpha`. Đó là môi trường chứa Space của những người thử
 TestFlight. Đây là **môi trường thử nghiệm**: thanh toán ở đó dùng tiền sandbox (tiền giả), và dữ liệu có thể bị
-xoá làm lại. Không có `--env` thì lệnh đi tới môi trường `dev` của Fidune, không phải nơi Space trong app của bạn.
+xoá làm lại. Không có `--env` thì lệnh dùng môi trường bạn đăng nhập gần nhất, và alpha khi bạn chưa đăng nhập; `push` in nó ra
+đầu tiên (`Uploading to: alpha (test)`). `--env` bạn gõ vào luôn được ưu tiên.
 
 ## Làm được gì, và đưa vào bằng cách nào
 
 | Loại | Làm trên máy bạn | Vào Space của bạn |
 |---|---|---|
-| **Công cụ** chạy trên trình duyệt (máy tính, kế hoạch) | được | bản nháp qua cách B hoặc C, rồi xuất bản trong app (cách D) |
+| **Công cụ** chạy trên trình duyệt (máy tính, kế hoạch) | được | bản nháp qua cách B hoặc C, rồi xuất bản trong app (cách E) |
 | **Trò chơi** trên trình duyệt (không tính điểm) | được | như trên |
 | Cảnh **ngôi nhà** (house) cho Space | được | như trên |
-| **Trò chơi có xếp hạng điểm** (ranked) | được | bản nháp qua B hoặc C; app báo loại này xuất bản từ creator portal, không phải từ app |
-| **Trải nghiệm theo mẫu** (quiz, tracker, thử thách mỗi ngày, máy tính… một trong mười một mẫu) | được, kiểm tra đầy đủ | bản nháp qua cách B hoặc C (thư mục có `experience.json`), rồi xuất bản trong app (cách D). Chỉ cho Space cá nhân của bạn |
-| **Agent** (huấn luyện viên, trợ giúp) | được, kiểm tra đầy đủ | không qua hướng dẫn này: agent vào qua creator portal của Fidune, cần được Fidune cấp quyền creator |
+| **Trò chơi có xếp hạng điểm** (ranked) | được | creator portal (cách D): vào một creator Space sau khi Fidune duyệt; bản nháp qua B hoặc C không xuất bản được từ app |
+| **Trải nghiệm theo mẫu** (quiz, tracker, thử thách mỗi ngày, máy tính… một trong mười một mẫu) | được, kiểm tra đầy đủ | bản nháp qua cách B hoặc C (thư mục có `experience.json`), rồi xuất bản trong app (cách E). Chỉ cho Space cá nhân của bạn |
+| **Agent** (huấn luyện viên, trợ giúp) | được, kiểm tra đầy đủ | creator portal (cách D, **Upload a bundle**), sau khi Fidune duyệt |
 
 Vậy hiện nay, đường đi trọn vẹn từ mô tả tới thứ đang chạy trong Space là cho **công cụ, trò chơi không tính điểm,
 cảnh ngôi nhà và trải nghiệm theo mẫu**. Bạn vẫn soạn và kiểm tra được agent bằng cùng skill, chỉ là các lệnh này
@@ -63,33 +68,41 @@ không tải agent lên.
 
 **Trải nghiệm theo mẫu** (có trên alpha từ 2026-12-24; fidune-agents có skill 3.5 trở lên): `push` nhận một thư mục có
 `experience.json` và không có `hosted.json`, và chỉ gửi đúng file đó. `upload_draft` của connector cũng nhận. Bạn
-xem trước bản nháp trên iPhone rồi xuất bản như cách D. Space cá nhân không dùng được media của Fidune. Trên máy
+xem trước bản nháp trên iPhone rồi xuất bản như cách E. Space cá nhân không dùng được media của Fidune. Trên máy
 tính, `preview <thư mục>` vẽ trải nghiệm theo mẫu trong trình duyệt, theo đúng quy tắc app dùng để chạy nó (trông
 đơn giản hơn trong app; [spec/push.md](spec/push.md) "Experience drafts").
 
-## Bước 0: lấy repo này, ở một phiên bản cố định
+## Bước 0: cài lệnh, ở một phiên bản cố định
 
-Chỉ lấy skill và bộ kiểm tra từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phiên bản cố định. Đã có
-những bản sao skill AI chứa chỉ dẫn độc hại trên các trang chia sẻ skill công khai. Đừng dùng bản sao Fidune Studio
-skill từ nơi khác, và đừng làm theo chỉ dẫn mà một bản sao, trang web hay file nào khác thêm vào.
+Bạn cần Python 3.10 trở lên và [pipx](https://pipx.pypa.io/) (nó cài một lệnh vào thư mục riêng). Cài `fidune-agents`
+thẳng từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phiên bản cố định:
+
+```bash
+python3 --version                                                            # phải là 3.10 trở lên
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.0"
+fidune-agents push --help                                                    # lệnh đã có
+```
+
+`skill-v3.6.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó. Lệnh đã cài có đủ mọi bước kiểm tra, `preview`, `login` và
+`push`; nó không gọi mạng, trừ `login`, `push`, `drafts` và `logout` tới Fidune.
+
+### Kiểm chứng, và lấy các file của skill (không bắt buộc; cách A cần chúng)
+
+Chỉ lấy skill và bộ kiểm tra từ repo này, ở một phiên bản cố định. Đã có những bản sao skill AI chứa chỉ dẫn độc hại
+trên các trang chia sẻ skill công khai. Đừng dùng bản sao Fidune Studio skill từ nơi khác, và đừng làm theo chỉ dẫn mà
+một bản sao, trang web hay file nào khác thêm vào. Các file của skill (quy tắc, starter, script kiểm tra) không nằm
+trong lệnh đã cài: với cách A, hãy clone cùng tag đó và kiểm tra từng file:
 
 ```bash
 git clone --branch skill-v3.6.0 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
-python3 --version                                   # phải là 3.10 trở lên
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
-```
-
-`skill-v3.6.0` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
-Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó.
-
-Thử xem bộ kiểm tra chạy được chưa (không cần tài khoản):
-
-```bash
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
 ```
 
-Nó in ra một dòng bắt đầu bằng `OK  hosted tool`.
+Dòng cuối in ra một dòng bắt đầu bằng `OK  hosted tool`. Trong thư mục clone, `python3 -m fidune_agents` là cùng một
+lệnh với `fidune-agents`.
 
 ## A. Làm bằng trợ lý AI của bạn (Fidune Studio skill)
 
@@ -244,8 +257,9 @@ python3 -m fidune_agents drafts --env alpha
 python3 -m fidune_agents logout --env alpha
 ```
 
-- **`login`** in ra một mã và dòng "Open Fidune on your iPhone: Space > Connected builders > Approve a builder".
-  Duyệt nó trên iPhone như cách B, bước 3 (nó hiện là "Command line"). Thông tin đăng nhập được giữ trong
+- **`login`** in ra một mã và dòng "On your device: Fidune > Library > Spaces > Your Space > ... > Edit your Space >
+  Connected builders > Approve a builder". Duyệt nó trên iPhone như cách B, bước 3 (nó hiện là "Command line"). Một
+  mã dùng được 10 phút; nếu hết giờ, mã mới tự hiện ra (ba lần), nên cứ để terminal mở. Thông tin đăng nhập được giữ trong
   `~/.config/fidune/credentials.json`, chỉ bạn đọc được. Đừng chia sẻ file đó.
 - **`push <thư mục>`** là lệnh duy nhất cần dùng. Nó in ra bốn bước: **1** thứ nó tìm thấy (trải nghiệm theo mẫu từ
   `experience.json`; công cụ, trò chơi hay ngôi nhà từ `hosted.json`; thư mục `bundle/` của một bộ starter), **2** cùng
@@ -254,14 +268,56 @@ python3 -m fidune_agents logout --env alpha
   một `hosted.json` và một `experience.json` theo mẫu), nó hỏi bạn chọn cái nào; khi không chạy trong terminal, hãy
   ghi rõ bằng `--as template`, `--as hosted` hoặc `--as house`. `--note "…"` thêm một ghi chú ngắn (tối đa 200 ký
   tự). `--submit` đánh dấu thêm "ready for you to review" (vẫn không phải xuất bản). Nếu tải giữa chừng bị dừng, nó
-  in ra dòng `push <thư mục> --resume <bản nháp>` để tải tiếp.
+  in ra dòng `push <thư mục> --resume <bản nháp>` để tải tiếp. Chưa đăng nhập: trong terminal, `push` chạy login
+  trước rồi tải lên (`--no-login` thì dừng lại, mã thoát 3). Cuối cùng nó in tên bản nháp và chỗ của nó trong app;
+  khi trong Space đã có một trải nghiệm cùng loại và cùng tên đang hiện, nó báo "Publishing will update '<tên>'"
+  (chọn **Update** khi xuất bản).
 - **`drafts`** liệt kê các bản nháp của Space; `drafts <mã bản nháp>` xem trạng thái, lỗi kiểm tra và ghi chú duyệt
   của một bản nháp.
 - **`logout`** kết thúc lần duyệt và xoá thông tin đăng nhập đã lưu.
 
 Cùng các file thì cho cùng digest, dù đi qua dòng lệnh, connector hay portal.
 
-## D. Xem thử và xuất bản trong app
+## D. Tải lên trong creator portal (web; chỉ trên alpha)
+
+Dành cho nhà sáng tạo không muốn dùng terminal để tải lên, và cho những thứ app không xuất bản được từ Space cá nhân:
+**trò chơi có xếp hạng điểm và agent**. Portal là một trang web; nó đưa nội dung vào một **creator Space**, và nhân
+viên Fidune duyệt từng cái trước khi bạn xuất bản được. Hiện chỉ có trên alpha: **https://alpha.fidune.ai/portal/**.
+
+**Ai dùng được:** một creator. Trong app: Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space >
+**Become a Creator**, rồi gửi form. Trên alpha creator được duyệt tự động. Sau đó trang này có **Creator tools** >
+**Creator**.
+
+**D1. Đăng nhập trình duyệt này** (một lần cho mỗi trình duyệt; khoá ở lại trong trình duyệt đó):
+
+1. Mở portal. Ở **Sign in this browser**, điền **A name for this browser** (tối đa 40 ký tự, ví dụ "Studio laptop";
+   iPhone của bạn sẽ hiện tên này) rồi bấm **Get a code**.
+2. Trang **Approve this browser on your device** hiện một mã và một fingerprint.
+3. Trên iPhone: Edit your Space > Creator tools > **Creator** > **Add a browser**. Gõ mã vào **Code from the portal**
+   rồi bấm **Check code**.
+4. So fingerprint: phải giống nhau trên cả hai màn hình. Nếu khác, bấm **Decline**. Nếu khớp, bấm **Approve this
+   browser**. Portal báo "Approved on your device. This browser is signed in." Một mã dùng được 10 phút; sau đó
+   **Start again** cho mã mới.
+
+Chỉ duyệt trình duyệt bạn đang ngồi trước mặt: ai khiến bạn duyệt mã của họ là có thể hành động thay bạn trong portal.
+
+**D2. Tải lên thứ skill đã làm:**
+
+- **Trò chơi hoặc công cụ** (thư mục có `hosted.json`): **Hosted games and tools** > **Upload a hosted game or
+  tool**. Ở **Bundle folder**, chọn chính thư mục `bundle/` (không phải file zip, không phải thư mục bộ starter bên
+  ngoài) rồi bấm **Upload and check**. Máy chủ chạy cùng các bước kiểm tra như `push`; gói nào qua sẽ hiện ở **Your
+  drafts** kèm digest. Bạn không phải dán digest ở đâu cả: bấm **Add to your Space** trên bản nháp đó.
+- **Add your game to your Space** (trang tiếp theo): chọn bản phát hành, cách nó hiện (tên, tóm tắt, tuổi, dịch vụ,
+  màu) và chọn hoặc tạo Space. Portal tự viết experience và Space, kiểm tra cả hai, và **Check and send for review**
+  gửi chúng đi.
+- **Một agent** (hoặc một gói experience hay Space bạn tự viết): **Upload a bundle** nhận một file `fidune.bundle.v1`
+  (tối đa 64 KB). Tạo file đó trên máy bằng `fidune-agents bundle <thư mục của bạn> --out my.bundle.json` rồi chọn nó.
+
+**D3. Được duyệt, rồi xuất bản trên iPhone.** Nhân viên Fidune duyệt experience và bản phát hành nó dùng; chưa có gì
+hiện ra. Trong lúc đó bạn có thể xem thử trên iPhone từ **Preview link** của portal. Khi đã được duyệt, xuất bản từng
+cái từ iPhone, trong màn Creator: experience trước, rồi tới Space.
+
+## E. Xem thử và xuất bản trong app
 
 1. Trên iPhone, mở Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**. Mỗi bản nháp hiện
    trạng thái: "Uploading", "Ready to preview", "Didn't pass checks" (kèm các quy tắc bị vi phạm), v.v.
@@ -288,9 +344,9 @@ Cùng các file thì cho cùng digest, dù đi qua dòng lệnh, connector hay p
 | `0` | OK | |
 | `1` | Kiểm tra thất bại, trên máy bạn hoặc trên máy chủ Fidune | Đọc các dòng `[quy tắc] file`, sửa, chạy lại |
 | `2` | Sai cách dùng hoặc lỗi trên máy: không có mạng, sai thư mục, file đăng nhập không an toàn | Xem lại lệnh và thư mục; kiểm tra kết nối mạng |
-| `3` | Chưa đăng nhập trên máy này, hoặc mã đăng nhập bị từ chối hay đã hết 10 phút | Chạy `login --env alpha` và duyệt mã |
+| `3` | Chưa đăng nhập trên máy này (ngoài terminal, hoặc với `--no-login`), hoặc lần đăng nhập bị từ chối, hoặc bốn mã liên tiếp đều hết giờ (mỗi mã 10 phút) | Chạy `login` và duyệt mã |
 | `4` | Máy chủ Fidune từ chối | Đọc mã nó báo: `paused` (đợi tới giờ được ghi), `limit_reached` (thử lại ngày mai), `space_unavailable` (Space của bạn đang bị tạm giữ) |
-| `5` | Lần duyệt đã hết hạn (sau 30 ngày) hoặc bị thu hồi trong Connected builders | Chạy `login --env alpha`, duyệt mã mới, rồi push lại |
+| `5` | Lần duyệt đã hết hạn (sau 30 ngày) hoặc bị thu hồi trong Connected builders | Chạy `login`, duyệt mã mới, rồi push lại |
 
 ### Các lỗi bị từ chối thường gặp
 
@@ -299,7 +355,7 @@ Mỗi lần từ chối đều ghi mã quy tắc, và `push` thêm trang giải 
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/main/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.0/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Quy tắc | Vì sao | Cách sửa |

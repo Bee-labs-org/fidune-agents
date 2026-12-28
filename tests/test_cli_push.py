@@ -121,11 +121,35 @@ class Login(World):
         self.assertFalse(self.cred_path.exists())
 
     def test_code_expires(self):
-        self.door.device_script = ["authorization_pending"]  # then expired_token
+        self.door.device_script = ["authorization_pending"]  # then expired_token, for every code
+        self.door.user_codes = iter(["AAAA-0001", "AAAA-0002", "AAAA-0003", "AAAA-0004", "AAAA-0005"])
         code, out, err = self.cli("login", "--env", "local")
-        self.assertEqual(code, 3)
-        self.assertIn("expired", err)
+        self.assertEqual(code, 3, "a login that timed out stays 3 (5 is a stored login that expired)")
+        self.assertIn("expired 4 times", err)
         self.assertFalse(self.cred_path.exists())
+        # The first code, then MAX_NEW_CODES (3) new ones, each shown; never a fifth.
+        self.assertEqual(remote.MAX_NEW_CODES, 3)
+        self.assertEqual(re.findall(r"^    (AAAA-000\d)$", out, re.M), ["AAAA-0001", "AAAA-0002", "AAAA-0003", "AAAA-0004"])
+        self.assertEqual(len([e for e in self.door.log if e["path"].endswith("/device_authorization")]), 4)
+        self.assertIn("A new code (3 of 3)", out)
+
+    def test_a_new_code_after_one_runs_out_is_approved(self):
+        self.door.device_scripts = [["authorization_pending"], ["authorization_pending", "approved"]]
+        self.door.user_codes = iter(["AAAA-0001", "AAAA-0002"])
+        code, out, err = self.cli("login", "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("The code ran out before it was approved. A new code (1 of 3)", out)
+        self.assertEqual(re.findall(r"^    (AAAA-000\d)$", out, re.M), ["AAAA-0001", "AAAA-0002"])
+        self.assertIn('Connected to the Space "Morning picks"', out)
+
+    def test_the_login_text_names_the_route_and_the_time(self):
+        code, out, err = self.cli("login", "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("Signing in to: local (this computer)", out)
+        self.assertIn("On your device: Fidune > Library > Spaces > Your Space > ... > Edit your Space > Connected builders > "
+                      "Approve a builder, and type", out)
+        self.assertIn("works for 10 min; a new code appears if it runs out", out)
+        self.assertNotIn("iPhone", out, "STU-13: the copy says device")
 
     def test_metadata_must_name_this_environment(self):
         for over in ({"issuer": "https://evil.example/v1/builder"},
@@ -282,7 +306,8 @@ class Push(World):
         self.assertEqual((d["state"], d["digest"], d["note"], d["way"]), ("ready", local, "first try", "cli"))
         calls = self.mcp_calls()
         names = [c["params"]["name"] for c in calls]
-        self.assertEqual(names, ["upload_draft", "upload_draft"], "begin, then one call with every part")
+        self.assertEqual(names, ["upload_draft", "upload_draft", "list_space"],
+                         "begin, then one call with every part; then list_space (is one of that title live?)")
         begin = calls[0]["params"]["arguments"]
         self.assertEqual([f["path"] for f in begin["files"]],
                          ["fidune-space.js", "game.js", "hosted.json", "index.html", "style.css"])
@@ -331,13 +356,14 @@ class Push(World):
         self.door.log.clear()
         code, out, _ = self.cli("push", str(GAME), "--env", "local")
         self.assertEqual(code, 0)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["upload_draft"], "begin only (dedupe)")
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["upload_draft", "list_space"],
+                         "begin only (dedupe), then the live check")
         self.assertIn("0 part(s) sent", out)
 
     def test_submit_puts_it_in_the_owners_list_and_still_does_not_publish(self):
         code, out, _ = self.cli("push", str(GAME), "--env", "local", "--submit")
         self.assertEqual(code, 0)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()][-1], "submit_draft")
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()][-2:], ["submit_draft", "list_space"])
         self.assertIn("Submitted for your review: submitted (not published)", out)
 
     def test_a_failing_bundle_is_refused_locally_and_nothing_is_sent(self):
@@ -385,8 +411,9 @@ class Push(World):
         calls = self.mcp_calls()
         self.assertEqual(calls[0]["params"]["arguments"]["files"], case["expect"]["declare"])
         sent = [[{"path": f["path"], "part": f["part"], "parts": f["parts"], "bytes": len(base64.b64decode(f["b64"]))}
-                 for f in c["params"]["arguments"]["files"]] for c in calls[1:]]
+                 for f in c["params"]["arguments"]["files"]] for c in calls[1:-1]]
         self.assertEqual(sent, case["expect"]["calls"])
+        self.assertEqual(calls[-1]["params"]["name"], "list_space")
         (d,) = self.door.drafts.values()
         self.assertEqual((d["state"], d["digest"]), ("ready", case["expect"]["digest"]))
 
@@ -986,12 +1013,12 @@ class Resume(ResumeWorld):
         self.door.log.clear()
         code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft, "--submit")
         self.assertEqual(code, 0, err)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status", "submit_draft"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status", "submit_draft", "list_space"])
         self.assertIn(f"Server digest {self.local}", out)
         self.door.log.clear()
         code, _, _ = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)  # submitted: still fine
         self.assertEqual(code, 0)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status", "list_space"])
 
     def test_a_complete_draft_of_other_files_is_refused(self):
         self.assertEqual(self.cli("push", str(GAME), "--env", "local")[0], 0)

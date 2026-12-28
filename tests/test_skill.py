@@ -302,6 +302,39 @@ class SkillV2Starters(unittest.TestCase):
         self.assertEqual(space["house"], package.load(STARTERS / "room-house" / "entry").id)
         self.assertTrue(space["links"], "Showcase links")
 
+    def test_experience_starters_are_unranked_for_a_personal_space(self):
+        """UX review 2026-12-28 #5: a personal Space can't publish a ranked or scored experience, so no experience
+        starter is ranked (the rules say so, and the skill warns before building)."""
+        for folder in sorted(STARTERS.glob("experience-*")):
+            with self.subTest(folder.name):
+                m = json.loads((folder / "experience.json").read_text(encoding="utf-8"))
+                self.assertFalse(m.get("ranked", False))
+                self.assertNotIn("scoring", m)
+                self.assertFalse({"attempts", "rankings"} & set(m.get("services") or []))
+                self.assertNotIn("leaderboard", (m.get("ui") or {}).get("components", {}))
+        rules = (SKILL / "rules" / "experiences.md").read_text(encoding="utf-8")
+        self.assertIn("A personal Space can't publish a ranked or scored experience; leave ranked off.", rules)
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        workflow = skill[skill.index("## Workflow"):skill.index("2. **Pick the kind")]
+        self.assertIn("can't publish a ranked or scored experience", workflow, "warned before building")
+
+    def test_skill_md_heading_is_the_skill_json_version(self):
+        meta = json.loads((SKILL / "skill.json").read_text(encoding="utf-8"))
+        major, minor, _ = meta["version"].split(".")
+        heading = next(l for l in (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines() if l.startswith("# "))
+        self.assertIn(f"(v{major}.{minor}:", heading)
+
+    def test_starter_texts_do_not_name_fidune(self):
+        """UX review 2026-12-28: visitor-visible starter text (license notes) never names Fidune: the plane's text check
+        flags it (cloud space-blocklist.ts) and sends a private Space's publish to review."""
+        for f in sorted(STARTERS.rglob("*.json")):
+            if "launch-kit" in f.parts or f.name in ("hosted.json", "skill.json"):
+                continue  # the launch kit is text the creator posts elsewhere, about their Space on Fidune
+            with self.subTest(str(f.relative_to(STARTERS))):
+                m = json.loads(f.read_text(encoding="utf-8"))
+                notes = (m.get("license") or {}).get("notes", "")
+                self.assertNotIn("fidune", notes.lower())
+
     def test_the_quiz_game_scores_from_moves(self):
         from fidune_agents import play
         pkg = package.load(STARTERS / "quiz-game" / "entry")

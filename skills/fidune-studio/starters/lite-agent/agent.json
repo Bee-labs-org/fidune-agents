@@ -7,7 +7,7 @@
   "profile": "lite",
   "category": "learning",
   "creator": {"name": "Your name", "replies_by": "none"},
-  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Starter text from the Fidune Studio skill; replace it with your own."},
+  "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Starter text; replace it with your own."},
   "audience": {"min_age": 18, "content_rating": "general"},
   "disclosure": {
     "ai_label": "This coach is an AI, not a teacher or librarian. It can make mistakes.",

@@ -927,10 +927,11 @@ def _iso_date(text: str) -> str:
     raise argparse.ArgumentTypeError(f"{text!r} is not a YYYY-MM-DD date")
 
 
-def main(argv=None, *, remote_builder=None, ask=None) -> int:
+def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
     """`remote_builder(env) -> remote.Builder`: how login / logout / push / drafts make their builder session (tests
     inject one with a fake clock and sleep; the default is `remote.Builder(env=env)`). `ask(prompt) -> str`: how
-    `push` asks which one to upload when a folder holds two (default: `input` on a terminal, else no question)."""
+    `push` asks which one to upload when a folder holds two (default: `input` on a terminal, else no question).
+    `interactive`: whether `push` may sign in itself when not signed in (default: stdin and stdout are a terminal)."""
     p = argparse.ArgumentParser(prog="fidune_agents", description="Fidune reference agent runner")
     p.add_argument("--home", default=str(DEFAULT_HOME), help="where private instances are kept")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1040,20 +1041,22 @@ def main(argv=None, *, remote_builder=None, ask=None) -> int:
     s.set_defaults(fn=cmd_preview)
     envs = ["dev", "alpha", "local"]
     s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your device (drafts only)")
-    s.add_argument("--env", choices=envs, default="dev", help="which Fidune plane (a pinned address: dev, "
-                   "the default, or alpha, where the alpha testers' Spaces are; local = FIDUNE_AGENTS_LOCAL_BASE on "
-                   "127.0.0.1)")
+    env_help = ("which Fidune plane (a pinned address: alpha, where the alpha testers' Spaces are; dev; local = "
+                "FIDUNE_AGENTS_LOCAL_BASE on 127.0.0.1). Default: the one you last logged in to, else alpha")
+    s.add_argument("--env", choices=envs, default=None, help=env_help)
     s.set_defaults(fn=cmd_login)
     s = sub.add_parser("logout", help="revoke this computer's grant and delete the stored token")
-    s.add_argument("--env", choices=envs, default="dev"); s.set_defaults(fn=cmd_logout)
+    s.add_argument("--env", choices=envs, default=None, help=env_help); s.set_defaults(fn=cmd_logout)
     s = sub.add_parser("push", help="one command: find what the folder holds, check it, bundle it and upload it as a "
-                       "draft to your Space (never publishes). Exit 0 ok, 1 checks failed, 2 usage, 3 not signed in, "
-                       "4 refused, 5 the login expired or was revoked")
+                       "draft to your Space (never publishes); on a terminal it signs you in first if needed. Exit 0 ok, "
+                       "1 checks failed, 2 usage, 3 not signed in, 4 refused, 5 the login expired or was revoked")
     s.add_argument("bundle", help="a template experience folder (experience.json), a hosted game, tool or house "
                    "(hosted.json), or a starter kit folder that holds one")
     s.add_argument("--as", dest="as_kind", choices=["template", "hosted", "house"],
                    help="which one to upload when the folder holds more than one")
-    s.add_argument("--env", choices=envs, default="dev")
+    s.add_argument("--env", choices=envs, default=None, help=env_help)
+    s.add_argument("--no-login", action="store_true", help="never sign in from push: not signed in stops with exit 3 "
+                   "(as it always does outside a terminal)")
     s.add_argument("--space", help="refuse unless the login is for this Space id")
     s.add_argument("--note", help="a short note for the owner (at most 200 characters)")
     s.add_argument("--submit", action="store_true", help="also put the checked draft in the owner's list for review "
@@ -1063,7 +1066,7 @@ def main(argv=None, *, remote_builder=None, ask=None) -> int:
                    "gets whole files), then the same digest check")
     s.set_defaults(fn=cmd_push)
     s = sub.add_parser("drafts", help="the Space's drafts, or one draft's state, check problems and review notes")
-    s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default="dev")
+    s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default=None, help=env_help)
     s.add_argument("--space", help="refuse unless the login is for this Space id")
     s.set_defaults(fn=cmd_drafts)
     s = sub.add_parser("serve"); s.add_argument("packages", nargs="+"); s.add_argument("--port", type=int, default=8787)
@@ -1074,6 +1077,7 @@ def main(argv=None, *, remote_builder=None, ask=None) -> int:
     args = p.parse_args(argv)
     args.remote_builder = remote_builder
     args.ask = ask
+    args.interactive = interactive
     try:
         return args.fn(args)
     except pkgmod.PackageError as e:

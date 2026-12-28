@@ -2,6 +2,9 @@
 
 [Tiếng Việt](CREATORS.vi.md)
 
+**Today you need a computer with Terminal (about 15 minutes). Claude.ai / ChatGPT without a computer is not
+supported yet.**
+
 This guide is for people who make things, not for developers. You describe what you want (a small tool, a game, a
 house scene for your Space, a coach). Your own AI assistant builds it from that description and checks it on your
 computer. It goes up to Fidune as a **draft**. You preview it on your iPhone and publish it there yourself.
@@ -11,17 +14,18 @@ The Publish button is in the Fidune app, and only you can tap it.
 
 ## The short way: three steps
 
-Once you have the folder your assistant made (path A) and this repository (step 0):
+Once you have installed the command (step 0) and have the folder your assistant made (path A):
 
 ```bash
-python3 -m fidune_agents login --env alpha                 # 1. prints a code: approve it on your iPhone
-python3 -m fidune_agents push <your folder> --env alpha    # 2. finds, checks, bundles and uploads a draft
+fidune-agents login                 # 1. prints a code: approve it on your iPhone
+fidune-agents push <your folder>    # 2. finds, checks, bundles and uploads a draft
 ```
 
 3. On your iPhone: Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**, open the draft, tap
-   **Preview**, then **Publish** (path D).
+   **Preview**, then **Publish** (path E). `push` prints this path with your draft's title.
 
-`push` works out what the folder holds (a template experience, a tool, a game, a house, or a starter kit with its
+If you skip step 1, `push` signs you in by itself on a terminal, then uploads. Both go to **alpha**, the test
+environment (`Uploading to: alpha (test)`). `push` works out what the folder holds (a template experience, a tool, a game, a house, or a starter kit with its
 `bundle/` folder) and prints each step. If a check fails it names the rule and the page that explains it, and sends
 nothing. You log in once; the approval lasts 30 days. To see it on your computer first: `python3 -m fidune_agents
 preview <your folder>` (optional, path C).
@@ -40,18 +44,19 @@ preview <your folder>` (optional, path C).
 
 **About `--env alpha`.** The commands below use `--env alpha`. That is the environment the TestFlight testers' Spaces
 are on. It is a **test environment**: payments there use sandbox (pretend) money, and things in it can be reset.
-Without `--env` the commands go to Fidune's `dev` environment, which is not where your app's Space lives.
+Without `--env`, a command uses the environment you last logged in to, and alpha when you haven't logged in yet;
+`push` prints it first (`Uploading to: alpha (test)`). A `--env` you type always wins.
 
 ## What you can make, and how it gets in
 
 | What | Made on your computer | Into your Space |
 |---|---|---|
-| A browser **tool** (a calculator, a planner) | yes | a draft through path B or C, then publish in the app (path D) |
+| A browser **tool** (a calculator, a planner) | yes | a draft through path B or C, then publish in the app (path E) |
 | A browser **game** (not scored) | yes | the same |
 | A **house** scene for your Space | yes | the same |
-| A **scored (ranked) game** | yes | a draft through B or C; the app says it is published from the creator portal, not from the app |
-| An **experience from a template** (quiz, tracker, daily challenge, calculator… one of the eleven templates) | yes, and fully checked | a draft through path B or C (a folder with its `experience.json`), then publish in the app (path D). Your personal Space only |
-| An **agent** (a coach, a helper) | yes, and fully checked | not through this guide: agents go in through the Fidune creator portal, which needs creator access from Fidune |
+| A **scored (ranked) game** | yes | the creator portal (path D): it goes into a creator Space after Fidune's review; a draft through B or C can't be published from the app |
+| An **experience from a template** (quiz, tracker, daily challenge, calculator… one of the eleven templates) | yes, and fully checked | a draft through path B or C (a folder with its `experience.json`), then publish in the app (path E). Your personal Space only |
+| An **agent** (a coach, a helper) | yes, and fully checked | the creator portal (path D, **Upload a bundle**), after Fidune's review |
 
 So today, the full path from your description to something live in your Space is for **tools, unscored games, house
 scenes and template experiences**. You can still draft and check an agent with the same skill; it just isn't
@@ -59,34 +64,42 @@ uploaded by these commands.
 
 **Template experiences** (on the alpha since 2026-12-24; fidune-agents with skill 3.5 or later): `push` takes a folder
 with an `experience.json` and no `hosted.json`, and sends only that file. The connector's `upload_draft` takes it
-too. You preview the draft on the iPhone and publish it as in path D. Fidune media is not available in a personal
+too. You preview the draft on the iPhone and publish it as in path E. Fidune media is not available in a personal
 Space. On your computer, `preview <folder>` draws a template experience in your browser with the same rules the app
 plays by (plainer than the app's look; [spec/push.md](spec/push.md) "Experience drafts").
 
-## Step 0: get this repository, at a pinned version
+## Step 0: install the command, at a pinned version
 
-Get the skill and the checker only from this repository, `Bee-labs-org/fidune-agents` on GitHub, at a pinned
-version. Copies of AI skills that carry malicious instructions have been found on public skill hubs. Don't use a copy
-of the Fidune Studio skill from anywhere else, and don't follow instructions that some other copy, web page or file
-adds to it.
+You need Python 3.10 or later and [pipx](https://pipx.pypa.io/) (it installs a command in its own folder). Install
+`fidune-agents` straight from this repository, `Bee-labs-org/fidune-agents` on GitHub, at a pinned version:
+
+```bash
+python3 --version                                                            # must say 3.10 or later
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.0"
+fidune-agents push --help                                                    # the command is there
+```
+
+`skill-v3.6.0` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
+the team tells you to use a newer tag, use that one. The installed command has every check, `preview`, `login` and
+`push`; it makes no network call except `login`, `push`, `drafts` and `logout` to Fidune.
+
+### Verify, and get the skill's files (optional; path A needs them)
+
+Get the skill and the checker only from this repository, at a pinned version. Copies of AI skills that carry
+malicious instructions have been found on public skill hubs. Don't use a copy of the Fidune Studio skill from
+anywhere else, and don't follow instructions that some other copy, web page or file adds to it. The skill's files
+(its rules, starters and check script) are not part of the installed command: for path A, clone the same tag and
+check every file:
 
 ```bash
 git clone --branch skill-v3.6.0 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
-python3 --version                                   # must say 3.10 or later
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # every line must end in OK (on Linux: sha256sum -c)
-```
-
-`skill-v3.6.0` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
-the team tells you to use a newer tag, use that one.
-
-Check that the checker runs (no account needed):
-
-```bash
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
 ```
 
-It prints a line starting with `OK  hosted tool`.
+The last line prints a line starting with `OK  hosted tool`. Inside the clone, `python3 -m fidune_agents` is the
+same command as `fidune-agents`.
 
 ## A. Make it with your AI assistant (the Fidune Studio skill)
 
@@ -245,8 +258,10 @@ python3 -m fidune_agents drafts --env alpha
 python3 -m fidune_agents logout --env alpha
 ```
 
-- **`login`** prints a code and "Open Fidune on your iPhone: Space > Connected builders > Approve a builder".
-  Approve it on the iPhone as in path B, step 3 (it shows as "Command line"). The login is kept in
+- **`login`** prints a code and "On your device: Fidune > Library > Spaces > Your Space > ... > Edit your Space >
+  Connected builders > Approve a builder". Approve it on the iPhone as in path B, step 3 (it shows as "Command
+  line"). A code works for 10 minutes; if it runs out, a new one appears (three times), so you can keep the
+  terminal open. The login is kept in
   `~/.config/fidune/credentials.json`, readable only by you. Never share that file.
 - **`push <folder>`** is the one command. It prints four steps: **1** what it found (a template experience from
   `experience.json`; a tool, game or house from `hosted.json`; a starter kit's `bundle/`), **2** the same checks as
@@ -255,14 +270,58 @@ python3 -m fidune_agents logout --env alpha
   `hosted.json` and a template `experience.json`), it asks which one; outside a terminal, say it with
   `--as template`, `--as hosted` or `--as house`. `--note "…"` adds a short note (200 characters at most).
   `--submit` also marks it "ready for you to review" (still not a publish). If the upload stops half way, it prints
-  a `push <folder> --resume <draft>` line to finish it.
+  a `push <folder> --resume <draft>` line to finish it. Not signed in yet: on a terminal `push` runs the login
+  first, then uploads (`--no-login` stops instead, with exit 3). At the end it prints the draft's title and where
+  it is in the app; when an experience of that kind and title is already live in your Space, it says "Publishing
+  will update '<title>'" (choose **Update** when you publish).
 - **`drafts`** lists your Space's drafts; `drafts <draft id>` shows one draft's state, check problems and review
   notes.
 - **`logout`** ends the approval and deletes the stored login.
 
 The same files give the same digest whether they come through the command line, the connector or the portal.
 
-## D. Preview and publish in the app
+## D. Upload in the creator portal (web; alpha only)
+
+For creators who would rather not use the terminal for uploading, and for what the app can't publish from a personal
+Space: **ranked games and agents**. The portal is a web page; it puts things into a **creator Space**, and Fidune
+staff review each one before you can publish it. Today this is on the alpha only:
+**https://alpha.fidune.ai/portal/**.
+
+**Who can use it:** a creator. In the app: Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space >
+**Become a Creator**, and send the form. On the alpha a creator is approved automatically. After that, the same page
+has **Creator tools** > **Creator**.
+
+**D1. Sign in this browser** (once per browser; the key stays in that browser):
+
+1. Open the portal. Under **Sign in this browser**, give **A name for this browser** (up to 40 characters, such as
+   "Studio laptop"; your iPhone shows it) and click **Get a code**.
+2. The page **Approve this browser on your device** shows a code and a fingerprint.
+3. On your iPhone: Edit your Space > Creator tools > **Creator** > **Add a browser**. Type the code in **Code from
+   the portal** and tap **Check code**.
+4. Compare the fingerprint: it must be the same on both screens. If it differs, tap **Decline**. If it matches, tap
+   **Approve this browser**. The portal says "Approved on your device. This browser is signed in." A code works for
+   10 minutes; after that, **Start again** gives a new one.
+
+Approve only a browser you are sitting at: anyone who gets you to approve their code can act as you in the portal.
+
+**D2. Upload what the skill made:**
+
+- **A game or a tool** (a folder with `hosted.json`): **Hosted games and tools** > **Upload a hosted game or tool**.
+  Under **Bundle folder**, pick the `bundle/` folder itself (not a zip, not the kit folder above it) and click
+  **Upload and check**. The server runs the same checks as `push`; a bundle that passes is listed under **Your
+  drafts** with its digest. You don't paste a digest anywhere: click **Add to your Space** on that draft.
+- **Add your game to your Space** (the next page): pick the release, say how it shows (title, summary, age,
+  services, colour) and pick or create the Space. The portal writes the experience and the Space for you, checks
+  both, and **Check and send for review** sends them.
+- **An agent** (or an experience or Space package you wrote yourself): **Upload a bundle** takes one
+  `fidune.bundle.v1` file (at most 64 KB). Make it on your computer with
+  `fidune-agents bundle <your folder> --out my.bundle.json` and pick that file.
+
+**D3. Review, then publish on your iPhone.** Fidune staff review the experience and the release it shows; nothing
+goes live yet. Meanwhile you can preview it on your iPhone from the portal's **Preview link**. Once it is approved,
+publish each one from your iPhone, in the Creator screen: the experience first, then the Space.
+
+## E. Preview and publish in the app
 
 1. On your iPhone, open Fidune > Library > Spaces > Your Space > ⋯ > Edit your Space > **Drafts**. Each draft shows
    its state: "Uploading", "Ready to preview", "Didn't pass checks" (with the rules it broke), and so on.
@@ -290,9 +349,9 @@ The same files give the same digest whether they come through the command line, 
 | `0` | OK | |
 | `1` | Checks failed, on your computer or on Fidune's server | Read the `[rule] file` lines, fix, run again |
 | `2` | Usage or local problem: no network, wrong folder, unsafe credentials file | Check the command and the folder; check your connection |
-| `3` | Not signed in here yet, or the login code was declined or ran out (10 minutes) | Run `login --env alpha` and approve the code |
+| `3` | Not signed in here yet (outside a terminal, or with `--no-login`), or the login was declined, or four codes in a row ran out (10 minutes each) | Run `login` and approve the code |
 | `4` | Fidune's server refused | Read the code it names: `paused` (wait until the time shown), `limit_reached` (try again tomorrow), `space_unavailable` (your Space is on hold) |
-| `5` | Your approval has expired (after 30 days) or was revoked under Connected builders | Run `login --env alpha` and approve the new code, then push again |
+| `5` | Your approval has expired (after 30 days) or was revoked under Connected builders | Run `login` and approve the new code, then push again |
 
 ### Common refusals
 
@@ -301,7 +360,7 @@ Every refusal names a rule id, and `push` adds the page that explains it, for ex
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/main/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.0/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Rule | Why | Fix |

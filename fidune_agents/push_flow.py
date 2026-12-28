@@ -6,7 +6,12 @@
     Step 2 of 4  check it locally with the server's own rules (remote.upload_plan: hosted.scan, place.js); a failure
                  names each rule with the document that explains it, and nothing is sent.
     Step 3 of 4  bundle: the files, their bytes and the digest the server must give back.
-    Step 4 of 4  upload as a draft (remote.Builder.push: the stored login from `fidune-agents login`).
+    Step 4 of 4  upload as a draft (remote.Builder.push: the stored login from `fidune-agents login`). Not signed
+                 in yet, on a terminal: the device login runs here, then the upload goes on (`--no-login`, or no
+                 terminal: exit 3 as before).
+
+Then: the draft's title and where it is in the app; when an experience of that kind and title is already live in the
+Space, that publishing it can update that one. The env is printed first ("Uploading to: alpha (test)").
 
 Exit codes are remote.py's (0 ok, 1 checks failed, 2 usage or IO, 3 not signed in or the login was declined, 4 the
 server refused) plus 5: the stored login has expired or was revoked on the device (run `login` again).
@@ -24,8 +29,10 @@ from typing import Callable
 from . import hosted, remote
 from .experience import HOSTED_TEMPLATES
 
-#: Where the rules are explained. Links point at the repository's main branch; the same files are in every checkout.
-DOCS_BASE = "https://github.com/Bee-labs-org/fidune-agents/blob/main/"
+#: The skill tag these docs belong to (skills/fidune-studio/skill.json `version`; tests check they agree). Links point
+#: at that tag, so they match the files SHA256SUMS signs; the same files are in every checkout of it.
+SKILL_TAG = "skill-v3.6.0"
+DOCS_BASE = f"https://github.com/Bee-labs-org/fidune-agents/blob/{SKILL_TAG}/"
 HOSTED_DOC, FORMAT_DOC, PUSH_DOC = "spec/hosted.md", "spec/FORMAT.md", "spec/push.md"
 #: Rule families explained in spec/hosted.md (bundle files, the player's sandbox, houses); exact ids first.
 RULE_DOCS = {"SBA-10.experience": PUSH_DOC}
@@ -148,10 +155,15 @@ def _size(n: int) -> str:
 
 
 def run(args, builder: "remote.Builder", out: Callable[[str], None] = print) -> int:
+    tty = sys.stdin.isatty() and sys.stdout.isatty()
     ask = getattr(args, "ask", None)
-    if ask is None and sys.stdin.isatty() and sys.stdout.isatty():
+    if ask is None and tty:
         ask = input
-    env = args.env
+    interactive = getattr(args, "interactive", None)
+    if interactive is None:
+        interactive = tty
+    env = builder.env  # `--env`, else the last login's, else alpha (remote.Builder)
+    out(f"Uploading to: {remote.env_label(env)}")
 
     def step(n: int, text: str) -> None:
         out(f"Step {n} of {STEPS}  {text}")
@@ -169,9 +181,13 @@ def run(args, builder: "remote.Builder", out: Callable[[str], None] = print) -> 
     m = plan["manifest"]
     out(f"{' ' * 13}Checked locally: {m['kind']} '{remote.shown(m['title'], 60)}'  passed")
     step(3, f"Bundled {len(plan['declare'])} file(s), {_size(plan['bytes'])}, digest={plan['digest']}")
+    if builder.creds.get(env) is None and interactive and not getattr(args, "no_login", False):
+        out(f"{' ' * 13}Not signed in to {env} yet: sign in now, then the upload goes on.")
+        builder.login()
     step(4, f"Uploading a draft to your Space on {env}...")
     try:
-        builder.push(target.path, note=args.note, submit=args.submit, space=args.space, resume=args.resume, plan=plan)
+        done = builder.push(target.path, note=args.note, submit=args.submit, space=args.space, resume=args.resume, plan=plan,
+                            hint=False)
     except remote.RemoteError as e:
         if e.code == remote.EXIT_AUTH:
             out(f"Step 4 of {STEPS} stopped: not signed in. Run `fidune-agents login --env {env}`, approve the code on "
@@ -183,6 +199,22 @@ def run(args, builder: "remote.Builder", out: Callable[[str], None] = print) -> 
             out(f"Step 4 of {STEPS} failed: the server's check refused the draft.")
             raise remote.RemoteError(e.code, e.message, with_docs(e.lines, target.family)) from None
         raise
-    out("Done. Next, on your device: Fidune > Library > Spaces > your Space > Edit your Space > Drafts, open the draft, "
-        "tap Preview, then Publish.")
+    title = remote.shown(m["title"], 60)
+    out(f"Done. Draft '{title}' is in your Space. Nothing was published.")
+    if done.get("state") != "published":
+        out(f"In Fidune: {remote.DRAFTS_ROUTE} > '{title}' > Preview > Publish")
+        if _live_same(builder, m):
+            out(f"Publishing will update '{title}' (it is already live in your Space): choose Update when you publish.")
     return remote.EXIT_OK
+
+
+def _live_same(builder: "remote.Builder", m: dict) -> bool:
+    """Is an experience of this kind and title already live in the Space (list_space `experiences`)? The Space lists a
+    published one by its Space id and title, not by the manifest's own id, so kind and title are what match. Only a
+    hint after the upload: an unreadable answer says nothing."""
+    try:
+        s = builder.space()
+    except remote.RemoteError:
+        return False
+    return any(isinstance(x, dict) and x.get("title") == m["title"] and x.get("kind") == m["kind"]
+               for x in s.get("experiences") or [])

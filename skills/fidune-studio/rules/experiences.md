@@ -17,7 +17,7 @@ own prefix such as `com.example.`), `version` (`1.0.0`), `name` (≤ 60), `summa
 |---|---|---|
 | `daily_challenge` | `experience-daily-challenge` | the `checkin` service (join and check in) |
 | `calculator` | `experience-calculator` | an input and a formula |
-| `quiz` | `experience-quiz` | a step showing `choice_chips`; may be ranked "For fun" |
+| `quiz` | `experience-quiz` (unranked) | a step showing `choice_chips`; may be ranked "For fun" in a creator package (portal only) |
 | `tracker` | `experience-tracker` | a personal `list` field |
 | `chart` | `experience-chart` | a dated `dataset {as_of, source_title, series}`, always shown as "Data as of …" |
 | `routine` | `experience-routine` | ≥ 2 steps in order; a personal `date` or `list` of dates; steps may have a `timer` |
@@ -37,6 +37,9 @@ own prefix such as `com.example.`), `version` (`1.0.0`), `name` (≤ 60), `summa
   arithmetic, comparisons, `if`, `in`, `count`, `sum`, dates, `concat`. Nothing else runs.
 - `ranked: true` needs `scoring {score: <formula id>, label: "For fun"}` and the `attempts` and `rankings` services;
   the score formula reads only session inputs, formulas and `content`, and gives a whole number.
+- **A personal Space can't publish a ranked or scored experience; leave ranked off.** No `ranked`, `scoring`,
+  `attempts` or `rankings` in an experience for a personal Space (the starters are unranked). A ranked quiz or a
+  scored game is published from a creator package in the Fidune portal.
 
 ## Hosted entries: `browser_game`, `browser_tool`, `house`
 
