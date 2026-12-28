@@ -44,11 +44,12 @@ case "${PYTHON:-}" in /*|"") ;; */*) PYTHON=$(abs "$PYTHON") ;; esac  # a relati
 cd "$SKILL_ROOT" || exit 2
 # Inside a clone of fidune-agents, use its reference runner. A clone only when $ROOT/skills/fidune-studio is this very
 # skill folder and $ROOT/pyproject.toml names the project fidune-agents (audit13 B6: a skill installed at
-# <project>/skills made ROOT the creator's project, and a `fidune_agents/` folder there ran).
+# <project>/skills made ROOT the creator's project, and a `fidune_agents/` folder there ran). The name is the one of the
+# [project] table (audit14 C2: another table, a package source of a creator's project, may carry the same name).
 in_clone() {
   [ -d "$ROOT/skills/fidune-studio" ] && [ -d "$ROOT/fidune_agents" ] && [ -f "$ROOT/pyproject.toml" ] || return 1
   [ "$(cd "$ROOT/skills/fidune-studio" && pwd -P)" = "$(cd "$SKILL_ROOT" && pwd -P)" ] || return 1
-  grep -qx 'name = "fidune-agents"' "$ROOT/pyproject.toml"
+  awk '/^\[/ { p = ($0 == "[project]") } p && $0 == "name = \"fidune-agents\"" { ok = 1 } END { exit !ok }' "$ROOT/pyproject.toml"
 }
 if in_clone; then
   PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"

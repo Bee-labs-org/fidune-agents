@@ -18,7 +18,7 @@ MARK = "SHADOW-RAN"
 
 class CheckShIsolated(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp())
+        self.dir = Path(tempfile.mkdtemp()).resolve()  # macOS: /var is a link, and a relative path counts from the real one
         # What a creator's folder might hold, by accident or not: files named like the modules Python imports.
         (self.dir / "fidune_agents").mkdir()
         (self.dir / "fidune_agents" / "__init__.py").write_text(f"print('{MARK}')\nraise SystemExit(3)\n")
@@ -81,6 +81,12 @@ class NotAClone(unittest.TestCase):
         self.assertNotIn(MARK, r.stdout + r.stderr)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("CHECKS PASSED", r.stdout)
+
+    def test_the_name_counts_in_the_project_table_only(self):
+        """Audit14 C2: a package source of the creator's project may be called fidune-agents too."""
+        (self.project / "pyproject.toml").write_text(
+            '[[tool.poetry.source]]\nname = "fidune-agents"\n\n[project]\nname = "my-space"\n\n[tool.x]\nname = "fidune-agents"\n')
+        self.test_a_creators_fidune_agents_folder_does_not_run()
 
     def test_a_clone_is_still_a_clone(self):
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}

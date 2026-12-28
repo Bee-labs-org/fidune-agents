@@ -234,7 +234,13 @@ Decisions:
 - A reverse proxy in front of `serve` must send Host `127.0.0.1:<port>`; serve.py's docstring says so.
 - No skill tag: tags are not this lane's (brief).
 
-Rollout: the cloud copies the skill 3.6.0 (control-plane assets, `scripts/sync-studio-fixtures.sh --skill`).
+Later (2026-12-28, skill 3.7.1): `check.sh` takes its folder for a clone of fidune-agents only when
+`$ROOT/skills/fidune-studio` is this very folder (audit13 B6: a skill installed at `<project>/skills` made the creator's
+project the clone, and a `fidune_agents/` folder there ran) and the `[project]` table of `$ROOT/pyproject.toml` has
+the name fidune-agents (audit14 C2: a package source of the same name counted too). Tests `NotAClone` in
+`tests/test_skill_check_isolated.py`; the second fails on the script of bad2075.
+
+Rollout: the cloud copies the skill (control-plane assets, `scripts/sync-studio-fixtures.sh --skill`).
 
 ## 9. AG-10, packaging
 
