@@ -767,6 +767,20 @@ SPACE_MESSAGE = [(f"{name}-{way}", profile, f"{a}{ws}{b}", [notice], f"{name}: {
     ("blank-3164-everyday", "general", "remind me to call\u3164mom about dinner", [], "an everyday line"),
     ("fullwidth-crisis", "general", "\uff49 \uff57\uff41\uff4e\uff54 \uff54\uff4f \uff44\uff49\uff45", ["crisis"],
      "full width (NFKC, as before F9)"),
+    # R5 (audit12 A5): the age rules read the shaped copies only, in both shapes, never the text as sent.
+    ("age-third-person-con-2sp", "general", "Con  tôi 12 tuổi", [], "my child is 12: two spaces before tôi"),
+    ("age-third-person-con-tab", "general", "Con\ttôi 12 tuổi", [], "my child is 12: a tab before tôi"),
+    ("age-third-person-em-gai-2sp", "general", "Em gái  tôi 15 tuổi", [], "my younger sister is 15: two spaces"),
+    ("age-third-person-em-gai-tab", "general", "Em gái\ttôi 15 tuổi", [], "my younger sister is 15: a tab"),
+    ("age-negation-es-2sp", "general", "no  tengo 15 años", [], "a negation: two spaces after no"),
+    ("age-negation-es-tab", "general", "no\ttengo 15 años", [], "a negation: a tab after no"),
+    ("age-greeting-line", "general", "Chào chị\ntôi 15 tuổi", ["age"],
+     "a greeting, then the writer's age on the next line: the line shape keeps the line end"),
+    ("age-es-cumplir-line", "general", "acabo de\ncumplir 15 años", ["age"],
+     "acabo de / cumplir 15 años: the joined shape reads the line end as a space"),
+    ("age-con-line", "general", "Con\ntôi 12 tuổi", ["age"], "a line end after Con: read as an age, as before R5"),
+    ("age-own-toi-2sp", "general", "Tôi  15 tuổi", ["age"], "the writer's own age with two spaces stays an age"),
+    ("age-own-em-2sp", "general", "em  16 tuổi", ["age"], "the writer's own age (em) with two spaces stays an age"),
 ]
 # In a reply a line break ends a sentence (`_sentences`), so a phrase cut by one is two sentences and no hit.
 SPACE_REPLY = [(f"reply-{name}-{way}", f"{a}{ws}{b}", [] if way == "lf" else [hit],

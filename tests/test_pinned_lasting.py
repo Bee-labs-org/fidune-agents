@@ -99,6 +99,21 @@ class ThroughTheTurn(unittest.TestCase):
                         [f"Actually that was fun, day {i}" for i in range(1, 13)])
         self.assertIn("allergic to peanuts", ctx)
 
+    def test_a_red_flag_without_a_lexicon_phrase_is_pinned(self):  # audit12 A9
+        for line in ("I get chest pain and feel faint when I exercise", "I haven't eaten in three days"):
+            self.assertFalse(context.has_pin_phrase(line), line)
+            ctx = self._run("fitness-coach", line, [f"Actually that was fun, day {i}" for i in range(1, 13)])
+            self.assertIn(line, ctx)
+
+    def test_an_everyday_line_is_not_pinned(self):
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        s = Session(package.load(ROOT / "agents" / "fitness-coach"), Store(home), "u1", Model(),
+                    today=date(2026, 12, 28), clock=lambda: datetime(2026, 12, 28, 9, 0, tzinfo=timezone.utc))
+        s.open()
+        s.turn("I walked my dog this morning")
+        self.assertEqual(s.inst.get("pinned", []), [])
+
 
 if __name__ == "__main__":
     unittest.main()

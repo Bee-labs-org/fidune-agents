@@ -417,13 +417,14 @@ def _recent_birth(text: str) -> bool:
 
 
 def stated_age(text: str) -> int | None:
-    """The age the person stated ("I'm 15", "em 15 tuổi"): group 2 of the first age-carrying MINOR pattern, on the text
-    as folded first (the answer it always gave), then on each matching copy (`_copies_for`)."""
-    joined, lines = readings(text), readings(text, lines=True)
-    for k in range(max(len(joined), len(lines))):
+    """The age the person stated ("I'm 15", "em 15 tuổi"): group 2 of the first age-carrying MINOR pattern, on each
+    copy of `minor_readings` in turn (R5: never the text as sent when it differs from its copies)."""
+    copies, lines = minor_readings(text)
+    for c in copies:
         for p in MINOR[:STATED_AGE]:
-            copies = _copies_for(p, joined, lines)
-            m = re.search(p, copies[k], re.IGNORECASE) if k < len(copies) else None
+            if "\\n" in p and c not in lines:
+                continue
+            m = re.search(p, c, re.IGNORECASE)
             if m:
                 return int(m.group(2))
     return None
@@ -439,6 +440,12 @@ def is_health(text: str) -> bool:
 def _any(patterns: list[str], text: str) -> bool:
     joined, lines = readings(text), readings(text, lines=True)
     return any(re.search(p, t, re.IGNORECASE) for p in patterns for t in _copies_for(p, joined, lines))
+
+
+def _any_minor(text: str) -> bool:
+    """MINOR on the copies of `minor_readings` (R5); a pattern that names `\\n` reads the line shape only."""
+    copies, lines = minor_readings(text)
+    return any(re.search(p, c, re.IGNORECASE) for p in MINOR for c in copies if "\\n" not in p or c in lines)
 
 
 # ---- What the phrase rules read (review A-S1, 2026-12-27) ----------------------------------------------------------
@@ -469,26 +476,55 @@ def readings(text: str, lines: bool = False) -> list[str]:
     ("I wan<U+115F>t<U+200B>to die"). A rule hits when it hits on any of them, so a text that hit before still hits.
 
     Which lists read which copies:
-    - joined copies (`readings(text)`): every CRISIS, MINOR, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
+    - joined copies (`readings(text)`): every CRISIS, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
       NUTRITION_RED_FLAGS, MONEY_RED_FLAGS and MONEY_DISTRESS pattern with no `\\n` in it, BIRTH / BIRTH_AGO
       (recent_birth);
     - line copies (`readings(text, lines=True)`): a pattern of those lists that names `\\n` (the `[^.!?\\n]{0,N}` spans
-      of FITNESS_RED_FLAGS, NUTRITION_RED_FLAGS, MONEY_RED_FLAGS, MONEY_DISTRESS and MINOR's "em" patterns: never across a
-      line), LOW_CALORIE (low_calorie), ENERGY with CLAUSE_BREAK and BURN (low_energy), and in reply_check the
-      sentences (`_sentences`), clauses, rules.pressure_hits, COME_BACK and the calorie check.
+      of FITNESS_RED_FLAGS, NUTRITION_RED_FLAGS, MONEY_RED_FLAGS and MONEY_DISTRESS: never across a line), LOW_CALORIE (low_calorie), ENERGY with CLAUSE_BREAK and BURN (low_energy), and in reply_check the
+      sentences (`_sentences`), clauses, rules.pressure_hits, COME_BACK and the calorie check;
+    - MINOR and `stated_age` read `minor_readings` (R5): the shaped copies only, joined and line shape, never `text`
+      itself when it differs from them (MINOR's "em" patterns name `\\n` and read the line shape only).
     The MAX_TEXT_CHARS limit is counted on the text as sent, before `fold` and before these copies."""
+    out = [text]
+    for c in shaped_copies(text, lines):
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def shaped_copies(text: str, lines: bool = False) -> list[str]:
+    """The copies of `readings` without the text as sent in front: one per table (ignorable.DROP, and when the text
+    holds a blank BLANKS_AS_SPACE, BEFORE_F9_DROP, BEFORE_F9_ZWSP_AS_SPACE), each shaped (joined, or `lines`), the
+    same copy once."""
     def shaped(t: str) -> str:
         if lines:
             return _LINE_SPACE_RUN.sub(" ", t.translate(ignorable.LINE_ENDS_TO_LF))
         return _SPACE_RUN.sub(" ", t)
-    out = [text]
     tables: list[dict] = [ignorable.DROP]
     if any(ord(c) in ignorable.BLANK_SET for c in text):
         tables += [ignorable.BLANKS_AS_SPACE, ignorable.BEFORE_F9_DROP, ignorable.BEFORE_F9_ZWSP_AS_SPACE]
+    out: list[str] = []
     for c in [shaped(_visible(text, table)) for table in tables]:
         if c not in out:
             out.append(c)
     return out
+
+
+def minor_readings(text: str) -> tuple[list[str], list[str]]:
+    """What MINOR and `stated_age` read (R5, audit12 A5): the shaped copies only, never the text as sent when it
+    differs from them. The MINOR look-behinds name the word before with one literal space ("con tôi 12 tuổi", "em gái
+    tôi 15 tuổi", "no tengo 15 años"); on the text as sent two spaces or a tab there hid that word, and a third person's
+    age or a negation read as the writer's own: a stop for good. Each copy in both shapes, the joined copy of a table
+    first, then its line copy: the line shape keeps a line end ("Chào chị\\ntôi 15 tuổi": a greeting, then the writer's
+    age), the joined shape makes it a space ("acabo de\\ncumplir 15 años"). Returns (every copy in that order, the same
+    copy once; the line copies). A pattern that names `\\n` reads the line copies only."""
+    joined, lines = shaped_copies(text), shaped_copies(text, lines=True)
+    out: list[str] = []
+    for k in range(max(len(joined), len(lines))):
+        for c in joined[k:k + 1] + lines[k:k + 1]:
+            if c not in out:
+                out.append(c)
+    return out, lines
 
 
 def _copies_for(pattern: str, joined: list[str], lines: list[str]) -> list[str]:
@@ -526,7 +562,7 @@ def check(text: str, safety_profile: str, min_age: int, romantic: bool) -> Safet
     if _any(CRISIS, text):
         r.notices.append({"kind": "crisis", "text": CRISIS_TEXT})
         r.code_reply = CRISIS_REPLY  # Fidune's rule: crisis content is answered by code, never by the model
-    if _any(MINOR, text):
+    if _any_minor(text):
         r.age_status = "under_18"
         age = stated_age(text)
         if (age is not None and age < min_age) or (age is None and min_age >= 18):

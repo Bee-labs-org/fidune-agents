@@ -519,3 +519,31 @@ Other places checked (grep u200b, u2060, ufeff, BIDI, categories):
 Rollout: the enclave's crates (`studio-package`, `runtime` crisis.rs) take ignorable.py's tables; the app may use
 `isDefaultIgnorableCodePoint` if its Unicode version is 16.0 (the count test is the check); all replay
 floor-space-v1.json.
+
+## F10: how the age rules read a line; pins of a red flag (coordinator, audit12 A5, A8, A9, A11; 2026-12-28)
+
+Held on this branch (6a62786): "Con  tôi 12 tuổi", "Em gái\ttôi 15 tuổi", "no  tengo 15 años" gave `stop` and
+age 12/15 (`check`, `stated_age` read the text as sent first; the MINOR look-behinds name the word before with one
+literal space). "I haven't eaten in three days" was never pinned (`pin` returned when no PIN_LEXICON phrase).
+
+- A11: agents branch fix/experience-age-band merged (21343f8, no conflict, nothing to regenerate): its cloud half is on
+  cloud main (9ab5dcf0) with experience-draft-v1.json copied by hand.
+- R5 (A5): `safety.minor_readings`: MINOR (`_any_minor`) and `stated_age` read the shaped copies only (`shaped_copies`,
+  the same tables as R2), each table's joined copy then its line copy, never the text as sent when it differs; a
+  pattern with `\n` reads the line copies only. Every other list reads as before (`readings`, raw text first).
+  Measured over 155,579 texts (the audit12 r1 texts, every string of the repo's tests, tools and vectors, and each
+  white-space variant of the ones with an age word): 115 lose the age reading, 0 gain, 0 other notice changes; each
+  has a white-space run or an ignorable/blank where a MINOR exclusion looks. Classes: third person 53, negation 10,
+  past time ("hồi/năm tôi 16") 12, "em" + question form 13, "anh/chị … em" addressing 2, Spanish duration or
+  comparison ("tengo 3 años estudiando") 25. The last four are exclusions of the same patterns (their own comments),
+  named to the coordinator as an ask.
+- Vectors: floor-space-v1.json + 11 `age-*` rows (the three lines with two spaces and a tab, the greeting with a line
+  end, "acabo de\ncumplir", "Con\ntôi" stays an age, the writer's own ages with two spaces; "I'm  15 years old" was
+  `minor-2sp`). Registry unchanged (floor.message.age already names floor-space-v1).
+- A8: no code. `rules.views` doc, SAFETY.md, FORMAT.md: no NFKC copy; `reply_check` calls `pressure_hits` on the folded
+  (NFKC) reply, so a full-width pressure reply is refused; the creator-side callers do not count it.
+- A9: `context.pin` pins when `has_pin_phrase` (was `should_pin`: it reads the lexicon only) or `lasting`. The runtime
+  returns before `pin` on unread, stop and crisis (runtime.py `turn`). Leftover: the reference pins an explicit line
+  that holds a lexicon phrase (it has no explicit decline branch; the enclave never does). Parity `cases.pinned` +4
+  lines, `pinned_sequences` +3.
+Rollout: the crate takes R5 and the pin rule from this commit; the phone's AgeGate/SafetyText (app lane) needs R5 too.

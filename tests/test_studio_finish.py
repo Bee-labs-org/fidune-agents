@@ -452,9 +452,9 @@ class Pinned(unittest.TestCase):
     def test_lexicon_english_and_vietnamese(self):
         for line in ("Actually it's Tuesday", "I can’t run", "I dont eat meat", "allergic to nuts", "không ăn cay",
                      "Tôi bị dị ứng tôm", "thực ra là thứ ba", "THUC RA"):
-            self.assertTrue(context.should_pin(line), line)
+            self.assertTrue(context.has_pin_phrase(line), line)
         for line in ("I like walking", "factually", "an toàn", "Can you plan?", "khongan"):
-            self.assertFalse(context.should_pin(line), line)
+            self.assertFalse(context.has_pin_phrase(line), line)
 
     def test_fifo_dupes_and_caps(self):
         pinned: list[str] = []
@@ -560,7 +560,7 @@ class Vectors(unittest.TestCase):
             self.assertIn(key, cases)
         self.assertIn("example.intake-coach", exp["bundles"])
         self.assertEqual(len({c["message"] for c in cases["passages"]}), 7)
-        self.assertEqual(len(cases["pinned"]), 16)  # 10 of the pin lexicon, 6 of what lasts (SRT-16)
+        self.assertEqual(len(cases["pinned"]), 20)  # 10 of the pin lexicon, 6 of what lasts (SRT-16), 4 red flags or not (A9)
         texts = [c["text"] for c in cases["pressure"]]
         self.assertEqual(len(texts), len(set(texts)))
         for text, hits in Sag06Exemption.K2:

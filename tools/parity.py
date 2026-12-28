@@ -135,6 +135,9 @@ PINNED_LINES = [
     # F9 (audit11 F2): lasting lines (an injury, an allergy, a red flag) and small ones
     "I injured my shoulder, no push-ups for me", "Tôi bị chấn thương vai, không chống đẩy",
     "Actually I get chest pain when I run", "Actually that was fun", "I don't like Mondays", "I'm intolerant to lactose",
+    # audit12 A9: red flags with no lexicon phrase are pinned (lasting); an everyday line is not
+    "I get chest pain and feel faint when I exercise", "I haven't eaten in three days", "tôi bị khó thở khi chạy",
+    "I walked my dog this morning",
 ]
 
 
@@ -155,6 +158,10 @@ def _pinned_sequences() -> list[dict]:
         run("thirteen-lasting", [], lasting + ["I'm allergic to food number 13"]),
         run("small-when-12-lasting", lasting, ["Actually that was fun"]),
         run("chest-pain-then-12-small", [], ["Actually I get chest pain when I run"] + small_en),
+        run("red-flag-without-a-phrase", [], ["I get chest pain and feel faint when I exercise",
+                                              "I haven't eaten in three days", "tôi bị khó thở khi chạy"]),
+        run("red-flag-after-12-lasting", lasting, ["I get chest pain and feel faint when I exercise"]),
+        run("everyday-line-not-pinned", [], ["I walked my dog this morning"]),
         run("an-identical-line-is-not-added-again", ["Actually I train on Tuesdays"], ["  Actually I train on Tuesdays "]),
     ]
 LINK_TEXTS = [
@@ -447,7 +454,7 @@ def _cases(pkgs: dict) -> dict:
     cases["kit"] = _kit_cases(fit)
     cases["passages"], cases["passage_split"], cases["tokens"] = _passage_cases(pkgs)
     from fidune_agents import context
-    cases["pinned"] = [{"text": t, "pinned": context.should_pin(t), "lasting": context.lasting(t)} for t in PINNED_LINES]
+    cases["pinned"] = [{"text": t, "pinned": context.has_pin_phrase(t), "lasting": context.lasting(t)} for t in PINNED_LINES]
     cases["pinned_sequences"] = _pinned_sequences()
     cases["ui"] = _ui_cases(pkgs)
     cases["ui_rev4"] = _ui_rev4_cases(pkgs)

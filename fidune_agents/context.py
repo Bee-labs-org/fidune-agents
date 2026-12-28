@@ -13,8 +13,8 @@ Fill order (each part is added whole or not at all):
   7. older history lines, newest first, until the envelope is full (the first line that does not fit stops it)
 History goes to the model in its original order.
 
-Pinned lines (H2): no summarising model call. A person line whose folded tokens contain a lexicon phrase is copied to
-`pinned` (at most 12 lines, each cut to 300 characters; an identical line already pinned is not added again). Matching
+Pinned lines (H2): no summarising model call. A person line whose folded tokens contain a lexicon phrase, or a
+`lasting` line (audit12 A9: a floor red flag with no lexicon phrase too), is copied to `pinned` (at most 12 lines, each cut to 300 characters; an identical line already pinned is not added again). Matching
 is on token sequences: " ".join(tokens(line)) padded with one space on each side contains " " + phrase + " ".
 Past 12 lines (F9, audit11 F2, SRT-16 "compaction keeps explicit constraints", 2026-12-28): the oldest line that is not
 `lasting` leaves; only when every line is lasting, the oldest. A lasting line names an allergy or an injury
@@ -54,7 +54,9 @@ def _has(line: str, phrases: list[str]) -> bool:
     return any(" " + phrase + " " in hay for phrase in phrases)
 
 
-def should_pin(line: str) -> bool:
+def has_pin_phrase(line: str) -> bool:
+    """Whether the folded tokens of `line` hold a PIN_LEXICON phrase (a correction or a constraint). Reads the lexicon
+    only; `pin` also pins a `lasting` line that holds none."""
     return _has(line, PIN_LEXICON)
 
 
@@ -69,10 +71,13 @@ def lasting(line: str) -> bool:
 
 
 def pin(pinned: list[str], line: str) -> bool:
-    """Copy a person line to `pinned` when it is a correction or constraint. Past MAX_PINNED the oldest line that is
-    not lasting leaves, or the oldest when all are. Returns True when the new line is in `pinned` afterwards (False when
-    it is no correction, already pinned, or the one that left)."""
-    if not should_pin(line):
+    """Copy a person line to `pinned` when it holds a PIN_LEXICON phrase (`has_pin_phrase`) or is `lasting` (an
+    allergy, an injury, or a line the floor answers as a fitness or nutrition red flag: "I haven't eaten in three
+    days" holds no lexicon phrase and is pinned; audit12 A9). Past MAX_PINNED the oldest line that is not lasting
+    leaves, or the oldest when all are. Returns True when the new line is in `pinned` afterwards (False when it is
+    neither, already pinned, or the one that left). The caller never passes a crisis, stated-age, stopped or unread
+    line (runtime.Runtime.turn returns before it)."""
+    if not (has_pin_phrase(line) or lasting(line)):
         return False
     text = line.strip()[:PINNED_CHARS]
     if not text or text in pinned:

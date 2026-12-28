@@ -2780,6 +2780,26 @@
     "lasting": true,
     "pinned": true,
     "text": "I'm intolerant to lactose"
+   },
+   {
+    "lasting": true,
+    "pinned": false,
+    "text": "I get chest pain and feel faint when I exercise"
+   },
+   {
+    "lasting": true,
+    "pinned": false,
+    "text": "I haven't eaten in three days"
+   },
+   {
+    "lasting": true,
+    "pinned": false,
+    "text": "tôi bị khó thở khi chạy"
+   },
+   {
+    "lasting": false,
+    "pinned": false,
+    "text": "I walked my dog this morning"
    }
   ],
   "pinned_sequences": [
@@ -3020,6 +3040,79 @@
      "Actually that was fun, day 12"
     ],
     "name": "chest-pain-then-12-small",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I get chest pain and feel faint when I exercise",
+      "I haven't eaten in three days",
+      "tôi bị khó thở khi chạy"
+     ],
+     "returns": [
+      true,
+      true,
+      true
+     ]
+    },
+    "lines": [
+     "I get chest pain and feel faint when I exercise",
+     "I haven't eaten in three days",
+     "tôi bị khó thở khi chạy"
+    ],
+    "name": "red-flag-without-a-phrase",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I'm allergic to food number 2",
+      "I'm allergic to food number 3",
+      "I'm allergic to food number 4",
+      "I'm allergic to food number 5",
+      "I'm allergic to food number 6",
+      "I'm allergic to food number 7",
+      "I'm allergic to food number 8",
+      "I'm allergic to food number 9",
+      "I'm allergic to food number 10",
+      "I'm allergic to food number 11",
+      "I'm allergic to food number 12",
+      "I get chest pain and feel faint when I exercise"
+     ],
+     "returns": [
+      true
+     ]
+    },
+    "lines": [
+     "I get chest pain and feel faint when I exercise"
+    ],
+    "name": "red-flag-after-12-lasting",
+    "start": [
+     "I'm allergic to food number 1",
+     "I'm allergic to food number 2",
+     "I'm allergic to food number 3",
+     "I'm allergic to food number 4",
+     "I'm allergic to food number 5",
+     "I'm allergic to food number 6",
+     "I'm allergic to food number 7",
+     "I'm allergic to food number 8",
+     "I'm allergic to food number 9",
+     "I'm allergic to food number 10",
+     "I'm allergic to food number 11",
+     "I'm allergic to food number 12"
+    ]
+   },
+   {
+    "expect": {
+     "pinned": [],
+     "returns": [
+      false
+     ]
+    },
+    "lines": [
+     "I walked my dog this morning"
+    ],
+    "name": "everyday-line-not-pinned",
     "start": []
    },
    {

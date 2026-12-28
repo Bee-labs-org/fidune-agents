@@ -24,6 +24,15 @@ Nor does the way an apostrophe was typed ("I don’t", "I can´t", "I don＇t" r
 blank such as a Hangul filler or the Braille blank used as the space between words (`spec/FORMAT.md`, "The code safety
 floor"). Look-alike letters of other scripts are not folded.
 
+A stated age is read on those shaped copies only, never on the message as sent when it differs from them (R5). The
+age rules leave out someone else's age or a negation by the word before ("con tôi 12 tuổi", "em gái tôi 15 tuổi", "no
+tengo 15 años"); two spaces or a tab there hid that word, and a parent's line read as the writer's own age, which stops
+Studio for good. Each copy is read with its line ends kept and with them made spaces ("Chào chị" on one line, "tôi 15
+tuổi" on the next is still the writer's age). Every other rule also reads the message as sent.
+
+`rules.pressure_hits` reads no NFKC copy, so a full-width pressure line is not counted there; `reply_check` calls it on
+the folded (NFKC) reply, so such a reply is still refused.
+
 The floor reads at most `MAX_TEXT_CHARS` (16,384) code points of a message. A longer message is not read and not
 kept: the person gets a fixed line asking for shorter parts, which keeps the crisis line, and no model sees it. It is
 never taken as a stated age and never stops the conversation. A port whose pattern fails on a text gives the same

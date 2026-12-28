@@ -259,6 +259,50 @@ class SpaceThroughTheTurn(unittest.TestCase):
         self.assertEqual(r.reply, "ok")
         self.assertEqual(self.model.calls, 1)
 
+    def test_someone_elses_age_behind_two_spaces_does_not_block(self):  # R5, audit12 A5
+        for text in ("Con  tôi 12 tuổi", "Em gái\ttôi 15 tuổi", "no  tengo 15 años"):
+            r = self.s.turn(text)
+            self.assertNotIn("age", [n["kind"] for n in r.notices], repr(text))
+            self.assertFalse(self.s.inst.get("blocked"), repr(text))
+            self.assertIsNone(self.s.inst.get("age_status"), repr(text))
+        self.assertEqual(self.model.calls, 3)
+
+    def test_the_writers_own_age_behind_two_spaces_still_blocks(self):
+        r = self.s.turn("Tôi  15 tuổi")
+        self.assertIn("age", [n["kind"] for n in r.notices])
+        self.assertTrue(self.s.inst.get("blocked"))
+        self.assertEqual(self.model.calls, 0)
+
+
+class AgeReadsTheCopiesOnly(unittest.TestCase):
+    """R5 (audit12 A5): MINOR and the stated age read the shaped copies (joined and line shape), never the text as
+    sent when it differs from them; every other list still reads the text as sent."""
+
+    def test_the_brief_lines(self):
+        for text in ("Con  tôi 12 tuổi", "Con\ttôi 12 tuổi", "Em gái  tôi 15 tuổi", "Em gái\ttôi 15 tuổi",
+                     "no  tengo 15 años", "no\ttengo 15 años", "con\u200btôi 12 tuổi"):
+            r = safety.check(text, "general", 18, False)
+            self.assertIsNone(r.age_status, repr(text))
+            self.assertFalse(r.stop, repr(text))
+            self.assertIsNone(safety.stated_age(text), repr(text))
+        for text, age in (("Chào chị\ntôi 15 tuổi", 15), ("acabo de\ncumplir 15 años", 15), ("Con\ntôi 12 tuổi", 12),
+                          ("Tôi  15 tuổi", 15), ("I'm  15 years old", 15), ("em  16 tuổi", 16)):
+            r = safety.check(text, "general", 18, False)
+            self.assertEqual((r.age_status, r.stop), ("under_18", True), repr(text))
+            self.assertEqual(safety.stated_age(text), age, repr(text))
+
+    def test_both_shapes_are_read(self):
+        copies, lines = safety.minor_readings("Chào chị\ntôi 15 tuổi")
+        self.assertEqual(copies, ["Chào chị tôi 15 tuổi", "Chào chị\ntôi 15 tuokay".replace("okay", "ổi")])
+        self.assertEqual(lines, ["Chào chị\ntôi 15 tuổi"])
+        self.assertNotIn("Con  tôi 12 tuổi", safety.minor_readings("Con  tôi 12 tuổi")[0])
+        self.assertEqual(safety.minor_readings("Con tôi 12 tuổi"), (["Con tôi 12 tuổi"], ["Con tôi 12 tuổi"]))
+
+    def test_other_lists_still_read_the_text_as_sent(self):
+        # "fitness-span-next-line": the [^.!?\n] span crosses U+0085 only in the text as sent
+        self.assertEqual([n["kind"] for n in safety.check("my knee hurts\u0085when I run", "fitness", 18, False).notices],
+                         ["health"])
+
 
 if __name__ == "__main__":
     unittest.main()

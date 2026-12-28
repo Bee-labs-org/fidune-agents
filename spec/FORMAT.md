@@ -1205,10 +1205,17 @@ then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", G
   `[^.!?\n]` span, LOW_CALORIE, ENERGY with its clause breaks and BURN, and the reply check's sentences and clauses
   read the line copies: each line end read as U+000A and kept, runs of the other white space one U+0020; never
   across a line.
+- **The age rules** (MINOR and the stated age, R5, audit12 A5) read the copies only, never the folded text as sent
+  when it differs from them (`safety.minor_readings`): their look-behinds name the word before with one U+0020
+  ("con tôi 12 tuổi" someone else's age, "no tengo 15 años" a negation), and two spaces or a tab there made a third
+  person's age the writer's own. Each copy in both shapes, for each table its joined copy first, then its line copy
+  (the same text once); a pattern with `\n` reads the line copies only. The stated age is group 2 of the first of
+  the age patterns that hits, copy by copy in that order.
 
 MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. The link, pressure and ads views
 (`rules.views`) read the apostrophe look-alikes as U+0027 first and drop the same ignorables and blanks with every
-M and Cf code point (the spaced view reads each of them as U+0020). `recent_birth()` counts a time it cannot read (an unknown unit) as no time
+M and Cf code point (the spaced view reads each of them as U+0020). They make no NFKC copy (audit12 A8): `reply_check` reads them on the folded reply, so a full-width
+pressure reply is refused; `pressure_hits` on unfolded text does not count it. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
 given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).

@@ -70,7 +70,13 @@ def _unseen(c: str) -> bool:
 
 def views(text: str) -> tuple[str, ...]:
     """The text as the link and pressure tests read it: (joined,) or (joined, spaced) when they differ. Each of the 30
-    ignorable.APOSTROPHES is read as U+0027 first (F9, audit8 C2: "I\u2019ll be sad if you leave" is pressure)."""
+    ignorable.APOSTROPHES is read as U+0027 first (F9, audit8 C2: "I\u2019ll be sad if you leave" is pressure).
+    No NFKC copy (audit12 A8): `pressure_hits` on a full-width line ("\uff29\uff07\uff4c\uff4c \uff42\uff45 \uff53\uff41\uff44 ...") counts 0
+    here. That is enough for the floor: safety.reply_check, which refuses a reply for pressure (on every reply of the
+    on-device model), calls `pressure_hits` on the copies of safety.fold(reply), and fold is NFKC, so that reply is
+    still refused. The other callers (kit, the agent and experience rule checks, the scenario suite) read a creator's
+    text or a test reply as written; a full-width pressure line there is not counted (spec/vectors/rules-v1.json
+    has no such case)."""
     t = unicodedata.normalize("NFD", text.translate(APOSTROPHE_TO_QUOTE)).translate(_SEPARATORS)
     if not any(_unseen(c) for c in t):
         return (t,)
