@@ -30,6 +30,10 @@ packages = ["fidune_agents", "fidune_agents.models", "fidune_agents._spec", "fid
             "fidune_agents._spec.schemas.rev5", "fidune_agents._templates", "fidune_agents._templates.planner",
             "fidune_agents._templates.tutor", "fidune_agents.skill_data"]
 
+# Only the patterns of package-data below: without this setuptools adds what its manifest lists as well, takes
+# skill_data's folders for packages that `packages` leaves out, and warns about each.
+include-package-data = false
+
 [tool.setuptools.package-dir]
 "fidune_agents._spec" = "spec"
 "fidune_agents._templates" = "templates"
