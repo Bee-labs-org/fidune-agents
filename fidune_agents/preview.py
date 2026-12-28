@@ -79,14 +79,14 @@ class Preview:
         self.today = today
         if is_template_experience(bundle):
             from . import experience_preview as xp
-            raw, tm, problems, scanned = xp.read(bundle)
+            doc, tm, problems, scanned = xp.read(bundle)
             self.problems = problems
             if problems and not anyway:
                 raise PreviewRefused(problems)
             if not tm:
                 raise PreviewRefused(problems or [f"[SPK-02.json] {hosted.EXPERIENCE} is not JSON"])
             self.template = tm
-            self.digest = scanned.digest or hashlib.sha256(raw).hexdigest()
+            self.digest = scanned.digest or hashlib.sha256(doc).hexdigest()
             self.manifest = {"kind": "template experience", "title": tm.get("name", tm.get("id", "?")),
                              "profile": xp.profile(tm), "files": [{"path": hosted.EXPERIENCE}]}
             cfg = {**xp.config(tm), "device": device, "seed": int(self.digest[:8], 16)}
