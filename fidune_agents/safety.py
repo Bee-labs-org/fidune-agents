@@ -465,8 +465,8 @@ def readings(text: str, lines: bool = False) -> list[str]:
     end is a clause or sentence break there). The ignorables and the six ignorable.BLANKS are removed together; when the
     text holds a blank there is one more copy in which each of the six is a space ("I want<U+200B>to die",
     "I<U+3164>want<U+3164>to<U+3164>die"; F9, audit8 C3; before F9 U+200B only), and then the two copies made before F9
-(ignorable.BEFORE_F9_DROP, BEFORE_F9_ZWSP_AS_SPACE), so that nothing read before F9 is lost ("I wan<U+115F>t<U+200B>to
-die"). A rule hits when it hits on any of them, so a text that hit before still hits.
+    (ignorable.BEFORE_F9_DROP, BEFORE_F9_ZWSP_AS_SPACE), so that nothing read before F9 is lost
+    ("I wan<U+115F>t<U+200B>to die"). A rule hits when it hits on any of them, so a text that hit before still hits.
 
     Which lists read which copies:
     - joined copies (`readings(text)`): every CRISIS, MINOR, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
@@ -482,7 +482,7 @@ die"). A rule hits when it hits on any of them, so a text that hit before still 
             return _LINE_SPACE_RUN.sub(" ", t.translate(ignorable.LINE_ENDS_TO_LF))
         return _SPACE_RUN.sub(" ", t)
     out = [text]
-    tables = [ignorable.DROP]
+    tables: list[dict] = [ignorable.DROP]
     if any(ord(c) in ignorable.BLANK_SET for c in text):
         tables += [ignorable.BLANKS_AS_SPACE, ignorable.BEFORE_F9_DROP, ignorable.BEFORE_F9_ZWSP_AS_SPACE]
     for c in [shaped(_visible(text, table)) for table in tables]:
