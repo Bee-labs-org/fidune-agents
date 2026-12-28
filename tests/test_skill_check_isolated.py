@@ -56,5 +56,39 @@ class CheckShIsolated(unittest.TestCase):
         self.assertIn("CHECKS FAILED", r.stdout)
 
 
+class NotAClone(unittest.TestCase):
+    """Audit13 B6: the skill installed into a creator's project (`fidune-agents skill install --dir <project>/skills`)
+    whose own `fidune_agents/` folder sits three levels above scripts/: check.sh does not take it for a clone."""
+
+    def setUp(self):
+        self.project = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.project, True)
+        (self.project / "fidune_agents").mkdir()
+        (self.project / "fidune_agents" / "__init__.py").write_text(f"print('{MARK}')\nraise SystemExit(3)\n")
+        (self.project / "fidune_agents" / "__main__.py").write_text(f"print('{MARK}')\nraise SystemExit(3)\n")
+        (self.project / "pyproject.toml").write_text('[project]\nname = "my-space"\n')
+        r = subprocess.run([shutil.which("python3") or "python3", "-m", "fidune_agents", "skill", "install", "--dir",
+                            str(self.project / "skills")], capture_output=True, text=True, cwd=ROOT, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        shutil.copytree(SKILL / "starters" / "personal-space", self.project / "personal-space")
+
+    def test_a_creators_fidune_agents_folder_does_not_run(self):
+        check = self.project / "skills" / "fidune-studio" / "scripts" / "check.sh"
+        # the real runner comes from this clone on PYTHONPATH, as an installed one would come from site-packages
+        env = {**os.environ, "PYTHONPATH": str(ROOT)}
+        r = subprocess.run(["sh", str(check), "personal-space"], capture_output=True, text=True, cwd=self.project,
+                           timeout=300, env=env)
+        self.assertNotIn(MARK, r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("CHECKS PASSED", r.stdout)
+
+    def test_a_clone_is_still_a_clone(self):
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        r = subprocess.run(["sh", str(CHECK), str(SKILL / "starters" / "personal-space")], capture_output=True,
+                           text=True, cwd=self.project, timeout=300, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("CHECKS PASSED", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

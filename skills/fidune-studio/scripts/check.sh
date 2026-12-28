@@ -42,7 +42,15 @@ for item in "$@"; do set -- "$@" "$(abs "$item")"; done
 shift "$n"
 case "${PYTHON:-}" in /*|"") ;; */*) PYTHON=$(abs "$PYTHON") ;; esac  # a relative PYTHON=venv/bin/python3
 cd "$SKILL_ROOT" || exit 2
-if [ -d "$ROOT/fidune_agents" ]; then  # inside a clone of fidune-agents: use its reference runner
+# Inside a clone of fidune-agents, use its reference runner. A clone only when $ROOT/skills/fidune-studio is this very
+# skill folder and $ROOT/pyproject.toml names the project fidune-agents (audit13 B6: a skill installed at
+# <project>/skills made ROOT the creator's project, and a `fidune_agents/` folder there ran).
+in_clone() {
+  [ -d "$ROOT/skills/fidune-studio" ] && [ -d "$ROOT/fidune_agents" ] && [ -f "$ROOT/pyproject.toml" ] || return 1
+  [ "$(cd "$ROOT/skills/fidune-studio" && pwd -P)" = "$(cd "$SKILL_ROOT" && pwd -P)" ] || return 1
+  grep -qx 'name = "fidune-agents"' "$ROOT/pyproject.toml"
+}
+if in_clone; then
   PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
   export PYTHONPATH
 fi
