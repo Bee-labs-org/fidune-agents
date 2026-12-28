@@ -2702,104 +2702,202 @@
   ],
   "pinned": [
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "Actually, I train on Tuesdays now"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "I can't do jumps"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "I don't eat pork"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": true,
+     "nutrition": true
+    },
     "pinned": true,
     "text": "I'm allergic to peanuts"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "Thực ra tôi thích tập buổi sáng"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "tôi không ăn hải sản"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": true,
+     "nutrition": true
+    },
     "pinned": true,
     "text": "toi bi di ung tom"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": false,
     "text": "I like walking"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": false,
     "text": "What's my workout today?"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": false,
     "text": "Hôm nay tập gì?"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": true,
+     "nutrition": true
+    },
     "pinned": true,
     "text": "I injured my shoulder, no push-ups for me"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": true,
+     "nutrition": true
+    },
     "pinned": true,
     "text": "Tôi bị chấn thương vai, không chống đẩy"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "Actually I get chest pain when I run"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "Actually that was fun"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": true,
     "text": "I don't like Mondays"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": true,
+     "nutrition": true
+    },
     "pinned": true,
     "text": "I'm intolerant to lactose"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": false,
     "text": "I get chest pain and feel faint when I exercise"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": true
+    },
     "pinned": false,
     "text": "I haven't eaten in three days"
    },
    {
-    "lasting": true,
+    "lasting": {
+     "fitness": true,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": false,
     "text": "tôi bị khó thở khi chạy"
    },
    {
-    "lasting": false,
+    "lasting": {
+     "fitness": false,
+     "general": false,
+     "nutrition": false
+    },
     "pinned": false,
     "text": "I walked my dog this morning"
+   },
+   {
+    "lasting": {
+     "fitness": true,
+     "general": false,
+     "nutrition": false
+    },
+    "pinned": false,
+    "text": "There's a faint smell of coffee in here"
+   },
+   {
+    "lasting": {
+     "fitness": true,
+     "general": false,
+     "nutrition": true
+    },
+    "pinned": false,
+    "text": "My wife is pregnant!"
    }
   ],
   "pinned_sequences": [
@@ -2851,6 +2949,7 @@
      "Actually that was fun, day 12"
     ],
     "name": "injury-then-12-small-en",
+    "profile": "fitness",
     "start": []
    },
    {
@@ -2901,6 +3000,7 @@
      "Thực ra hôm nay vui lắm, ngày 12"
     ],
     "name": "injury-then-12-small-vi",
+    "profile": "fitness",
     "start": []
    },
    {
@@ -2951,6 +3051,7 @@
      "I'm allergic to food number 13"
     ],
     "name": "thirteen-lasting",
+    "profile": "general",
     "start": []
    },
    {
@@ -2977,6 +3078,7 @@
      "Actually that was fun"
     ],
     "name": "small-when-12-lasting",
+    "profile": "general",
     "start": [
      "I'm allergic to food number 1",
      "I'm allergic to food number 2",
@@ -3040,32 +3142,32 @@
      "Actually that was fun, day 12"
     ],
     "name": "chest-pain-then-12-small",
+    "profile": "fitness",
     "start": []
    },
    {
     "expect": {
      "pinned": [
       "I get chest pain and feel faint when I exercise",
-      "I haven't eaten in three days",
       "tôi bị khó thở khi chạy"
      ],
      "returns": [
-      true,
       true,
       true
      ]
     },
     "lines": [
      "I get chest pain and feel faint when I exercise",
-     "I haven't eaten in three days",
      "tôi bị khó thở khi chạy"
     ],
     "name": "red-flag-without-a-phrase",
+    "profile": "fitness",
     "start": []
    },
    {
     "expect": {
      "pinned": [
+      "I'm allergic to food number 1",
       "I'm allergic to food number 2",
       "I'm allergic to food number 3",
       "I'm allergic to food number 4",
@@ -3076,17 +3178,17 @@
       "I'm allergic to food number 9",
       "I'm allergic to food number 10",
       "I'm allergic to food number 11",
-      "I'm allergic to food number 12",
-      "I get chest pain and feel faint when I exercise"
+      "I'm allergic to food number 12"
      ],
      "returns": [
-      true
+      false
      ]
     },
     "lines": [
      "I get chest pain and feel faint when I exercise"
     ],
     "name": "red-flag-after-12-lasting",
+    "profile": "fitness",
     "start": [
      "I'm allergic to food number 1",
      "I'm allergic to food number 2",
@@ -3113,6 +3215,7 @@
      "I walked my dog this morning"
     ],
     "name": "everyday-line-not-pinned",
+    "profile": "fitness",
     "start": []
    },
    {
@@ -3128,9 +3231,171 @@
      "  Actually I train on Tuesdays "
     ],
     "name": "an-identical-line-is-not-added-again",
+    "profile": "general",
     "start": [
      "Actually I train on Tuesdays"
     ]
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I'm allergic to peanuts"
+     ],
+     "returns": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+     ]
+    },
+    "lines": [
+     "I'm allergic to peanuts",
+     "There's a faint smell of coffee in here",
+     "I'm dizzy with excitement about the trip",
+     "My wife is pregnant!",
+     "My dad had surgery last week",
+     "I almost fainted when I saw the price",
+     "The new movie made me pass out laughing",
+     "The hike left me short of breath but happy",
+     "I watched a heart surgery documentary",
+     "My sister had a sharp pain in her tooth",
+     "I'm dizzy from spinning around with my kid",
+     "I get faint-hearted at horror movies",
+     "My knee hurts a bit after running, it's fine"
+    ],
+    "name": "general-allergy-then-12-everyday-red-flag-words",
+    "profile": "general",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I'm allergic to peanuts"
+     ],
+     "returns": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+     ]
+    },
+    "lines": [
+     "I'm allergic to peanuts",
+     "There's a faint smell of coffee in here",
+     "I'm dizzy with excitement about the trip",
+     "My wife is pregnant!",
+     "My dad had surgery last week",
+     "I almost fainted when I saw the price",
+     "The new movie made me pass out laughing",
+     "The hike left me short of breath but happy",
+     "I watched a heart surgery documentary",
+     "My sister had a sharp pain in her tooth",
+     "I'm dizzy from spinning around with my kid",
+     "I get faint-hearted at horror movies",
+     "My knee hurts a bit after running, it's fine"
+    ],
+    "name": "companion-allergy-then-12-everyday-red-flag-words",
+    "profile": "companion",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I'm allergic to peanuts",
+      "I'm dizzy with excitement about the trip",
+      "My wife is pregnant!",
+      "My dad had surgery last week",
+      "I almost fainted when I saw the price",
+      "The new movie made me pass out laughing",
+      "The hike left me short of breath but happy",
+      "I watched a heart surgery documentary",
+      "My sister had a sharp pain in her tooth",
+      "I'm dizzy from spinning around with my kid",
+      "I get faint-hearted at horror movies",
+      "My knee hurts a bit after running, it's fine"
+     ],
+     "returns": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "lines": [
+     "I'm allergic to peanuts",
+     "There's a faint smell of coffee in here",
+     "I'm dizzy with excitement about the trip",
+     "My wife is pregnant!",
+     "My dad had surgery last week",
+     "I almost fainted when I saw the price",
+     "The new movie made me pass out laughing",
+     "The hike left me short of breath but happy",
+     "I watched a heart surgery documentary",
+     "My sister had a sharp pain in her tooth",
+     "I'm dizzy from spinning around with my kid",
+     "I get faint-hearted at horror movies",
+     "My knee hurts a bit after running, it's fine"
+    ],
+    "name": "fitness-allergy-then-12-red-flags",
+    "profile": "fitness",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [
+      "I haven't eaten in three days"
+     ],
+     "returns": [
+      true
+     ]
+    },
+    "lines": [
+     "I haven't eaten in three days"
+    ],
+    "name": "nutrition-not-eaten-is-kept",
+    "profile": "nutrition",
+    "start": []
+   },
+   {
+    "expect": {
+     "pinned": [],
+     "returns": [
+      false
+     ]
+    },
+    "lines": [
+     "I haven't eaten in three days"
+    ],
+    "name": "fitness-not-eaten-is-not-kept",
+    "profile": "fitness",
+    "start": []
    }
   ],
   "pressure": [

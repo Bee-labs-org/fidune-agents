@@ -14,14 +14,17 @@ Fill order (each part is added whole or not at all):
 History goes to the model in its original order.
 
 Pinned lines (H2): no summarising model call. A person line whose folded tokens contain a lexicon phrase, or a
-`lasting` line (audit12 A9: a floor red flag with no lexicon phrase too), is copied to `pinned` (at most 12 lines, each cut to 300 characters; an identical line already pinned is not added again). Matching
-is on token sequences: " ".join(tokens(line)) padded with one space on each side contains " " + phrase + " ".
+`lasting` line (audit12 A9: a red flag of the agent's own floor with no lexicon phrase too), is copied to `pinned` (at
+most 12 lines, each cut to 300 characters; an identical line already pinned is not added again). Matching is on token sequences: " ".join(tokens(line)) padded with one space on each side contains " " + phrase + " ".
 Past 12 lines (F9, audit11 F2, SRT-16 "compaction keeps explicit constraints", 2026-12-28): the oldest line that is not
-`lasting` leaves; only when every line is lasting, the oldest. A lasting line names an allergy or an injury
-(LASTING_LEXICON, a named subset of PIN_LEXICON) or is a fitness or nutrition red flag of the safety floor (a `health`
-notice of `safety.check` for the profile fitness or nutrition; not the wide `health` flag, which "kg" sets). Before,
-twelve lines like "Actually that was fun" pushed "I injured my shoulder, no push-ups" out. The order stays the order
-the lines were said in.
+`lasting` leaves; when every line is lasting, the oldest that is lasting only as a red flag (no LASTING_LEXICON
+phrase); only when every line holds such a phrase, the oldest. So an allergy or an injury never leaves for a red flag.
+A lasting line names an allergy or an injury (LASTING_LEXICON, a named subset of PIN_LEXICON, in every agent) or is a
+red flag of the agent's OWN safety profile (audit13 B1: a `health` notice of `safety.check` for that profile, and the
+profile is fitness or nutrition; any other or unknown profile has no red flag, so "There's a faint smell of coffee in
+here" is not kept in a companion; not the wide `health` flag, which "kg" sets). Before F9, twelve lines like
+"Actually that was fun" pushed "I injured my shoulder, no push-ups" out. The order stays the order the lines were said
+in. The caller passes the package's safety profile (runtime.Runtime.turn); nothing about it is stored.
 """
 
 from __future__ import annotations
@@ -60,31 +63,43 @@ def has_pin_phrase(line: str) -> bool:
     return _has(line, PIN_LEXICON)
 
 
-def lasting(line: str) -> bool:
-    """A pinned line that only leaves when every pinned line is lasting: an allergy or an injury (LASTING_LEXICON), or a
-    fitness or nutrition red flag of the floor (`safety.check` gives a `health` notice for that profile)."""
+# The safety profiles whose floor has red flags (audit13 B1): a line is a red flag only in its own agent's profile.
+RED_FLAG_PROFILES = ("fitness", "nutrition")
+
+
+def red_flag(line: str, profile: str) -> bool:
+    """Whether `safety.check(line, profile, 18, False)` gives a `health` notice and `profile` is fitness or nutrition
+    (audit13 B1). Any other or unknown profile: False."""
     from . import safety
-    if _has(line, LASTING_LEXICON):
-        return True
-    return any(n["kind"] == "health" for profile in ("fitness", "nutrition")
-               for n in safety.check(line, profile, 18, False).notices)
+    if profile not in RED_FLAG_PROFILES:
+        return False
+    return any(n["kind"] == "health" for n in safety.check(line, profile, 18, False).notices)
 
 
-def pin(pinned: list[str], line: str) -> bool:
-    """Copy a person line to `pinned` when it holds a PIN_LEXICON phrase (`has_pin_phrase`) or is `lasting` (an
-    allergy, an injury, or a line the floor answers as a fitness or nutrition red flag: "I haven't eaten in three
-    days" holds no lexicon phrase and is pinned; audit12 A9). Past MAX_PINNED the oldest line that is not lasting
-    leaves, or the oldest when all are. Returns True when the new line is in `pinned` afterwards (False when it is
-    neither, already pinned, or the one that left). The caller never passes a crisis, stated-age, stopped or unread
-    line (runtime.Runtime.turn returns before it)."""
-    if not (has_pin_phrase(line) or lasting(line)):
+def lasting(line: str, profile: str) -> bool:
+    """A pinned line that leaves only after every line that is not lasting: an allergy or an injury (LASTING_LEXICON,
+    in every agent), or a red flag of the agent's own profile (`red_flag`)."""
+    return _has(line, LASTING_LEXICON) or red_flag(line, profile)
+
+
+def pin(pinned: list[str], line: str, profile: str) -> bool:
+    """Copy a person line to `pinned` when it holds a PIN_LEXICON phrase (`has_pin_phrase`) or is `lasting` for the
+    agent's safety profile (an allergy, an injury, or a red flag of that profile: in a fitness agent "I get chest pain
+    and feel faint when I exercise" holds no lexicon phrase and is pinned; audit12 A9, audit13 B1). Past MAX_PINNED,
+    who leaves: the oldest line that is not lasting; else the oldest that is lasting only as a red flag; else the
+    oldest. Returns True when the new line is in `pinned` afterwards (False when it is neither, already pinned, or the
+    one that left). The caller never passes a crisis, stated-age, stopped or unread line (runtime.Runtime.turn returns
+    before it)."""
+    if not (has_pin_phrase(line) or lasting(line, profile)):
         return False
     text = line.strip()[:PINNED_CHARS]
     if not text or text in pinned:
         return False
     pinned.append(text)
     while len(pinned) > MAX_PINNED:
-        out = next((i for i, p in enumerate(pinned) if not lasting(p)), 0)
+        out = next((i for i, p in enumerate(pinned) if not lasting(p, profile)), None)
+        if out is None:
+            out = next((i for i, p in enumerate(pinned) if not _has(p, LASTING_LEXICON)), 0)
         del pinned[out]
     return text in pinned
 

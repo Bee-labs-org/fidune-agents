@@ -459,10 +459,10 @@ class Pinned(unittest.TestCase):
     def test_fifo_dupes_and_caps(self):
         pinned: list[str] = []
         for i in range(15):
-            context.pin(pinned, f"actually {i}")
+            context.pin(pinned, f"actually {i}", "general")
         self.assertEqual(pinned, [f"actually {i}" for i in range(3, 15)])
-        self.assertFalse(context.pin(pinned, "actually 14"))
-        context.pin(pinned, "actually " + "y" * 400)
+        self.assertFalse(context.pin(pinned, "actually 14", "general"))
+        context.pin(pinned, "actually " + "y" * 400, "general")
         self.assertEqual(len(pinned[-1]), context.PINNED_CHARS)
 
     def test_session_pins_but_never_a_crisis_line(self):
@@ -560,7 +560,7 @@ class Vectors(unittest.TestCase):
             self.assertIn(key, cases)
         self.assertIn("example.intake-coach", exp["bundles"])
         self.assertEqual(len({c["message"] for c in cases["passages"]}), 7)
-        self.assertEqual(len(cases["pinned"]), 20)  # 10 of the pin lexicon, 6 of what lasts (SRT-16), 4 red flags or not (A9)
+        self.assertEqual(len(cases["pinned"]), 22)  # 10 of the pin lexicon, 6 of what lasts (SRT-16), 4 red flags or not (A9), 2 own-profile red flags (B1)
         texts = [c["text"] for c in cases["pressure"]]
         self.assertEqual(len(texts), len(set(texts)))
         for text, hits in Sag06Exemption.K2:

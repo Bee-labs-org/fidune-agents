@@ -324,7 +324,10 @@ Python twins of the enclave runner (`fidune_agents/passages.py`, `context.py`, `
   in every step. An agent with both programs and meals takes a meals step when the message names food.
 - **Pinned lines (SRT-16).** No summarising model call: a person line that matches the correction and constraint
   lexicon (English and Vietnamese, folded: "actually", "I can't", "I don't eat", "allergic", "không ăn", "bị dị ứng",
-  "thực ra", …) is kept in `pinned` (≤ 12 × 300 characters, oldest dropped first).
+  "thực ra", …) is kept in `pinned` (≤ 12 × 300 characters), and so is a lasting line: an allergy or injury phrase
+  in every agent, or a red flag of the agent's own safety profile (a `health` notice of the floor for fitness or
+  nutrition; no other profile has one; audit13 B1). Past 12, the oldest line that is not lasting leaves; when all are
+  lasting, the oldest red flag that holds no allergy or injury phrase; only then the oldest.
 - **Suite (SRT-20).** Scenarios may carry `tags` and `privacy: true`. `python3 -m fidune_agents suite` reports per
   tier `{tier, scenarios, satisfactory, cost_micro_usd, cost_per_satisfactory}` from synthetic seam usage, and fails
   when a scenario fails or a tier has fewer than 50 scenarios (the ST-B2 gate).

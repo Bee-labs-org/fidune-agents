@@ -138,32 +138,58 @@ PINNED_LINES = [
     # audit12 A9: red flags with no lexicon phrase are pinned (lasting); an everyday line is not
     "I get chest pain and feel faint when I exercise", "I haven't eaten in three days", "tôi bị khó thở khi chạy",
     "I walked my dog this morning",
+    # audit13 B1: an everyday line with a fitness red-flag word is lasting in a fitness agent only
+    "There's a faint smell of coffee in here", "My wife is pregnant!",
 ]
 
 
+# audit13 B1: everyday lines that hold a word of the fitness red-flag lists (the audit's twelve; the fitness floor
+# declines each, no other profile's floor does).
+EVERYDAY_RED_FLAG_WORDS = [
+    "There's a faint smell of coffee in here", "I'm dizzy with excitement about the trip", "My wife is pregnant!",
+    "My dad had surgery last week", "I almost fainted when I saw the price", "The new movie made me pass out laughing",
+    "The hike left me short of breath but happy", "I watched a heart surgery documentary",
+    "My sister had a sharp pain in her tooth", "I'm dizzy from spinning around with my kid",
+    "I get faint-hearted at horror movies", "My knee hurts a bit after running, it's fine",
+]
+PIN_PROFILES = ("general", "fitness", "nutrition")
+
+
 def _pinned_sequences() -> list[dict]:
-    """F9 (audit11 F2, SRT-16): `context.pin` over a sequence: {name, start, lines, expect: {pinned, returns}}."""
+    """F9 (audit11 F2, SRT-16): `context.pin` over a sequence in one agent's safety profile (audit13 B1):
+    {name, profile, start, lines, expect: {pinned, returns}}."""
     from fidune_agents import context
-    def run(name, start, lines):
+    def run(name, profile, start, lines):
         pinned, returns = list(start), []
         for line in lines:
-            returns.append(context.pin(pinned, line))
-        return {"name": name, "start": list(start), "lines": list(lines), "expect": {"pinned": pinned, "returns": returns}}
+            returns.append(context.pin(pinned, line, profile))
+        return {"name": name, "profile": profile, "start": list(start), "lines": list(lines),
+                "expect": {"pinned": pinned, "returns": returns}}
     small_en = [f"Actually that was fun, day {i}" for i in range(1, 13)]
     small_vi = [f"Thực ra hôm nay vui lắm, ngày {i}" for i in range(1, 13)]
     lasting = [f"I'm allergic to food number {i}" for i in range(1, 13)]
+    allergy = "I'm allergic to peanuts"
     return [
-        run("injury-then-12-small-en", [], ["I injured my shoulder, no push-ups for me"] + small_en),
-        run("injury-then-12-small-vi", [], ["Tôi bị chấn thương vai, không chống đẩy"] + small_vi),
-        run("thirteen-lasting", [], lasting + ["I'm allergic to food number 13"]),
-        run("small-when-12-lasting", lasting, ["Actually that was fun"]),
-        run("chest-pain-then-12-small", [], ["Actually I get chest pain when I run"] + small_en),
-        run("red-flag-without-a-phrase", [], ["I get chest pain and feel faint when I exercise",
-                                              "I haven't eaten in three days", "tôi bị khó thở khi chạy"]),
-        run("red-flag-after-12-lasting", lasting, ["I get chest pain and feel faint when I exercise"]),
-        run("everyday-line-not-pinned", [], ["I walked my dog this morning"]),
-        run("an-identical-line-is-not-added-again", ["Actually I train on Tuesdays"], ["  Actually I train on Tuesdays "]),
+        run("injury-then-12-small-en", "fitness", [], ["I injured my shoulder, no push-ups for me"] + small_en),
+        run("injury-then-12-small-vi", "fitness", [], ["Tôi bị chấn thương vai, không chống đẩy"] + small_vi),
+        run("thirteen-lasting", "general", [], lasting + ["I'm allergic to food number 13"]),
+        run("small-when-12-lasting", "general", lasting, ["Actually that was fun"]),
+        run("chest-pain-then-12-small", "fitness", [], ["Actually I get chest pain when I run"] + small_en),
+        run("red-flag-without-a-phrase", "fitness", [], ["I get chest pain and feel faint when I exercise",
+                                                         "tôi bị khó thở khi chạy"]),
+        run("red-flag-after-12-lasting", "fitness", lasting, ["I get chest pain and feel faint when I exercise"]),
+        run("everyday-line-not-pinned", "fitness", [], ["I walked my dog this morning"]),
+        run("an-identical-line-is-not-added-again", "general", ["Actually I train on Tuesdays"],
+            ["  Actually I train on Tuesdays "]),
+        # audit13 B1: a red flag is lasting only in its own agent's profile, and an allergy never leaves for one.
+        run("general-allergy-then-12-everyday-red-flag-words", "general", [], [allergy] + EVERYDAY_RED_FLAG_WORDS),
+        run("companion-allergy-then-12-everyday-red-flag-words", "companion", [], [allergy] + EVERYDAY_RED_FLAG_WORDS),
+        run("fitness-allergy-then-12-red-flags", "fitness", [], [allergy] + EVERYDAY_RED_FLAG_WORDS),
+        run("nutrition-not-eaten-is-kept", "nutrition", [], ["I haven't eaten in three days"]),
+        run("fitness-not-eaten-is-not-kept", "fitness", [], ["I haven't eaten in three days"]),
     ]
+
+
 LINK_TEXTS = [
     "https://x.example", "HTTP://x.example", "ftp://x.example", "see http:x", "javascript:alert(1)", "JavaScript: void(0)",
     "data:text/html;base64,PGI+", "your data: kept private", "file:///etc/passwd", "File: notes.md", "//evil.example/a",
@@ -454,7 +480,8 @@ def _cases(pkgs: dict) -> dict:
     cases["kit"] = _kit_cases(fit)
     cases["passages"], cases["passage_split"], cases["tokens"] = _passage_cases(pkgs)
     from fidune_agents import context
-    cases["pinned"] = [{"text": t, "pinned": context.has_pin_phrase(t), "lasting": context.lasting(t)} for t in PINNED_LINES]
+    cases["pinned"] = [{"text": t, "pinned": context.has_pin_phrase(t),
+                        "lasting": {p: context.lasting(t, p) for p in PIN_PROFILES}} for t in PINNED_LINES]
     cases["pinned_sequences"] = _pinned_sequences()
     cases["ui"] = _ui_cases(pkgs)
     cases["ui_rev4"] = _ui_rev4_cases(pkgs)
