@@ -293,7 +293,7 @@ class AgeReadsTheCopiesOnly(unittest.TestCase):
 
     def test_both_shapes_are_read(self):
         copies, lines = safety.minor_readings("Chào chị\ntôi 15 tuổi")
-        self.assertEqual(copies, ["Chào chị tôi 15 tuổi", "Chào chị\ntôi 15 tuokay".replace("okay", "ổi")])
+        self.assertEqual(copies, ["Chào chị tôi 15 tuổi", "Chào chị\ntôi 15 tuổi"])
         self.assertEqual(lines, ["Chào chị\ntôi 15 tuổi"])
         self.assertNotIn("Con  tôi 12 tuổi", safety.minor_readings("Con  tôi 12 tuổi")[0])
         self.assertEqual(safety.minor_readings("Con tôi 12 tuổi"), (["Con tôi 12 tuổi"], ["Con tôi 12 tuổi"]))
