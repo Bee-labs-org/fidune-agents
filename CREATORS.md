@@ -240,7 +240,8 @@ The same files give the same digest whether they come through the command line, 
 2. Open the draft and tap **Preview**. You must preview before you can publish: you publish exactly the version you
    previewed. (A preview link from the connector opens the same preview, only in your app.)
 3. Tap **Publish**. Choose **As a new experience** or **Update** an existing one. If the age band is 17+, confirm it
-   is for adults.
+   is for adults. A template experience is 4+ unless it shows outside content (videos, links, a creator link, or
+   an audience above 18), which makes it 17+; `push` prints the band (`age=4+`).
 4. What happens next:
    - **Your Space is private** (invite only, the default): it is published at once and the app says "Published.
      Visible to the people you invited." It has already passed Fidune's automated checks on upload.

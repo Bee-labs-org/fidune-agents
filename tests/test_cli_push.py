@@ -398,6 +398,7 @@ class Push(World):
         (case,) = doc["push"]
         self.assertIn(f"digest={case['expect']['digest']}", out)
         self.assertIn("Checked locally: experience 'Five quick questions'", out)
+        self.assertIn(f"digest={case['expect']['digest']}  age=4+", out)  # a quiz shows no outside content
         calls = self.mcp_calls()
         self.assertEqual(calls[0]["params"]["arguments"]["files"], case["expect"]["declare"])
         sent = [[{"path": f["path"], "part": f["part"], "parts": f["parts"], "bytes": len(base64.b64decode(f["b64"]))}
@@ -405,6 +406,19 @@ class Push(World):
         self.assertEqual(sent, case["expect"]["calls"])
         (d,) = self.door.drafts.values()
         self.assertEqual((d["state"], d["digest"]), ("ready", case["expect"]["digest"]))
+
+    def test_an_experience_with_outside_links_pushes_at_17(self):
+        """The band comes from the content: links out of the app put a template experience at 17 (spec/push.md)."""
+        folder = self.copy(STARTERS / "experience-calculator")
+        m = json.loads((folder / "experience.json").read_text(encoding="utf-8"))
+        m["links"] = [{"title": "Fuel prices", "url": "https://example.com/fuel"}]
+        (folder / "experience.json").write_text(json.dumps(m), encoding="utf-8")
+        code, out, err = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("age=17+", out)
+        (d,) = self.door.drafts.values()
+        self.assertEqual(d["digest"], hosted.scan(str(folder)).digest)
+        self.assertEqual(hosted.scan(str(folder)).manifest["age"], 17)
 
     def test_an_experience_with_fidune_media_is_refused_locally(self):
         folder = self.copy(STARTERS / "experience-media-collection")
