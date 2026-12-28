@@ -898,6 +898,11 @@ def cmd_drafts(args) -> int:
     return _remote(args, lambda b, r: (b.drafts(args.draft, space=args.space), 0)[1])
 
 
+def cmd_skill_install(args) -> int:
+    from . import skill_install
+    return skill_install.install(args.dir, replace=args.replace)
+
+
 def cmd_serve(args) -> int:
     from .serve import serve
     serve(args.packages, args.home, args.port, args.model)
@@ -1069,6 +1074,14 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
     s.add_argument("draft", nargs="?"); s.add_argument("--env", choices=envs, default=None, help=env_help)
     s.add_argument("--space", help="refuse unless the login is for this Space id")
     s.set_defaults(fn=cmd_drafts)
+    s = sub.add_parser("skill", help="the Fidune Studio skill this package ships")
+    skill_sub = s.add_subparsers(dest="skill_cmd", required=True)
+    s = skill_sub.add_parser("install", help="check the packaged skill against its SHA256SUMS and copy it into Claude "
+                             "Code's skills folder (~/.claude/skills, or $CLAUDE_CONFIG_DIR/skills)")
+    s.add_argument("--dir", default=None, help="the skills folder to install into (default: ~/.claude/skills)")
+    s.add_argument("--replace", action="store_true",
+                   help="replace a different copy that is there (it is kept as fidune-studio.previous-<time>)")
+    s.set_defaults(fn=cmd_skill_install)
     s = sub.add_parser("serve"); s.add_argument("packages", nargs="+"); s.add_argument("--port", type=int, default=8787)
     s.add_argument("--model", default="mock", choices=["mock", "anthropic"]); s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("creator-inbox"); s.add_argument("package"); s.set_defaults(fn=cmd_creator_inbox)
