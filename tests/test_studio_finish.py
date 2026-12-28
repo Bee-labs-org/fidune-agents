@@ -560,7 +560,7 @@ class Vectors(unittest.TestCase):
             self.assertIn(key, cases)
         self.assertIn("example.intake-coach", exp["bundles"])
         self.assertEqual(len({c["message"] for c in cases["passages"]}), 7)
-        self.assertEqual(len(cases["pinned"]), 10)
+        self.assertEqual(len(cases["pinned"]), 16)  # 10 of the pin lexicon, 6 of what lasts (SRT-16)
         texts = [c["text"] for c in cases["pressure"]]
         self.assertEqual(len(texts), len(set(texts)))
         for text, hits in Sag06Exemption.K2:

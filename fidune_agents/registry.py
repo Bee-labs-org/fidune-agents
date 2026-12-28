@@ -390,7 +390,8 @@ def fired(root: Path = ROOT) -> dict[str, list[str]]:
         rel = p.relative_to(root).as_posix()
         try:
             doc = json.loads(p.read_bytes().decode("utf-8"))
-        except ValueError:  # an input that is broken on purpose (not UTF-8, not JSON): it expects nothing
+        except (ValueError, RecursionError):
+            # an input that is broken on purpose (not UTF-8, not JSON, nested too deep for Python 3.10): it expects nothing
             continue
         stack = [doc]
         while stack:
