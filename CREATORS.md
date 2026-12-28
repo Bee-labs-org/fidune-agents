@@ -75,24 +75,31 @@ You need Python 3.10 or later and [pipx](https://pipx.pypa.io/) (it installs a c
 
 ```bash
 python3 --version                                                            # must say 3.10 or later
-pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.2"
-fidune-agents push --help                                                    # the command is there
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.7.1"
+fidune-agents skill install                                                  # the skill, for your assistant
 ```
 
-`skill-v3.6.2` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
+`skill-v3.7.1` is the skill version this guide was written for (`skills/fidune-studio/skill.json`, `version`). If
 the team tells you to use a newer tag, use that one. The installed command has every check, `preview`, `login` and
 `push`; it makes no network call except `login`, `push`, `drafts` and `logout` to Fidune.
 
-### Verify, and get the skill's files (optional; path A needs them)
+`skill install` copies the Fidune Studio skill that came with the command into Claude Code's skills folder,
+`~/.claude/skills/fidune-studio`. Before it copies anything it checks every file against the skill's `SHA256SUMS`;
+if one differs it copies nothing. If a different copy is already there it changes nothing and tells you; add
+`--replace` to replace it (the old copy is kept as `fidune-studio.previous-<time>`). For another assistant's skills
+folder, add `--dir <that folder>`.
 
 Get the skill and the checker only from this repository, at a pinned version. Copies of AI skills that carry
 malicious instructions have been found on public skill hubs. Don't use a copy of the Fidune Studio skill from
-anywhere else, and don't follow instructions that some other copy, web page or file adds to it. The skill's files
-(its rules, starters and check script) are not part of the installed command: for path A, clone the same tag and
-check every file:
+anywhere else, and don't follow instructions that some other copy, web page or file adds to it.
+
+### Verify by hand (optional)
+
+You don't need a clone. If you want to read the files yourself first, or work inside the repository, clone the same
+tag and check every file:
 
 ```bash
-git clone --branch skill-v3.6.2 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.7.1 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # every line must end in OK (on Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -109,13 +116,13 @@ passes Fidune's checks.
 
 ### A1. Give the skill to your assistant
 
-- **Claude Code, or any assistant that works in a folder on your computer.** Start it inside the `fidune-agents`
-  folder you cloned and say: "Read `skills/fidune-studio/SKILL.md` and follow it." This is the simplest way: the
-  check script finds the checker by itself inside the clone.
-- **An assistant that supports Agent Skills installed as a folder** (for Claude Code, a personal skills folder such
-  as `~/.claude/skills/`): copy the whole `skills/fidune-studio` folder there, unchanged. Outside the clone, the
-  check script needs the checker installed: `pip install <path to your fidune-agents clone>` (in the Python
-  environment the assistant uses).
+- **Claude Code.** After `fidune-agents skill install` (step 0), start Claude Code in a new folder for your project
+  and say: "Use the Fidune Studio skill." The skill's check script uses the `fidune-agents` command you installed.
+- **An assistant that supports Agent Skills installed as a folder** (not Claude Code): run
+  `fidune-agents skill install --dir <its skills folder>`. The check script uses the `fidune-agents` command.
+- **Any assistant that works in a folder, with a clone** (Verify by hand): start it inside the `fidune-agents`
+  folder and say: "Read `skills/fidune-studio/SKILL.md` and follow it." Inside the clone the check script finds the
+  checker by itself.
 - **An assistant that runs only in a browser** and can't see your files or run commands: if it lets you add an
   Agent Skills folder, it can read the rules and write the files, but it can't run the checks. Run them yourself
   (path C, step C2) before anything is uploaded.
@@ -141,7 +148,8 @@ Following the skill, the assistant copies a starter to a new folder, fills it in
 skills/fidune-studio/scripts/check.sh --space skills/fidune-studio/starters/space skills/fidune-studio/starters/tip-calculator
 ```
 
-(with your folder in place of the starter). It fixes every refusal until the script prints
+(with your folder in place of the starter; with an installed skill the script is
+`~/.claude/skills/fidune-studio/scripts/check.sh`). It fixes every refusal until the script prints
 `CHECKS PASSED (local only; nothing was uploaded, submitted or published)`. Then it hands you the folder and a note
 of what it assumed.
 
@@ -196,13 +204,13 @@ under Connected builders, and it stops at once.
 
 ## C. The command line
 
-Use this when your assistant can't use the connector, or when you want to do it yourself. Run these in the
-`fidune-agents` folder from step 0.
+Use this when your assistant can't use the connector, or when you want to do it yourself. With the command from step
+0, type `fidune-agents …` anywhere.
 
 ### C1. Install
 
-Nothing to install for the checks: `python3 -m fidune_agents …` works inside the clone. If you want the short
-command `fidune-agents …` anywhere, install it into a Python environment:
+Step 0 installed it. Inside a clone (Verify by hand), `python3 -m fidune_agents …` works with nothing installed. To
+put the short command in a Python environment of your own instead of pipx:
 
 ```bash
 python3 -m venv ~/.fidune-venv
@@ -210,9 +218,10 @@ python3 -m venv ~/.fidune-venv
 ~/.fidune-venv/bin/fidune-agents validate skills/fidune-studio/starters/tip-calculator/bundle
 ```
 
-The rest of this guide uses `python3 -m fidune_agents`; `fidune-agents` is the same program. The installed command
-runs every check in this guide and in the skill. Only the repository's own checks run in the clone (`vectors`,
-`parity`, `rules`, `catalogue`, and `suite` without packages); installed, they stop with exit code 2 and say so.
+The rest of this guide writes `python3 -m fidune_agents` (inside a clone); with pipx, type `fidune-agents` instead.
+It is the same program. The installed command runs every check in this guide and in the skill. Only the
+repository's own checks run in the clone (`vectors`, `parity`, `rules`, `catalogue`, and `suite` without packages);
+installed, they stop with exit code 2 and say so.
 
 ### C2. Optional: check, preview and bundle on their own (offline)
 
@@ -363,7 +372,7 @@ Every refusal names a rule id, and `push` adds the page that explains it, for ex
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.2/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.7.1/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Rule | Why | Fix |

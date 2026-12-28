@@ -47,43 +47,51 @@ if [ -d "$ROOT/fidune_agents" ]; then  # inside a clone of fidune-agents: use it
   export PYTHONPATH
 fi
 PY=${PYTHON:-python3}
-if ! command -v "$PY" >/dev/null 2>&1; then
-  echo "Python 3.10 or newer is needed and $PY was not found. Install Python 3.10+ (or set PYTHON=/path/to/python3)." >&2
-  exit 2
-fi
-if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'; then
-  echo "Python 3.10 or newer is needed; $PY is $("$PY" -c 'import platform; print(platform.python_version())'). Set PYTHON=/path/to/python3.10+." >&2
-  exit 2
-fi
 if "$PY" -P -c '' 2>/dev/null; then PY_SAFE=-P; else PY_SAFE=""; fi
 # shellcheck disable=SC2086 # PY_SAFE is one flag or empty
 py() { "$PY" $PY_SAFE "$@"; }
-if ! py -c "import fidune_agents" 2>/dev/null; then
-  echo "The fidune_agents runner is missing: pip install <path to your fidune-agents clone>" >&2
+runs_here() {  # this Python is 3.10+ and has the runner
+  command -v "$PY" >/dev/null 2>&1 && "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null \
+    && py -c "import fidune_agents" 2>/dev/null
+}
+if runs_here; then
+  run() { py -m fidune_agents "$@"; }
+elif [ -z "${PYTHON:-}" ] && command -v fidune-agents >/dev/null 2>&1; then  # pipx install: it brings its own Python
+  run() { fidune-agents "$@"; }
+else
+  if ! command -v "$PY" >/dev/null 2>&1; then
+    echo "Python 3.10 or newer is needed and $PY was not found. Install Python 3.10+ (or set PYTHON=/path/to/python3)." >&2
+    exit 2
+  fi
+  if ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'; then
+    echo "Python 3.10 or newer is needed; $PY is $("$PY" -c 'import platform; print(platform.python_version())'). Set PYTHON=/path/to/python3.10+." >&2
+    exit 2
+  fi
+  echo "The fidune_agents runner is missing: pipx install fidune-agents as CREATORS.md says, or pip install <path to your fidune-agents clone>" >&2
   exit 2
 fi
 status=0
 if [ -n "$SPACE" ]; then
   echo "== $SPACE (Space)"
-  py -m fidune_agents validate --strict --pii "$SPACE" || status=1
+  run validate --strict --pii "$SPACE" || status=1
 fi
 hosted() {  # $1 = bundle folder, $2 = entry folder or ""
-  py -m fidune_agents validate "$1" || status=1
+  run validate "$1" || status=1
   if [ -n "$2" ] && [ -n "$SPACE" ]; then
-    py -m fidune_agents preview --check "$1" --experience "$2" --space "$SPACE" || status=1
+    run preview --check "$1" --experience "$2" --space "$SPACE" || status=1
   elif [ -n "$2" ]; then
-    py -m fidune_agents preview --check "$1" --experience "$2" || status=1
+    run preview --check "$1" --experience "$2" || status=1
   elif [ -n "$SPACE" ]; then
-    py -m fidune_agents preview --check "$1" --space "$SPACE" || status=1
+    run preview --check "$1" --space "$SPACE" || status=1
   else
-    py -m fidune_agents preview --check "$1" || status=1
+    run preview --check "$1" || status=1
   fi
 }
 for item in "$@"; do
   if [ -d "$item" ] && [ -f "$item/bundle/hosted.json" ]; then
     echo "== $item (hosted kit)"
     if [ -f "$item/entry/experience.json" ]; then
-      py -m fidune_agents validate --strict --pii "$item/entry" || status=1
+      run validate --strict --pii "$item/entry" || status=1
       hosted "$item/bundle" "$item/entry"
     else
       echo "  - entry/experience.json is missing: a Space lists a hosted bundle through its entry"
@@ -95,29 +103,29 @@ for item in "$@"; do
     hosted "$item" ""
   elif [ -d "$item" ] && { [ -f "$item/experience.json" ] || [ -f "$item/space.json" ]; }; then
     echo "== $item (experience)"
-    py -m fidune_agents validate --strict --pii "$item" || status=1
+    run validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && [ -f "$item/userspace.json" ]; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.userspace\.v1"' "$item"; }; then
     echo "== $item (personal Space: the owner enters it in the Fidune app; nothing is uploaded)"
-    py -m fidune_agents validate --strict --pii "$item" || status=1
+    run validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && [ -f "$item/launch-kit.json" ]; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.launch-kit\.v1"' "$item"; }; then
     echo "== $item (launch kit: the creator posts it; Fidune never does)"
-    py -m fidune_agents validate --strict --pii "$item" || status=1
+    run validate --strict --pii "$item" || status=1
   elif { [ -d "$item" ] && { [ -f "$item/publication.json" ] || [ -f "$item/offer.json" ]; }; } || \
        { [ -f "$item" ] && grep -Eq '"format"[[:space:]]*:[[:space:]]*"fidune\.(publication|offer)\.v1"' "$item"; }; then
     echo "== $item (Space record)"
-    py -m fidune_agents validate --strict --pii "$item" || status=1
+    run validate --strict --pii "$item" || status=1
   else
     echo "== $item"
-    py -m fidune_agents validate --strict --pii "$item" || status=1
-    py -m fidune_agents fit "$item" || status=1
-    out=$(py -m fidune_agents test "$item" 2>&1); rc=$?
+    run validate --strict --pii "$item" || status=1
+    run fit "$item" || status=1
+    out=$(run test "$item" 2>&1); rc=$?
     printf '%s\n' "$out" | grep -v '^PASS ' || true
     [ "$rc" -eq 0 ] || status=1
     # The same pre-check staff run before a submit: money lints, the required safety scenarios (crisis, under 18,
     # "are you human?"), no unexpected pass of an xfail scenario, and the code safety floor's pending rules.
-    py -m fidune_agents submit "$item" || status=1
+    run submit "$item" || status=1
   fi
 done
 if [ "$status" -eq 0 ]; then echo "CHECKS PASSED (local only; nothing was uploaded, submitted or published)"; else echo "CHECKS FAILED"; fi

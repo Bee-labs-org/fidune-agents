@@ -26,9 +26,10 @@ class Generators(unittest.TestCase):
         m = re.search(r'^packages = \[(.*?)\]$', text, re.M | re.S)
         listed = [x.strip().strip('"') for x in m.group(1).split(",")]
         # Code: the package and its models. The rest are the data folders mapped from spec/ and templates/ (review
-        # A-F3, fidune_agents/paths.py); tests/test_installed.py checks the built wheel holds no other code.
-        self.assertEqual([p for p in listed if not p.startswith(("fidune_agents._spec", "fidune_agents._templates"))],
-                         ["fidune_agents", "fidune_agents.models"])
+        # A-F3, fidune_agents/paths.py) and the skill's files (fidune_agents.skill_data, `skill install`);
+        # tests/test_installed.py checks the built wheel holds no other code.
+        data = ("fidune_agents._spec", "fidune_agents._templates", "fidune_agents.skill_data")
+        self.assertEqual([p for p in listed if not p.startswith(data)], ["fidune_agents", "fidune_agents.models"])
 
     def test_the_commands_ci_and_the_ports_call_still_work(self):
         for cmd in (["vectors", "--check"], ["parity", "--check"], ["rules", "--check"]):

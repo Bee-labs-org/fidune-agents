@@ -23,10 +23,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import a2ui, catalogue, cli, paths, publication, report, schema_revs, template_lint, templates
+from fidune_agents import (a2ui, catalogue, cli, paths, publication, report, schema_revs, skill_files, template_lint,
+                           templates)
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ("pyproject.toml", "README.md", "LICENSE", "NOTICE", "fidune_agents", "spec", "templates")
+SOURCES = ("pyproject.toml", "README.md", "LICENSE", "NOTICE", "fidune_agents", "spec", "templates", "skills")
 STARTERS = ROOT / "skills" / "fidune-studio" / "starters"
 COPIES = {"companion": ROOT / "agents" / "companion", "intake-coach": ROOT / "examples" / "intake-coach",
           **{s: STARTERS / s for s in ("tip-calculator", "room-house", "experience-quiz", "publication", "offer",
@@ -177,7 +178,12 @@ class Installed(unittest.TestCase):
             names = z.namelist()
         code = sorted({n.rsplit("/", 1)[0] for n in names if n.endswith(".py")})
         self.assertEqual(code, ["fidune_agents", "fidune_agents/models"])
-        self.assertFalse([n for n in names if n.startswith(("tools/", "tests/", "spec/", "templates/"))])
+        self.assertFalse([n for n in names if n.startswith(("tools/", "tests/", "spec/", "templates/", "skills/"))])
+        # The skill (3.7.0): exactly the files its SHA256SUMS lists and the list itself, although its package folder is
+        # the repository's root ("." in package-dir).
+        data = "fidune_agents/skill_data/"
+        self.assertEqual({n[len(data):] for n in names if n.startswith(data) and not n.endswith("/")},
+                         set(skill_files.files(ROOT)) | {skill_files.SUMS.as_posix()})
 
     def test_help(self):
         self.assertIn("validate", self.ok("--help"))
@@ -241,6 +247,26 @@ class Installed(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout[-3000:] + out.stderr[-3000:])
         self.assertIn("CHECKS PASSED", out.stdout)
         self.assertNotIn("Traceback", out.stdout + out.stderr)
+
+    def test_skill_install_from_the_wheel_then_its_check_script(self):
+        # CREATORS.md step 0 with pipx: the installed command copies the skill it ships, then the copy's check.sh finds
+        # no Python with the runner on PATH and uses that command.
+        skills = self.tmp / "pipx-home" / "skills"
+        self.assertIn("Installed the Fidune Studio skill v", self.ok("skill", "install", "--dir", str(skills)))
+        skill = skills / "fidune-studio"
+        for rel in skill_files.files(ROOT):
+            inside = rel.removeprefix(skill_files.SKILL.as_posix() + "/")
+            self.assertEqual((skill / inside).read_bytes(), (ROOT / rel).read_bytes(), rel)
+        pipx_bin = self.tmp / "pipx-bin"
+        pipx_bin.mkdir()
+        (pipx_bin / "fidune-agents").symlink_to(self.exe)
+        (pipx_bin / "python3").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        (pipx_bin / "python3").chmod(0o755)
+        out = subprocess.run(["sh", str(skill / "scripts" / "check.sh"), "experience-quiz", "tip-calculator"],
+                             cwd=self.run_dir, capture_output=True, text=True, timeout=600,
+                             env={**_env(self.tmp), "PATH": f"{pipx_bin}:/usr/bin:/bin"})
+        self.assertEqual(out.returncode, 0, out.stdout[-3000:] + out.stderr[-3000:])
+        self.assertIn("CHECKS PASSED", out.stdout)
 
     def test_a_missing_floor_list_refuses_submit(self):
         # An unread spec/floor-pending.json is not an empty one: submit refuses (it passed before, review A-F3).

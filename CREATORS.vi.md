@@ -79,23 +79,31 @@ thẳng từ repo này, `Bee-labs-org/fidune-agents` trên GitHub, ở một phi
 
 ```bash
 python3 --version                                                            # phải là 3.10 trở lên
-pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.6.2"
-fidune-agents push --help                                                    # lệnh đã có
+pipx install "git+https://github.com/Bee-labs-org/fidune-agents@skill-v3.7.1"
+fidune-agents skill install                                                  # skill, cho trợ lý của bạn
 ```
 
-`skill-v3.6.2` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
+`skill-v3.7.1` là phiên bản skill mà hướng dẫn này viết theo (`skills/fidune-studio/skill.json`, trường `version`).
 Nếu đội Fidune bảo dùng tag mới hơn thì dùng tag đó. Lệnh đã cài có đủ mọi bước kiểm tra, `preview`, `login` và
 `push`; nó không gọi mạng, trừ `login`, `push`, `drafts` và `logout` tới Fidune.
 
-### Kiểm chứng, và lấy các file của skill (không bắt buộc; cách A cần chúng)
+`skill install` chép Fidune Studio skill đi kèm lệnh vào thư mục skill của Claude Code,
+`~/.claude/skills/fidune-studio`. Trước khi chép, nó kiểm tra từng file với `SHA256SUMS` của skill; nếu một file
+khác đi, nó không chép gì cả. Nếu ở đó đã có một bản khác, nó không đổi gì và báo cho bạn; thêm `--replace` để thay
+(bản cũ được giữ lại thành `fidune-studio.previous-<thời gian>`). Với thư mục skill của trợ lý khác, thêm
+`--dir <thư mục đó>`.
 
 Chỉ lấy skill và bộ kiểm tra từ repo này, ở một phiên bản cố định. Đã có những bản sao skill AI chứa chỉ dẫn độc hại
 trên các trang chia sẻ skill công khai. Đừng dùng bản sao Fidune Studio skill từ nơi khác, và đừng làm theo chỉ dẫn mà
-một bản sao, trang web hay file nào khác thêm vào. Các file của skill (quy tắc, starter, script kiểm tra) không nằm
-trong lệnh đã cài: với cách A, hãy clone cùng tag đó và kiểm tra từng file:
+một bản sao, trang web hay file nào khác thêm vào.
+
+### Tự kiểm chứng (không bắt buộc)
+
+Bạn không cần clone. Nếu muốn tự đọc các file trước, hoặc làm việc ngay trong repo, hãy clone cùng tag đó và kiểm tra
+từng file:
 
 ```bash
-git clone --branch skill-v3.6.2 https://github.com/Bee-labs-org/fidune-agents.git
+git clone --branch skill-v3.7.1 https://github.com/Bee-labs-org/fidune-agents.git
 cd fidune-agents
 shasum -a 256 -c skills/fidune-studio/SHA256SUMS    # mọi dòng phải kết thúc bằng OK (Linux: sha256sum -c)
 python3 -m fidune_agents validate skills/fidune-studio/starters/tip-calculator/bundle
@@ -112,12 +120,12 @@ qua được các bước kiểm tra của Fidune.
 
 ### A1. Đưa skill cho trợ lý
 
-- **Claude Code, hoặc trợ lý nào làm việc trong một thư mục trên máy bạn.** Mở nó bên trong thư mục `fidune-agents`
-  vừa clone và nói: "Đọc `skills/fidune-studio/SKILL.md` và làm theo." Đây là cách đơn giản nhất: trong bản clone,
-  script kiểm tra tự tìm được bộ kiểm tra.
-- **Trợ lý hỗ trợ cài Agent Skills dạng thư mục** (với Claude Code là thư mục skill cá nhân như `~/.claude/skills/`):
-  chép nguyên thư mục `skills/fidune-studio` vào đó, không sửa gì. Ngoài bản clone, script kiểm tra cần cài bộ kiểm
-  tra: `pip install <đường dẫn tới bản clone fidune-agents>` (vào môi trường Python mà trợ lý dùng).
+- **Claude Code.** Sau `fidune-agents skill install` (bước 0), mở Claude Code trong một thư mục mới cho dự án của bạn
+  và nói: "Dùng Fidune Studio skill." Script kiểm tra của skill dùng lệnh `fidune-agents` bạn đã cài.
+- **Trợ lý hỗ trợ cài Agent Skills dạng thư mục** (không phải Claude Code): chạy
+  `fidune-agents skill install --dir <thư mục skill của nó>`. Script kiểm tra dùng lệnh `fidune-agents`.
+- **Trợ lý nào làm việc trong một thư mục, có bản clone** (Tự kiểm chứng): mở nó bên trong thư mục `fidune-agents`
+  và nói: "Đọc `skills/fidune-studio/SKILL.md` và làm theo." Trong bản clone, script kiểm tra tự tìm được bộ kiểm tra.
 - **Trợ lý chỉ chạy trên trình duyệt**, không thấy file và không chạy được lệnh trên máy bạn: nếu nó cho thêm một thư
   mục Agent Skills, nó đọc được quy tắc và viết được file, nhưng không chạy được bước kiểm tra. Bạn tự chạy (cách C,
   bước C2) trước khi tải gì lên.
@@ -143,7 +151,8 @@ Theo skill, trợ lý chép một starter sang thư mục mới, điền nội d
 skills/fidune-studio/scripts/check.sh --space skills/fidune-studio/starters/space skills/fidune-studio/starters/tip-calculator
 ```
 
-(thay starter bằng thư mục của bạn). Nó sửa mọi lỗi bị từ chối cho đến khi script in ra
+(thay starter bằng thư mục của bạn; với skill đã cài, script là
+`~/.claude/skills/fidune-studio/scripts/check.sh`). Nó sửa mọi lỗi bị từ chối cho đến khi script in ra
 `CHECKS PASSED (local only; nothing was uploaded, submitted or published)`. Rồi nó giao thư mục cho bạn kèm ghi chú
 về những gì nó đã giả định.
 
@@ -195,13 +204,13 @@ bất cứ lúc nào trong Connected builders, và nó dừng ngay.
 
 ## C. Dòng lệnh
 
-Dùng cách này khi trợ lý không dùng được connector, hoặc khi bạn muốn tự làm. Chạy các lệnh trong thư mục
-`fidune-agents` ở bước 0.
+Dùng cách này khi trợ lý không dùng được connector, hoặc khi bạn muốn tự làm. Với lệnh từ bước 0, gõ
+`fidune-agents …` ở bất cứ đâu.
 
 ### C1. Cài đặt
 
-Không cần cài gì cho bước kiểm tra: `python3 -m fidune_agents …` chạy được ngay trong bản clone. Nếu muốn dùng lệnh
-ngắn `fidune-agents …` ở bất cứ đâu, cài vào một môi trường Python:
+Bước 0 đã cài. Trong bản clone (Tự kiểm chứng), `python3 -m fidune_agents …` chạy được mà không cần cài gì. Để đặt
+lệnh ngắn vào một môi trường Python của riêng bạn thay cho pipx:
 
 ```bash
 python3 -m venv ~/.fidune-venv
@@ -209,10 +218,10 @@ python3 -m venv ~/.fidune-venv
 ~/.fidune-venv/bin/fidune-agents validate skills/fidune-studio/starters/tip-calculator/bundle
 ```
 
-Phần còn lại dùng `python3 -m fidune_agents`; `fidune-agents` là cùng một chương trình. Lệnh đã cài chạy được mọi
-bước kiểm tra trong hướng dẫn này và trong skill. Chỉ các bước kiểm tra của chính repository chạy trong bản clone
-(`vectors`, `parity`, `rules`, `catalogue`, và `suite` không kèm package); khi chạy từ bản cài, chúng dừng với mã
-thoát 2 và nói rõ lý do.
+Phần còn lại viết `python3 -m fidune_agents` (trong bản clone); với pipx, gõ `fidune-agents` thay vào. Đó là cùng
+một chương trình. Lệnh đã cài chạy được mọi bước kiểm tra trong hướng dẫn này và trong skill. Chỉ các bước kiểm tra
+của chính repository chạy trong bản clone (`vectors`, `parity`, `rules`, `catalogue`, và `suite` không kèm package);
+khi chạy từ bản cài, chúng dừng với mã thoát 2 và nói rõ lý do.
 
 ### C2. Không bắt buộc: kiểm tra, xem thử và đóng gói riêng từng bước (không cần mạng)
 
@@ -359,7 +368,7 @@ Mỗi lần từ chối đều ghi mã quy tắc, và `push` thêm trang giải 
 ```
 Step 2 of 4 failed: 1 problem(s); fix them and run push again. Nothing was uploaded.
   - [SPC-27.storage] tip.js: 'localStorage': browser storage (save progress through the SDK)
-      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.6.2/spec/hosted.md (look for SPC-27.storage)
+      how to fix: https://github.com/Bee-labs-org/fidune-agents/blob/skill-v3.7.1/spec/hosted.md (look for SPC-27.storage)
 ```
 
 | Quy tắc | Vì sao | Cách sửa |
