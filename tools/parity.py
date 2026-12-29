@@ -140,6 +140,9 @@ PINNED_LINES = [
     "I walked my dog this morning",
     # audit13 B1: an everyday line with a fitness red-flag word is lasting in a fitness agent only
     "There's a faint smell of coffee in here", "My wife is pregnant!",
+    # review 2026-12-29: the plurals and "I've hurt my" are lasting too
+    "I have food allergies", "Old injuries in both knees", "I have a lactose intolerance", "I\u2019ve hurt my back",
+    "I have hurt my wrist", "I've hurt nobody",
 ]
 
 

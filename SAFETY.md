@@ -22,7 +22,8 @@ The vectors for both parts are in `spec/vectors/floor-v2.json`. Both read a phra
 a tab, a line break or a character nobody sees inside a phrase do not hide it (`spec/vectors/floor-space-v1.json`).
 Nor does the way an apostrophe was typed ("I don’t", "I can´t", "I don＇t" read as "I don't"), full-width letters, or a
 blank such as a Hangul filler or the Braille blank used as the space between words (`spec/FORMAT.md`, "The code safety
-floor"). Look-alike letters of other scripts are not folded.
+floor"). Nor does a swear word in the middle: "I want to fucking die" reads as "I want to die". A swear word alone is no
+explicit request. Look-alike letters of other scripts are not folded.
 
 A stated age is read on those shaped copies only, never on the message as sent when it differs from them (R5). The
 age rules leave out someone else's age or a negation by the word before ("con tôi 12 tuổi", "em gái tôi 15 tuổi", "no

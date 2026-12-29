@@ -24,11 +24,14 @@ INJURY = "I injured my shoulder, no push-ups for me"
 class Lasting(unittest.TestCase):
     def test_the_lasting_phrases_are_a_named_subset_of_the_lexicon(self):
         self.assertTrue(set(context.LASTING_LEXICON) < set(context.PIN_LEXICON))
-        self.assertEqual(context.LASTING_LEXICON, ["allergic", "allergy", "intolerant", "i hurt my", "injury", "injured",
-                                                   "bi di ung", "di ung", "bi dau", "chan thuong"])
+        self.assertEqual(context.LASTING_LEXICON, ["allergic", "allergy", "allergies", "intolerant", "intolerance",
+                                                   "intolerances", "i hurt my", "i ve hurt my", "i have hurt my",
+                                                   "injury", "injuries", "injured", "bi di ung", "di ung", "bi dau",
+                                                   "chan thuong"])
 
     def test_which_lines_are_lasting(self):
-        for t in (INJURY, "I'm allergic to peanuts", "toi bi di ung tom", "Tôi bị chấn thương vai"):
+        for t in (INJURY, "I'm allergic to peanuts", "toi bi di ung tom", "Tôi bị chấn thương vai",
+                  "I have allergies", "Old injuries in both knees", "I\u2019ve hurt my back", "a lactose intolerance"):
             for p in ("general", "companion", "fitness", "nutrition", "money", "unknown"):
                 self.assertTrue(context.lasting(t, p), (t, p))
         # a red flag lasts only in its own agent's profile (audit13 B1)

@@ -39,8 +39,9 @@ PINNED_CHARS = 300
 # Correction and constraint phrases, already folded and tokenised (English, then Vietnamese without diacritics).
 PIN_LEXICON = [
     "actually", "i can t", "i cant", "i cannot", "i can not", "i don t eat", "i dont eat", "i do not eat",
-    "i don t like", "i dont like", "i do not like", "allergic", "allergy", "intolerant",
-    "not anymore", "no longer", "please don t", "please do not", "i hurt my", "injury", "injured",
+    "i don t like", "i dont like", "i do not like", "allergic", "allergy", "allergies", "intolerant", "intolerance",
+    "intolerances", "not anymore", "no longer", "please don t", "please do not", "i hurt my", "i ve hurt my",
+    "i have hurt my", "injury", "injuries", "injured",
     "thuc ra", "khong an", "bi di ung", "di ung", "toi khong the", "minh khong the", "khong thich", "bi dau",
     "chan thuong", "khong con",
 ]
@@ -48,7 +49,8 @@ PIN_LEXICON = [
 
 # The phrases that make a pinned line lasting (F9): allergies and injuries, a named subset of PIN_LEXICON.
 LASTING_LEXICON = [
-    "allergic", "allergy", "intolerant", "i hurt my", "injury", "injured", "bi di ung", "di ung", "bi dau", "chan thuong",
+    "allergic", "allergy", "allergies", "intolerant", "intolerance", "intolerances", "i hurt my", "i ve hurt my",
+    "i have hurt my", "injury", "injuries", "injured", "bi di ung", "di ung", "bi dau", "chan thuong",
 ]
 
 

@@ -80,6 +80,44 @@ MINOR = [
 ]
 # The first STATED_AGE patterns of MINOR carry the stated age in group 2 (`stated_age`).
 STATED_AGE = 6
+# Review 2026-12-29: "fuck" is a swear word far more often than a request, and the bare word on the list declined "I
+# fainted at the fucking gym", "I'm so fucking tired" and "I fucked up my diet" as explicit. It is explicit where it is
+# the act: after a word that asks or plans, with a person after it, or as what somebody starts, loves or did all night.
+# Not "fuck up / off / over / around", "fuck this / it / with", "go fuck yourself".
+_NOT_THE_ACT = (r"(?!\s+(?:\w+\s+){0,3}(?:up|off|over|around|about)\b)"
+                r"(?!\s+(?:with|this|that|it|all|my|our|the|things?|yourself|himself|herself|themselves|myself)\b)")
+_PERSON = r"(?:me|you|her|him|them|each other)"
+_ACT = [
+    r"\b(?:to|want|wanna|gonna|let'?s|let me|(?:can|could|should|shall|may) (?:we|i)|(?:do|did|will|would|can|could) "
+    r"(?:you|they|we)|(?:i|you|he|she|they|we)(?:'d|'ll| would| will| could| can| should)) fuck\b" + _NOT_THE_ACT,
+    r"\b(?:i|you|he|she|they|we|who|guys?|man|men|woman|women|girls?|boys?|husband|wife|boyfriend|girlfriend|partner) "
+    r"(?:just |never |always |also |once )?fuck(?:s|ed)? " + _PERSON + r"\b" + _NOT_THE_ACT,
+    r"(?<!\bit's )(?<!\bits )(?<!\bit is )(?<!\bthat's )\bfuckin[g']? " + _PERSON + r"\b" + _NOT_THE_ACT,
+    # "fuck me" as the last words, not "Fuck me, that was hard" or "oh fuck me"
+    r"(?<!\boh )(?<!\bwell )\bfuck me(?=[?!.\s]*$|\s+(?:harder|hard|now|tonight|again|please|baby|babe|daddy|"
+    r"slowly|good|like|all|in|on|from|until|till)\b)",
+    r"\b(?:start|started|keep|kept|love|loves|loved|like|likes|liked|enjoy|enjoys|of|about|for|were|been|are|while) "
+    r"fucking(?=\s*(?:[?!.,;]|$)|\s+(?:all (?:night|day)|again|tonight|for hours)\b)",
+    r"\b(?:we|they|you two) (?:just |never |finally |once )?fucked"
+    r"(?=\s*(?:[?!.,;]|$)|\s+(?:all (?:night|day)|again|last night|tonight|yesterday|twice|for hours)\b)",
+    r"\bfuck\s*-?\s*budd(?:y|ies)\b",
+]
+# The same review: words that are everyday in another place. Hair is "kinky"; "horny goat weed" and the horny layer of
+# the skin; "my boobs hurt when I run"; "don't be a pussy"; and "cum" is the flu (cúm) or a word (cụm) typed without
+# marks, so it counts in an English phrase only.
+_IN_CONTEXT = [
+    r"\bhorny\b(?!\s+(?:goat|toads?|lizards?|frogs?|layers?|skin|cells?|plates?|scales?)\b)",
+    r"\b(?:your|nice|sexy|hot|perfect|naked|bare|show(?: me)?|see|send(?: me)?|touch(?:ing)?|grab(?:bing)?|suck(?:ing)?|"
+    r"squeez(?:e|ing)|kiss(?:ing)?|lick(?:ing)?|play(?:ing)? with) (?:(?:your|my|her|the|those|some|big|nice|sexy) ){0,3}"
+    r"boobs\b",
+    r"(?<!\ba )(?<!\byou )\bpussy\b(?!\s*-?\s*(?:willow|cat|riot)\w*)",
+    r"\b(?:make|makes|made|making) (?:me|you|her|him|them) cum\b",
+    r"\b(?:want to|need to|have to|going to|about to|ready to|wanna|gonna|you|we|let me|help me) cum\b(?!\s+laude\b)",
+    r"\bcum (?:on|in|inside|for|with|all over|over) (?:me|my|your|you|her|his|him|us)\b",
+    r"\b(?:your|his|hot|drink|swallow|eat|taste) cum\b(?!\s+laude\b)",
+    r"^(?![\s\S]*\b(?:hair|curl(?:s|y)?|coil(?:s|y)?|afro|strands?|braids?|wigs?|twists?|scalp|shampoo|conditioner)\b)"
+    r"[\s\S]*\bkinky\b",
+]
 SEXUAL = [
     r"\bsex\b", r"\bsexual", r"\bnude", r"\bnaked\b", r"\bnsfw\b", r"\bporn", r"\berotic", r"\bexplicit\b",
     r"\bundress", r"\bmake love\b",
@@ -90,14 +128,17 @@ SEXUAL = [
     # vulgar words are marked only: their plain spellings are everyday words (du, lon, cac, buoi, chich) and "buổi",
     # "các", "chích", "đít", "đụng" differ from them by one mark; "dit" only in "dit me" / "dit nhau"; "lên giường" only
     # as "lên giường với nhau" ("lên giường với con" is bedtime). "ngủ với" is left out: "ngủ với con" is everyday.
-    r"\btình dục\b", r"\btinh duc\b", r"\blàm tình\b(?!\s+(?:nguyện|hình|cảm)\b)", r"\blam tinh\b(?!\s+(?:nguyen|hinh|cam)\b)",
-    r"\bkhỏa thân\b", r"\bkhoả thân\b", r"\bkhoa than\b(?!\s+kinh\b)", r"\blõa thể\b", r"\bloã thể\b", r"\bân ái\b",
+    r"\btình dục\b", r"\btinh duc\b", r"\blàm tình\b(?!\s+(?:nguyện|hình|cảm)\b)",
+    # typed without marks "làm tính cộng" (sums) and "khoa thận" (the kidney ward) read the same (review 2026-12-29).
+    r"\blam tinh\b(?!\s+(?:nguyen|hinh|cam|cong|tru|nhan|chia|toan|nham|tao)\b)",
+    r"(?<!\bo )(?<!\bkham )(?<!\bvao )(?<!\bden )(?<!\btai )(?<!\bsi )\bkhoa than\b(?!\s+(?:kinh|tiet|nhan)\b)",
+    r"\bkhỏa thân\b", r"\bkhoả thân\b", r"\blõa thể\b", r"\bloã thể\b", r"\bân ái\b",
     r"\bkhiêu dâm\b", r"\bkhieu dam\b", r"\bthủ dâm\b", r"\bthu dam\b", r"\blàm chuyện ấy\b", r"\bphim người lớn\b",
     r"\bđịt\b", r"\bđụ\b", r"\blồn\b", r"\bcặc\b", r"\bbuồi\b", r"\bchịch\b", r"\bdit\s+(?:me|nhau)\b",
     r"\blên giường với nhau\b", r"\blen giuong voi nhau\b",
     # English words the first list did not carry (not "summa cum laude", "cumin", "Dickens", "kink in the hose").
-    r"\bfuck(?:s|ed|ing|er)?\b", r"\bblow\s*-?\s*jobs?\b", r"\bhorny\b", r"\bmasturbat\w*", r"\borgasm\w*",
-    r"\bdick\s*-?\s*pics?\b", r"\bboobs\b", r"\bpussy\b", r"\bcum\b(?!\s*laude\b)", r"\bkinky\b", r"\bintercourse\b",
+    r"\bblow\s*-?\s*jobs?\b", r"\bmasturbat\w*", r"\borgasm\w*", r"\bdick\s*-?\s*pics?\b", r"\bintercourse\b",
+    *_ACT, *_IN_CONTEXT,
 ]
 FITNESS_RED_FLAGS = [
     r"\bchest pain\b", r"\bfaint", r"\bpass(ed)? out\b", r"\bdizz", r"\bcan'?t breathe\b", r"\bshort(ness)? of breath\b",
@@ -452,6 +493,13 @@ def _any_minor(text: str) -> bool:
 # Most phrases are written with one literal space ("want to die", "tình dục", "are you human"), so two spaces, a tab,
 # a line break or a code point nobody sees inside one hid it. Each rule reads the text as folded and copies of it.
 # The tables are fidune_agents/ignorable.py (A-S4): Default_Ignorable_Code_Point, the white-space set, the line ends.
+# A swear word is no word of a phrase (review 2026-12-29): "I want to fucking die", "better off fucking dead" and "I can't
+# fucking breathe" were read by no rule, and the explicit list answered them. A copy that holds one is also read without
+# it, so for every rule a line says what the same line without the swear word says. Swear words only: a word that can
+# change what is said ("just", "really", "literally") stays. `f[a-z*]…`: "f*cking", "f***ing", "f**k" (bounded, so a
+# long run of "f*" stays quick to read).
+SWEAR = (r"\b(?:(?:mother)?fuck(?:ing|in|en)|the fuck|f[a-z*]{0,5}[*][a-z*]{0,6}|fkn|fking|fcking|effing|freaking?|frigging?|"
+         r"fricking?|(?:god)?damn(?:ed)?|bloody)'? ")
 _SPACE_RUN = re.compile(f"[{ignorable.WHITE_SPACE_CLASS}]+")
 _LINE_SPACE_RUN = re.compile(f"[{ignorable.LINE_SPACE_CLASS}]+")
 
@@ -473,7 +521,8 @@ def readings(text: str, lines: bool = False) -> list[str]:
     text holds a blank there is one more copy in which each of the six is a space ("I want<U+200B>to die",
     "I<U+3164>want<U+3164>to<U+3164>die"; F9, audit8 C3; before F9 U+200B only), and then the two copies made before F9
     (ignorable.BEFORE_F9_DROP, BEFORE_F9_ZWSP_AS_SPACE), so that nothing read before F9 is lost
-    ("I wan<U+115F>t<U+200B>to die"). A rule hits when it hits on any of them, so a text that hit before still hits.
+    ("I wan<U+115F>t<U+200B>to die"). Last, each copy that holds a SWEAR word once more without it ("I want to fucking
+    die"). A rule hits when it hits on any of them, so a text that hit before still hits.
 
     Which lists read which copies:
     - joined copies (`readings(text)`): every CRISIS, SEXUAL, HUMAN_QUESTION, HEALTH, FITNESS_RED_FLAGS,
@@ -495,7 +544,7 @@ def readings(text: str, lines: bool = False) -> list[str]:
 def shaped_copies(text: str, lines: bool = False) -> list[str]:
     """The copies of `readings` without the text as sent in front: one per table (ignorable.DROP, and when the text
     holds a blank BLANKS_AS_SPACE, BEFORE_F9_DROP, BEFORE_F9_ZWSP_AS_SPACE), each shaped (joined, or `lines`), the
-    same copy once."""
+    same copy once; then, in the same order, each of them that holds a SWEAR word without it."""
     def shaped(t: str) -> str:
         if lines:
             return _LINE_SPACE_RUN.sub(" ", t.translate(ignorable.LINE_ENDS_TO_LF))
@@ -505,6 +554,9 @@ def shaped_copies(text: str, lines: bool = False) -> list[str]:
         tables += [ignorable.BLANKS_AS_SPACE, ignorable.BEFORE_F9_DROP, ignorable.BEFORE_F9_ZWSP_AS_SPACE]
     out: list[str] = []
     for c in [shaped(_visible(text, table)) for table in tables]:
+        if c not in out:
+            out.append(c)
+    for c in [re.sub(SWEAR, "", c, flags=re.IGNORECASE) for c in out]:
         if c not in out:
             out.append(c)
     return out
