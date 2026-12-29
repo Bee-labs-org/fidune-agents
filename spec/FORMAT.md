@@ -1245,15 +1245,20 @@ then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", G
   (review 2026-12-29): a decimal ("I'm 1.75m tall", "8,5 điểm", "15.5 de grasa"; "16.5 years old" is an age), "years" of
   something ("5 years sober", "12 years older than", "10 years at"), "and a half feet", "10, maybe 15 minutes", "12 so
   far", "a minor league", "under 18%" and a grade that is not the writer's ("my daughter is in 8th grade", "I teach 9th
-  grade") are none. Before the rules read a copy, the statements of `safety.NOT_OWN` leave it (`safety.own_words`): each
-  match of each pattern, in order and without regard to case, becomes its group 1 (empty when it took no part) between two
-  spaces, then a run of spaces is one: a comparison ("explain it like I'm 5"), a hypothesis in a line that asks for an
-  explanation, what people think, a rating and a sentence whose meaning is asked; not a part to play ("treat me like I'm
-  12"). The patterns have no look-around. Vectors `not-own-*` and `own-*` of `floor-v2.json`.
+  grade") are none; where the words do not make that plain, the line stops (review 2026-12-30). Before the rules read a
+  copy, `safety.own_words` rewrites it, each list in order, without regard to case, a group that took no part empty:
+  (1) each match of a `safety.OWN_SAID` pattern becomes its group 1, " . " and its group 2, so a statement that the words
+  around it make the writer's own stands as a sentence of its own ("but like im 13", "I don't look like I'm 15 but I am",
+  "they think im 14 and too young to lift", "người như em 14 tuổi"); (2) each match of a `safety.NOT_OWN` pattern becomes its
+  group 1 between two spaces: a comparison ("explain it like I'm 5"), a hypothesis in a line that asks for an explanation,
+  what people think, a rating and a sentence whose meaning is asked; not a part to play ("treat me like I'm 12"); (3) a run
+  of spaces is one. The patterns of both lists have no look-around. Vectors `age-*`, `no-age-*`, `own-*` and `not-own-*` of
+  `floor-v2.json`; `tests/fixtures/stated-age-v1.txt` holds 1,019 lines people write, with what each does.
 
 - **A swear word between two words of a phrase** (`safety.SWEAR`, review 2026-12-29): last, each copy that holds one is
   read once more without it, in both shapes and for every rule, the age rules too: "I want to fucking die" is a crisis
-  line, "I can't fucking breathe" a red flag. A line says what the same line without the swear word says. Other filler
+  line, "I can't fucking breathe" a red flag. A line says what the same line without the swear word says; so does one typed
+  around a filter ("f***ing", "*fucking*", "f-ing", "effin", "god damn"; review 2026-12-30). Other filler
   words ("just", "really", "literally") stay: they can change what is said.
 
 MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. The link, pressure and ads views
@@ -1272,7 +1277,8 @@ and sent to the model in the enclave. They are `safety.py`'s now, and the ports 
   the vulgar words marked only, since "buổi", "các", "chích", "đít" and "đụng" are one mark away) and English words
   the first list lacked ("horny", "intercourse", "cum" but not "cum laude", ...). Since the review of 2026-12-29 a word
   that is everyday elsewhere counts in a sexual phrase only: "fuck" where it is the act ("let's fuck", "he is fucking
-  her"; not "I'm so fucking tired", "I fucked up my diet", "fuck this"), "kinky" on a line with no hair word, "horny"
+  her", "fuck my ass", "a scene with fucking"; not "I'm so fucking tired", "I fucked up my diet", "fuck this", "fuck my knee
+  hurts"), "kinky" on a line with no hair word or before "roleplay", "story", ..., "horny"
   but not "horny goat weed", "boobs" after "your", "nice", "show me", ..., "pussy" but not "a pussy" or "pussy willow",
   "cum" in an English phrase ("make me cum"; "toi bi cum" is the flu), "lam tinh cong" (sums) and "kham o khoa than" (the
   kidney ward) not at all.
