@@ -14,6 +14,9 @@ from pathlib import Path
 from fidune_agents import hosted
 from tools.hosted_vectors import decode_files
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "hosted-network-v1.json"
 LAYERS = {"scan", "csp-connect-src", "csp-img-src", "csp-script-src", "rule-list", "navigation", "peer-removed",
@@ -55,8 +58,7 @@ class HostedNetworkFile(unittest.TestCase):
         self.assertTrue(any(not c["expect"]["problems"] for c in doc()["cases"]), "the misses are written down")
 
     def test_vectors_command_writes_this_file(self):
-        out = subprocess.run([sys.executable, "-m", "fidune_agents", "vectors", "--check"], cwd=ROOT,
-                             capture_output=True, text=True)
+        out = checks_once.command("vectors", "--check")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 

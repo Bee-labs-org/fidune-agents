@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -17,6 +16,9 @@ from tools import floor_vectors
 from fidune_agents.models import Reply
 from fidune_agents.runtime import Session
 from fidune_agents.state import Store
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 V2 = ROOT / "spec" / "vectors" / "floor-v2.json"
@@ -52,8 +54,7 @@ class FloorV2File(unittest.TestCase):
             self.assertTrue(any(w == [kind] for _, _, w, _ in floor_vectors.V2_REPLY), kind)
 
     def test_vectors_command_writes_this_file(self):
-        out = subprocess.run([sys.executable, "-m", "fidune_agents", "vectors", "--check"], cwd=ROOT,
-                             capture_output=True, text=True)
+        out = checks_once.command("vectors", "--check")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 

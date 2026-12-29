@@ -18,10 +18,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 
 from fidune_agents import package, report  # noqa: E402
-from tools import report_vectors, vectors
+from tools import report_vectors
 from fidune_agents.cli import main  # noqa: E402
+import checks_once  # noqa: E402
 
 AGENTS = ROOT / "agents"
 GOLDEN = ROOT / "tests" / "golden" / "submit-output.json"
@@ -455,7 +457,7 @@ class Vectors(unittest.TestCase):
             self.assertEqual(exp["cases"][rel]["parityBundle"], doc["package"]["id"])
 
     def test_vectors_are_written_by_build_and_listed_in_sha256sums(self):
-        files = vectors.build()
+        files = checks_once.vector_files()
         sums = files["SHA256SUMS"].decode()
         for rel in files:
             if rel.startswith("scenario-report-v1/"):

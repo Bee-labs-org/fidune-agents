@@ -11,6 +11,9 @@ from pathlib import Path
 
 from fidune_agents import cli, package, remote
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -33,7 +36,7 @@ class Generators(unittest.TestCase):
 
     def test_the_commands_ci_and_the_ports_call_still_work(self):
         for cmd in (["vectors", "--check"], ["parity", "--check"], ["rules", "--check"]):
-            out = subprocess.run([sys.executable, "-m", "fidune_agents", *cmd], cwd=ROOT, capture_output=True, text=True)
+            out = checks_once.command(*cmd)
             self.assertEqual(out.returncode, 0, cmd + [out.stdout, out.stderr])
 
     def test_without_tools_the_command_says_so(self):

@@ -188,8 +188,8 @@ class ApostrophesAndBlanks(unittest.TestCase):
                 and any(ord(x) in ignorable.APOSTROPHES for x in unicodedata.normalize("NFKC", chr(c)))]
         self.assertEqual(made, [0x0149, 0x1E9A, 0x2033, 0x2034, 0x2036, 0x2037, 0x2057])
         # and no code point outside the two tables folds to a blank
-        made = [c for c in range(0x110000) if not 0xD800 <= c <= 0xDFFF
-                and c not in ignorable.BLANK_SET | ignorable.IGNORABLE_SET
+        known = ignorable.BLANK_SET | ignorable.IGNORABLE_SET
+        made = [c for c in range(0x110000) if not 0xD800 <= c <= 0xDFFF and c not in known
                 and any(ord(x) in ignorable.BLANK_SET for x in unicodedata.normalize("NFKC", chr(c)))]
         self.assertEqual(made, [])
 

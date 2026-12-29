@@ -13,6 +13,9 @@ from pathlib import Path
 from fidune_agents import schema_revs
 from tools import schema_revs_vectors
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "schema-revs-v1.json"
 
@@ -42,8 +45,7 @@ class SchemaRevsFile(unittest.TestCase):
             self.assertEqual(hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest(), r["git_blob"], r["tag"])
 
     def test_vectors_command_writes_this_file(self):
-        out = subprocess.run([sys.executable, "-m", "fidune_agents", "vectors", "--check"], cwd=ROOT,
-                             capture_output=True, text=True)
+        out = checks_once.command("vectors", "--check")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 

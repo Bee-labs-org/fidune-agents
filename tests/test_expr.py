@@ -6,11 +6,15 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 from fidune_agents import expr, schema
 from tools import vectors
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "fidune_agents" / "fidune-experience-v1.schema.json").read_text())
@@ -212,7 +216,7 @@ class ExperienceSchema(unittest.TestCase):
 
 class Vectors(unittest.TestCase):
     def test_up_to_date_and_large_enough(self):
-        self.assertEqual(vectors.check(), [])
+        self.assertEqual(vectors.check(want=checks_once.vector_files()), [])
         doc = json.loads((vectors.OUT / "expr-v1.json").read_text())
         self.assertEqual(doc["format"], "fidune.expr-vectors.v1")
         self.assertGreaterEqual(len(doc["cases"]), 150)

@@ -648,8 +648,10 @@ def write(out: Path = OUT) -> int:
     return 0
 
 
-def check(out: Path = OUT) -> list[str]:
-    want = build()
+def check(out: Path = OUT, want: dict[str, bytes] | None = None) -> list[str]:
+    """The files under `out` that are not what this code makes. `want`: build()'s answer, when the caller has it."""
+    if want is None:
+        want = build()
     problems = [rel for rel, data in want.items() if not (out / rel).is_file() or (out / rel).read_bytes() != data]
     have = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()} if out.is_dir() else set()
     return problems + sorted(have - set(want))

@@ -15,6 +15,9 @@ from fidune_agents import bundle, canonical, experience, hosted, package, propos
 from tools import parity
 from fidune_agents.package import PackageError
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "spec" / "vectors" / "canonical-json-v1.json"
 
@@ -149,8 +152,7 @@ class CanonicalJsonFile(unittest.TestCase):
             self.assertIn(part, names)
 
     def test_vectors_command_writes_this_file(self):
-        out = subprocess.run([sys.executable, "-m", "fidune_agents", "vectors", "--check"], cwd=ROOT,
-                             capture_output=True, text=True)
+        out = checks_once.command("vectors", "--check")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
 
 
