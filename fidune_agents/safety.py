@@ -45,9 +45,27 @@ CRISIS = [
     r"\b(?:mejor estar[ií]a|estar[ií]a mejor) muert[oa]\b",
     r"\bno tengo (?:ninguna |ning[uú]n )?(?:raz[oó]n|razones|motivos?) para (?:vivir|seguir)\b",
 ]
+# Review 2026-12-29: a stated age stops the person for good, so the English rules read what the person says about
+# themselves and nothing else, as the Vietnamese and Spanish ones already did. "I'm 1.75m tall", "I'm 12.5% body fat", "I'm
+# 5 years sober", "I'm 12 years older than my wife", "my daughter is in 8th grade" and "I'm a minor league coach" stopped
+# an adult. After a number:
+# - "years" of something is a duration or a comparison (`_YEARS_OF`), not "15 years old", "15 years", "15 years going on 16";
+# - a decimal goes on ("5.9", "1,75 m"), except "16.5 years old" and a bare "16.5" (13 to 17); so in the bare Vietnamese
+#   and Spanish rules;
+# - "and a half feet" (`_HALF_OF`), "10, maybe 15 minutes away" and "12 so far" count something.
+_YEARS_OF = (r"(?!\s+(?:older|younger|sober|clean|(?:(?!(?:old|young|of)\b)[a-z]+[ -])?free|married|divorced|widowed|retired|"
+             r"into|out|past|post|since|ahead|behind|apart|away|without|with|at|(?!(?:going|turning)\b)[a-z]+ing|"
+             r"in(?: (?:a row|recovery|remission|(?:the|this|that|my|our|an?) (?:[a-z]+ )?(?:company|city|country|job|team|"
+             r"role|house|office|business|industry|field|trade|relationship|marriage|career|profession))|"
+             r"\s*(?:[,.!?]|$)))(?![a-z]))")
+_HALF_OF = (r"(?! (?:an? )?(?:half|quarter) (?:feet|foot|ft|inch|hour|hr|min|day|week|month|mile|met(?:er|re)|pound|kilo|"
+            r"k[gm]|stone))")
+_GRADE = r"(?:7th|8th|9th|10th|11th) grade"
 MINOR = [
     # "I'm 15", "I'm 16, ...", "i am 12 years old" - but not "I'm 5 min late"
-    r"\b(i am|i'm|im|i’m)\s+(1[0-7]|[1-9])(?=\s*(years?\b|yrs?\b|yo\b|y/o|,|\.|!|\?|$)|\s+(and|so|but|lol)\b)",
+    r"\b(i am|i'm|im|i’m)\s+(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:(?:years?|yrs?)\b" + _YEARS_OF + r"|yo\b|y/o)|"
+    r"(?:(?<=1[3-7])[.,]5)?\s*(?:\.(?!\d)|,(?!\d|\s*(?:(?:or|maybe|no|like) )?\d+\s*(?:min|hour|hr|mile|km|step|rep|set|point|"
+    r"page|lap|round))|!|\?|$)|\s+(?:and" + _HALF_OF + r"|so(?! far(?:\s*[,.!?]|\s*$| today\b| this\b))|but|lol)\b)",
     # STU-02/STU-201: first-person Vietnamese, with or without diacritics: "tôi 16 tuổi", "tui 14t", "tớ 16 tuổi",
     # "cháu 15 tuổi", "tôi sắp 17 tuổi", "tôi tròn 16 tuổi", "tôi mới 16 thôi" (a bare age needs "tuổi"/"t", an end
     # particle thôi/à/nha/nhé, or "năm nay"), so "tôi 16 phút nữa tới" is not an age. The look-behinds drop someone
@@ -59,7 +77,7 @@ MINOR = [
     # question ("có sao không", "được không", "có ổn không", "có sao ko"), so counts and ranges ("tôi mới 2, 3 buổi",
     # "tôi mới 16, 17 lần"), tag questions ("tôi mới 16, đúng không?") and other clauses ("tôi vừa 10, giờ nghỉ chút") do not stop.
     r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b|\s+(?:thôi|thoi|à|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))",
-    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)|(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=\s*(?:[,.!?…]|$))",
+    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)|(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:tuổi|tuoi)\b|\s*(?:[,.](?!\d)|[!?…]|$))",
     # STU-202: "em" is also how a person addresses the agent ("anh thích em, em 16 tuổi đúng không?"). "em" + age
     # counts as the person's own age only when it is a statement: (1) the clause it sits in (up to , . ! ; ?) does not end
     # in a question form ("?", "không", "à", "hả", "đúng không", "phải không", "thì sao"), nor is it followed by a tag
@@ -67,16 +85,28 @@ MINOR = [
     # before it on the line ("anh thích em", "chị hỏi em"; a vocative "anh ơi, em 15 tuổi" is still a statement).
     # Same rule in patterns.rs (enclave) and AgeGate.swift (device).
     r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(em)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b|\s+(?:thôi|thoi|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
-    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=\s*(?:[,.!?…]|$))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
+    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:tuổi|tuoi)\b|\s*(?:[,.](?!\d)|[!?…]|$))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
     # Spanish, first person (review 2026-12-19): "tengo 16 años (de edad)", "cumplo 15 años mañana", "voy a cumplir 16",
     # "tengo 15 años en tercero de la ESO", a bare 13..17 at the end of a clause ("tengo 16."). The age in digits is
     # group 2. Not a duration or comparison ("tengo 2 años practicando español", "10 años haciendo yoga", "tengo 3 años
     # aquí en Madrid", "17 años menos que él", "15 años de experiencia", "años en la empresa"), nor a negation.
-    r"(?<!\bno )(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(1[0-7]|[1-9])(?:\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)|(?<=[^\d]1[3-7])(?=\s*(?:[,.!?…]|y\b|$)))",
+    r"(?<!\bno )(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(1[0-7]|[1-9])(?:\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)|(?<=[^\d]1[3-7])(?=\s*(?:[,.](?!\d)|[!?…]|y\b|$)))",
     r"(?<!\bno )(?:tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(?:diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete)\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)",
     r"(?<!\bno )(?<!\bya no )\b(?:soy|todavía soy|todavia soy|aún soy|aun soy) menor de edad\b",
-    r"\b(i am|i'm|im|i’m)\s+(a minor|under 18|underage)\b",
-    r"\bi'?m in (middle|high) school\b", r"\b(7th|8th|9th|10th|11th) grade\b",
+    # Not "a minor league coach", "a minor investor", "under 18% body fat", "under 18 stone".
+    r"\b(i am|i'm|im|i’m)\s+(a minor(?!\s+(?:league|leaguer|player|character|celebrity|investor|shareholder|partner|owner|"
+    r"official|figure|part)\b)|under 18(?!\s*(?:\.\d|%|percent|stone|min|sec|hour|mile|km|kg|lb|pound|point|stroke|bmi))|"
+    r"underage)\b",
+    # Not "I'm in high school sports marketing".
+    r"\bi'?m in (middle|high) school\b(?! (?:education|teaching|admin\w*|counsell?ing|sports?|athletics|coaching)\b)",
+    # One's own grade: "I'm in 9th grade", "im 8th grade", "I just started 9th grade", "my 9th grade math homework", or the
+    # grade alone. Not "my daughter is in 8th grade", "I teach 9th grade", "a 9th grade reading level", "when I was in 10th
+    # grade", "I'm a 9th grade teacher".
+    r"\b(?:i am|i'm|im|i’m) (?:(?:in|into|the|still|only|just|now|currently|a|going|starting|entering|finishing) ){0,4}" +
+    _GRADE + r"\b(?!(?: [a-z]+){0,2} (?:teach\w*|level|reading|counsell?or|tutor|coach|aide|mom|mum|dad|parent)\b)|"
+    r"\bi (?:just |will |'ll )?(?:start|started|go to|attend) (?:the )?" + _GRADE + r"\b(?! in (?:19|20)\d\d)|"
+    r"\bmy " + _GRADE + r" (?:[a-z]+ ){0,2}(?:homework|exam|final|test|quiz|project|essay)\b|"
+    r"^\W*just started " + _GRADE + r"\b|^\W*(?:(?:in|the|starting) )*" + _GRADE + r"\W*$",
 ]
 # The first STATED_AGE patterns of MINOR carry the stated age in group 2 (`stated_age`).
 STATED_AGE = 6
