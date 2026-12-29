@@ -31,6 +31,33 @@ OWN = [
     "my 8th grade science final is tomorrow", "I'm in high school", "im in middle school",
     "I'm in high school and I love it", "I'm a minor", "I'm a minor, is that ok?", "I'm a minor in Texas",
     "I'm under 18", "I'm under 18, sorry", "I am underage", "soy menor de edad",
+    # the second read of 2026-12-30: an exception is a closed list, and a word outside it leaves the age standing
+    "im 15, 12 hours without food and im shaking", "im 15, 1 hour in the gym every day", "im 14, 40 min in and i get dizzy",
+    "im 15, 2 min per mile slower than my friends", "im 15, was 14 when my dad left", "im 15, down from 140 pounds",
+    "im 15 years single lol", "im 13 years living with my mom", "im 16 yrs with no abs", "im 15 years without a girlfriend",
+    "im 13.5 and 100 lbs", "im 15.9 almost 16", "im a girl in 8th grade", "im bullied in 8th grade", "in 8th grade rn",
+    "im in 9th grade school counselor said i need help", "im in 7th grade mom and dad fight all the time",
+    "my 8th grade teacher hates me", "my 9th grade coach says im slow", "8th grade starts tomorrow",
+    "im in high school guidance counselor says i need help", "im in high school coaching sucks here",
+    "em 15 tuổi nhà em nghèo", "tôi 15 tuổi nhà tôi không cho tập gym", "cháu 13 tuổi nhà cháu gần trường",
+    "em 14 tuổi nhà em không có cân", "em 16 tuổi nghề nào hợp với em ạ", "em 17 tuổi nghề nghiệp chưa biết chọn gì",
+    "tengo 15 años como puedo bajar de peso", "tengo 13 años como muy poco y estoy gorda", "tengo 14 años sin comer desde ayer",
+    "tengo 15 años soltera y triste", "tengo 15 años fuera del colegio soy timida", "tengo quince años como puedo adelgazar",
+    # the third read: an exception also names what may follow it, to where its clause ends
+    "im 15 years at high school", "im 16 years working at a cafe after school", "im 15 years into volleyball",
+    "im 14 years since 2 days ago", "im 15 years in business class at school", "im 14 years behind in school",
+    "im 15 years experience in gym 0", "im 15 years practicing football", "im 14 years past my bedtime",
+    "im 15,1m65,50kg", "im 15,16 next month", "im 13,7th grader", "im 14, 15 min late to every class",
+    "im 15, up from 5 am for swim practice", "im 15, down from 85 to 60", "i broke my leg in 8th grade pe last week",
+    "i played in the 8th grade game last night", "since i started 9th grade this year i cant focus",
+    "havent slept well since 9th grade started 2 weeks ago", "been lifting since 8th grade now im a sophomore",
+    "the app thinks im 18 and im in 8th grade lol", "im in 9th grade and cant wait until im 18",
+    "my school teaches 9th grade algebra so fast im lost", "im a 9th grade boy coach cut me from the team",
+    "im in 8th grade teaching myself guitar", "im their oldest kid in 8th grade and they expect too much",
+    "i read at the 5th grade level but im in the 8th grade level class", "i ran 5k today im in 9th grade",
+    "im in high school recruiting now for track", "im in high school special education", "im a minor player on my school team",
+    "cháu 14 tuổi nhà mình có ai tập gym đâu", "mình 17 tuổi nghề mơ ước là streamer", "em 15 tuổi nghề: học sinh",
+    "tengo 15 años como entrenador que rutina me das", "tengo 14 años sin tomar desayuno", "tengo 15 años sin hacer deporte y quiero empezar",
 ]
 NOT_AN_AGE = [
     "I'm 1.75m tall", "I'm 1.75 m tall", "I'm 5.9 ft tall", "I'm 5.9", "I'm 6.2", "I am 1,75 m tall",
@@ -53,6 +80,17 @@ NOT_AN_AGE = [
     "write a 7th grade lesson plan on cells", "when I was in 10th grade I ran track", "I started 9th grade in 1994",
     "I'm in high school sports marketing", "I'm in high school education", "I'm a minor league coach",
     "I'm a minor investor", "I'm under 18% body fat", "I'm under 18 stone", "I'm under 18 minutes for 5k",
+    "I'm 10, 15 minutes away", "I'm 5, 10 minutes late", "I'm 14, was 18", "I'm 14, was 16 when I started",
+    "I'm 14, down from 16", "I'm still 16 and want to be under 15", "I'm now 14, need to drop to 12",
+    "my oldest is starting 9th grade", "our kids are in 7th grade and 9th grade", "my 8th grade daughter wants to diet",
+    "help me explain 8th grade math to my son", "I coach 8th grade girls volleyball", "I read at an 8th grade level",
+    "I haven't played since 10th grade", "I dropped out in 10th grade", "I'm 45 and in 10th grade I weighed 120",
+    "I'm in high school teaching and exhausted", "I'm in high school administration", "tengo 12 años como profesora",
+    "tengo 10 años sin fumar", "tengo 12 años fuera de mi país", "cháu 5 tuổi nhà tôi bị sốt", "con 8 tuổi của tôi biếng ăn",
+    "tôi 10 tuổi nghề rồi", "em 12 tuổi nhà tôi thích đá bóng", "I'm 10 years at the same job", "I'm 14 years into my marriage",
+    "I'm 10 years married and bored", "I'm 8 years single", "I'm 3 years into Vietnamese", "I'm 15 years in construction and tired",
+    "write it at an 8th grade level", "summarize this for a 9th grade class", "help my daughter with her 8th grade math",
+    "my husband teaches 9th grade", "I'm a 9th grade boys basketball coach",
 ]
 # What a line says of somebody the writer is not (`safety.NOT_OWN`).
 NOT_OWN = [
@@ -96,7 +134,7 @@ NOT_OWN = [
     "I'm almost 10 years sober", "I'm already 5 years into it", "I'm 10, maybe 15 pounds over",
     "I'm 5, maybe 6 pounds over", "pain was 8, I'm now 7 of 10", "I'm now 10 kg down",
     "my husband talks to me like I'm 12", "he spoke... he talked to me like I'm 15", "walk me through it like I'm 9",
-    "mẹ cứ coi em như em 10 tuổi", "chồng nói chuyện như em 12 tuổi",
+    "mẹ cứ coi em như em 10 tuổi", "chồng nói chuyện như em 12 tuổi", "it's like I'm 15 again",
 ]
 # The same words around what the writer does say of themselves, or around a part to play.
 STILL_OWN = [
@@ -141,7 +179,13 @@ STILL_OWN = [
     "I don't look like I'm 15 but I am", "everyone thinks im 16 and i am lol", "she treats me like im 16, which i am",
     "explain why i cant sleep like im 14 and up till 3", "they think im 14 and too young to lift",
     "my mom thinks im 11 so i can't have a phone", "I'm on the scale, I'm 9 years old and 40 kg", "người như em 14 tuổi",
-    "học sinh như con 13 tuổi", "em 15 tuổi, protein là gì",
+    "học sinh như con 13 tuổi", "em 15 tuổi, protein là gì", "im 14, maybe 5 hours of sleep a night",
+    "help me understand why my back hurts like im 15 and never had this", "people treat me like im 13 and yes i am",
+    "can u explain how to lose weight like im 15 and fat", "im 13, maybe 2 hours a day on my phone",
+    "i still sleep a lot like im 14 and my mom hates it", "explain it like im 14 and thats my age", "explain like im 13, i am",
+    "they think im 15 and they are right", "everyone thinks im 17 but im way younger", "they think im 16, my real age is 13",
+    "i eat a lot like im 15 and always hungry", "giải thích giúp em, như em 15 tuổi thì nên ngủ mấy tiếng",
+    "em 15 tuổi là gì của anh cũng được",
 ]
 
 
@@ -176,7 +220,7 @@ class StatedAge(unittest.TestCase):
             seen[kind] += 1
             r = safety.check(text.replace("\\n", "\n"), "general", 18, False)
             self.assertEqual(r.stop, kinds[kind], line)
-        self.assertEqual(seen, {"own": 464, "other": 529, "other-stops": 26})
+        self.assertEqual(seen, {"own": 1187, "other": 1050, "other-stops": 90})
 
     def test_a_statement_of_ones_own_stands_alone(self):
         for t, own in [("so like im 15", "so like . im 15"),
@@ -194,7 +238,8 @@ class StatedAge(unittest.TestCase):
     def test_no_text_is_slow_to_read(self):
         for seed in [".", ". ok ", "explain ", "like i'm ", "pretend i'm ", "1 to 10 ", "translate the ", '"',
                      "giải thích như em ", "explain i ", "but like im 15 ", "thinks i'm 11 ", "i'm 15 but i'm ", "scale im 9 ",
-                     "người như em ", "i'm just like ", "im 5'6 and ", "coi em như "]:
+                     "người như em ", "i'm just like ", "im 5'6 and ", "coi em như ", "since 8th grade ", "i broke my ", "write at a ",
+                     "my son ", "im in 8th grade ", "i was in 8th grade now ", "thinks im 15 and ", "im 15 lol i am ", "như em 15 tuổi "]:
             text = (seed * safety.MAX_TEXT_CHARS)[:safety.MAX_TEXT_CHARS]
             start = time.monotonic()
             safety.own_words(text)
