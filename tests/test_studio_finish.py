@@ -560,7 +560,7 @@ class Vectors(unittest.TestCase):
             self.assertIn(key, cases)
         self.assertIn("example.intake-coach", exp["bundles"])
         self.assertEqual(len({c["message"] for c in cases["passages"]}), 7)
-        self.assertEqual(len(cases["pinned"]), 22)  # 10 of the pin lexicon, 6 of what lasts (SRT-16), 4 red flags or not (A9), 2 own-profile red flags (B1)
+        self.assertEqual(len(cases["pinned"]), 28)  # 10 of the pin lexicon, 6 of what lasts (SRT-16), 4 red flags or not (A9), 2 own-profile red flags (B1), 6 plurals and "I've hurt my" (review 2026-12-29)
         texts = [c["text"] for c in cases["pressure"]]
         self.assertEqual(len(texts), len(set(texts)))
         for text, hits in Sag06Exemption.K2:

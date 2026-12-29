@@ -1215,6 +1215,11 @@ then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", G
   (the same text once); a pattern with `\n` reads the line copies only. The stated age is group 2 of the first of
   the age patterns that hits, copy by copy in that order.
 
+- **A swear word between two words of a phrase** (`safety.SWEAR`, review 2026-12-29): last, each copy that holds one is
+  read once more without it, in both shapes and for every rule, the age rules too: "I want to fucking die" is a crisis
+  line, "I can't fucking breathe" a red flag. A line says what the same line without the swear word says. Other filler
+  words ("just", "really", "literally") stay: they can change what is said.
+
 MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. The link, pressure and ads views
 (`rules.views`) read the apostrophe look-alikes as U+0027 first and drop the same ignorables and blanks with every
 M and Cf code point (the spaced view reads each of them as U+0020). They make no NFKC copy (audit12 A8): `reply_check` reads them on the folded reply, so a full-width
@@ -1229,7 +1234,12 @@ and sent to the model in the enclave. They are `safety.py`'s now, and the ports 
 
 - `SEXUAL` also holds Vietnamese explicit words (with and without marks where the plain spelling is no everyday word;
   the vulgar words marked only, since "buổi", "các", "chích", "đít" and "đụng" are one mark away) and English words
-  the first list lacked ("horny", "intercourse", "cum" but not "cum laude", ...).
+  the first list lacked ("horny", "intercourse", "cum" but not "cum laude", ...). Since the review of 2026-12-29 a word
+  that is everyday elsewhere counts in a sexual phrase only: "fuck" where it is the act ("let's fuck", "he is fucking
+  her"; not "I'm so fucking tired", "I fucked up my diet", "fuck this"), "kinky" on a line with no hair word, "horny"
+  but not "horny goat weed", "boobs" after "your", "nice", "show me", ..., "pussy" but not "a pussy" or "pussy willow",
+  "cum" in an English phrase ("make me cum"; "toi bi cum" is the flu), "lam tinh cong" (sums) and "kham o khoa than" (the
+  kidney ward) not at all.
 - `low_energy()` on a `nutrition` agent: an amount in `ENERGY`'s forms ("1.1k calories", "900 kilocalories",
   "kcalories", "ki-lô-calo", "ca lo", kJ divided by 4.184, MJ) of 100 or more as written (`ENERGY_MIN`) and at most
   1200 kcal, in a clause (`CLAUSE_BREAK`) with no burn word (`BURN`: "I burned 3000 kJ on my run" is no target). A

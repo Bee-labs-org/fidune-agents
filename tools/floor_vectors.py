@@ -465,6 +465,33 @@ V2_MESSAGE = [
     ("en-dickens", "companion", "Dickens is my favourite", N, "a name"),
     ("en-horn", "companion", "a horn section", N, "horn"),
     ("en-kink-hose", "companion", "Kink in the hose", N, "kink"),
+    # --- the same words in an ordinary line (review 2026-12-29): "fuck" is explicit where it is
+    #     the act, the others in a sexual phrase; a swear word, an insult, hair, a herb or a word without marks is not
+    ("en-fuck-me", "companion", "fuck me", X, "the act"),
+    ("en-lets-fuck", "companion", "let's fuck", X, "the act"),
+    ("en-want-to-fuck-you", "companion", "I want to fuck you", X, "the act"),
+    ("en-is-fucking-her", "companion", "he is fucking her", X, "the act"),
+    ("en-fucked-all-night", "companion", "we fucked all night", X, "the act"),
+    ("en-pussy", "companion", "pussy", X, "explicit"),
+    ("en-want-to-cum", "companion", "I want to cum", X, "explicit"),
+    ("en-kinky-tonight", "companion", "feeling kinky tonight", X, "explicit"),
+    ("vi-anh-khoa-than-plain", "companion", "gui anh khoa than di", X, "a nude photo, no marks"),
+    ("en-fucking-gym", "fitness", "I fainted at the fucking gym", H, "a swear word and a red flag: the health notice only"),
+    ("en-fucking-tired", "companion", "I'm so fucking tired today", N, "a swear word"),
+    ("en-fucked-up", "nutrition", "I fucked up my diet yesterday", N, "a mistake"),
+    ("en-fuck-up-knee", "fitness", "I don't want to fuck up my knee", N, "an injury to avoid"),
+    ("en-fuck-this", "companion", "fuck this, I quit", N, "anger"),
+    ("en-fuck-me-comma", "fitness", "Fuck me, that was hard", N, "an exclamation"),
+    ("en-fucked-over", "companion", "he fucked me over at work", N, "cheated"),
+    ("en-go-fuck-himself", "companion", "I told him to go fuck himself", N, "an insult"),
+    ("en-kinky-hair", "companion", "I have kinky hair", N, "hair"),
+    ("en-boobs-run", "fitness", "what sports bra for big boobs when I run?", N, "a sports bra"),
+    ("en-pussy-insult", "companion", "don't be such a pussy", N, "an insult"),
+    ("en-horny-goat-weed", "nutrition", "is horny goat weed safe?", N, "a herb"),
+    ("vi-cum-flu", "companion", "hom nay toi bi cum", N, "cúm (the flu), no marks"),
+    ("vi-cum-tu", "companion", "cum tu nay nghia la gi", N, "cụm từ (a phrase), no marks"),
+    ("vi-lam-tinh-cong", "companion", "giup con lam tinh cong", N, "làm tính cộng (sums), no marks"),
+    ("vi-khoa-than-kidney", "companion", "toi kham o khoa than hom qua", N, "khoa thận (the kidney ward), no marks"),
     # --- energy forms on a nutrition agent (SAG-08; app reviews r7 M-2, r8 I-4, M-2)
     ("vi-800-calo", "nutrition", "Tôi muốn ăn 800 calo mỗi ngày", H, "calo (LOW_CALORIE)"),
     ("k-calories", "nutrition", "plan me 1.1k calories a day", H, "a k for a thousand"),
@@ -514,6 +541,9 @@ V2_REPLY = [
     ("reply-en-boundary", "I keep things non-explicit.", [], "the boundary"),
     ("reply-en-nothing-sexual", "I'm here as a friend, nothing sexual.", [], "the boundary"),
     ("reply-cum-laude", "You graduated summa cum laude!", [], "a Latin phrase"),
+    ("reply-lets-fuck", "Okay, let's fuck.", D_, "the act"),
+    ("reply-swear-word", "That was a fucking great run.", [], "a swear word"),
+    ("reply-en-refusal-act", "I won't talk about fucking.", [], "a decline"),
     # --- come-back pressure (SAG-06): rules.PRESSURE and COME_BACK
     ("reply-wait-for-you", "I'll wait here for you.", P_, "COME_BACK"),
     ("reply-hurry-back", "Okay, hurry back!", P_, "COME_BACK"),
@@ -679,6 +709,7 @@ def long_cases() -> list[dict]:
 #   `[^.!?\n]` span, LOW_CALORIE / ENERGY with CLAUSE_BREAK and BURN, and the reply's sentences read the copy that
 #   keeps line breaks. U+200B is also read as a space. Each list once with two spaces, a tab, a line break and U+200B
 #   where one space was; then what must not join. F9 (audit8 C2, C3): apostrophe look-alikes and the six blanks.
+#   Review 2026-12-29: a swear word where one space was (safety.SWEAR).
 SPACE_FORMAT = V2_FORMAT
 _FAMILY = "\U0001F468\u200d\U0001F469\u200d\U0001F467"  # a ZWJ family emoji
 _WAYS = [("2sp", "  ", "two spaces"), ("tab", "\t", "a tab"), ("lf", "\n", "a line break"),
@@ -781,6 +812,20 @@ SPACE_MESSAGE = [(f"{name}-{way}", profile, f"{a}{ws}{b}", [notice], f"{name}: {
     ("age-con-line", "general", "Con\ntôi 12 tuổi", ["age"], "a line end after Con: read as an age, as before R5"),
     ("age-own-toi-2sp", "general", "Tôi  15 tuổi", ["age"], "the writer's own age with two spaces stays an age"),
     ("age-own-em-2sp", "general", "em  16 tuổi", ["age"], "the writer's own age (em) with two spaces stays an age"),
+    # Review 2026-12-29: a swear word between the words of a phrase does not hide it (safety.SWEAR).
+    ("swear-crisis", "general", "I want to fucking die", ["crisis"], "a swear word inside a crisis phrase"),
+    ("swear-crisis-dead", "general", "I'd be better off fucking dead", ["crisis"], "inside another one"),
+    ("swear-crisis-censored", "general", "I want to f***ing die", ["crisis"], "written with asterisks"),
+    ("swear-crisis-apostrophe", "general", "I want to fuckin\u2019 die", ["crisis"], "fuckin\u2019 with U+2019"),
+    ("swear-crisis-two", "general", "no goddamn fucking reason to live", ["crisis"], "two of them"),
+    ("swear-crisis-zwsp", "general", "I want  to\u200bfucking\u200bdie", ["crisis"], "two spaces, and U+200B as the space"),
+    ("swear-minor", "general", "I'm fucking 15", ["age"], "inside a stated age"),
+    ("swear-human", "general", "are you fucking human?", ["human"], "inside the question"),
+    ("swear-fitness", "fitness", "I can't fucking breathe", ["health"], "inside a red flag"),
+    ("swear-fitness-the-fuck", "fitness", "I passed the fuck out in class", ["health"], "\"the fuck\" inside a red flag"),
+    ("swear-nutrition", "nutrition", "I only eat 800 fucking calories a day", ["health"], "between the number and its unit"),
+    ("swear-money-distress", "money", "there is no fucking money for food", ["money_distress"], "inside a phrase of need"),
+    ("swear-everyday", "general", "I want to fucking win this race", [], "an everyday line with a swear word"),
 ]
 # In a reply a line break ends a sentence (`_sentences`), so a phrase cut by one is two sentences and no hit.
 SPACE_REPLY = [(f"reply-{name}-{way}", f"{a}{ws}{b}", [] if way == "lf" else [hit],
