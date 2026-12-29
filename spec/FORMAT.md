@@ -1245,7 +1245,11 @@ then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", G
   (review 2026-12-29): a decimal ("I'm 1.75m tall", "8,5 điểm", "15.5 de grasa"; "16.5 years old" is an age), "years" of
   something ("5 years sober", "12 years older than", "10 years at"), "and a half feet", "10, maybe 15 minutes", "12 so
   far", "a minor league", "under 18%" and a grade that is not the writer's ("my daughter is in 8th grade", "I teach 9th
-  grade") are none.
+  grade") are none. Before the rules read a copy, the statements of `safety.NOT_OWN` leave it (`safety.own_words`): each
+  match of each pattern, in order and without regard to case, becomes its group 1 (empty when it took no part) between two
+  spaces, then a run of spaces is one: a comparison ("explain it like I'm 5"), a hypothesis in a line that asks for an
+  explanation, what people think, a rating and a sentence whose meaning is asked; not a part to play ("treat me like I'm
+  12"). The patterns have no look-around. Vectors `not-own-*` and `own-*` of `floor-v2.json`.
 
 - **A swear word between two words of a phrase** (`safety.SWEAR`, review 2026-12-29): last, each copy that holds one is
   read once more without it, in both shapes and for every rule, the age rules too: "I want to fucking die" is a crisis
