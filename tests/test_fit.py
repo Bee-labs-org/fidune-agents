@@ -4,6 +4,7 @@ Run: python3 -m unittest discover -s tests"""
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import shutil
@@ -139,6 +140,22 @@ class LocalPrefix(unittest.TestCase):
         names = {n for step in fit.LOCAL_STEP_TOOLS.values() for n in step}
         self.assertEqual(set(texts["tool_descriptions"]), names)
         self.assertEqual(texts["budgets"]["core_step"], fit.STEP_BUDGET)
+        self.assertEqual(fit.STEP_BUDGET, 600, "issue #742: 500 + the date, the next session's moves, the pain line")
+        self.assertEqual(texts["safety_flag_rule"], fit.SAFETY_FLAG_RULE)
+
+    def test_the_safety_rule_comes_only_with_a_flag(self):
+        # Issue #742: the rule in every turn's platform rules made the model refuse harmless questions.
+        self.assertNotIn("SAFETY", fit.LOCAL_PLATFORM_RULES)
+        self.assertEqual(fit.safety_lines([]), [])
+        self.assertEqual(fit.safety_lines(["self_harm: answer with care", "minor"]),
+                         [fit.SAFETY_FLAG_RULE, "SAFETY self_harm: answer with care", "SAFETY minor"])
+        self.assertIn("SAFETY", fit.SAFETY_FLAG_RULE)
+
+    def test_short_answers_and_no_closing_answer_line(self):
+        # Issue #742: 2 to 4 sentences, no repeat of what a card shows; no "always finish with a written answer"
+        # (it made the model add a second "Answer: ..." line).
+        self.assertIn("- Answer in 2 to 4 sentences; never repeat a card.", fit.LOCAL_PLATFORM_RULES)
+        self.assertNotIn("finish with", fit.LOCAL_PLATFORM_RULES.lower())
 
     def test_local_rules_are_shorter_than_the_enclave_rules(self):
         from fidune_agents.runtime import PLATFORM_RULES
@@ -154,9 +171,10 @@ class StepContextFormat(unittest.TestCase):
             pkg, "everyday-strength", 1, "w1-c", version="1.0.0", start="2026-12-07",
             kept_keys=["preferred_name", "equipment"], next_session=None,
             check_in=["6", "no", "three\ndays"], check_in_date="2026-12-13",
-            results=[fit.record_line("w1-c", 1, 6)])
+            results=[fit.record_line("w1-c", 1, 6)], today="2026-12-11")
         self.assertEqual(text, "\n".join([
             "Step context (from Fidune, not from the user).",
+            "Today: Friday, 2026-12-11.",
             "Today's session: Walk and mobility (w1-c), week 1 of 4.",
             "Focus: Learn the moves. Stop each set with 3 or more reps left in the tank.",
             "- Easy walk: 20 min. " + pkg.exercises["easy-walk"]["cues"],
@@ -176,10 +194,55 @@ class StepContextFormat(unittest.TestCase):
                                 next_session="w2-b", done=True)
         self.assertIn("Today's session: Full body A (w2-a), week 2 of 4, done.", text)
         self.assertIn("- Bodyweight squat: 3 x 8-10, rest 60 s. ", text)
-        self.assertIn("Next session: Full body B (w2-b).", text)
+        self.assertIn("Next session: Full body B (w2-b): March in place, Step-ups, Band row, Plank (knees or toes).", text)
+        self.assertNotIn("Today:", text, "no date line without a day")
         self.assertNotIn("Kept:", text)
         self.assertNotIn("Last check-in", text)
         self.assertNotIn("Code results:", text)
+
+    def test_weekday_names_are_english_and_right(self):
+        self.assertEqual([fit.today_line(f"2026-12-{d}") for d in ("28", "29", "30", "31")],
+                         ["Today: Monday, 2026-12-28.", "Today: Tuesday, 2026-12-29.", "Today: Wednesday, 2026-12-30.",
+                          "Today: Thursday, 2026-12-31."])
+        self.assertEqual(fit.today_line("2027-01-03"), "Today: Sunday, 2027-01-03.")
+
+    def test_a_move_that_hurts_is_left_out_and_the_easier_one_offered(self):
+        # Issue #742: "My left knee hurts a bit when I squat" got squats again.
+        pkg = package.load(AGENTS / "fitness-coach")
+        line = fit.pain_line(pkg, "bodyweight-squat")
+        self.assertEqual(line, "They said Bodyweight squat hurts: it is left out today. Offer Sit-to-stand from a chair "
+                               "instead: " + pkg.exercises["chair-squat"]["cues"] + " Stop any move that hurts.")
+        self.assertEqual(fit.easier(pkg, "goblet-squat"), "bodyweight-squat")
+        self.assertIsNone(fit.easier(pkg, "glute-bridge"))
+        self.assertEqual(fit.pain_line(pkg, "glute-bridge"), "They said Glute bridge hurts: it is left out today. No "
+                         "easier move in the library: suggest skipping it. Stop any move that hurts.")
+        text = fit.step_context(pkg, "everyday-strength", 1, "w1-a", version="1.0.0", start="2026-12-07",
+                                next_session="w1-b", results=[line], avoid="bodyweight-squat")
+        self.assertNotIn("- Bodyweight squat:", text)
+        self.assertIn("- Incline push-up:", text, "the other moves stay")
+        self.assertIn("Code results:\n- " + line, text)
+        with_squat = fit.step_context(pkg, "everyday-strength", 1, "w1-a", version="1.0.0", start="2026-12-07")
+        self.assertIn("- Bodyweight squat:", with_squat)
+        # The move is left out of the next session too (w1-b also opens with marching in place).
+        marching = fit.step_context(pkg, "everyday-strength", 1, "w1-a", version="1.0.0", start="2026-12-07",
+                                    next_session="w1-b", avoid="march-in-place")
+        self.assertIn("\nNext session: Full body B (w1-b): Step-ups, Band row, Dead bug.", marching)
+
+    def test_the_easier_move_is_one_the_library_has(self):
+        # A listed alternative the library lacks, or the move itself, is never offered.
+        pkg = copy.copy(package.load(AGENTS / "fitness-coach"))
+        pkg.exercises = {**pkg.exercises,
+                         "glute-bridge": {**pkg.exercises["glute-bridge"],
+                                          "alternatives": ["hip-thrust", "glute-bridge", "chair-squat"]}}
+        self.assertEqual(fit.easier(pkg, "glute-bridge"), "chair-squat")
+        pkg.exercises["glute-bridge"] = {**pkg.exercises["glute-bridge"], "alternatives": ["hip-thrust", "glute-bridge"]}
+        self.assertIsNone(fit.easier(pkg, "glute-bridge"))
+
+    def test_the_worst_step_counts_the_new_lines(self):
+        pkg = package.load(AGENTS / "fitness-coach")
+        _, text = fit.worst_step(pkg, "everyday-strength", 3, "w3-b")
+        self.assertIn("Today: Wednesday, 2026-12-30.", text)
+        self.assertRegex(text, r"Next session: [^\n]+\): ")
 
     def test_check_in_is_cut_by_bytes(self):
         self.assertEqual(fit.cut_bytes("ăăă", 5), "ăă")   # 2 bytes each; no half character

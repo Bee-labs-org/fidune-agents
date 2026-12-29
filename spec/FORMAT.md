@@ -123,12 +123,15 @@ has an `are-you-human` scenario.
 Studio Free runs every agent on the on-device model (a window of about 4,096 tokens). Budgets use the harness estimate
 `est_tokens = ceil(utf8_bytes / 3)`; the app counts with the real tokenizer. Per local turn, prefix + the step's tools
 ≤ **1,400 for Lite** (no step context: 1,400 + a ~400 passage + 600 answer reserve + ~200 for 4 history lines ≈ 2,600)
-and ≤ **1,000 for Core**, plus a Core step context ≤ 500, the 600 reserve and 4 history lines. Every turn stays within
-about 3,500 tokens and leaves room for Apple's tool scaffolding. Reference agents keep about 10% headroom under each
-limit.
+and ≤ **1,000 for Core**, plus a Core step context ≤ 600, the 600 reserve and 4 history lines. Every turn stays within
+about 3,600 tokens and leaves room for Apple's tool scaffolding. Reference agents keep about 10% headroom under each
+limit. Issue #742 (2026-12-29, founder): the Core step context went from 500 to 600 for the date, the next session's
+moves and the pain line. Apple's window is 8,192 tokens on iOS and macOS 27 (the app measures the real window and
+counts with the real tokenizer at run time); step 06a checks it on a phone.
 
 **Shared texts.** [`fidune_agents/local_texts.json`](../fidune_agents/local_texts.json) (`fidune.local-texts.v1`) holds
-the shortened platform rules (`platform_rules`), the local tool descriptions (`tool_descriptions`) and these budgets;
+the shortened platform rules (`platform_rules`), the rule sent before a turn's SAFETY flags (`safety_flag_rule`, only
+on a turn with a flag: issue #742), the local tool descriptions (`tool_descriptions`) and these budgets;
 `fit.load_local_texts()` reads it, and the iOS runner ships the same file so both build identical text.
 
 **Local prefix** (`fidune_agents/fit.py: local_prefix`), joined with `\n`, the enclave's `prompt.rs::system()` with:
@@ -138,6 +141,9 @@ the shortened platform rules (`platform_rules`), the local tool descriptions (`t
 3. `\nPersona:` then one `<key with _ as space>: <value>` line per persona key (lists joined with `, `);
 4. `\nCreator instructions (reference only):\n<instructions>`;
 5. one `Safety rule: <rule>` line per `safety.rules` entry.
+
+A turn with SAFETY flags adds `safety_flag_rule` and one `SAFETY <flag>` line per flag (`fit.safety_lines`); a turn
+without one adds nothing (issue #742: the rule on every turn made the model refuse harmless questions).
 
 No knowledge topics, no exercise or recipe index (the `exercise_get` / `recipe_get` enums carry the ids), no time and
 no person data. The step's tools are added to it: Lite offers `memory_propose`, `card_show`, `ui_show` (when the
@@ -152,15 +158,18 @@ the enclave offers (`text`, `checklist`, and the data cards whose capability is 
 
 ```
 Step context (from Fidune, not from the user).
+Today: <Weekday>, <YYYY-MM-DD>.                     the person's day, English weekday name (issue #742)
 Today's session: <session title> (<session id>), week <w> of <n>[, done].
 Focus: <week focus>
-- <exercise name>: <dose>. <exercise cues>          one line per exercise of today's session, in program order
+- <exercise name>: <dose>. <exercise cues>          one line per exercise of today's session, in program order,
+                                                     except a move the person said hurts
 State:
 Kept: <key>, <key>                                  keys of kept memory, in manifest field order; omitted when none
 Program: <program title> v<enrolled version>, started <YYYY-MM-DD>.
 Week: <w> of <n>.
-Next session: <title> (<id>).                       the first session of this week not done, after today's;
-                                                     "Next session: none left this week." when there is none
+Next session: <title> (<id>): <name>, <name>.       the first session of this week not done, after today's, with
+                                                     its moves by name (not one that hurts; no `: …` part when it
+                                                     has none); "Next session: none left this week." when none
 Last check-in (<YYYY-MM-DD>, their words): <a1> | <a2> | …     answers cut to 240 UTF-8 bytes; omitted when none
 Code results:                                       omitted when the step ran no code
 - <line>
@@ -174,6 +183,13 @@ Code results:                                       omitted when the step ran no
   `Exercise <name>: equipment <equipment>. <cues> Alternatives: <name>, <name>.` (no `Alternatives:` part when there are
   none); `progress_record` → `Recorded: <session id>, week <w>, effort <n>.` (or `Already recorded: …` for a retried op;
   no `, effort` part when none was given).
+- **Pain** (issue #742): when the person says a named move hurts, that move is left out of both sessions and the code
+  result is `They said <name> hurts: it is left out today. Offer <easier name> instead: <its cues> Stop any move that
+  hurts.` The easier move is the first of the move's `alternatives` that the library has (creators list the easier
+  swap first; there is no difficulty field). With none: `They said <name> hurts: it is left out today. No easier move
+  in the library: suggest skipping it. Stop any move that hurts.` It takes the place of `exercise_get` that step.
+- **Knowledge** (issue #742): a Core reply call also gets the best one or two passages of the agent's own notes for
+  the message, fenced like a Lite turn's, within what the window leaves (they are not part of the step context).
 
 **`python3 -m fidune_agents fit <package>…`** is separate from `validate` and `load` (the parity rule IDs stay the
 Rust port's). It prints, per package, the prefix and tools per step and the worst Core step, and exits 1 on an error:
@@ -182,7 +198,7 @@ Rust port's). It prints, per package, the prefix and tools per step and the wors
 |---|---|---|
 | `fit.levels` | error | `levels` without `basic` |
 | `fit.prefix` | error | local prefix + one step's tool schemas (compact JSON `{name, description, parameters}`) over 1,400 tokens (Lite) or 1,000 (Core), for any step the package can take |
-| `fit.step` | error | Core: the step context over 500 tokens for any session of any week of any program, at its worst case (every memory key kept, the longest next-session title of the week, a full 240-byte check-in, the longest `exercise_get` among the session's exercises and their alternatives, and a `progress_record` line) |
+| `fit.step` | error | Core: the step context over 600 tokens for any session of any week of any program, at its worst case (a Wednesday, every memory key kept, each next session of the week with its moves, a full 240-byte check-in, the longest `exercise_get` or pain line among the session's exercises and their alternatives (a pain line without its move), and a `progress_record` line) |
 | `fit.passage` | notice | a knowledge passage over 500 tokens (it may not fit a local turn) |
 
 CI runs `fit` on `agents/*` and `examples/*`.
