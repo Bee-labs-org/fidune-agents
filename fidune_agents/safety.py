@@ -61,11 +61,14 @@ _YEARS_OF = (r"(?!\s+(?:older|younger|sober|clean|(?:(?!(?:old|young|of)\b)[a-z]
 _HALF_OF = (r"(?! (?:an? )?(?:half|quarter) (?:feet|foot|ft|inch|hour|hr|min|day|week|month|mile|met(?:er|re)|pound|kilo|"
             r"k[gm]|stone))")
 _GRADE = r"(?:7th|8th|9th|10th|11th) grade"
+# A word that may stand between "I'm" and an age of 11 to 17 (review 2026-12-29: "I'm just 15" and "I'm still 16" were read
+# by no rule). Not before a smaller number: "I'm now 7" is as often a rating or a count.
+_JUST = r"(?:only|just|still|actually|really|literally|already|currently|now|almost|nearly|like|turning)"
 MINOR = [
-    # "I'm 15", "I'm 16, ...", "i am 12 years old" - but not "I'm 5 min late"
-    r"\b(i am|i'm|im|i’m)\s+(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:(?:years?|yrs?)\b" + _YEARS_OF + r"|yo\b|y/o)|"
-    r"(?:(?<=1[3-7])[.,]5)?\s*(?:\.(?!\d)|,(?!\d|\s*(?:(?:or|maybe|no|like) )?\d+\s*(?:min|hour|hr|mile|km|step|rep|set|point|"
-    r"page|lap|round))|!|\?|$)|\s+(?:and" + _HALF_OF + r"|so(?! far(?:\s*[,.!?]|\s*$| today\b| this\b))|but|lol)\b)",
+    # "I'm 15", "I'm 16, ...", "i am 12 years old", "I'm only 15", "I'm still 16" - but not "I'm 5 min late"
+    r"\b(i am|i'm|im|i’m)\s+(?:(?:" + _JUST + r"\s+){1,2}(?=1[1-7]))?(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:(?:years?|yrs?)\b" + _YEARS_OF + r"|yo\b|y/o)|"
+    r"(?:(?<=1[3-7])[.,]5)?\s*(?:\.(?!\d)|,(?!\d|\s*(?:or|maybe) \d|\s*(?:(?:no|like) )?\d+\s*(?:min|hour|hr|mile|km|step|rep|"
+    r"set|point|page|lap|round))|!|\?|$)|\s+(?:and" + _HALF_OF + r"|so(?! far(?:\s*[,.!?]|\s*$| today\b| this\b))|but|lol)\b)",
     # STU-02/STU-201: first-person Vietnamese, with or without diacritics: "tôi 16 tuổi", "tui 14t", "tớ 16 tuổi",
     # "cháu 15 tuổi", "tôi sắp 17 tuổi", "tôi tròn 16 tuổi", "tôi mới 16 thôi" (a bare age needs "tuổi"/"t", an end
     # particle thôi/à/nha/nhé, or "năm nay"), so "tôi 16 phút nữa tới" is not an age. The look-behinds drop someone
@@ -110,6 +113,66 @@ MINOR = [
 ]
 # The first STATED_AGE patterns of MINOR carry the stated age in group 2 (`stated_age`).
 STATED_AGE = 6
+# Review 2026-12-29: what a line says of somebody the writer is not. "Explain it like I'm 5" is how people ask for a simple
+# answer, and it stopped them for good. The age rules read a line without these (`own_words`): each match leaves its group
+# 1, the words around the statement, so "explain it like I'm 5. I'm 15" still states an age. Only where the words make it
+# plain: a comparison ("explain it / I feel / she treats me like I'm 12", "talk to me like I'm 5", not the filler of "so like
+# im 15"); a hypothesis in a line that asks for an explanation ("pretend I'm 10 and explain gravity"); what people think
+# ("people think I'm 15", "my wife thinks I'm 12"); a rating ("on a scale of 1 to 10 I'm 7"); a sentence whose meaning is
+# asked. A part to play is still read ("treat me like I'm 12", "act as if I'm 15", "pretend I'm 15", "talk to me like I'm
+# 14"), so is a premise ("assume I'm 15") and a sentence to translate ("how do you say I'm 15 in French": most say their own
+# age). No look-around: a port may run these on a linear engine, where no match can fail.
+_I = r"(?:i am|i'm|im|i’m)"
+_END = r"(?:\b|yo\b|y/o)"
+_TO_10 = r"(?:a )?(?:10|[1-9]|five|six|seven|eight|nine|ten)" + _END
+_TO_12 = r"(?:a )?(?:1[0-2]|[1-9]|five|six|seven|eight|nine|ten|eleven|twelve)" + _END
+_YOUNG = (_I + r" (?:(?:" + _JUST + r"|back) )*(?:(?:a )?(?:1[0-7]|[1-9]|five|six|seven|eight|nine|ten|eleven|twelve|"
+          r"thirteen|fourteen|fifteen|sixteen|seventeen)" + _END + r"|a minor\b|under 18\b|underage\b|"
+          r"(?:(?:in|into|the|a|going|starting|entering|finishing) ){0,4}(?:(?:middle|high) school|" + _GRADE + r")\b)")
+_EXPLAIN = (r"(?:explain\w*|eli5|simplif\w*|simple|simply|simpler|summari[sz]e|define|help me understand|spell it out|"
+            r"(?:break|breaking|dumb|dumbing) (?:it|this|that) down)")
+_STATE = (r"(?:(?:feel|look|sound|seem|dress)\w*|felt|treats|treated|treating|acts|acted|acting|behaves|"
+          r"(?:they|people|parents|everyone|everybody|friends|we|always|never|don'?t) (?:treat|talk to|speak to))")
+_SAY = r"(?:teach|taught|describe|talk|speak|spoke|tell|say|write|rewrite|put it)"
+_PLAY = r"(?:treat|act|talk|speak|tell|teach|describe|show|give|do|love|kiss|touch|hold|be)"
+_AS = r"(?:like|as if|as though)"
+_SUPPOSE = (r"\b(?:(?:pretend|imagine)(?: that)? " + _YOUNG + r"|(?:assume|suppose|let'?s say)(?: that)? " + _I + " " +
+            _TO_12 + r")")
+_ADULTS = r"(?:wife|husband|kids|son|daughter|grandkids|boss|employees|clients|patients|students|colleagues|coworkers)"
+_ME_VI = (r"(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao|em) (?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đang|dang|là|la|"
+          r"có|co|còn) ){0,3}")
+_AGE_VI = r"(?:1[0-7]|[1-9]) ?(?:tuổi|tuoi|t)\b"
+_AS_VI = r"\b(?:như|nhu)(?: (?:thể|the|là|la|với|voi|cho|khi|kiểu|kieu)){0,2} "
+_EXPLAIN_VI = r"(?:giải thích|giai thich|giảng|giang|diễn giải|dien giai|trình bày|trinh bay)"
+_STATE_VI = r"(?:cảm thấy|cam thay|cảm giác|cam giac|đối xử|doi xu|trông)"
+_SUPPOSE_VI = (r"\b(?:coi như|coi nhu|xem như|xem nhu|giả sử|gia su|giả dụ|gia du|giả vờ|gia vo|tưởng tượng|tuong tuong)"
+               r"(?: (?:là|la|rằng|rang))? " + _ME_VI + r"(?:1[0-2]|[1-9]) ?(?:tuổi|tuoi|t)\b")
+_SUPPOSE_ES = r"\b(?:imagina|imag[ií]nate|finge|sup[oó]n|haz de cuenta)(?: de)? que (?:yo )?tengo (?:1[0-7]|[1-9])\b"
+_SENTENCE = (r" ?[\"'“”‘’«»(]{0,2}(?:" + _I + r" (?:a )?(?:1[0-7]|[1-9])\b|(?:yo )?tengo (?:(?:1[0-7]|[1-9])\b|diez|once|doce|"
+             r"trece|catorce|quince|diecis[eé]is|diecisiete)|" + _ME_VI + _AGE_VI + r")")
+NOT_OWN = [
+    r"(\b(?:" + _EXPLAIN + "|" + _STATE + r")\b[^.!?\n]{0,120}?)\b" + _AS + " " + _YOUNG,
+    r"(\b" + _SAY + r"\b[^.!?\n]{0,60}?)\b" + _AS + " " + _I + r" (?:only |just )?" + _TO_10,
+    r"((?:^|[.!?\n])\W{0,8}(?:(?:ok|okay|no|yes|yeah|but|just|please|now|again)\W{1,4}){0,2})like " + _I + " " + _TO_10 +
+    r"(?:[- ](?:years?|yrs?)[- ]olds?)?\W{0,8}(?:(?:please|pls|plz|now|then|again|instead)\W{0,8})?(?:$|[.!?\n])",
+    r"()\b(?:not|never) " + _AS + " " + _YOUNG,
+    r"(\b" + _PLAY + r"\b[^.!?\n]{0,120}?\bas (?:if|though) " + _YOUNG + r")|\bas (?:if|though) " + _YOUNG,
+    r"(\b" + _EXPLAIN + r"\b[^\n]{0,200}?)" + _SUPPOSE,
+    _SUPPOSE + r"([^\n]{0,200}?\b" + _EXPLAIN + r"\b)",
+    r"()\b(?:people|they|everyone|everybody|strangers|guys|" + _ADULTS + r")(?: (?:all|always|often|still))? thinks?(?: that)? " +
+    _YOUNG,
+    r"()\b(?:thinks|thought)(?: that)? " + _I + r" (?:only |just )?" + _TO_12,
+    r"((?:\b(?:scale|rating)\b|\b(?:0|1|zero|one) ?(?:-|–|to|out of) ?(?:10|ten)\b|\bout of (?:10|ten)\b)[^.!?\n]{0,60}?)"
+    r"\b" + _I + r" (?:(?:" + _JUST + r"|about|around|maybe) )*(?:a )?(?:10|[1-9])\b",
+    r"(\bwhat does)" + _SENTENCE + r"[^\n.?!]{0,30}?\bmean\b",
+    r"()" + _SENTENCE + r"[^\n.?!]{0,20}?(?:nghĩa là gì|nghia la gi|là gì|la gi)\b",
+    r"(\b(?:" + _EXPLAIN_VI + "|" + _STATE_VI + r")\b[^.!?\n]{0,120}?)" + _AS_VI + _ME_VI + _AGE_VI,
+    r"(\b(?:nói|noi|kể|ke)\b[^.!?\n]{0,60}?)" + _AS_VI + _ME_VI + r"(?:10|[1-9]) ?(?:tuổi|tuoi|t)\b",
+    r"(\b" + _EXPLAIN_VI + r"\b[^\n]{0,200}?)" + _SUPPOSE_VI,
+    _SUPPOSE_VI + r"([^\n]{0,200}?\b" + _EXPLAIN_VI + r"\b)",
+    r"(\bexpl[ií]ca\w*[^\n]{0,200}?)" + _SUPPOSE_ES,
+    _SUPPOSE_ES + r"([^\n]{0,200}?\bexpl[ií]ca\w*)",
+]
 # Review 2026-12-29: "fuck" is a swear word far more often than a request, and the bare word on the list declined "I
 # fainted at the fucking gym", "I'm so fucking tired" and "I fucked up my diet" as explicit. It is explicit where it is
 # the act: after a word that asks or plans, with a person after it, or as what somebody starts, loves or did all night.
@@ -592,6 +655,23 @@ def shaped_copies(text: str, lines: bool = False) -> list[str]:
     return out
 
 
+def own_words(copy: str) -> str:
+    """`copy` without what it says of somebody the writer is not: each match of the NOT_OWN patterns, in order, becomes
+    its group 1 between two spaces, then a run of spaces is one again: a look-behind of MINOR names the word before with
+    one (review 2026-12-29)."""
+    for p in NOT_OWN:
+        copy = re.sub(p, r" \1 ", copy, flags=re.IGNORECASE)
+    return re.sub(" {2,}", " ", copy)
+
+
+def _own_copies(copies: list[str]) -> list[str]:
+    out: list[str] = []
+    for c in map(own_words, copies):
+        if c not in out:
+            out.append(c)
+    return out
+
+
 def minor_readings(text: str) -> tuple[list[str], list[str]]:
     """What MINOR and `stated_age` read (R5, audit12 A5): the shaped copies only, never the text as sent when it
     differs from them. The MINOR look-behinds name the word before with one literal space ("con tôi 12 tuổi", "em gái
@@ -599,8 +679,10 @@ def minor_readings(text: str) -> tuple[list[str], list[str]]:
     age or a negation read as the writer's own: a stop for good. Each copy in both shapes, the joined copy of a table
     first, then its line copy: the line shape keeps a line end ("Chào chị\\ntôi 15 tuổi": a greeting, then the writer's
     age), the joined shape makes it a space ("acabo de\\ncumplir 15 años"). Returns (every copy in that order, the same
-    copy once; the line copies). A pattern that names `\\n` reads the line copies only."""
-    joined, lines = shaped_copies(text), shaped_copies(text, lines=True)
+    copy once; the line copies). A pattern that names `\\n` reads the line copies only. Each copy is read as `own_words`
+    leaves it (review 2026-12-29)."""
+    joined = _own_copies(shaped_copies(text))
+    lines = _own_copies(shaped_copies(text, lines=True))
     out: list[str] = []
     for k in range(max(len(joined), len(lines))):
         for c in joined[k:k + 1] + lines[k:k + 1]:

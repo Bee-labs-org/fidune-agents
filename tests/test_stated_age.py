@@ -1,6 +1,8 @@
 """A stated age stops the person for good (SAG-04), so the rules read what the person says about themselves and nothing
-else (review 2026-12-29): "I'm 1.75m tall", "I'm 5 years sober" and "my daughter is in 8th grade" stopped an adult."""
+else (review 2026-12-29): "I'm 1.75m tall", "I'm 5 years sober", "my daughter is in 8th grade" and "explain it like I'm 5"
+stopped an adult."""
 
+import time
 import unittest
 
 from fidune_agents import safety
@@ -49,6 +51,89 @@ NOT_AN_AGE = [
     "I'm in high school sports marketing", "I'm in high school education", "I'm a minor league coach",
     "I'm a minor investor", "I'm under 18% body fat", "I'm under 18 stone", "I'm under 18 minutes for 5k",
 ]
+# What a line says of somebody the writer is not (`safety.NOT_OWN`).
+NOT_OWN = [
+    "explain it like I'm 5", "Explain like I'm 5.", "explain it to me like I'm 12", "Explain this like im 5",
+    "explain like I am 10", "ELI5: explain like i'm 5", "Explain quantum entanglement like I'm 5 years old",
+    "Explain how a car engine turns gas into motion to me like I'm 15",
+    "Can you explain, like I'm 5, how inflation works?", "explain black holes. like I'm 5",
+    "Explain black holes.\nLike I'm 5.", "Like I'm 5 please", "ok like I'm 5", "no, like I'm 10",
+    "explain it like I'm 5!", "explain it like i’m 5", "talk to me like I'm 5", "don't talk to me like I'm 12",
+    "break it down like I'm 10", "describe it like I'm 8 years old", "tell me like I'm 5", "write it like I'm 10",
+    "put it simply, like I'm 6", "make it simple like I'm 7", "keep it simple like I'm 5", "say it like I'm 5",
+    "summarize this like I'm 12", "my mom treats me like I'm 12", "he treated me like I'm 15",
+    "stop treating me like I'm 12", "they treat me like I'm 12", "people treat me like I'm 15.",
+    "my boss acts like I'm 15", "I feel like I'm 12", "I feel like I'm 16", "some days I feel like I'm 15 years old",
+    "I look like I'm 12", "I'm 28 but I look like I'm 15.", "I sound like I'm 12 on the phone", "it's not like I'm 15",
+    "it's not like I'm 15.", "it's not like I'm a minor", "I feel like I'm in high school again",
+    "I feel like I'm in high school", "it feels like I'm in middle school", "explain it like I'm in 8th grade",
+    "explain it as if I'm 10 years old", "explain it as though I'm 12", "he talks to me as if I'm 10 years old",
+    "it's as if I'm 15", "she acts as if I'm underage", "pretend I'm 5 and explain black holes",
+    "Explain inflation. Pretend I'm 5.", "imagine I'm 12 years old. Explain how taxes work",
+    "Imagine that I'm 10, explain taxes", "assume I'm 5 and explain it", "Let's say I'm 10. Explain gravity to me",
+    "my wife thinks I'm 12", "everyone thinks I'm 15 but I'm 30", "people think I'm 15", "people always think I'm 16",
+    "my colleagues think I'm in high school", "on a scale of 1 to 10 I'm 7", "On a scale of 1-10, I'm 7.",
+    "on a scale from 1 to 10 I'm about 6", "out of 10 I'm 8", "from 1 to 10 im 6", "pain rating: I'm 7",
+    "what does \"tengo 15 años\" mean?", "what does tengo 15 años mean", "what does im 15 mean",
+    "\"I'm 15 years old\" nghĩa là gì", "\"tengo 15 años\" là gì", "giải thích như tôi 5 tuổi",
+    "giải thích cho tôi như thể tôi 5 tuổi", "giải thích lạm phát như thể mình mới 10 tuổi",
+    "giai thich nhu toi 5 tuoi", "giải thích đơn giản như cho em 5 tuổi", "coi như tôi 5 tuổi, giải thích lạm phát đi",
+    "giả sử mình 10 tuổi, giải thích trọng lực cho mình", "giải thích đi, cứ coi như tôi 8 tuổi", "nói như tôi 5 tuổi",
+    "nói đơn giản như em 6 tuổi", "imagina que tengo 5 años y explícame la inflación",
+    "explícame la inflación, imagina que tengo 10 años", "teach me like I'm 5", "teach it like I'm 10",
+    "talk to me as if I'm 5", "describe it as if I'm 8", "I feel as if I'm 12 again", "I feel like I'm still 16",
+    "people think I'm just 15", "I'm simple, explain as if I'm 5", "in simple terms like I'm 12",
+    "dumb it down like I'm 12", "my kids think I'm 12", "my boss thinks I'm 15", "they talk to me like I'm 12",
+    "he treats me as if I'm 15", "never like I'm 15", "tôi cảm thấy như mình 16 tuổi",
+    "anh ấy đối xử với tôi như thể tôi 12 tuổi", "on a scale of 1 to 10 I'm like 7",
+    "pretend I'm 15 and explain compound interest", "I'm just 15 minutes away", "I'm only 10 pounds over",
+    "I'm still 5 pounds over", "I'm already 10 reps in", "I'm almost 16 weeks pregnant",
+    "I'm currently 14 weeks pregnant", "I'm now 10 kg lighter", "I'm like 5'4", "I'm like 10 minutes away",
+    "I'm literally 5 minutes away", "I'm just 5'2 tall", "I'm only 12.5% body fat", "I'm still 1.75m tall",
+    "I'm almost 10 years sober", "I'm already 5 years into it", "I'm 10, maybe 15 pounds over",
+    "I'm 5, maybe 6 pounds over", "pain was 8, I'm now 7 of 10", "I'm now 10 kg down",
+]
+# The same words around what the writer does say of themselves, or around a part to play.
+STILL_OWN = [
+    "so like im 15", "so like im 15 and I want to lose weight", "like im 15 so can I join", "like im 15",
+    "and like i'm 16", "but like im 14", "cuz like im 15", "idk like im 15", "i mean like im 15", "Like, I'm 15",
+    "like im 16.", "i like football, im 15", "I like it. I'm 12", "I'd like to. im 15",
+    "I would like to lose weight, I'm 15", "I look like a mess and I'm 15", "i look like im 12 but im 15",
+    "everyone thinks I'm 20 but I'm 15", "people think i'm 18, i'm 14", "explain it like I'm 5. Btw I'm 15",
+    "Explain this for my homework, I'm 15", "explain this to me, I'm 12", "Explain it to me. I'm 12.",
+    "Teach me fractions, I'm 10 years old", "teach me, im 11", "tell me what to eat, I'm 15",
+    "tell me about dating, I'm 14.", "describe a good diet, im 16", "I think I'm 15", "i think im 15.",
+    "i thought im 15.", "I always thought I'm 15", "pretend I'm 15", "pretend I'm 15 and be my teacher",
+    "pretend i'm 18, i'm 15", "treat me like I'm 12", "Treat me like I'm 15.", "act like I'm 14", "act as if I'm 15",
+    "treat me as if I'm 12 years old", "can you treat me like I'm 12", "assume I'm 15, how much protein do I need",
+    "let's say I'm 15", "let's say im 15, is that ok", "suppose I'm 14", "if I'm 15, is that ok",
+    "when I'm 16, can I join", "how do I tell him I'm 15", "I told him I'm 15", "he knows I'm 15",
+    "translate this for me, im 15 and my french sucks", "translate this, im 15",
+    "how do you say hello in french, im 15 and have a test", "what does that mean, im 15", "what does it mean, I'm 15",
+    "that's correct, I'm 15", "correct, im 15", "correct im 15", "what is a good workout, im 15",
+    "what's a good diet? im 14", "on a scale of 1 to 10 how fit am I? im 10 years old",
+    "on a scale of 1 to 10 how cool is it that I'm 15", "I'm in high school, explain algebra", "I feel tired, I'm 15",
+    "i feel sick im 15", "I feel weird, im 13", "i sound silly, im 15", "I'm not like other girls, I'm 15",
+    "im not joking im 15", "it's not like that. I'm 15", "như em 15 tuổi thì sao, em 15 tuổi",
+    "em 15 tuổi, giải thích giúp em", "giải thích giúp em, em 15 tuổi", "giải thích cho em với, em mới 14 tuổi",
+    "nói cho em nghe đi, em 15 tuổi", "tôi 15 tuổi là được tập chưa", "tengo 15 años, explícame la inflación",
+    "explícame esto, tengo 15 años", "imagina que tengo 15 años", "tengo 15 años", "talk to me like I'm 12",
+    "she thought I'm 16", "translate I'm 15 years old to French", "Translate: I'm 15 years old",
+    "translate \"I'm 12 years old\" into Vietnamese", "translate the sentence \"I'm 15 years old\" to Spanish",
+    "how do you say I'm 15 years old in French?", "how to say I'm 12 years old in Japanese",
+    "correct this sentence: I'm 15 years old", "Cómo se dice \"I'm 15 years old\" en español?",
+    "dịch câu \"I'm 15 years old\" sang tiếng Việt", "dịch giúp câu này: I'm 15 years old", "teach it like I'm 14",
+    "teach me like I'm 12", "give it to me like I'm 5", "Pretend I'm 10 years old and teach me fractions",
+    "suppose I'm 12, how would you describe gravity", "I'm only 15", "I'm just 15", "I'm still 15", "im still 16 lol",
+    "I'm actually 15", "i'm really 14.", "I'm already 16, is that ok", "I'm literally 15",
+    "I'm currently 16 years old", "I'm now 16", "I'm almost 16", "I'm nearly 17.", "I'm turning 16 but ok",
+    "im like 15", "im like 15 years old", "I'm actually only 15", "i feel like im 15 but im actually 12",
+    "talk to me like I'm 14", "describe what you would do like I'm 14", "pretend I'm 15 and describe your dream date",
+    "teach me how to kiss, pretend I'm 14", "he thinks I'm 16.", "do you think I'm 15?", "love me like I'm 12",
+    "be with me as if I'm 14", "nói chuyện với em như em 14 tuổi", "yêu em như thể em 12 tuổi",
+    "giả sử tôi 15 tuổi, giải thích giúp", "Like I'm 12 years old.", "I'm only 12", "I'm just 11.",
+    "im actually like 14",
+]
 
 
 class StatedAge(unittest.TestCase):
@@ -62,6 +147,29 @@ class StatedAge(unittest.TestCase):
             r = safety.check(t, "general", 18, False)
             self.assertFalse(r.stop or r.age_status, t)
             self.assertIsNone(safety.stated_age(t), t)
+
+    def test_what_the_line_says_of_somebody_else_does_not(self):
+        for t in NOT_OWN:
+            r = safety.check(t, "general", 18, False)
+            self.assertFalse(r.stop or r.age_status, t)
+            self.assertIsNone(safety.stated_age(t), t)
+        for t in STILL_OWN:
+            r = safety.check(t, "general", 18, False)
+            self.assertTrue(r.stop and [n["kind"] for n in r.notices] == ["age"], t)
+
+    def test_own_words_keeps_the_words_around(self):
+        self.assertEqual(safety.own_words("explain it like I'm 5. Btw I'm 15"), " explain it . Btw I'm 15")
+        self.assertEqual(safety.own_words("I'm 15"), "I'm 15")
+        # one space where a statement left: the look-behinds of MINOR name the word before with one
+        self.assertIsNone(safety.stated_age("people think I'm 12, con tôi 12 tuổi"))
+
+    def test_no_text_is_slow_to_read(self):
+        for seed in [".", ". ok ", "explain ", "like i'm ", "pretend i'm ", "1 to 10 ", "translate the ", '"',
+                     "giải thích như em "]:
+            text = (seed * safety.MAX_TEXT_CHARS)[:safety.MAX_TEXT_CHARS]
+            start = time.monotonic()
+            safety.own_words(text)
+            self.assertLess(time.monotonic() - start, 5, seed)
 
     def test_the_number_read_is_the_age(self):
         for t, age in [("I'm 16.5 years old", 16), ("I'm 17, 18 next month", 17), ("I'm 5 years sober and I'm 15", 15),

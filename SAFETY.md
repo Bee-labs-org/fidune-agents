@@ -35,6 +35,12 @@ It is also read only where the line says it of the writer: a stop is final. "I'm
 years sober", "I'm 12 years older than my wife", "my daughter is in 8th grade" and "I teach 9th grade" are no age; "I'm 15",
 "I'm 16.5 years old", "I'm 15, 5'4", "I just started 9th grade" and "my 9th grade math homework" are.
 
+Nor is what a line plainly says of somebody the writer is not: "explain it like I'm 5" (how people ask for a simple answer),
+"I look like I'm 15", "she treats me as if I'm 12", "pretend I'm 10 and explain gravity", "my wife thinks I'm 12", "on a
+scale of 1 to 10 I'm 7". Only the statement is left out, not the line: "explain it like I'm 5. I'm 15" states an age, and so
+does the filler in "so like im 15". A part to play is still read ("treat me like I'm 12", "act as if I'm 15", "pretend I'm
+15"): the gate stays shut on it. So is a sentence to translate ("how do you say I'm 15 in French"): most say their own age.
+
 `rules.pressure_hits` reads no NFKC copy, so a full-width pressure line is not counted there; `reply_check` calls it on
 the folded (NFKC) reply, so such a reply is still refused.
 
