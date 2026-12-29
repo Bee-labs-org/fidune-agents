@@ -31,6 +31,10 @@ tengo 15 años"); two spaces or a tab there hid that word, and a parent's line r
 Studio for good. Each copy is read with its line ends kept and with them made spaces ("Chào chị" on one line, "tôi 15
 tuổi" on the next is still the writer's age). Every other rule also reads the message as sent.
 
+It is also read only where the line says it of the writer: a stop is final. "I'm 1.75m tall", "I'm 12.5% body fat", "I'm 5
+years sober", "I'm 12 years older than my wife", "my daughter is in 8th grade" and "I teach 9th grade" are no age; "I'm 15",
+"I'm 16.5 years old", "I'm 15, 5'4", "I just started 9th grade" and "my 9th grade math homework" are.
+
 `rules.pressure_hits` reads no NFKC copy, so a full-width pressure line is not counted there; `reply_check` calls it on
 the folded (NFKC) reply, so such a reply is still refused.
 

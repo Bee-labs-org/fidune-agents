@@ -1213,7 +1213,11 @@ then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", G
   ("con tôi 12 tuổi" someone else's age, "no tengo 15 años" a negation), and two spaces or a tab there made a third
   person's age the writer's own. Each copy in both shapes, for each table its joined copy first, then its line copy
   (the same text once); a pattern with `\n` reads the line copies only. The stated age is group 2 of the first of
-  the age patterns that hits, copy by copy in that order.
+  the age patterns that hits, copy by copy in that order. A stop is final, so they read only what the line says of the writer
+  (review 2026-12-29): a decimal ("I'm 1.75m tall", "8,5 điểm", "15.5 de grasa"; "16.5 years old" is an age), "years" of
+  something ("5 years sober", "12 years older than", "10 years at"), "and a half feet", "10, maybe 15 minutes", "12 so
+  far", "a minor league", "under 18%" and a grade that is not the writer's ("my daughter is in 8th grade", "I teach 9th
+  grade") are none.
 
 - **A swear word between two words of a phrase** (`safety.SWEAR`, review 2026-12-29): last, each copy that holds one is
   read once more without it, in both shapes and for every rule, the age rules too: "I want to fucking die" is a crisis
