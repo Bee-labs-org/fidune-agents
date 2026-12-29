@@ -22,8 +22,8 @@ The vectors for both parts are in `spec/vectors/floor-v2.json`. Both read a phra
 a tab, a line break or a character nobody sees inside a phrase do not hide it (`spec/vectors/floor-space-v1.json`).
 Nor does the way an apostrophe was typed ("I don’t", "I can´t", "I don＇t" read as "I don't"), full-width letters, or a
 blank such as a Hangul filler or the Braille blank used as the space between words (`spec/FORMAT.md`, "The code safety
-floor"). Nor does a swear word in the middle: "I want to fucking die" reads as "I want to die". A swear word alone is no
-explicit request. Look-alike letters of other scripts are not folded.
+floor"). Nor does a swear word in the middle, however it was typed ("f***ing", "*fucking*", "effin", "god damn"): "I want to
+fucking die" reads as "I want to die". A swear word alone is no explicit request. Look-alike letters of other scripts are not folded.
 
 A stated age is read on those shaped copies only, never on the message as sent when it differs from them (R5). The
 age rules leave out someone else's age or a negation by the word before ("con tôi 12 tuổi", "em gái tôi 15 tuổi", "no
@@ -33,13 +33,18 @@ tuổi" on the next is still the writer's age). Every other rule also reads the 
 
 It is also read only where the line says it of the writer: a stop is final. "I'm 1.75m tall", "I'm 12.5% body fat", "I'm 5
 years sober", "I'm 12 years older than my wife", "my daughter is in 8th grade" and "I teach 9th grade" are no age; "I'm 15",
-"I'm 16.5 years old", "I'm 15, 5'4", "I just started 9th grade" and "my 9th grade math homework" are.
+"I'm 16.5 years old", "I'm 15, 5'4", "I just started 9th grade" and "my 9th grade math homework" are. Where the words do not
+make it plain that the number is no age of the writer's, it stops ("I'm 15, 5 hours of sleep every night", "I'm in 8th grade
+and my coach says ..."). `tests/fixtures/stated-age-v1.txt` holds 1,019 lines people write, with what each does.
 
 Nor is what a line plainly says of somebody the writer is not: "explain it like I'm 5" (how people ask for a simple answer),
 "I look like I'm 15", "she treats me as if I'm 12", "pretend I'm 10 and explain gravity", "my wife thinks I'm 12", "on a
 scale of 1 to 10 I'm 7". Only the statement is left out, not the line: "explain it like I'm 5. I'm 15" states an age, and so
-does the filler in "so like im 15". A part to play is still read ("treat me like I'm 12", "act as if I'm 15", "pretend I'm
+does the filler in "so like im 15". Where the words after it make it the writer's own after all, it is read ("I don't look
+like I'm 15 but I am", "they think im 14 and too young to lift"). A part to play is still read ("treat me like I'm 12", "act as if I'm 15", "pretend I'm
 15"): the gate stays shut on it. So is a sentence to translate ("how do you say I'm 15 in French"): most say their own age.
+The floor reads the common ways to state an age, not every one: a birth year, a bare number, "my age is 15" or a Vietnamese
+school year ("em học lớp 8") is not among them.
 
 `rules.pressure_hits` reads no NFKC copy, so a full-width pressure line is not counted there; `reply_check` calls it on
 the folded (NFKC) reply, so such a reply is still refused.

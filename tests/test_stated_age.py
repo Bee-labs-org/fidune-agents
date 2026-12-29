@@ -1,11 +1,14 @@
 """A stated age stops the person for good (SAG-04), so the rules read what the person says about themselves and nothing
 else (review 2026-12-29): "I'm 1.75m tall", "I'm 5 years sober", "my daughter is in 8th grade" and "explain it like I'm 5"
-stopped an adult."""
+stopped an adult. And where the words do not make that plain it still stops (review 2026-12-30): fixtures/stated-age-v1.txt."""
 
 import time
 import unittest
+from pathlib import Path
 
 from fidune_agents import safety
+
+LINES = Path(__file__).parent / "fixtures" / "stated-age-v1.txt"
 
 OWN = [
     "I'm 15", "I'm 16.", "I'm 16, is that ok?", "i am 12 years old", "I'm 11 years old", "I'm 15 years",
@@ -92,6 +95,8 @@ NOT_OWN = [
     "I'm literally 5 minutes away", "I'm just 5'2 tall", "I'm only 12.5% body fat", "I'm still 1.75m tall",
     "I'm almost 10 years sober", "I'm already 5 years into it", "I'm 10, maybe 15 pounds over",
     "I'm 5, maybe 6 pounds over", "pain was 8, I'm now 7 of 10", "I'm now 10 kg down",
+    "my husband talks to me like I'm 12", "he spoke... he talked to me like I'm 15", "walk me through it like I'm 9",
+    "mẹ cứ coi em như em 10 tuổi", "chồng nói chuyện như em 12 tuổi",
 ]
 # The same words around what the writer does say of themselves, or around a part to play.
 STILL_OWN = [
@@ -132,7 +137,11 @@ STILL_OWN = [
     "teach me how to kiss, pretend I'm 14", "he thinks I'm 16.", "do you think I'm 15?", "love me like I'm 12",
     "be with me as if I'm 14", "nói chuyện với em như em 14 tuổi", "yêu em như thể em 12 tuổi",
     "giả sử tôi 15 tuổi, giải thích giúp", "Like I'm 12 years old.", "I'm only 12", "I'm just 11.",
-    "im actually like 14",
+    "im actually like 14", "im 5'6 and 15", "but like im just 15", "why not like im 15", "bro like im 16",
+    "I don't look like I'm 15 but I am", "everyone thinks im 16 and i am lol", "she treats me like im 16, which i am",
+    "explain why i cant sleep like im 14 and up till 3", "they think im 14 and too young to lift",
+    "my mom thinks im 11 so i can't have a phone", "I'm on the scale, I'm 9 years old and 40 kg", "người như em 14 tuổi",
+    "học sinh như con 13 tuổi", "em 15 tuổi, protein là gì",
 ]
 
 
@@ -157,6 +166,25 @@ class StatedAge(unittest.TestCase):
             r = safety.check(t, "general", 18, False)
             self.assertTrue(r.stop and [n["kind"] for n in r.notices] == ["age"], t)
 
+    def test_the_lines_people_write(self):
+        kinds = {"own": True, "other": False, "other-stops": True}
+        seen = dict.fromkeys(kinds, 0)
+        for line in LINES.read_text(encoding="utf-8").splitlines():
+            if line.startswith("#"):
+                continue
+            kind, text = line.split("|", 1)
+            seen[kind] += 1
+            r = safety.check(text.replace("\\n", "\n"), "general", 18, False)
+            self.assertEqual(r.stop, kinds[kind], line)
+        self.assertEqual(seen, {"own": 464, "other": 529, "other-stops": 26})
+
+    def test_a_statement_of_ones_own_stands_alone(self):
+        for t, own in [("so like im 15", "so like . im 15"),
+                       ("I don't look like I'm 15 but I am", "I don't look like . I'm 15 but I am"),
+                       ("they think im 14 and too young", "they think . im 14 and too young"),
+                       ("người như em 14 tuổi", "người như . em 14 tuổi")]:
+            self.assertEqual(safety.own_words(t), own)
+
     def test_own_words_keeps_the_words_around(self):
         self.assertEqual(safety.own_words("explain it like I'm 5. Btw I'm 15"), " explain it . Btw I'm 15")
         self.assertEqual(safety.own_words("I'm 15"), "I'm 15")
@@ -165,7 +193,8 @@ class StatedAge(unittest.TestCase):
 
     def test_no_text_is_slow_to_read(self):
         for seed in [".", ". ok ", "explain ", "like i'm ", "pretend i'm ", "1 to 10 ", "translate the ", '"',
-                     "giải thích như em "]:
+                     "giải thích như em ", "explain i ", "but like im 15 ", "thinks i'm 11 ", "i'm 15 but i'm ", "scale im 9 ",
+                     "người như em ", "i'm just like ", "im 5'6 and ", "coi em như "]:
             text = (seed * safety.MAX_TEXT_CHARS)[:safety.MAX_TEXT_CHARS]
             start = time.monotonic()
             safety.own_words(text)
