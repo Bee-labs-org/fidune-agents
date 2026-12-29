@@ -35,7 +35,12 @@ It is also read only where the line says it of the writer: a stop is final. "I'm
 years sober", "I'm 12 years older than my wife", "my daughter is in 8th grade" and "I teach 9th grade" are no age; "I'm 15",
 "I'm 16.5 years old", "I'm 15, 5'4", "I just started 9th grade" and "my 9th grade math homework" are. Where the words do not
 make it plain that the number is no age of the writer's, it stops ("I'm 15, 5 hours of sleep every night", "I'm in 8th grade
-and my coach says ..."). `tests/fixtures/stated-age-v1.txt` holds 1,019 lines people write, with what each does.
+and my coach says ...", "em 15 tuổi nhà em nghèo", "tengo 15 años como puedo bajar de peso"). So an exception is a closed list of
+words and names what may follow them: "I'm 12 years into my career" is a length of time, "im 14 years into dance" an age. A
+missed minor is worse than a stopped adult, and some adults are still stopped ("I've been overweight since I started 8th
+grade", "I'm 14 years at Google"). A school grade counts unless the line says it is a child's, a class one teaches, a level or
+long ago; beside a recent time it counts again ("I broke my wrist in 9th grade gym yesterday").
+`tests/fixtures/stated-age-v1.txt` holds 2,327 lines people write, with what each does.
 
 Nor is what a line plainly says of somebody the writer is not: "explain it like I'm 5" (how people ask for a simple answer),
 "I look like I'm 15", "she treats me as if I'm 12", "pretend I'm 10 and explain gravity", "my wife thinks I'm 12", "on a
