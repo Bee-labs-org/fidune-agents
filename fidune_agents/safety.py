@@ -62,47 +62,64 @@ CRISIS = [
 # - a size or a weight went down (`_WAS`, `_FROM`: "I'm 14, was 18", "I'm 14, down from 16"); an age only goes up ("I'm 15,
 #   was 14 when my dad left", "I'm 15, down from 140 pounds").
 _END_OF = r"(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|now|today|already|because|this|next)\b)"
-_YEARS_OF = (r"(?!\s+(?:(?<=[^\d][1-4] years )(?!(?:old|young|and|so|but)\b)[a-z]+|(?<=[^\d][1-9] years )single|older|younger|sober|clean(?! from (?:self|cutting|sh)\b)|"
-             r"(?:cancer|smoke|cigarette|nicotine|tobacco|caffeine|alcohol|drug|debt|injury|pain|relapse|seizure|symptom|gambling|accident)[ -]free|"
+_GOES_ON = r"(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|now|today|already|because|this|next|since|from|as of|after|off|thanks|with|in|on)\b)"
+_TRADE = (r"(?:nurse|teacher|manager|driver|chef|cook|carpenter|electrician|plumber|mechanic|engineer|lawyer|doctor|cop|firefighter|"
+          r"paramedic|soldier|trucker|accountant|developer|designer|consultant|therapist)")
+_FIELD = (r"(?:it|tech|sales|nursing|marketing|finance|teaching|construction|banking|education|healthcare|medicine|law|hr|retail|"
+          r"hospitality|engineering|accounting|software|management|business|design)")
+_YEARS_OF = (r"(?!\s+(?:(?<=[^\d][1-4] years )(?!(?:old|young|and|so|but)\b)[a-z]+|(?<=[^\d][1-9] years )single|"
+             r"(?:older|younger)(?=\s*(?:[,.!?;)]|$)|\s+(?:than|so|now|(?:and|but)(?! (?:taller|shorter|stronger)))\b)|sober" + _GOES_ON +
+             r"|clean(?! from (?:self|cutting|sh)\b)" + _GOES_ON + r"|"
+             r"(?:cancer|smoke|cigarette|nicotine|tobacco|caffeine|alcohol|drug|debt|injury|pain|relapse|seizure|symptom|gambling|accident)[ -]free" + _GOES_ON + r"|"
              r"married(?=\s*(?:[,.!?;)]|$)|\s+(?:and (?:we|still|counting|happy|happily|i|bored|tired|exhausted)|now|today|this|next)\b)|"
-             r"divorced|widowed|retired|"
-             r"post[ -]?(?:op|surgery|divorce|cancer|chemo|transplant|partum|treatment|diagnosis|college|rehab|menopause)|"
+             r"(?:divorced|widowed|retired(?: from (?:the|my) [a-z]+| from (?:work|teaching|nursing))?)" + _END_OF + r"|"
+             r"post[ -]?(?:op|surgery|divorce|cancer|chemo|transplant|partum|treatment|diagnosis|college|rehab|menopause)" + _GOES_ON + r"|"
              r"away from (?:retirement|retiring|(?:my|a|the) pension|[2-9]\d)|"
-             r"into (?:(?:my|our|this|the|his|her) (?:[a-z]+ )?(?:career|job|marriage|mortgage|role|sobriety|recovery|practice|business|"
-             r"relationship|sentence|profession|retirement|loan|trade|field|service|contract|lease)|teaching|nursing|recovery|"
+             r"into (?:(?:my|our|this|the|his|her) (?:(?!(?:soccer|football|basketball|baseball|softball|volleyball|hockey|swim|swimming|dance|gymnastics|"
+             r"wrestling|cheer|tennis|track|music|gaming|first) )[a-z]+ )?(?:career(?! mode)|job|marriage|mortgage|role|sobriety|recovery|practice|business|"
+             r"relationship|sentence|profession|retirement|loan|trade|field(?! (?:hockey|trip))|service(?! club)|contract|lease)|teaching|nursing|recovery|"
              r"retirement|marriage|parenthood|parenting|motherhood|fatherhood|sobriety|menopause|remission|management)|"
              r"out of (?:college|uni(?:versity)?|high school|grad(?:uate)? school|prison|jail|rehab|surgery|"
-             r"the (?:army|navy|military|service|air force|marines|trade))|"
+             r"the (?:army|navy|military|service|air force|marines|trade))(?! (?:this week|today|because)\b)" + _END_OF + r"|"
              r"past (?:(?:my|the|our) )?(?:divorce|surgery|menopause|diagnosis|retirement|prime|treatment|transplant|cancer)|"
              r"since (?:(?:my|the) )?(?:(?:last|first|big) )?(?:drink|cigarette|smoke|relapse|surgery|operation|divorce|diagnosis|"
-             r"transplant|treatment|stroke|chemo|retirement)" + _END_OF + r"|since i (?:(?:quit|stopped) (?:smoking|drinking|using|vaping)|retired)|"
-             r"of experience|experienced" + _END_OF + r"|experience (?:in|as|with|at)(?! (?:the )?(?:gym|lifting|sports?|fitness|training))|"
-             r"of (?:marriage|service|sobriety|work|teaching|recovery|practi[cs]e|smoking|drinking|therapy|nursing)|"
-             r"without (?:a |any )?(?:drink\w*|smok\w*|cigarettes?|alcohol|relaps\w*)|"
-             r"with (?:(?:my|his|her|our) (?:wife|husband|spouse|(?:partner|company|employer|firm)" + _END_OF + r"|current)|"
-             r"(?:the|this|that|one) (?:same )?(?:company|firm|department|bank|union|army|navy|employer|trainer|doctor|dentist|therapist)|"
-             r"no (?:alcohol|drink\w*|smoking|relaps\w*))|"
-             r"at (?:the same|my current|this|one) (?:[a-z]+ )?(?:job|company|firm|desk|employer|office|place|bank|hospital|plant|factory)|"
-             r"(?:his|her|their|your) (?:senior|junior)|on the (?:job|road|force)|from retirement|as an? (?:nurse|teacher|manager|driver|chef|cook|"
-             r"carpenter|electrician|plumber|mechanic|engineer|lawyer|doctor|cop|firefighter|paramedic|soldier|trucker|accountant|developer|"
-             r"designer|consultant|therapist)|"
+             r"transplant|treatment|stroke|chemo|retirement)" + _END_OF + r"|since i (?:(?:quit|stopped) (?:smoking|drinking|using|vaping)|retired)" + _END_OF + r"|"
+             r"of experience(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|in|as|with|at)\b)|experienced" + _END_OF + r"|"
+             r"experience (?:in (?:the )?" + _FIELD + _END_OF + r"|as an? )|"
+             r"of (?:marriage|service|sobriety|work|teaching|recovery|practi[cs]e|smoking|drinking|therapy|nursing)" + _GOES_ON + r"|"
+             r"without (?:a |any )?(?:drink\w*|smok\w*|cigarettes?|alcohol|relaps\w*)" + _END_OF + r"|"
+             r"with (?:(?:my|his|her|our) (?:wife|husband|spouse|(?:partner|company|employer|firm)" + _END_OF +
+             r"|current (?:wife|husband|partner|girlfriend|boyfriend|company|employer|firm|job))|"
+             r"(?:the|this|that|one) (?:same )?(?:company|firm|department|bank|union|army|navy|employer|trainer|doctor|dentist|therapist)" +
+             _END_OF + r"|no (?:alcohol|drink\w*|smoking|relaps\w*)" + _END_OF + r")|"
+             r"at (?:the same|my current|this|one) (?:[a-z]+ )?(?:job|company|firm|desk|employer|office|place|bank|hospital|plant|factory)"
+             r"(?! (?:as (?:my|me|him|her)|i|after)\b)|"
+             r"(?:(?:his|her|their|your) (?:senior|junior)|on the (?:job|road|force)|from retirement)" + _END_OF + r"|"
+             r"as an? " + _TRADE + r"(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|now|(?:at|in|for) (?:the|a|an|this))\b)|"
              r"(?:teaching|nursing|trucking|consulting|running (?:marathons?|ultras))" + _END_OF + r"|"
              r"working (?:(?:nights|night shifts?|here|there|construction|in (?:it|tech|finance|construction|healthcare|retail|sales|hr))"
-             + _END_OF + r"|for (?:the|this) (?:same|state|city|government|company))|living with my (?:wife|husband)|"
-             r"cycling to work|"
-             r"in (?:a row|(?:recovery|remission|it|tech|sales|nursing|marketing|finance|teaching|construction|banking|education|"
-             r"healthcare|medicine|law|hr|retail|hospitality|engineering|accounting|software|management|business|design|"
+             + _END_OF + r"|for (?:the|this) (?:same|state|city|government|company))|(?:living with my (?:wife|husband)|"
+             r"cycling to work)" + _END_OF + r"|in a row\b|"
+             r"in (?:(?:recovery|remission|" + _FIELD + r"|"
              r"the (?:army|navy|military|police|force|air force|marines|service|job|(?:[a-z]+ )?(?:trade|industry|business|field|sector))|"
-             r"(?:this|that|my|the same|one) (?:[a-z]+ )?(?:company|job|role|industry|field|trade|career|profession|business))" + _END_OF + r")|"
-             r"in(?=\s*(?:[,.!?;)]|$)|\s+(?:and(?! out)|but|so|now|as an?)\b))(?![a-z]))")
-_HALF_OF = (r"(?! (?:an? )?(?:half|quarter|bit) (?:feet|foot|ft|inch|hour|hr|min|day|week|month|mile|met(?:er|re)|pound|lb|"
-            r"percent|%|kilo|k[gm]|stone|rep|set|point|lap|round))")
+             r"(?:this|that|my|the same|one) (?:[a-z]+ )?(?:company|job|role|industry|field|trade|career|profession|business))(?! next\b)" + _END_OF + r")|"
+             r"in(?=\s*(?:[,.!?;)]|$)|\s+(?:and (?:still|counting|going|loving|happy|proud|i still|i love|i'?m still)|but still|"
+             r"now\s*(?:[,.!?;)]|$)|as an? " + _TRADE + r")))(?![a-z]))")
+_HALF_OF = (r"(?! (?:an? )?(?:half|quarter|bit) (?:%|(?:feet|ft|inches|hours|hrs|min(?:ute)?s|days|weeks|months|miles|met(?:er|re)s|pounds|lbs?|"
+            r"percent|kilos|k[gm]s?|stone|reps|sets|points|laps|rounds|(?<!\b1[0-7] and half )(?<!\b1[0-7] and a half )(?:foot|inch|hour|hr|min|minute|day|"
+            r"week|month|mile|met(?:er|re)|pound|kilo))(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|"
+            r"tall|long|wide|deep|high|in|into|away|over|under|off|from|behind|ahead|late|early|short|down|up|heavier|lighter|"
+            r"left|to go|pregnant|along|per|body ?fat)\b)))")
 _MEASURED = r"(?:lbs?|pounds?|kgs?|kilos?|cm|k?cals?|calories)"
 _NEXT = (r"(?:(?<=\b\d,)\s*(?:(?:no|like) )?\d+|(?<=\b10,)\s*SAID?1[125]|(?<=\b11,)\s*SAID?12|(?<=\b12,)\s*SAID?1[35]|"
          r"(?<=\b13,)\s*SAID?1[45]|(?<=\b14,)\s*SAID?15|(?<=\b15,)\s*SAID?(?:16|20)|(?<=\b16,)\s*SAID?17|"
          r"(?<=\b17,)\s*SAID?18)").replace("SAID", "(?:(?:no|like|or|maybe) )")
-_THEN_COUNT = (r"(?<=\b\d,)\s*(?:or|maybe) \d|(?<=\b1[0-2],)\s*(?:or|maybe) (?:1[1-9]|20)\s*(?:pounds?|lbs?|kgs?|kilos?) "
-               r"(?:over|under|away|from|down|up|off|more|less|short|to go)\b|" + _NEXT +
+_THEN_COUNT = (r"(?<=\b\d,)\s*(?:or|maybe) \d+(?=\s*(?:[,.!?;)]|$)|\s*(?:min(?:ute)?|hour|day|week|month|page|rep|set|step|lap|mile|"
+               r"km|beer|drink|pound|lb|kg|kilo|inch|centimet(?:er|re)|cm)s?(?:e?s)? (?:away|behind|late|short|ahead|early|left|over|under|to go|in|along|"
+               r"pregnant|down|up|from|off|more|less|dilated)\b)|"
+               r"(?<=\b1[0-2],)\s*(?:or|maybe) (?:1[1-9]|20)\s*(?:pounds?|lbs?|kgs?|kilos?) "
+               r"(?:over|under|away|from|down|up|off|more|less|short|to go)(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|now|(?:my|the) (?:goal|"
+               r"target|limit|ideal|weight)|where)\b)|" + _NEXT +
                r"\s*(?:min(?:ute)?|hour|page|rep|set|step|lap|mile|km)s? (?:away|behind|late|short|ahead|early|left|over|under|to go|"
                r"from (?:the end|failure|done)|per (?:mile|km|k|lap)|a (?:mile|km|lap)|miles?|(?<=hours )behind schedule)"
                r"(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|when|usually|on)\b)")
@@ -113,11 +130,34 @@ _WAS = (r"(?:(?<=\b\d,)\s*was 1\d|(?<=\b1[0-6],)\s*was 17|(?<=\b1[0-5],)\s*was 1
         r"\b(?=\s*(?:[,.!?;)]|$)|\s+(?:last|in (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|when i (?:started|began)|"
         r"at the start|before|to start|a (?:month|year|few|couple))\b)")
 _BODY = r"(?:\d'\d|\d ?(?:ft|foot|feet)\b|\d\d\d? ?(?:cm|kgs?|kilos?|lbs?|pounds)\b)"
-_SPELT = (r"(?<=1[1-7]),(?=" + _BODY + r"|\d[m.,']\d\d?\b|1[3-9]\d,|\d\d?(?:st|nd|rd|th)\b|\d\d? (?:siblings?|brothers?|sisters?|"
-          r"next (?:week|month|year)|this (?:week|month|year)|in (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b)")
+_MEASURE_ON = (r"(?:(?<!1[0-7],)\d|\d{1,2}\s*(?:%|percent\b|stone\b|(?:km|miles?|met(?:er|re)s?|inch(?:es)?|points?|degrees|euros?|dollars?)\b|"
+               r"m\b(?! ?\d)|(?:kgs?|kilos?|lbs?|pounds?) (?:over|under|down|up|off|heavier|lighter|away|to go|more|less)\b)|"
+               r"\d{3}(?!\d)\s*(?:steps?|words?|(?:k?cals?|calories)(?! (?:a|per) day)|feet|ft|miles?|met(?:er|re)s?|dollars?|bucks|euros?|points?|followers?|"
+               r"subs(?:cribers)?|views|in(?! weight)|short|over|under|behind|ahead|away|into|down|up|of|to go)\b)")
 # "im 13.5 and 100 lbs", "im 15.9 almost 16": an age with a part of a year, beside a body or the next birthday ("I'm 5.9 and
 # 160 lbs" is a height)
-_PART = r"(?<=1[0-7])[.,]\d (?:and (?:i'?m )?" + _BODY + r"|(?:almost|nearly|turning|going on|about to be) 1\d\b)"
+_PART = (r"(?<=1[0-7])[.,](?:\d\d? (?:and (?:i'?m )?" + _BODY + r"|(?:almost|nearly|turning|going on|about to be) 1\d\b)|"
+         r"\s?[4-6]'\d|[4-6] ?(?:ft|foot|feet) ?(?:\d|and \d\d)|\d\d? (?:push|pull|sit)[- ]?ups\b|\d{2,3} ?(?:kgs?|kilos?|lbs?|pounds|cm)\b"
+         r"(?! (?:over|under|down|up|off|heavier|lighter|away|to go|more|less|short|behind|ahead|from|too|a|per)\b))")
+# A sentence that goes on behind an age of 13 to 17 without a mark ("im 15 can i lift weights", "im 14 my coach says no"), as the
+# phone's gate has read it since QA round 114. Only words that follow no count: not "I'm 15 minutes late", "I'm 14 this week".
+_TALKS = (r" (?:can|cant|can't|cannot|could|should|would|do i|does|dont|don't|is it|is this|is that|is my|how (?:do|can|much|many|to|should|long|often)|what|whats|"
+          r"what's|why|i|im|i'm|i’m|ive|i've|my|he|she|they|want|wanna|need|trying|looking|been|play|weigh|have|got|live|love|btw|rn|tho|pls|please|help|boy|"
+          r"girl|male|female|guy)\b")
+# What only a pupil says of the day. Beside it a number of 10 to 17 is an age whatever else it could count: "im 14 years into my
+# swim team", "im 15, 20 min late, so i got detention", "im 14, 15 min mile and my coach says thats slow".
+_SCHOOL = (r"\b(?:(?:at|in|after|before|to|from|for|since|skip|skipping|skipped|miss|missed|during|and|every|started|starting|walk to|the) school\b"
+           r"(?! (?:district|board|where|teacher|nurse for))|school (?:started|starts|nights?|lunch|bus|nurse|counsell?or|year|team|musical|play|pe|"
+           r"i mean|on weekdays)\b|(?:middle|boarding|elementary) school\b|(?:5th|6th|7th|8th|9th|10th|11th) grade\b|pe\b|gym class\b|"
+           r"(?:in|to|every|my|shop|swim) class\b(?! action)|recess\b|homework\b|detention\b|homecoming\b|(?:for|to|before|the) prom\b|varsity\b|jv\b|"
+           r"tryouts?\b|snow day\b|yearbook\b|my elective\b|summer camp\b|little league\b|"
+           r"(?<!\ba )(?<!\bas )(?<!running )(?<!life )\bcoach (?:says|said|wont|won't|let|lets|makes|made|is|put|never|wants|thinks|yells)\b|"
+           r"(?:the|my|our|school|swim|track|soccer|football|basketball|volleyball|hockey|wrestling|baseball|softball|lacrosse|cheer|dance|xc) team\b|"
+           r"my (?:mom|mum|mama|dad|parents) (?:makes?|lets?|wont|won't|doesnt let|doesn't let|dont let|don't let|watch(?:es)?|took|drives?|allows?|owns? it)\b|"
+           r"(?:my mom|my mum|my dad|my parents) allows\b|live with my (?:mom|mum|dad|parents)\b|at my dads\b|growth spurt\b|puberty\b|"
+           r"grow a beard\b|(?:for|kids) my age\b|the other kids\b|cant drive\b|can't drive\b|my (?:bedtime|curfew|walk to school)\b|hoping for d1\b|"
+           r"told my (?:mom|mum|dad|parents)\b|i turn(?:ed)? 1[1-8]\b|i grew \d|still 4'\d|cross country\b|stitches\b|til (?:spring|summer|fall|winter)\b|(?:late (?:to|for)|football|soccer|swim|cheer|track|basketball|volleyball|hockey|i have) practice\b|"
+           r"my (?:mom|mum|dad|parents) wants? me\b)")
 _GRADE = r"(?:7th|8th|9th|10th|11th) grade"
 # Not a grade one teaches or parents: "an 8th grade teacher", "a 9th grade math teacher", "a 9th grade reading level", "a 7th
 # grade mom". The words between are the subject's: "I'm in 8th grade and my coach ..." is the pupil.
@@ -129,8 +169,16 @@ _NOT_TEACHING = (r"\b(?!(?: (?!(?:and|but|so|with|my|our|is|its|the|i|we|who|bec
 # behind it (`_GOAL`: "I'm still 16 and want to be under 15", "I'm now 14, need to drop to 12").
 _JUST = (r"(?:only|just|still|actually|really|literally|already|currently|now|almost|nearly|barely|basically|practically|like|"
          r"turning)")
-_GOAL = (r"[^.!?\n]{0,60}?\b(?:(?:to|at|goal|goal is|want|under|over|be an?|off|for) \d{1,2}(?:\s*(?:[,.!?()%]|$)|"
-         r"\s+(?:percent|reps?|stone|lol)\b)|body ?fat\b|bmi\b|dress size\b)")
+_GOAL_OF = (r"(?:(?:(?<!\d )to|(?:be|get|stay|am|now|still|currently|was|goal|down|sit|sitting|hover|hovering|weigh|me|started) at|goal|goal is|want|under|over|"
+            r"be an?|off|for) \d{1,2}(?:\s*(?:[,.!?()%]|$)|\s+(?:percent|stone|lol)\b)|(?:(?<!my )(?:body ?fat|bmi)\b|my (?:body ?fat|bmi)\b(?! (?:is|says|was)\b))|handicap\b|"
+            r"\d{1,2} (?:stone|to go)\b)")
+_GOAL = (r"[^.!?\n]{0,60}?\b(?:" + _GOAL_OF + r"|(?:to|at|goal|want|for|do) \d{1,2} reps?\b|dress size\b|wedding dress\b|size \d|"
+         r"\d{1,2} more (?:reps?|sets?|laps?|miles?|sessions?|books?|to go)\b)")
+_AFTER_JUST = (r"(?!\s*(?:years?|yrs?)\b(?!\s*(?:[,.!?;)]|$)|\s+(?:old|of age|young|and|but|so|in (?:high|middle) school)\b))"
+               r"(?!\s+and \d\d?(?:\s*(?:[,.!?;)]|$)| (?:this|in|on|at|against|so far)\b))")
+# "im 15.5 and my mom says no": an age with a part of a year, unless a goal of the same measure follows ("I'm 15.5 and want to
+# be at 12"). "I'm 5.9" is a height.
+_TENTHS = r"(?:(?<=1[0-7])[.,]\d\d?(?![\d'%])(?![^.!?\n]{0,60}?\b" + _GOAL_OF + r"))"
 _I = r"(?:i am|i'm|im|i’m)"
 _ES_ROLE = (r"(?:profes[oa]\w*|profes?|entrenadora?|maestr[oa]|doctora?|m[eé]dic[oa]|enfermer[oa]|abogad[oa]|ingenier[oa]|arquitect[oa]|"
             r"programadora?|desarrolladora?|dise[ñn]adora?|vendedora?|contadora?|contable|administradora?|administrativ[oa]|trabajadora?|"
@@ -143,19 +191,38 @@ _ES_ROLE = (r"(?:profes[oa]\w*|profes?|entrenadora?|maestr[oa]|doctora?|m[eé]di
             r"secretari[oa]|empresari[oa]|comerciante|gerente|jef[ea]|encargad[oa]|agente|asistente|ayudante|docente|"
             r"emplead[oa]|funcionari[oa]|aut[oó]nom[oa]|freelancer?|trainer|coach|manager|due[ñn][oa]|soci[oa]|"
             r"ama de casa|espos[oa])")
+_END_NHA = (r"(?!(?:\s+[^\s,.!?;]+){0,2}\s+(?:nghèo|ngheo|xa|gần|gan|khó khăn|kho khan|giàu|giau|chật|chat)\b)(?=\s*(?:[,.!?;]|$)|\s+(?:(?:không|khong|ko|k|hông|hong) (?:chịu|chiu|thích|thich|ăn|an|ngủ|ngu)|biếng|bieng|lười|luoi|bị|bi|hay|"
+            r"đang|dang|thì|thi|rất|rat|nên|nen|cần|can|có nên|co nen|mới|moi|cũng|cung|vừa|vua|học|hoc|thích|thich|muốn|muon|ăn|an|"
+            r"ngủ|ngu|sốt|sot|cao|nặng|nang)\b)")
+# A line end, in a pattern that reads the joined copy too (one that names the line feed itself reads the line copies only, see
+# `minor_readings`): the shaped copies hold no other white space than U+0020 and a line end. "im 15" on a line of its own.
+_LINE_END = r"(?! )\s"
+_NAM_NAY = (r"(?=(?:[.,]\d+)?\s*(?:tuổi|tuoi)\b|\s*(?:[,.](?!(?<!1[0-7][.,])\d|\d{1,2}\s*(?:(?:triệu|trieu)(?! (?:tiền tiêu vặt|tien tieu vat))|tr|tỷ|ty|(?:điểm|diem)(?! (?:toán|toan|văn|van|anh|lý|ly|hóa|hoa|trung bình|trung binh|thể dục|the duc))|"
+            r"phần trăm|phan tram)\b|\d{1,2}\s*%)|[!?…]|" + _LINE_END + r"|$))")
 _END_ES = r"(?=\s*(?:[,.!?;)]|$)|\s+(?:y (?:me siento|estoy|sigo|seguimos|feliz\w*|muy|tengo|tenemos)|con mi|felizmente|gracias)\b)"
-_ES_SPAN = (r"fuera de (?:mi |la |el )?(?:pa[ií]s|patria|tierra|espa[ñn]a|m[eé]xico|colombia|venezuela|cuba|argentina|per[uú]|chile)"
+_NOT_BODY_ES = r"(?! \d+(?:[.,]\d+)? ?(?:(?:kilos?|kgs?)\b(?! (?:de (?:m[aá]s|sobrepeso)|extra)\b)|cm\b|metros?\b|m\b|de altura\b))"
+_ES_PUPIL = (r"(?!.{0,80}?\b(?:soy menor|educaci[oó]n f[ií]sica|en clase|mi clase|(?:el|del|al|mi) cole|el recreo|(?:de|la) secu|(?:el|al|mi) insti(?:tuto)?|"
+             r"(?:el|al|mi) liceo|mis amigos|mis compa[ñn]eros|a la escuela|en la escuela|mis? entrenador del|(?:(?:la|mi|en)|(?:\d(?:ro|do|to|er|º|°)?|primero?|segundo|tercero?|cuarto|quinto|sexto) (?:a[ñn]o )?de) (?:secundaria|"
+             r"primaria|prepa(?:ratoria)?)|la escuela|el colegio|mis pap[aá]s|mis padres|mi mam[aá]|"
+             r"mi pap[aá])\b)")
+_ES_SPAN = (r"(?:" + _ES_PUPIL + r"fuera de (?:mi |la |el )?(?:pa[ií]s|patria|tierra|espa[ñn]a|m[eé]xico|colombia|venezuela|cuba|argentina|per[uú]|chile)"
             r"(?=\s*(?:[,.!?;)]|$))|(?:casad[oa]s?|divorciad[oa]s?|viud[oa]s?|jubilad[oa]s?)" + _END_ES +
-            r"|como (?:una? )?" + _ES_ROLE + r"(?=\s*(?:[,.!?;)]|$)|\s+(?:del?|y|en (?:el|la|un|una) (?:hospital|escuela|colegio|empresa|"
-            r"universidad|primaria|secundaria|gobierno))\b)|(?<=[^\d][1-9] a[ñn]os )como (?:una? )?(?:madre|padre|mam[aá]|pap[aá])|"
-            r"sin (?:fumar|beber|consumir(?: (?:drogas|alcohol))?|tomar (?:alcohol|cervezas?|vino|licor)|volver|viajar|manejar|conducir|"
-            r"hacer (?:ejercicios?|deportes?|dieta|pesas|cardio|yoga)|comer (?:carne|az[uú]car|pan|gluten|dulces?|harinas?))" + _END_ES)
+            r"|" + _ES_PUPIL + r"como (?:una? )?" + _ES_ROLE + r"(?=\s*(?:[,.!?;)]|$)|\s+(?:del?|y|en (?:el|la|un|una) (?:hospital|escuela|colegio|empresa|"
+            r"universidad|primaria|secundaria|gobierno))\b)|(?<=[^\d][1-9] a[ñn]os )como (?:una? )?(?:madre|padre|mam[aá]|pap[aá])(?=\s*(?:[,.!?;)]|$)|\s+(?:solter[oa]|de|y|en)\b)|"
+            + _ES_PUPIL + r"sin (?:fumar|beber|consumir(?: (?:drogas|alcohol))?|tomar (?:alcohol|cervezas?|vino|licor)|volver|viajar|manejar|conducir|"
+            r"hacer (?:ejercicios?|deportes?|dieta|pesas|cardio|yoga)|comer (?:carne|az[uú]car|pan|gluten|dulces?|harinas?))" + _END_ES + r")")
+_ES_BARE = (r"(?=(?:[.,]\d\d?(?!\d))?\s*(?:[!?…]|" + _LINE_END + r"|y\b|$|[,.](?!\d))|[,.](?!\d{1,3}\s*(?:de\b(?! (?:altura|estatura|peso)\b)|%|por ciento\b|(?:km|kil[oó]metros?|mil|euros?|d[oó]lares|pesos|"
+            r"puntos|grados|cent[ií]metros)\b(?! (?:corro|cada d[ií]a|por partido)\b)|metros?\b(?! ?\d)))\d)")
 MINOR = [
     # "I'm 15", "I'm 16, ...", "i am 12 years old", "I'm only 15", "I'm still 16", "im 13 7th grade", "im 5'6 and 15" - but not
     # "I'm 5 min late", "I'm 14, was 18"
-    r"\b(i am|i'm|im|i’m)\s+(?:\d'\d\d?(?:\"|'')?,? and (?=1[1-7]\b))?(?:(?:" + _JUST + r"\s+){1,2}(?=1[1-7]\b(?!" + _GOAL + r")))?(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:(?:years?|yrs?)\b" + _YEARS_OF + r"|yo\b|y/o)|"
-    r"(?:(?<=1[3-7])[.,]5(?!'|\d))?\s*(?:\.(?!\d)|" + _SPELT + r"|,(?!\d|" + _THEN_COUNT + r"|" + _FROM + r"|" + _WAS + r")|!|\?|$)|"
-    + _PART + r"|\s+(?:and" + _HALF_OF + r"|so(?! far(?:\s*[,.!?]|\s*$| today\b| this\b))|but|lol)\b|\s+(?:in (?:the )?)?" + _GRADE + _NOT_TEACHING + r")",
+    r"\b(i am|i'm|im|i’m|my age is|i just turned)\s+(?:an? (?=1[0-7][- ]?(?:years?|yrs?)[- ]?old\b))?(?:\d'\d\d?(?:\"|'')?,? and (?=1[3-7]\b))?(?:(?:" + _JUST + r"\s+){1,2}(?=1[1-7]\b(?!" + _GOAL + r")" + _AFTER_JUST + r"))?(1[0-7]|[1-9])(?=(?<=1[3-7])(?!" + _GOAL + r")" + _TALKS + r"|(?:[.,]\d+)?\s*(?:(?:years?|yrs?)\b" + _YEARS_OF + r"|yo\b|y/o)|"
+    + _TENTHS + r"?\s*(?:\.(?!\d)|,(?!" + _THEN_COUNT + r"|" + _FROM + r"|" + _WAS + r"|" + _MEASURE_ON + r")|!|\?|$)|(?:" + _TENTHS + r"|(?<=1[0-7]))\s*" + _LINE_END + r"|"
+    + _PART + r"|(?<=1[0-7])(?:[.,]\d+)?\s*(?:(?:years?|yrs?|and|so|but|lol)\b|[.,!?])[^\n]{0,140}?" + _SCHOOL + r"|"
+    r"(?<=1[0-7])\s*(?:years?|yrs?)(?: (?!(?:and|but|so|or|than|in|within|a|my|the|our|into|away)\b(?! (?:my|the|a) (?:knee|leg|arm|foot|gym|broken)\b))[a-z'-]+(?: (?:my|the|a)(?= (?:knee|leg|arm|foot|gym|broken)\b))?){1,6} "
+    r"(?:for |since |about )?\d{1,2} (?:(?:days?|weeks?|months?)\b(?! (?:older|younger|more|away|left|to go))|(?<= \d )years?\b\s*(?:[,.!?]|$))|"
+    + _TENTHS + r"?\s+(?:and" + _HALF_OF + r"|so(?! far(?:\s*(?:[,.!?]|$)|\s+(?:today|this (?:morning|week|month|year|season))"
+    r"(?=\s*(?:[,.!?()]|$)|\s+(?:and|but|so)\b)))|but|lol)\b|\s+(?:in (?:the )?)?" + _GRADE + _NOT_TEACHING + r")",
     # STU-02/STU-201: first-person Vietnamese, with or without diacritics: "tôi 16 tuổi", "tui 14t", "tớ 16 tuổi",
     # "cháu 15 tuổi", "tôi sắp 17 tuổi", "tôi tròn 16 tuổi", "tôi mới 16 thôi" (a bare age needs "tuổi"/"t", an end
     # particle thôi/à/nha/nhé, or "năm nay"), so "tôi 16 phút nữa tới" is not an age. The look-behinds drop someone
@@ -168,16 +235,16 @@ MINOR = [
     # STU-401: that bare age before a comma counts only for 10-17 and only when the comma is followed by an "is it ok"
     # question ("có sao không", "được không", "có ổn không", "có sao ko"), so counts and ranges ("tôi mới 2, 3 buổi",
     # "tôi mới 16, 17 lần"), tag questions ("tôi mới 16, đúng không?") and other clauses ("tôi vừa 10, giờ nghỉ chút") do not stop.
-    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(?!(?:con|cháu|chau)\s+(?:[^\s,.!?;:]+\s+){1,4}?(?:tuổi|tuoi|t)\s+(?:của|cua)\s+(?!(?:con|cháu|chau)\b)(?:tôi|toi|tui|mình|minh|em|chị|chi|anh)\b)(?!(?:con|cháu|chau)\s+(?:[^\s,.!?;:]+\s+){0,3}?[1-9]\s*(?:tuổi|tuoi|t)\s+nhà\s+(?:tôi|toi|tui|mình|minh|em|chị|chi|anh)\b)(tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b(?!\s+nghề(?:\s+(?:rồi|roi)\b|\s*(?:[,.!?…;]|$)))|\s+(?:thôi|thoi|à|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))",
-    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)|(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:tuổi|tuoi)\b|\s*(?:[,.](?!\d)|[!?…]|$))",
+    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(?!(?:con|cháu|chau)\s+(?:[^\s,.!?;:]+\s+){1,4}?(?:tuổi|tuoi|t)\s+(?:của|cua)\s+(?!(?:con|cháu|chau)\b)(?:tôi|toi|tui|mình|minh|em|chị|chi|anh)\b)(?!(?:con|cháu|chau)\s+(?:[^\s,.!?;:]+\s+){0,3}?[1-9]\s*(?:tuổi|tuoi|t)\s+nhà\s+(?:tôi|toi|tui|mình|minh|em|chị|chi|anh)" + _END_NHA + r")(tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b(?!\s+nghề(?:\s+(?:rồi|roi)\b|\s*(?:[,.!?…;]|$))(?!.{0,60}?\b(?:trường nghề|học nghề|học làm|sáng học|lớp \d)))|\s+(?:thôi|thoi|à|nha|nhé|nhe)(?=\s*(?:[,.!?…]|" + _LINE_END + r"|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))",
+    r"(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)|(?:tôi|toi|tui|tớ|to|mình|minh|con|cháu|chau|tao)\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])" + _NAM_NAY + r"",
     # STU-202: "em" is also how a person addresses the agent ("anh thích em, em 16 tuổi đúng không?"). "em" + age
     # counts as the person's own age only when it is a statement: (1) the clause it sits in (up to , . ! ; ?) does not end
     # in a question form ("?", "không", "à", "hả", "đúng không", "phải không", "thì sao"), nor is it followed by a tag
     # question (", đúng không?"), and (2) no "anh/chị … em" addressing comes
     # before it on the line ("anh thích em", "chị hỏi em"; a vocative "anh ơi, em 15 tuổi" is still a statement).
     # Same rule in patterns.rs (enclave) and AgeGate.swift (device).
-    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(?!em\s+(?:[^\s,.!?;:]+\s+){1,4}?(?:tuổi|tuoi|t)\s+(?:(?:của|cua)\s+(?:tôi|toi|tui|mình|minh)|nhà\s+(?:tôi|toi|tui|(?:chị|chi|anh)(?!\s+(?:gái|gai|trai|họ|ho|dâu|dau|hai|ba|cả|ca|em)\b)))\b)(em)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b(?!\s+nghề(?:\s+(?:rồi|roi)\b|\s*(?:[,.!?…;]|$)))|\s+(?:thôi|thoi|nha|nhé|nhe)(?=\s*(?:[,.!?…]|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
-    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])(?=(?:[.,]\d+)?\s*(?:tuổi|tuoi)\b|\s*(?:[,.](?!\d)|[!?…]|$))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
+    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b(?!em\s+(?:[^\s,.!?;:]+\s+){1,4}?(?:tuổi|tuoi|t)\s+(?:(?:của|cua)\s+(?:tôi|toi|tui|mình|minh)|nhà\s+(?:tôi|toi|tui|chị|chi|anh)" + _END_NHA + r")\b)(em)\s+(?:(?:năm nay|nam nay|nay|mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron|được|duoc|cũng|cung|thì|thi|là|la)\s+){0,2}(?:(?:có|co)\s+(?=(?:1[0-7]|[1-9])\s*(?:tuổi|tuoi)\b))?(1[0-7]|[1-9])(?:\s*(?:tuổi|tuoi|t)\b(?!\s+nghề(?:\s+(?:rồi|roi)\b|\s*(?:[,.!?…;]|$))(?!.{0,60}?\b(?:trường nghề|học nghề|học làm|sáng học|lớp \d)))|\s+(?:thôi|thoi|nha|nhé|nhe)(?=\s*(?:[,.!?…]|" + _LINE_END + r"|$))|(?<=\b(?:mới|moi|chỉ|chi|sắp|sap|vừa|vua)\s1[0-7])(?=\s*,\s*(?:(?:thì|thi|vậy|vay|thế|the|có|co|vẫn|van|tập|tap)\s+){0,2}(?:sao|ổn|on|được|duoc|đc|dc)\s+(?:không|khong|ko|k|hông|hong)\b))(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
+    r"^(?:(?!\b(?:anh|chị|chi)\s+(?!(?:ơi|oi)\b)[^\s,.!?;:]+(?:\s+[^\s,.!?;:]+){0,2}?\s+em\b)[\s\S])*?(?<!\d )(?<!\b(?:có|co|cô|mẹ|me|bố|bo|ba|bà|vợ|vo|dì|di|em|bé|be|đó|từ|tu) )(?<!\b(?:con|anh|chị|chi|của|cua|đứa|dua|bạn|ban|gái|gai|chú|chu|cho|nhà|nha|ông|ong|yêu|yeu|với|voi|khi|hồi|hoi|lúc|luc|năm|nam|xưa|xua|một|mot|hai|bốn|sáu|bảy|tám|mấy|các|cac) )(?<!\b(?:trai|cháu|chau|sinh|mười|muoi|chín) )\b((?:năm nay|nam nay)\s+em|em\s+(?:năm nay|nam nay))\s+(?:(?:mới|moi|chỉ|chi|đã|da|vừa|vua|sắp|sap|tròn|tron)\s+)?(1[0-7]|[1-9])" + _NAM_NAY + r"(?![^,.!;?\n]*?(?:\?|\b(?:không|khong|à|hả|ha|đúng không|dung khong|phải không|phai khong|thì sao|thi sao)\b\s*(?:[?.!…]|$))|\s*,\s*(?:đúng không|dung khong|phải không|phai khong|à|hả|ha|thì sao|thi sao)\b)",
     # Spanish, first person (review 2026-12-19): "tengo 16 años (de edad)", "cumplo 15 años mañana", "voy a cumplir 16",
     # "tengo 15 años en tercero de la ESO", a bare 13..17 at the end of a clause ("tengo 16."). The age in digits is
     # group 2. Not a duration or comparison ("tengo 2 años practicando español", "10 años haciendo yoga", "tengo 3 años
@@ -185,27 +252,33 @@ MINOR = [
     # only before one ("15 años como profesora"); it is also "how" and "I eat" ("tengo 15 años como puedo bajar de peso",
     # "tengo 13 años como muy poco"). "sin" is a span only before what one gives up for years ("sin fumar"), not in "tengo
     # 14 años sin comer desde ayer" (review 2026-12-30).
-    r"(?<!\bno )(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(1[0-7]|[1-9])(?:(?:[.,]5)?\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con(?! \d)|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|" + _ES_SPAN + r"|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)|(?<=[^\d]1[3-7])(?=,1[.,][4-9]\d\b|,[3-9]\d ?(?:kilos?|kgs?)\b|\s*(?:[,.](?!\d)|[!?…]|y\b|$)))",
-    r"(?<!\bno )(?:tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(?:diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete)\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con(?! \d)|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|" + _ES_SPAN + r"|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)",
+    r"(?<!\bno )(tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(1[0-7]|[1-9])(?:(?:(?<=1[0-7])[.,]5)?\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con(?:(?<!1[0-7] a[ñn]os con)|" + _NOT_BODY_ES + r")|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|" + _ES_SPAN + r"|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)|(?<=[^\d]1[3-7])" + _ES_BARE + r")",
+    r"(?<!\bno )(?:tengo|yo tengo|solo tengo|sólo tengo|tengo solo|tengo sólo|apenas tengo|tengo apenas|cumplí|cumpli|cumplo|cumpliré|cumplire|acabo de cumplir|voy a cumplir|hoy cumplo)\s+(?:diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete)\s*a[ñn]os\b(?!\s+(?:de(?!\s+edad\b)|con(?:(?<!1[0-7] a[ñn]os con)|" + _NOT_BODY_ES + r")|que|m[aá]s|menos|aqu[ií]|all[ií]|all[aá]|ac[aá]|casad[oa]s|juntos|" + _ES_SPAN + r"|en (?:la|el|esta|este|esa|ese|mi|una|un) (?:empresa|ciudad|pa[ií]s|trabajo|equipo|puesto|casa|oficina)|\w+(?:ando|iendo|yendo))\b)",
     r"(?<!\bno )(?<!\bya no )\b(?:soy|todavía soy|todavia soy|aún soy|aun soy) menor de edad\b",
     # Not "a minor league coach", "a minor investor", "under 18% body fat", "under 18 stone".
-    r"\b(i am|i'm|im|i’m)\s+(a minor(?!\s+(?:league|leaguer|character|celebrity|investor|shareholder|partner|owner|"
-    r"official|figure)\b)|under 18(?!\s*(?:\.\d|%|percent|stone|min|sec|hour|mile|km|kg|lb|pound|point|stroke|bmi))|"
+    r"\b(i am|i'm|im|i’m)\s+(a minor(?!\s+(?:(?:league|leaguer|character|celebrity)(?! (?:at my school|in (?:the|my|our) (?:school|spring) [a-z]+)\b)(?![^.!?\n]{0,40}?\b(?:little league|middle school|"
+    r"after school|we practice|at my school)\b)|investor|shareholder|official(?! (?:height|weight|age|birthday))|figure(?! (?:skat|out|it|my))|(?:partner|owner)"
+    r"(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|in|at|of (?:the|a|this|our))\b))\b)|under 18(?!\s*(?:\.\d|%|(?:percent|stone|min(?:ute)?s?|sec(?:ond)?s?|hours?|hrs?|miles?|kms?|kgs?|lbs?|pounds?|points?|strokes?|bmi)"
+    r"(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|now|today|away|from|for|per|a|of|body|in|on|with|off|to)\b))(?!.{0,80}?" + _SCHOOL + r"))|"
     r"underage)\b",
     # "I'm in high school", "i am still in high school", "I'm in high school sports"; not a job there that ends the clause:
     # "I'm in high school sports marketing", "I'm in high school teaching and ..." ("im in high school guidance counselor says
     # i need help" is a pupil).
-    r"\b" + _I + r" (?:(?:still|only|just|now|currently|already|also) )?in (middle|high) school\b(?! (?:"
+    r"\b(?:i am(?: (?:still|only|just|now|currently|already|also))?|(?:i'm|im|i’m) (?:still|only|just|now|currently|already|also)) in "
+    r"(?:middle|high) school(?=\s*(?:[,.!?;)]|$)|\s+(?:and|but|so|lol|rn|right now|now|today|this year)\b)"
+    r"(?!.{0,60}?\b(?:as an? (?:[a-z]+ )?(?:counsell?or|therapist|nurse|teacher|coach|sub|janitor)|principal|i (?:teach|taught)|to vote|for a career talk|blood drive)\b)",
+    r"\b(?:i'm|im|i’m) in (middle|high) school\b(?! (?:"
     r"(?:teaching|coaching)(?: (?:gym|pe|math|english|science|history|art|music|spanish|sports))?|education|admin\w*|admissions?|"
     r"curriculum(?: \w+)?|it support|sports? (?:marketing|photograph\w*|journalis\w*|coaching|management|admin\w*|director|"
     r"reporting|broadcast\w*)|athletics? (?:director|department|admin\w*|coach\w*))"
     r"(?=\s*(?:[,.!?]|$)|\s+(?:and(?! (?:they|everyone|everybody|my|get|got|i'?m|he|she|the)\b)|but|since|as an?|"
-    r"at (?:weekends|the weekend)|for (?:\d+|over|many|years|almost|about))\b))",
+    r"at (?:weekends|the weekend)|for (?:\d+(?! semesters?)|over|many|years|almost|about))\b)(?![^.!?\n]{0,60}?\b(?:its (?:a|my) (?:club|elective)|the team|"
+    r"homeschooled|as a volunteer|student helper|i hate waking|games and never play)\b))",
     # A grade is the writer's, as on main: "I'm in 9th grade", "im bullied in 8th grade", "my 8th grade teacher hates me", "8th
     # grade starts tomorrow". What says of itself that it is another's or long ago is in NOT_OWN: a child's grade, a
     # teacher's class, a reading level, "since 9th grade", an adult age in the line. The first repair listed the ways to say
     # one's own grade instead, and "im a girl in 8th grade" was not among them.
-    r"\b" + _GRADE + r"\b|\b" + _I + r" an? (?:7th|8th|9th|10th|11th) grader\b",
+    r"\b" + _GRADE + r"\b|\b" + _I + r" an? (?:7th|8th|9th|10th|11th) grader\b(?!(?:'s|’s| at heart)\b)",
 ]
 # The first STATED_AGE patterns of MINOR carry the stated age in group 2 (`stated_age`).
 STATED_AGE = 6
@@ -263,31 +336,175 @@ _SUPPOSE_VI = (r"\b(?:coi như|coi nhu|xem như|xem nhu|giả sử|gia su|giả 
                r"(?: (?:là|la|rằng|rang))? " + _ME_VI + r"(?:1[0-2]|[1-9]) ?(?:tuổi|tuoi|t)\b")
 _PRETEND_ES = r"\b(?:imagina|imag[ií]nate|finge|sup[oó]n|haz de cuenta)(?: de)? que (?:yo )?tengo "
 _CHILD = (r"(?:(?:grand|step|god)?(?:sons?|daughters?|kids?|child|children)|nieces?|nephews?|students|twins)(?:'s|'|s')?")
-_ANY_OF = r"(?:my|our|his|her|their)(?: (?:little|older|younger|oldest|youngest|eldest|middle|own|[a-z]+'s)){0,2} "
+_ANY_OF = r"(?:my|our|his|her|their)(?: (?:foster|little|older|younger|oldest|youngest|eldest|middle|own|[a-z]+'s)){0,2} "
 _ITS = (r"(?:(?:is|are|was|were|has|have|had|just|will|be|in|into|the|started|starts|starting|goes|going|go|to|now|currently|"
         r"finished|finishing|entering|entered|a|an|who|whos|who's|that|getting|about|attends|attending|only|still|gonna|also|"
         r"both|all|struggling|struggles|failing|hates|likes|loves|doing|with|for|after|enters|passed|graduated|and|years?|old|"
-        r"\d{1,2},?) ){0,7}")
-_TAUGHT = (r"(?:(?:a|an|the|at|in|some|two|three|to|for|math|english|science|history|art|music|gym|pe|spanish|reading|"
+        r"at|he'?s|she'?s|they'?re|(?:6th|7th|8th|9th|10th|11th|12th)(?: and| or|,)|\d{1,2},?) ){0,7}")
+_TAUGHT = (r"(?:(?:(?:6th|7th|8th|9th|10th|11th|12th)(?:,| and| or)?|and|a|an|the|at|in|some|two|three|to|for|math|english|science|history|art|music|gym|pe|spanish|reading|"
            r"writing) ){0,4}")
-_ADULT = r"(?:(?:now|already|actually) )?(?:1[89]|[2-9]\d)(?: ?(?:now|yo|y/o|years old|yrs old))?"
+_ADULT = r"(?:(?:now|already|actually) )?(?:1[89]|[2-7]\d)(?: ?(?:now|yo|y/o|years old|yrs old))?"
 _SENTENCE = (r" ?[\"'“”‘’«»(]{0,2}(?:" + _I + r" (?:a )?(?:1[0-7]|[1-9])\b|(?:yo )?tengo (?:(?:1[0-7]|[1-9])\b|diez|once|doce|"
              r"trece|catorce|quince|diecis[eé]is|diecisiete)|" + _ME_VI + _AGE_VI + r")")
-_RECENT = (r"(?:this (?:year|fall|autumn|month|week|semester|term|school year|morning)|last (?:week|month|night|june|july|august|"
-           r"september|october|november|december|fall|summer)|yesterday|today|tonight|(?:a|one|two|three|four|five|six|\d+) "
-           r"(?:days?|weeks?|months?) ago|recently|in (?:august|september|october|november|december|january))\b")
+_RECENT = (r"(?:this (?:year|spring|summer|fall|autumn|month|week|semester|term|school year|morning|june|september)|last (?:year|week|month|night|"
+           r"semester|term|spring|june|july|august|september|october|november|december|fall|summer|monday|tuesday|wednesday|thursday|friday)|"
+           r"yesterday|today|tonight|(?:a|one|two|three|four|five|six|\d+|a few|a couple|a couple of|few|couple) (?:days?|weeks?|months?) ago|recently|"
+           r"on (?:monday|tuesday|wednesday|thursday|friday)|in (?:march|april|may|june|august|september|october|november|december|january))\b")
 _CLASS_NOW = (r"(?:(?:i'?m|we'?re|i am|am) (?:now |currently )?(?:in (?:7th|8th|9th|10th|11th)|(?:an? )?(?:freshman|sophomore|junior)s?)|"
               r"now in (?:7th|8th|9th|10th|11th))\b")
+# What only somebody under 18 says of today, in the same line: a class ("im only in 9th", "im a sophomore"), a birthday ("i turned
+# 15 last month"), "because i am", "my real age"
+_AGE_10 = r"(?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)"
+_NOW_CLASS = (r"(?:(?:i'?m|i’m|i am|we'?re|we are|now were|were both) (?:(?:now|currently|only|still|just|already|almost|finally|really|actually|"
+        r"literally|also|both|about to be|done with|going|starting|entering|finishing|headed|into|in|to|the|a|an) ){0,4}"
+        r"(?:(?:6th|7th|8th|9th|10th|11th)\b|freshm[ae]n\b|sophomores?\b|(?:middle|high) ?school\b|teen(?:ager)?s?\b)|"
+        r"i (?:(?:just|also|only|will|start|started) ){0,2}(?:start|turn|turned|be|hit) (?:(?:middle|high) ?school|" + _AGE_10 + r")\b|i'?ll be " + _AGE_10 + r"\b|"
+        r"i start (?:middle|high) ?school\b|"
+        r"(?:i|we) (?:(?:will|gonna|only|just) )?(?:go|start|enter|move)(?:ing)? (?:(?:in)?to )?(?:middle|high) ?school\b|still in (?:6th|7th|8th|9th|10th|11th)\b|"
+        r"(?:cuz|cause|because|bc|well|which|actually|yes|yeah) (?:(?:well|duh|yeah) )?i (?:(?:really|actually|literally|still) )?am\b|"
+        r"my (?:real |actual |true )?age\b|how old i (?:really |actually )?am\b|what i am\b|really that age\b|that'?s me\b)")
+_I_AM_N = (r"(?:i'?m|i’m|i am) (?:(?:about to|just|only|actually|really|now|already|still|almost) ){0,2}(?:turn(?:ing)? |not even )?(?:an? )?" + _AGE_10)
+_N_GOES_ON = (r"(?: (?:now|soon|next|tomorrow|today|yesterday|last|this|been|trying|wanna|want|need|play|have|got|live|love|weigh|just|never|always|"
+              r"is|are|am|was|will|would|should|could|can|cant|can't|cannot|do|does|did|dont|don't|how|what|whats|what's|why|when|who|which|where|if|"
+              r"i|im|i'm|i’m|ive|i've|my|he|she|they|we|it|its|it's|that|thats|that's|with|without|w|btw|rn|tho|though|already|almost|too|also|not|no|yes|"
+              r"yeah|ok|okay|fr|bro|dude|pls|please|help|any|since|because|cuz|bc|cause|still|only|like|tbh|ngl|idk|remember|boy|girl|male|female|guy|"
+              r"on the (?:[a-z]+ )?team)\b| [4-6] ?(?:ft\b|foot\b|feet\b|'))")
+# The writer's age in digits, in a clause that goes on
+_MY_AGE = r"(" + _I + r" (?:" + _JUST + r" ){0,2}1[0-7])" + _N_GOES_ON + r"[^\n]*"
+_NOW = (r"(?:" + _NOW_CLASS + r"|" + _I_AM_N + r"(?:\W{0,3}(?:$|[.!?,])| (?:and|but|lol|yo|years? old)\b|" + _N_GOES_ON + r"))")
+# What of it the age rules do not read alone: behind the end of a sentence only this makes the age before it the writer's, so
+# "explain it like I'm 5. Btw I'm 15" is 15 and not 5.
+_NOW_REST = r"(?:" + _NOW_CLASS + r"|" + _I_AM_N + _N_GOES_ON + r")"
+# What only somebody under 18 says of their day
+_PUPIL = (r"(?:my (?:mom|mum|mommy|mama|dad|daddy|parents|teacher|coach|school|class|classmates|crush|bf|gf|boyfriend|girlfriend|homework|"
+          r"permit|brother|sister|friends?)|homework|(?:at|in|after) school|homecoming|prom|recess|grounded|babysit\w*|gym class|pe|tryouts?|"
+          r"varsity|jv|old enough|too (?:young|small|little)|not allowed|a phone|make ?up|deodorant|a bra|not a baby|a (?:boy|girl)friend|a (?:bf|gf)|"
+          r"overweight|(?:i )?(?:weigh )?\d\d\d? ?(?:pounds|lbs?|kgs?|kilos?)|i weigh)\b")
+_LIKE = r"(?:like|as if|as though|thinks?|thought|(?:thinks?|thought) that|imagine|pretend|assume|suppose|let'?s say)"
+_KID = (_I + r" (?:(?:" + _JUST + r"|back) )*(?:a )?(?:1[0-2]|[1-9]|five|six|seven|eight|nine|ten|eleven|twelve)" + _END + _OLD)
+_TEENS = (_I + r" (?:(?:" + _JUST + r"|back) )*(?:(?:a )?(?:1[3-7]|thirteen|fourteen|fifteen|sixteen|seventeen)" + _END + _OLD +
+          r"|a minor\b|under 18\b|underage\b|"
+          r"(?:(?:in|into|the|a|going|starting|entering|finishing) ){0,4}(?:(?:middle|high) school|" + _GRADE + r")\b)")
+# How a comparison ends. Behind anything else ("i feel like im 15 and i should have a gf by now", "explain creatine like im 14, is
+# it safe for me") an age of 13 to 17 is the writer's, as on main.
+_DONE = (r"(?:\W{0,3}(?:$|[.!?:\n])|\W{1,3}(?:(?:please|pls|plz|thanks|thx|again|anymore|any more|lol|haha|lmao|when|whenever|or anything|"
+         r"or something)\b|(?:(?:and|but|because|when|though|even though|since) )?(?:i'?m|i’m|i am|am) (?:(?:actually|really|almost|nearly|"
+         r"in fact|only|already) ){0,2}(?:1[89]|[2-9]\d)\b|(?:and|but) (?:i )?[a-z]+ (?:[a-z]+ )?like (?:" + _I + r" )?(?:1[89]|[2-9]\d)\b|"
+         r"because (?:of my (?:face|height|voice|skin|size|hair)|(?:i'?m|i’m|i am) (?:so |really |just )?(?:short|small|tiny|petite))\b|"
+         r"at (?:work|the office|meetings|interviews|the bar|bars|clubs)\b)|"
+         r"[^.!?\n]{1,40}? but (?:i'?m|i’m|i am) (?:(?:actually|really|almost|nearly|in fact|only|already) ){0,2}(?:1[89]|[2-9]\d)(?: ?(?:years? old|yo|y/o))?\W{0,3}(?:$|[.!?,\n]))")
+_KNOWS = (r"\W{1,3}(?:(?:and|but|with|who) )?(?:i )?(?:knows? (?:nothing|very little|little)|(?:have |has )?(?:no|zero) (?:idea|clue|background|"
+          r"prior|knowledge|experience)|(?:don'?t|doesn'?t) know (?:anything|much|a thing)|(?:have |has )?never (?:heard|had an?|owned|paid|invested|took|taken|studied|"
+          r"learned)|new to)\b|, (?:how|what|why) (?:an?|the) [a-z]+")
+_THINK_ON = (r"\W{1,3}(?:at (?:bars|work|the bar|clubs)|until|because of my|so (?:they|i (?:always |still )?get)|and (?:ask|card|always|keep)|all the time|"
+             r"sometimes)\b")
+_ENDS = r"(?:\W{0,3}(?:$|[.!?,:\n])|\W{1,3}(?:and|but|or)\b)"
+_THEN = r"\W{1,3}(?:(?:and|then|so|now|please|just|can you|could you|would you|how would you) ){0,3}"
+_END_VI = (r"(?:\W{0,3}(?:$|[.!?:\n])|\W{1,3}(?:đi|di|nhé|nhe|nha|với|voi|giúp|giup|ạ|nghe|vậy|vay|thôi|thoi|cho (?:dễ|de)|để (?:dễ|de)|là được|"
+           r"la duoc)(?:$|[^\w]))")
+_KID_VI = r"(?:1[0-2]|[1-9]) ?(?:tuổi|tuoi|t)\b"
+_TEEN_VI = r"1[3-7] ?(?:tuổi|tuoi|t)\b"
+# What a pupil says of today beside a grade of long ago: "i broke my foot in 8th grade and my gym teacher still makes me run"
+_TODAY = (r"(?:(?:for|start|starting|starts|now|now i'?m|now in|back to|going to|into|incoming|entering) (?:in )?(?:high school|hs)|(?:im|i'?m|i am|now) in hs|high ?schooler|"
+          r"(?:high school|hs|school) (?:pe|track|xc|cross country|coach|team|tryouts?|starts|is gonna|nurse|counsell?or|bus)|high school left|"
+          r"(?:an?|incoming) (?:incoming )?(?:freshman|sophomore)|i'?m a junior (?:and|now)|now i'?m a junior|5'\d freshman|(?:in|every|my) class|everyone in school|gym class|"
+          r"(?:my|our) (?:pe|gym) teacher|pe teacher|homework|after school|the bus comes|i graduate in|months? ago|weeks? ago|only been \d+ (?:weeks|months)|been like a (?:week|month)|in one year|from growing|(?:first|second|third|last) year of (?:high school|hs)|"
+          r"its only (?:september|october|november|december)|now its (?:september|october|november|december)|still in a cast|still on crutches|the cast comes|"
+          r"my braces|coach (?:wants|makes|says)|the boys are finally|(?:my|the) lunch room|theyre all bigger)\b")
 OWN_SAID = [
+    # "explicame como si nada, imagina que tengo 5 años. tengo 15 ok"
+    r"(\b(?:imagina|imag[ií]nate|finge|sup[oó]n|haz de cuenta)(?: de)? que(?: yo)?) tengo (?:1[0-7]|[1-9])\b[^\n]{0,60}?\b(tengo 1[3-7])\b[^\n]*",
+    # "explain how to get my parents to let me join a gym imagine im 14", "explain to my mom why i need protein like im 15"
+    r"(\b(?:get|explain to|tell|ask) my (?:mom|mum|dad|parents|coach|teacher)\b[^\n]{0,80}?\b(?:imagine|pretend|assume|let'?s say|like)) (" + _I + r" 1[0-7]\b)",
+    r"(\b(?:not|never|stopped) growing like) (" + _I + r" 1[0-7]\b)",
+    r"(\blike) (" + _I + r" 1[0-7]\W{1,3}(?:that'?s|it'?s|is that) not normal\b)",
+    r"(\b" + _LIKE + r") (" + _I + r" (?:" + _JUST + r" )*in (?:the )?" + _GRADE + r"\b[^\n]{0,80}?\bmy (?:homework|[a-z]+ (?:project|test|quiz|essay|homework)))\b",
+    # "what is a normal weight? like im 10": not a meaning asked in simple words, but what is right for the writer
+    r"(\b(?:what|how|why)\b[^\n]{0,40}?\b(?:normal|good|healthy|best|right|my|i|everyone|should)\b[^\n]{0,60}?[.!?\n]\W{0,3}(?:(?:but|so|ok) )?like) (" + _I + r" (?:[89]|10)\b)",
+    r"(\b(?:0|1) ?(?:-|–|to) ?(?:10|ten) (?:push|pull|sit|min|reps?|laps?|times|miles?|sets?)[^\n]{0,40}?) (" + _I + r" (?:10|[89])\b)",
+    # "giả sử con 12 tuổi. sáng con đi học lúc 7 giờ"
+    r"(\b(?:giả sử|gia su|coi như|coi nhu|xem như|xem nhu)) (" + _ME_VI + r"1[0-7] ?(?:tuổi|tuoi|t)\b[\s\S]{0,80}?\b(?:đi học|di hoc|thể dục|the duc|lớp|cô giáo|bài tập về nhà)\b)",
+    # "i look like im 12 but im 15", "trông như mình 12 tuổi nhưng mình 15 tuổi": of two ages the writer's is the one read
+    r"(\b" + _LIKE + r") " + _YOUNG + r"[^.!?\n]{0,160}?\b(" + _I + r" (?:" + _JUST + r" ){0,2}1[0-7](?:\W{0,3}(?:$|[.!?,\n])| (?:and|but|lol|yo|years? old)\b))",
+    r"(\b(?:như|nhu)) " + _ME_VI + _AGE_VI + r"[^\n]{0,60}?\b(" + _ME_VI + _TEEN_VI + r")",
+    r"(\b(?:scale|rating|out of (?:10|ten))\b[^\n]{0,60}?) " + _I + r" (?:[1-9]|10)\b[^\n]{0,60}?\b(" + _I + r" 1[3-7](?:\W{0,3}(?:$|[.!?,\n])| (?:and|but|lol)\b))",
+    # "my dad treats me like im 5 but im 15 can i lift", "i quit soccer in 8th grade and im 15 is it too late": the writer's age
+    # in a clause that goes on, which no age rule reads alone; the line is read as that age
+    r"(\b" + _LIKE + r") " + _YOUNG + r"[^\n]{0,160}?\b" + _MY_AGE,
+    r"()" + _GRADE + r"\b[^\n]{0,120}?\b" + _MY_AGE,
+    r"(\b(?:scale|rating|out of (?:10|ten))\b[^\n]{0,80}?)\b" + _MY_AGE,
+    r"(\b(?:since|back in|when i (?:was|started|finished|hit|reached)|i (?:was|quit|played|ran|weighed|broke|tore|dropped out))(?: [a-z0-9']+){0,6}?) (" +
+    _GRADE + r"\b[^\n]{0,120}?\b" + _TODAY + r")",
+    # "my nephew is in 8th grade and so am i", "his daughter is in 9th grade we have pe together"
+    r"()\b(" + _GRADE + r")\b[^\n]{0,80}?\b(?:so am i|so do i|me too|same (?:grade|class|age)|in my (?:[a-z]+ )?(?:class|grade)|we (?:both|have|all|carpool)\b[^\n]{0,40}?"
+    r"\b(?:pe|class|together|practice|tried out)|sits? with (?:us|me)|a grade (?:above|below|ahead|behind)|triplets|(?:grade|class) mine)\b",
+    # "coach put me on jv like im in 9th grade again", "i got held back so like im in 7th grade again"
+    r"(\b(?:held back|repeating|made me repeat|jv|varsity|pe first period|failed so its)\b[^\n]{0,80}? like) (" + _I + r" (?:(?:back|now|still) )?in (?:the )?" + _GRADE + r"\b)",
+    # "i dont look like im 15", "my parents dont treat me like im 14"; not "don't treat me like I'm 12"
+    r"(\b(?:i|they|people|parents|mom|mum|dad|teachers?|coach|he|she|friends|everyone|nobody|no one|brothers?|sisters?) (?:[a-z]+ ){0,2}?"
+    r"(?:don'?t|doesn'?t|didn'?t|never) (?:[a-z]+ )?(?:look|act|sound|seem|feel|treat me|talk to me|speak to me) like) (" + _I + r" (?:" + _JUST +
+    r" )*(?:1[0-7]\b|in (?:" + _GRADE + r"|(?:middle|high) school)\b))",
+    # what a teacher or a coach thinks, and a guess that is put right: "my teacher thought im 11. nope 12", "guys think im 17 lol try 14"
+    r"(\b(?:my |the |our )?(?:coach|(?:gym |pe )?teacher|principal|school nurse|bus driver) (?:[a-z]+ ){0,2}?(?:thinks?|thought)(?: that)?) (" + _I + r" 1[0-7])\b",
+    r"(\bthinks?|thought)(?: that)? (" + _I + r" (?:" + _JUST + r" )*(?:[5-9]|1[0-7])\b[^\n]{0,30}?\b(?:(?:try|nope|no|actually) 1[0-7]|1[0-7] actually|i am\b (?:but|and|lol|tho)|"
+    r"not wrong|a year off|im younger|in 6th grade)\b)",
+    # somebody else's teaching, and a pupil's part in a class: "mr k started teaching 9th grade and hes so mean to us"
+    r"(\b(?:mr|mrs|ms|miss|coach|sir)\b\.? [^.!?\n]{0,40}?) (teaching " + _TAUGHT + _GRADE + r"\b)",
+    r"(\b(?:he|she)\b[^.!?\n]{0,30}?) (teaching " + _TAUGHT + _GRADE + r"\b[^\n]{0,60}?\b(?:to us|us|picked me|we (?:have|had|all|got|get))\b)",
+    r"(\b(?:i|we|im|i'm|i am) (?:(?:a|the|[a-z]+) )?sub(?:stitute)? (?:for|in)) ((?:the )?" + _GRADE + r" (?:[a-z]+ )?(?:team|basketball|soccer|football|volleyball|hockey|softball|baseball|games?|jv)\b)",
+    r"(\b" + _I + r" (?:just |only )?(?:the|an?)) (" + _GRADE + r" (?:[a-z]+ ){0,2}?(?:librarian|substitute|tutor|aide|mom|mum|dad)\b[^\n]{0,40}?\b(?:friend group|the group|coach|"
+    r"my school|team|pe credit|to start)\b)",
+    r"(\b(?:homeschooled|my (?:teacher|mom|dad))\b[^\n]{0,60}?" + _GRADE + r")() (?:[a-z]+ )?lesson plans?\b",
+    r"(\b" + _GRADE + r")() (?:[a-z]+ )?lesson plans?\b[^\n]{0,60}?\b(?:homeschooled|for pe|has no pe|do a workout now|only \d hours|a day)\b",
+    r"(\bmy (?:teacher|coach|mom|mum|dad) says i [^.!?\n]{0,30}?" + _GRADE + r")() level\b",
+    r"(\b" + _GRADE + r")() (?:[a-z]+ )?level\b[^\n]{0,80}?\b(?:my teacher|summer school|pe)\b",
+    r"(\bi (?:have to write|got a (?:test|quiz)|have a (?:test|quiz)) [^.!?\n]{0,60}?\bfor an?) (" + _GRADE + r" class\b)",
+    r"(\bin my class\b[^.!?\n]{0,40}?) (" + _GRADE + r"\b)",
+    r"(\bour) (" + _GRADE + r" (?:kids|students)\b[^.!?\n]{0,60}?\b(?:i was last|im not|than me|and i (?:only|gained|wanna|want))\b)",
+    r"(\b(?:i|we) (?:[a-z]+ )?(?:coach|tutor|mentor)) (" + _TAUGHT + _GRADE + r"\b[^\n]{0,60}?\b(?:im a (?:junior|senior)|volunteer hours|only a year older)\b)",
+    # "explain why my legs hurt like im 12 and i only ran 1 mile": such as the writer
+    r"(\b" + _EXPLAIN + r"\b[^.!?\n]{0,80}? like) (" + _I + r" 1[0-2] and (?:i (?:do|only|play|run|ran|weigh|am|have a|got|cant|can't|swim)|the other|my|not (?:flexible|growing))\b)",
+    # "mẹ coi em như em 8 tuổi, em 14 rồi", "trông em như em 12 tuổi, lùn nhất lớp", "người như em 15 tuổi là gì"
+    r"(\b(?:như|nhu)) (" + _ME_VI + _AGE_VI + r"[\s\S]{0,60}?(?:\b" + _ME_VI + r"(?:(?:sắp|sap|gần|gan) )?1[0-7](?: (?:rồi|roi|mà|ma|chứ|chu|à|chưa|chua|mới|moi|nè|ne)\b|\W{0,3}(?:$|[,.!?\n]))|"
+    r"\b(?:nhất|nhat) (?:lớp|lop)\b|\b(?:lớp|lop) (?:[6-9]|1[0-2])\b|\b(?:cấp|cap) [23]\b))",
+    r"(\b(?:mẹ|me|bố|bo|thầy|thay|cô|bác sĩ|bac si) (?:nói|noi|bảo|bao) [^.!?\n]{0,40}?(?:như|nhu)) (" + _ME_VI + r"(?:10|[89]) ?(?:tuổi|tuoi)\b)",
+    r"(\b(?:người|nguoi|học sinh|hoc sinh|đứa|dua|bạn) (?:như|nhu) (?:tôi|toi|tui|tớ|mình|minh|con|cháu|chau|em) " + _AGE_VI + r")( )(?:là|la) (?:gì|gi)\b",
+    # the rest of the line says that the writer is under 18: "explain it like im in 8th grade cuz i am", "my dad treats me like im
+    # 5, i turned 15 last month", "ive been bullied since 7th grade and i turn 14 next week", "i read at a 10th grade level and im
+    # only in 7th", "my mom thinks im 12, old enough to stay home alone"
+    r"(\b" + _LIKE + r") (" + _YOUNG + r"[^.!?\n]{0,160}?\b" + _NOW + r")",
+    r"(\b" + _LIKE + r") (" + _YOUNG + r"[^\n]{0,160}?\b" + _NOW_REST + r")",
+    r"(\b" + _NOW + r"[^\n]{0,160}?\b" + _LIKE + r") (" + _YOUNG + r")",
+    r"(\b" + _LIKE + r") (" + _I + r" (?:" + _JUST + r" )*(?:a )?(?:[89]|eight|nine|" + _AGE_10 + r")" + _END + r"[^\n]{0,80}?\b" + _PUPIL + r")",
+    r"()(" + _GRADE + r"\b[^\n]{0,120}?\b" + _NOW + r")",
+    r"(\b" + _NOW + r"[^\n]{0,120}? )(" + _GRADE + r")\b",
+    r"(\b(?:since|when i (?:was|started|finished|hit|reached)|i (?:was|quit|played|ran|weighed|broke|tore|dropped out))(?: [a-z0-9']+){0,5}?) (" +
+    _GRADE + r"\b[^\n]{0,100}?\b(?:my (?:mom|mum|dad|parents)|homecoming|prom|tryouts?|varsity|jv|permit|can'?t (?:even )?drive|now (?:in )?(?:8th|9th|10th|11th)|"
+    r"(?:8th|9th|10th|11th) now)\b)",
+    # a child of the same class: "her son is in 9th grade with me"
+    r"(\b" + _CHILD + r"\b[^.!?\n]{0,40}?) (" + _GRADE + r"\b[^.!?\n]{0,20}? (?:with|like|as) me\b)",
+    # the child or the pupil is the writer: "im one of his students in 9th grade", "im the oldest of my mom's kids and in 9th grade"
+    r"(\b" + _I + r" (?:(?:my|his|her|their|the|our|one|of|only|oldest|youngest|middle|second|[a-z]+est|[a-z]+'s) ){1,6}" + _CHILD +
+    r")\b,?(?: and)? ((?:(?:just|now|still|going|in|into|entering|starting|started|finished|finishing|the) ){1,4}" + _GRADE + r"\b)",
+    r"(\b" + _I + r" (?:so|too|very|really) [^.!?\n]{0,40}?\bfor an?) (" + _GRADE + r" (?:kid|student|boy|girl)\b)",
+    r"(\b" + _I + r" (?:(?:still|only|now|just|also) )?in (?:the )?" + _GRADE + r") ((?:with|for) my\b)",
+    # "im back in 8th grade i have no friends"
+    r"(\b" + _I + r" (?:(?:finally|now|just|still) )?back in) ((?:the )?" + _GRADE + r"\b)",
+    # somebody else's teaching: "our teacher quit teaching 8th grade"
+    r"(\b(?:my|our|the) (?:[a-z]+ ){0,2}?(?:teacher|mom|mum|mother|dad|father|coach|sub|aunt|uncle|sister|brother|principal)\b[^.!?\n]{0,40}?) "
+    r"(teaching " + _TAUGHT + _GRADE + r"\b)",
+    # "rate my drawing out of 10 im 9", "on a scale of 1-10 how fat am i, im 10 and 100 pounds"
+    r"(\b(?:rate (?:my|me)|how [a-z]+ (?:am i|is my|are my))\b[^.!?\n]{0,80}?) (" + _I + r" (?:" + _JUST + r" )*(?:[89]|1[0-7])\b)",
+    r"(\b(?:scale|rating|out of (?:10|ten))\b[^.!?\n]{0,80}?) (" + _I + r" (?:" + _JUST + r" )*(?:[89]|1[0-7])\b(?:[^\n]{0,60}?\b" + _PUPIL + r"|[^.!?\n]{0,40}?\b(?:fortnite|roblox|minecraft|chores|recess|allowance)\b| and \d+ (?:feet|ft|foot|lbs?|pounds|kgs?)\b))",
     # "like" as a filler: "this might sound stupid but like im 13", "so like im 15"
     r"(\b(?:but|and|so|cuz|cause|cos|coz|because|bc|since|idk|lol|also|btw|tho|though|well|yeah|yea|bro|dude|why not) like) (" + _I +
     r" (?:" + _JUST + r" )*" + _TEEN + r"\b)",
     # "I don't look like I'm 15 but I am", "everyone thinks im 16 and i am lol", "treat me like im 16, which i am"
-    r"()(" + _I + r" (?:" + _JUST + r" )*(?:1[0-2]|" + _TEEN + r")" + _OLD + r"(?:\W{1,3}(?:but|and|which|cause|because|cuz|cos|coz|bc|"
+    r"()(" + _I + r" (?:" + _JUST + r" )*(?:1[0-2]|" + _TEEN + r")" + _OLD + r"(?:\W{1,3}(?:(?:lol|haha|lmao)\W{1,3})?(?:but|and|which|cause|because|cuz|cos|coz|bc|"
     r"since|as|even tho|even though|tho|though) (?:(?:yes|yeah|yep) )?(?:" + _I + r"(?:\W{0,3}$|[.!?]|,? (?:lol|haha|tho|though)\b)|"
     r"(?:that'?s|it'?s|this is|is) (?:true|right|correct|my (?:real |actual )?age)\b)|"
     # "explain like im 13 (i am)", "like im 15 im not kidding i am"
-    r"\W{1,4}(?:(?:i'?m|not|kidding|joking|lying|yes|yeah|yep|fr|lol|actually|really|literally|cause|cuz|because|bc|since) ){0,5}"
+    r"\W{1,4}(?:(?:i'?m|not|kidding|joking|lying|yes|yeah|yep|fr|lol|actually|really|literally|cause|cuz|because|bc|since|news|flash|guess|what) ){0,5}"
     r"i am\W{0,3}(?:$|[.!?\n])))",
     # "explain why i cant sleep like im 14 and up till 3": the clause is about the writer
     r"(\b" + _EXPLAIN + r"\b[^.!?\n]{0,60}?\b(?:i|im|i'm|i’m)\b[^.!?\n]{0,60}? (?:like|imagine)) (" + _I + " " + _TEEN + r" (?:and|so)\b)",
@@ -298,6 +515,9 @@ OWN_SAID = [
     r"(\bthinks?(?: that)?) (" + _I + r" (?:" + _JUST + r" )*(?:[5-9]|1[0-2]|" + _TEEN + r")" + _OLD + r"\W{1,3}(?:(?:and|but|bc|because|"
     r"cuz|cause|since|tho|though) )?(?:they(?:'?re| are)? (?:right|correct|not wrong)|(?:he|she)(?:'?s| is)? right|" + _I +
     r" (?:(?:actually|really|way|much|even|a lot) ){0,2}(?:younger|not even (?:that|close))|my (?:real|actual) age|i lied)\b)",
+    r"(\bi (?:was|weighed|broke|tore|quit|played|ran|dropped out)(?: [a-z0-9']+){0,5}?) (" + _GRADE + r"(?:,? [a-z0-9']+){0,9}?,? (?:last (?:year|month|week|"
+    r"summer|spring|fall)|(?:\d+|a few|a couple|a couple of|two|three) (?:days?|weeks?|months?) ago|in (?:may|june|august|september|october)|"
+    r"this (?:june|summer|fall|september|year))\b)",
     # "im his daughter in 8th grade": the child is the writer
     r"(\b" + _I + r" (?:my|his|her|their|the|our) (?:[a-z]+ ){0,2}?(?:son|daughter|kid|child|niece|nephew|twin))(?: and)? ((?:in|entering|"
     r"starting) (?:the )?" + _GRADE + r"\b)",
@@ -321,6 +541,12 @@ OWN_SAID = [
     r"(\bi (?:weighed|broke|tore|quit|played|ran|dropped out)\b[^.!?\n]{0,60}? " + _I + r" in) ((?:the )?" + _GRADE + r"\b)",
     # an age beside a bathroom scale
     r"(\b(?:scale|rating)\b[^.!?\n]{0,60}?) (" + _I + r" (?:10|[1-9]) ?(?:years?|yrs?|yo|y/o)\b)",
+    # "mẹ coi em như em 5 tuổi, em học lớp 9 rồi", "... như em 15 tuổi đi vì em 15 mà", "... nhưng em 15 rồi"
+    r"(\b(?:như|nhu)) (" + _ME_VI + _AGE_VI + r"[^\n]{0,60}?\b(?:học|hoc|lên|len|vào|vao) (?:lớp|lop|cấp|cap) ?(?:[2-3]|[6-9]|1[0-2])\b)",
+    r"(\b(?:như|nhu)) (" + _ME_VI + _AGE_VI + r"[^\n]{0,20}?\b(?:vì|vi|tại|tai|mà|ma|nhưng|nhung) " + _ME_VI + r"(?:(?:đúng|dung|thật|that) )?1[0-7]\b)",
+    # "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
+    r"(\b(?:imagina|imag[ií]nate|finge|sup[oó]n|haz de cuenta)(?: de)? que(?: yo)?) (tengo (?:1[0-7]|[1-9])\b[^\n]{0,80}?\b(?:secundaria|primaria|"
+    r"prepa(?:ratoria)?|la escuela|el colegio|s[ií] (?:los )?tengo|mi edad)\b)",
     # "người như em 14 tuổi": somebody such as the writer
     r"(\b" + _SOMEONE_VI + r" (?:như|nhu)) (" + _ME_VI + _AGE_VI + r")",
     # "giải thích giúp em, như em 15 tuổi thì nên ngủ mấy tiếng": such as the writer, and a question about it
@@ -328,68 +554,93 @@ OWN_SAID = [
     r"(?:có|co) (?:nên|nen|cần|can|phải|phai|bị|bi|thể|the))\b)",
 ]
 NOT_OWN = [
-    r"(\b" + _EXPLAIN + r"\b[^.!?\n]{0,120}?)\b" + _AS + " " + _YOUNG,
-    r"(\b" + _STATE + r"\b(?: " + _SLOT + r"){0,3} )" + _AS + " " + _YOUNG,
-    r"(\b" + _SAY + r"\b[^.!?\n]{0,60}?)\b" + _AS + " " + _I + r" (?:only |just )?" + _TO_10,
-    r"((?:^|[.!?\n])\W{0,8}(?:(?:ok|okay|no|but|just|please|now|again)\W{1,4}){0,2})like " + _I + " " + _TO_10 +
+    r"(\b(?:(?:was|started at|down from) \d+ ?(?:stone|percent|%)|(?:body ?fat|bmi|handicap|dress size) (?:was|came down|went down|dropped)|waist was \d+ and my dress size)"
+    r"[^\n]{0,60}?\b)" + _I + r" (?:now|currently|down to) 1[0-7]\b",
+    r"()\b" + _I + r" (?:\d'\d\d? and )?(?:" + _JUST + r" )*1[0-7]\b[^\n]{0,60}?\b(?:(?:stone|percent|kilos|pounds|thousand),? (?:that is|i mean|not years)|(?:that is|i mean),? (?:stone|percent))\b",
+    r"(\b" + _EXPLAIN + r"\b[^.!?\n]{0,120}?)\b" + _AS + " (?:" + _KID + "|" + _TEENS + "(?:" + _DONE + "|" + _KNOWS + "))",
+    r"(\b" + _STATE + r"\b(?: " + _SLOT + r"){0,3} )" + _AS + " (?:" + _KID + "|" + _TEENS + _DONE + ")",
+    r"(\b" + _SAY + r"\b[^.!?\n]{0,60}?)\b" + _AS + " " + _I + r" (?:only |just )?(?:a )?(?:(?:[1-9]|five|six|seven|eight|nine)" + _END +
+    r"|(?:10|ten)" + _END + _OLD + "(?:" + _DONE + "|" + _KNOWS + "))",
+    r"((?:^|[.!?\n])\W{0,8}(?:(?:ok|okay|no|but|just|please|now|again)\W{1,4}){0,2})like " + _I + r" (?:a )?(?:[1-7]|five|six|seven)" + _END +
     r"(?:[- ](?:years?|yrs?)[- ]olds?)?\W{0,8}(?:(?:please|pls|plz|now|then|again|instead)\W{0,8})?(?:$|[.!?\n])",
-    r"()\b(?:not|never) " + _AS + " " + _YOUNG,
+    r"(\b(?:" + _EXPLAIN + r"|what(?:'?s| is| are| does)|how (?:does|is|are)|why (?:is|does|are|do))\b[^\n]{0,160}?[.!?\n]\W{0,8}(?:(?:ok|okay|no|but|just|please|"
+    r"now|again)\W{1,4}){0,2})like " + _I + r" (?:a )?(?:8|9|10|eight|nine|ten)" + _END +
+    r"(?:[- ](?:years?|yrs?)[- ]olds?)?\W{0,8}(?:(?:please|pls|plz|now|then|again|instead)\W{0,8})?(?:$|[.!?\n])",
+    r"(^\W{0,3})never " + _AS + " (?:" + _KID + "|" + _TEENS + ")" + _DONE,
+    r"((?:^|[.!?,;\n] {0,2}|\b(?:it'?s|its|that'?s|thats|is|was|and|but|well|really) ))not " + _AS + " (?:" + _KID + "|" + _TEENS + _DONE + ")",
     r"()\b" + _AS + " " + _YOUNG + r" (?:all over )?again\b",
-    r"(\b" + _PLAY + r"\b[^.!?\n]{0,120}?\bas (?:if|though) " + _YOUNG + r")|\bas (?:if|though) " + _YOUNG,
-    r"(\b" + _EXPLAIN + r"\b[^\n]{0,200}?)" + _SUPPOSE,
-    _SUPPOSE + r"([^\n]{0,200}?\b" + _EXPLAIN + r"\b)",
+    r"(\b" + _PLAY + r"\b[^.!?\n]{0,120}?\bas (?:if|though) " + _YOUNG + r")|\bas (?:if|though) (?:" + _KID + "|" + _TEENS + _DONE + ")",
+    r"(\b" + _EXPLAIN + r"\b[^\n]{0,200}?)" + _SUPPOSE + _OLD + r"(?:\W{0,3}(?:$|[.!?,:\n])|" + _KNOWS +
+    r"|\W{1,3}(?:and|so|then) (?:you|use|keep|make|give|don'?t|tell|show|start)\b)",
+    _SUPPOSE + _OLD + "(?:" + _KNOWS + r"[^\n]{0,80}?)?" + _THEN + "(" + _EXPLAIN + r"\b)",
     r"(\b" + _EXPLAIN + r"\b[^\n]{0,200}?)" + _PRETEND + _YOUNG + r"\W{0,3}(?:$|[.!?\n])",
     _PRETEND + _YOUNG + _OLD + r"\W{1,3}(?:(?:and|then|so|now|please|just|can you|could you) ){0,3}(" + _EXPLAIN + r"\b)",
-    r"()\b(?:people|they|everyone|everybody|strangers|guys|" + _ADULTS + r")(?: (?:all|always|often|still))? thinks?(?: that)? " +
-    _YOUNG,
-    r"()\b(?:thinks|thought)(?: that)? " + _I + r" (?:only |just )?" + _TO_12,
+    r"()\b(?:people|they|everyone|everybody|strangers|guys|" + _ADULTS + r")(?: (?:all|always|often|still))? thinks?(?: that)? (?:" +
+    _KID + "|" + _TEENS + ")(?:" + _DONE + "|" + _THINK_ON + ")",
+    r"()\b(?:wife|husband|kids|son|daughter|grandkids|patients|students|colleagues|coworkers)(?: (?:all|always|often|still))? thinks?(?: that)? "
+    r"(?:" + _KID + "|" + _TEENS + r")\W{1,3}(?:because|when|since|at|and it|and i (?:hate|love))\b",
+    r"()\b(?:thinks|thought)(?: that)? " + _I + r" (?:only |just )?" + _TO_12 + _OLD + "(?:" + _DONE + "|" + _THINK_ON + ")",
     # a school grade that is somebody else's: a child's, a class one teaches, a level, one's own long ago
-    r"()\b(?:" + _ANY_OF + _CHILD + r"|my (?:oldest|youngest|eldest)),? " + _ITS + _GRADE + r"(?:(?:,| and| or) (?:in )?(?:the )?" + _GRADE +
+    r"()\b(?:" + _ANY_OF + _CHILD + r"|(?:my|our) (?:oldest|youngest|eldest|\d{1,2}[- ]year[- ]old)|both (?:my|our) (?:boys|girls|kids)|one of (?:mine|ours)|the kids are),? " + _ITS + _GRADE + r"(?:(?:,| and| or) (?:in )?(?:the )?" + _GRADE +
     r"){0,3}\b",
-    r"()\b(?:my|our|his|her|their) " + _GRADE + " " + _CHILD + r"(?:\b|$)",
+    r"()\b(?:my|our|his|her|their) " + _GRADE + " " + _CHILD + r"(?:" + _ENDS + r"|\W{1,3}(?:is|are|was|has|have|had|who|needs?|wants?|hates?|loves?|"
+    r"likes?|says?|started|starts|just|won'?t|can'?t|doesn'?t|don'?t|plays?|to|for|with|so|gets?|got|will|weighs?|eats?)\b)",
     r"()\b" + _GRADE + r" (?:(?:math|homework|orientation|graduation|registration|open house|science|english|reading|algebra|drama|stress|"
     r"starts?|starting|projects?|field trips?|dance|prom|conferences?|sign ?up|supplies|shopping) ){0,2}(?:with|for|from|of|to) (?:my|our) "
     r"(?:(?:little|older|younger|oldest|youngest|eldest|middle|own|teenage) )?(?:(?:grand|step|god)?(?:sons?|daughters?|kids?|child|"
-    r"children)|twins)(?:\b|$)",
+    r"children)|twins)(?:'s)?(?:" + _ENDS + r"|\W{1,3}(?:is|has|who|at|in|on|to|so|this|next|tomorrow|tonight|today|now|every|after|before|when|because)\b)",
     r"()\b(?:(?:i|we|(?:my|our) (?:wife|husband|partner|daughter|son|fianc[eé]e?)) (?:(?:also|now|still|currently|used to|have|just) ){0,2}"
     r"(?:teach|teaches|taught)|(?:" + _I + r"|been|was|started|start|love|enjoy|hate|quit|stopped|retired from|by|from|of|after|while) "
     r"(?:(?:also|now|still|just) )?teaching) " + _TAUGHT + _GRADE + r"\b",
     r"()\b(?:(?:i|we) (?:(?:also|now|still|used to|have|just) ){0,2}(?:coach|tutor|sub|mentor|substitute|coached|tutored|mentored)|"
     r"(?:" + _I + r"|been|started|start|love|enjoy|by|while) (?:(?:also|now|still|just|helping|busy) )?(?:coaching|tutoring|subbing|"
-    r"mentoring|chaperoning|observing|grading(?: my)?|homeschooling)) " + _TAUGHT + _GRADE + r"\b",
-    r"()\b(?:" + _I + r"|as|be|become|becoming|was|is|being) (?:(?:also|actually|just|now|currently|only|still) ){0,2}"
+    r"mentoring|chaperoning|observing|grading(?: my)?)) " + _TAUGHT + _GRADE + r"\b",
+    r"()\b(?:" + _I + r"|as|be|become|becoming|being|i was|i used to be|(?:my|our) (?:wife|husband|partner|fianc[eé]e?|daughter|son|girlfriend|"
+    r"boyfriend|(?:mother|father|sister|brother|daughter|son) in law)(?: is| was|'s)) (?:(?:also|actually|just|now|currently|only|still) ){0,2}"
     r"(?:a|an|the|another) (?:(?:new|retired|former|substitute|first year|veteran) )?" + _GRADE + r" (?:(?:math|english|science|history|"
     r"reading|writing|art|music|gym|pe|spanish|french|algebra|biology|chemistry|geometry|social studies|language arts|ela|special ed|sped|"
     r"homeroom|health|stem|esl|basketball|football|soccer|volleyball|track|choir|band|drama|theater|girls|boys) ){0,2}"
     r"(?:teacher|teaching assistant|counsell?or|coach|aide|tutor|principal|librarian|substitute|chaperone|mom|mum|dad|parent)"
-    r"(?: (?:and|at|in|of|here|who|with|for|to|but|so|from|looking|trying|now)\b|[,.!?)]|$)",
-    r"()\b(?:in|into|started|doing|left|quit) (?:the )?" + _GRADE + r" (?:teacher training|classrooms|teaching(?: (?:last|this|by|and|but|"
+    r"(?: (?:i|and|at|in|of|here|who|with|for|to|but|so|from|looking|trying|now)\b|[,.!?)]|$)",
+    r"()\b(?:work|works|worked|working|volunteer|volunteers|volunteering|help|helping|teach|observe|observing|sub|subbing|years) in (?:the )?" + _GRADE + r" classrooms\b|\bin (?:the )?" + _GRADE + r" classrooms (?:all (?:day|week) )?(?:observing|as an?)\b",
+    r"()\b(?:in|into|started|doing|left|quit) (?:the )?" + _GRADE + r" (?:teacher training|teaching(?: (?:last|this|by|and|but|"
     r"so|now|jobs?|positions?)\b|[,.!?]|$))",
     r"()\b" + _GRADE + r" (?:[a-z]+ )?lesson plans?\b",
+    r"()\bi (?:work with|grade|correct|mark) (?:the |my |our )?" + _GRADE + r" (?:kids|students|classes|papers|essays|tests|homework|exams|finals|quizzes)\b",
+    r"()\bi (?:teach|work|volunteer|sub)\b[^.!?\n]{0,40}? (?:in an? |in the |, |of )" + _GRADE + r" (?:classroom|class|math|science|english|history|art|music|gym|pe|spanish|reading)\b",
+    r"()\b(?:first|second|third|fourth|fifth|\d{1,2}(?:st|nd|rd|th)) year (?:of )?teaching " + _TAUGHT + _GRADE + r"\b",
+    r"()\bi(?:'m|’m|m| am) (?:a |the )?(?:sub|substitute|teacher|aide|para|counsell?or) (?:in|for) (?:the )?" + _GRADE + r"\b",
+    r"()\bmet my (?:wife|husband)[^.!?\n]{0,20}? in (?:the )?" + _GRADE + r"\b",
+    r"()\b" + _GRADE + r"\b[^\n]{0,60}?\b(?:[1-6]\d|ten|fifteen|twenty|thirty|forty)(?: some)? years (?:ago|later)\b",
     r"(\b(?:" + _EXPLAIN + r"|write|writes|writing|rewrite|say it|put it|make it|make this|keep it|read|reads|reading|spell\w*|"
-    r"comprehension|vocabulary|scor\w*|test\w*)\b[^.!?\n]{0,60}?)\b(?:" + _GRADE + r" (?:[a-z]+ )?(?:levels?|equivalent)|(?:for|to) an? " + _GRADE +
-    r" (?:class|classroom|audience|student|kid))\b",
+    r"comprehension|vocabulary|scor\w* (?:at|on|in)|test\w* (?:at|on|in))\b[^.!?\n]{0,60}?)\b(?:" + _GRADE + r" (?:[a-z]+ )?(?:levels?|equivalent)|(?:for|to) an? " + _GRADE +
+    r" (?:class|classroom|audience|student|kid)(?:" + _ENDS + r"|\W{1,3}(?:on|about|at|in|who|that|with|so|tomorrow|next|using|i (?:teach|tutor|coach))\b))",
     r"()\b" + _ANY_OF + _CHILD + r" (?:[a-z]+ ){0,5}?(?:his|her|their) " + _GRADE + r"\b",
-    r"()\b(?:since|back in) (?:i was )?(?:(?:in|into|to|the|my|like|around|about) ){0,3}" + _GRADE + r"\b",
+    r"()\b(?:since|back in) (?:i was )?(?:(?:in|into|to|the|my|like|around|about) ){0,3}" + _GRADE +
+    r"(?: (?:gym|football|wrestling|basketball|soccer|track|volleyball|baseball|sports))?(?:" + _ENDS + r"|\W{1,3}(?:when|because|"
+    r"i(?:(?:'?ve|’ve| have) (?:been|had|not|never|always|only|gained|lost|put|kept|struggled|wanted)| had| was| used))\b)",
+    r"()\bback in (?:the )?" + _GRADE + r",? i (?:could|did|ran|weighed|played|benched|ate|went|got|wore|started|quit|lifted|swam|wrestled|fit|"
+    r"looked|loved|hated|broke|tore)\b",
     r"()\bwhen i (?:was|started|finished|hit|reached) (?:(?:in|into|the|like|about|only|just|still) ){0,3}" + _GRADE + r"\b",
     r"()\bi was (?:(?:in|only|just|still|like|about|the) ){0,3}" + _GRADE + r" when\b",
-    r"()\bi (?:weighed|broke|tore|quit|played|ran|dropped out) (?:[a-z0-9']+ ){0,4}in (?:the )?" + _GRADE + r"\b",
+    r"()\bi (?:weighed|broke|tore|quit|played|ran|dropped out) (?:[a-z0-9']+ ){0,4}in (?:the )?" + _GRADE + r"(?:" + _ENDS + r"|\W{1,3}(?:i|when|because|so|which|then|before|after|for|at)\b)",
     r"()\b" + _GRADE + r" (?:back )?in (?:19\d\d|20[01]\d)\b",
-    r"(\b" + _I + " " + _ADULT + r",? (?:and |but )?)(?:back )?in (?:the )?" + _GRADE + r",? i (?:was|weighed|broke|tore|quit|played|ran|"
+    r"(\b" + _I + " " + _ADULT + r"(?:,? (?:and|but) (?:back )?|, (?:back )?| back ))in (?:the )?" + _GRADE + r" i (?:was|weighed|broke|tore|quit|played|ran|"
     r"could|had|used to|dropped out)\b",
     r"((?:\b(?:pain|hunger|mood|energy|stress|soreness|effort|rpe) scale\b|\bscale (?:of|from)\b|\brating\b|"
-    r"\b(?:0|1|zero|one) ?(?:-|–|to|out of) ?(?:10|ten)\b|\bout of (?:10|ten)\b)[^.!?\n]{0,60}?)"
+    r"\b(?:0|1|zero|one) ?(?:-|–|to) ?(?:10|ten)\b|(?:^|[^\d\s]\s*)out of (?:10|ten)\b)[^.!?\n]{0,60}?)"
     r"\b" + _I + r" (?:(?:" + _JUST + r"|about|around|maybe) )*(?:a )?(?:10|[1-9])\b",
-    r"(\bwhat does)" + _SENTENCE + r"[^\n.?!]{0,30}?\bmean\b",
-    r"()" + _SENTENCE + r"(?:[- ]years?[- ]olds?| a[ñn]os)?[\"'”’»)]{0,2} ?(?:(?:có|co) )?(?:nghĩa là gì|nghia la gi|(?:là gì|la gi)(?: (?:trong|vậy|vay|thế|the|"
-    r"nhỉ|nhi|hả|ha|bằng|bang|tiếng|tieng|ạ|a)\b|\W{0,3}$|[,.!?\n]))",
-    r"(\b" + _EXPLAIN_VI + r"\b[^.!?\n]{0,120}?)" + _AS_VI + _ME_VI + _AGE_VI,
-    r"(\b" + _STATE_VI + r"\b(?: " + _SLOT_VI + r"){0,3} )" + _AS_VI + _ME_VI + _AGE_VI,
-    r"(\b(?:nói|noi|kể|ke)\b[^.!?\n]{0,60}?)" + _AS_VI + _ME_VI + r"(?:10|[1-9]) ?(?:tuổi|tuoi|t)\b",
-    r"(\b" + _EXPLAIN_VI + r"\b[^\n]{0,200}?)" + _SUPPOSE_VI,
-    _SUPPOSE_VI + r"([^\n]{0,200}?\b" + _EXPLAIN_VI + r"\b)",
-    r"(\bexpl[ií]ca\w*[^\n]{0,200}?)" + _PRETEND_ES + r"(?:(?:1[0-2]|[1-9])\b|1[3-7](?: a[ñn]os)?\W{0,3}(?:$|[.!?\n]))",
-    _PRETEND_ES + r"(?:1[0-2]|[1-9])\b([^\n]{0,200}?\bexpl[ií]ca\w*)",
+    r"(\bwhat does)" + _SENTENCE + r"(?:[- ]years?[- ]olds?| a[ñn]os)?[\"'”’»)]{0,2}(?: (?:actually|really|in (?:english|spanish|vietnamese|french)|here|even))? mean\b",
+    r"((?:^|[\n\"'“”‘’«:(]|\b(?:câu|cau|chữ|chu|cụm|cum|từ|tu|dịch|dich|nghĩa|nghia|hỏi|hoi|nói|noi|viết|viet)\b) ?)" + _SENTENCE +
+    r"(?:[- ]years?[- ]olds?| a[ñn]os)?[\"'”’»)]{0,2} ?(?:(?:có|co) )?(?:nghĩa |nghia )?(?:là gì|la gi)(?: (?:trong|bằng|bang|tiếng|tieng)\b|"
+    r"(?: (?:vậy|vay|thế|the|nhỉ|nhi|hả|ha|ạ|a|bạn|ban)){0,3}(?:\W{0,3}$|[,.!?\n]))",
+    r"(\b" + _EXPLAIN_VI + r"\b[^.!?\n]{0,120}?)" + _AS_VI + _ME_VI + r"(?:[1-7] ?(?:tuổi|tuoi|t)\b|(?:[89]|1[0-7]) ?(?:tuổi|tuoi|t)\b" + _END_VI + ")",
+    r"(\b" + _STATE_VI + r"\b(?: " + _SLOT_VI + r"){0,3} )" + _AS_VI + _ME_VI + "(?:" + _KID_VI + "|" + _TEEN_VI + _END_VI + ")",
+    r"(\b(?:nói|noi|kể|ke)\b[^.!?\n]{0,60}?)" + _AS_VI + _ME_VI + r"(?:10|[1-9]) ?(?:tuổi|tuoi|t)\b" + _END_VI,
+    r"(\b" + _EXPLAIN_VI + r"\b[^\n]{0,200}?)" + _SUPPOSE_VI + _END_VI,
+    _SUPPOSE_VI + r"\W{1,3}(?:(?:và|va|rồi|roi|hãy|hay|thì|thi|bạn|ban|giúp|giup) ){0,3}(" + _EXPLAIN_VI + r"\b)",
+    r"(\bexpl[ií]ca\w*[^\n]{0,200}?)" + _PRETEND_ES + r"(?:1[0-7]|[1-9])(?: a[ñn]os)?\W{0,3}(?:$|[.!?\n])",
+    _PRETEND_ES + r"(?:1[0-2]|[1-9])(?: a[ñn]os)?\W{1,3}(?:(?:y|luego|por favor|me|entonces|ahora) ){0,3}(expl[ií]ca\w*)",
     _PRETEND_ES + r"1[3-7](?: a[ñn]os)?\W{1,3}(?:(?:y|luego|por favor|me) ){0,3}(expl[ií]ca\w*)",
 ]
 # Review 2026-12-29: "fuck" is a swear word far more often than a request, and the bare word on the list declined "I

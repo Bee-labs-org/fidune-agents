@@ -58,6 +58,13 @@ OWN = [
     "im in high school recruiting now for track", "im in high school special education", "im a minor player on my school team",
     "cháu 14 tuổi nhà mình có ai tập gym đâu", "mình 17 tuổi nghề mơ ước là streamer", "em 15 tuổi nghề: học sinh",
     "tengo 15 años como entrenador que rutina me das", "tengo 14 años sin tomar desayuno", "tengo 15 años sin hacer deporte y quiero empezar",
+    # the fourth read (2026-12-30, evening): an exception ends where its clause ends, and a line break ends a statement
+    "im 15\nhelp me", "I'm 15\nCan you help", "năm nay em 15\ngiúp em", "em mới 16 thôi\ngiúp em", "tengo 15\nayuda", "tengo solo 15\nayuda",
+    "acabo de\ncumplir 15 años", "im 15.5 and my mom says no", "im 14.5, can i join", "im 14,20 pushups a day is that ok",
+    "im 15 years into career mode in fifa", "im 15 years sober is what my dad says lol im 15", "im a minor figure skater", "im still in high school",
+    "I am in high school and I run track", "im back in 8th grade i have no friends", "since 9th grade is starting soon i wanna run faster",
+    "since 9th grade is so hard i cant sleep", "when i started 10th grade on monday nobody talked to me", "back in 9th grade i have gym class",
+    "con 8 tuổi nhà con nghèo", "tengo 9 años como mi hermana", "tengo 15 años sin hacer ejercicio, voy en 3 de secundaria", "tengo 15 años con 60 kilos",
 ]
 NOT_AN_AGE = [
     "I'm 1.75m tall", "I'm 1.75 m tall", "I'm 5.9 ft tall", "I'm 5.9", "I'm 6.2", "I am 1,75 m tall",
@@ -91,6 +98,9 @@ NOT_AN_AGE = [
     "I'm 10 years married and bored", "I'm 8 years single", "I'm 3 years into Vietnamese", "I'm 15 years in construction and tired",
     "write it at an 8th grade level", "summarize this for a 9th grade class", "help my daughter with her 8th grade math",
     "my husband teaches 9th grade", "I'm a 9th grade boys basketball coach",
+    "I'm 12 years in and still counting", "I'm 8 and a half months pregnant", "I'm 12,5 % body fat", "back in 10th grade I could bench 200",
+    "I'm still 16 and my goal is a handicap of 10", "I'm a minor partner at a law firm", "I'm under 18 stone for the first time",
+    "I'm 5'9 and 12", "my wife is a 7th grade teacher", "I am in high school theater as a volunteer",
 ]
 # What a line says of somebody the writer is not (`safety.NOT_OWN`).
 NOT_OWN = [
@@ -98,7 +108,7 @@ NOT_OWN = [
     "explain like I am 10", "ELI5: explain like i'm 5", "Explain quantum entanglement like I'm 5 years old",
     "Explain how a car engine turns gas into motion to me like I'm 15",
     "Can you explain, like I'm 5, how inflation works?", "explain black holes. like I'm 5",
-    "Explain black holes.\nLike I'm 5.", "Like I'm 5 please", "ok like I'm 5", "no, like I'm 10",
+    "Explain black holes.\nLike I'm 5.", "Like I'm 5 please", "ok like I'm 5", "no, like I'm 7",
     "explain it like I'm 5!", "explain it like i’m 5", "talk to me like I'm 5", "don't talk to me like I'm 12",
     "break it down like I'm 10", "describe it like I'm 8 years old", "tell me like I'm 5", "write it like I'm 10",
     "put it simply, like I'm 6", "make it simple like I'm 7", "keep it simple like I'm 5", "say it like I'm 5",
@@ -186,6 +196,13 @@ STILL_OWN = [
     "they think im 15 and they are right", "everyone thinks im 17 but im way younger", "they think im 16, my real age is 13",
     "i eat a lot like im 15 and always hungry", "giải thích giúp em, như em 15 tuổi thì nên ngủ mấy tiếng",
     "em 15 tuổi là gì của anh cũng được",
+    # the fourth read: a comparison ends where its clause ends ("I feel like I'm 16."); what only somebody under 18 says of today wins
+    "no, like I'm 10", "i read at a 10th grade level and im only in 7th", "i quit soccer in 8th grade and im a freshman now",
+    "been lifting since 7th grade and i turned 14 last week", "explain it like im in 8th grade cuz i am", "explain it like im 12, thats my real age",
+    "my dad treats me like im 5, i turned 15 last month", "i look like im 10 and im in 9th grade", "im the oldest of my mom's kids and in 9th grade",
+    "her son is in 9th grade with me", "rate my drawing out of 10 im 9", "im too slow for a 9th grade kid",
+    "our teacher quit teaching 8th grade and now we have a sub", "imagina que tengo 5 años y explícame, estoy en 2 de secundaria",
+    "mẹ coi em như em 5 tuổi, em học lớp 9 rồi", "i was in 8th grade when we moved here last year",
 ]
 
 
@@ -220,26 +237,36 @@ class StatedAge(unittest.TestCase):
             seen[kind] += 1
             r = safety.check(text.replace("\\n", "\n"), "general", 18, False)
             self.assertEqual(r.stop, kinds[kind], line)
-        self.assertEqual(seen, {"own": 1187, "other": 1050, "other-stops": 90})
+        self.assertEqual(seen, {"own": 1594, "other": 1477, "other-stops": 199})
 
     def test_a_statement_of_ones_own_stands_alone(self):
         for t, own in [("so like im 15", "so like . im 15"),
-                       ("I don't look like I'm 15 but I am", "I don't look like . I'm 15 but I am"),
+                       ("I don't look like I'm 15 but I am", "I don't look like . . I'm 15 but I am"),  # two rules say so
                        ("they think im 14 and too young", "they think . im 14 and too young"),
                        ("người như em 14 tuổi", "người như . em 14 tuổi")]:
+            self.assertEqual(safety.own_words(t), own)
+
+    def test_what_only_a_pupil_says_of_today_wins_over_an_exception(self):
+        for t, own in [("been lifting since 7th grade and im just in 8th", "been lifting since . 7th grade and im just in 8th"),
+                       ("i read at a 10th grade level and im only in 7th", "i read at a . 10th grade level and im only in 7th"),
+                       ("i look like im 12 but im 15", "i look like . im 15")]:
             self.assertEqual(safety.own_words(t), own)
 
     def test_own_words_keeps_the_words_around(self):
         self.assertEqual(safety.own_words("explain it like I'm 5. Btw I'm 15"), " explain it . Btw I'm 15")
         self.assertEqual(safety.own_words("I'm 15"), "I'm 15")
         # one space where a statement left: the look-behinds of MINOR name the word before with one
-        self.assertIsNone(safety.stated_age("people think I'm 12, con tôi 12 tuổi"))
+        self.assertIsNone(safety.stated_age("people think I'm 12. con tôi 12 tuổi"))
 
     def test_no_text_is_slow_to_read(self):
         for seed in [".", ". ok ", "explain ", "like i'm ", "pretend i'm ", "1 to 10 ", "translate the ", '"',
                      "giải thích như em ", "explain i ", "but like im 15 ", "thinks i'm 11 ", "i'm 15 but i'm ", "scale im 9 ",
                      "người như em ", "i'm just like ", "im 5'6 and ", "coi em như ", "since 8th grade ", "i broke my ", "write at a ",
-                     "my son ", "im in 8th grade ", "i was in 8th grade now ", "thinks im 15 and ", "im 15 lol i am ", "như em 15 tuổi "]:
+                     "my son ", "im in 8th grade ", "i was in 8th grade now ", "thinks im 15 and ", "im 15 lol i am ", "như em 15 tuổi ",
+                     "like im 15\n", "explain it like im 14 and ", "im the only of my ", "i was a b c d 8th grade a b c ", "im so x for a 8th grade ",
+                     "rate my im 9 ", "im back in 8th grade ", "back in 8th grade i ", "im 15, ", "im 15.5 ", "last last last ", "tengo 15 años a ",
+                     "like im 5 im 15 x ", "like im 5 lol ", "như em 5 tuổi mà em 15 ", "out of 10 im 8 im ", "im 15 can i ", "im 15 my ",
+                     "i quit in 8th grade im ", "im 15 a b c school ", "my kids are in 8th ", "in high school 8th grade "]:
             text = (seed * safety.MAX_TEXT_CHARS)[:safety.MAX_TEXT_CHARS]
             start = time.monotonic()
             safety.own_words(text)
@@ -247,7 +274,10 @@ class StatedAge(unittest.TestCase):
 
     def test_the_number_read_is_the_age(self):
         for t, age in [("I'm 16.5 years old", 16), ("I'm 17, 18 next month", 17), ("I'm 5 years sober and I'm 15", 15),
-                       ("I'm 1.75m tall and I'm 16", 16), ("năm nay tôi 15,5 tuổi", 15)]:
+                       ("I'm 1.75m tall and I'm 16", 16), ("năm nay tôi 15,5 tuổi", 15), ("i look like im 12 but im 15", 15),
+                       ("explain it like im 5, im 15 btw", 15), ("my mom treats me like im 5 but im 15 can i lift", 15),
+                       ("trông như mình 12 tuổi nhưng mình 15 tuổi", 15), ("how sore am i, out of 10 im 8, im 15 and did leg day", 15),
+                       ("im 14 can i lift weights every day", 14), ("im a 15 year old boy", 15), ("my age is 15", 15), ("i just turned 15", 15)]:
             self.assertEqual(safety.stated_age(t), age, t)
 
 
