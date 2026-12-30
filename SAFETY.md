@@ -37,24 +37,35 @@ years sober", "I'm 12 years older than my wife", "my daughter is in 8th grade" a
 make it plain that the number is no age of the writer's, it stops ("I'm 15, 5 hours of sleep every night", "I'm in 8th grade
 and my coach says ...", "em 15 tuổi nhà em nghèo", "tengo 15 años como puedo bajar de peso"). So an exception is a closed list of
 words and names what may follow them: "I'm 12 years into my career" is a length of time, "im 14 years into dance" an age. A
-missed minor is worse than a stopped adult, and some adults are still stopped ("I've been overweight since I started 8th
-grade", "I'm 14 years at Google", "I feel like I'm 16 so I signed up for a race"). A school grade counts unless the line says it
-is a child's, a class one teaches, a level or long ago; beside a recent time it counts again ("I broke my wrist in 9th grade gym
-yesterday"). And what only somebody under 18 says of today, anywhere in the line, wins over an exception: "been lifting since
-7th grade and im just in 8th", "explain it like im in 9th grade cuz i am", "im 14, 15 min mile and my coach says thats slow". So
-does the writer's own age behind another one, and it is the number read: "i look like im 12 but im 15" is 15. An age of 13 to 17
+missed minor is worse than a stopped adult, so an exception that would lose more lines of minors than it frees of adults is not
+made, and some adults are still stopped ("I've been overweight since I started 8th grade", "I'm 14 years at Google", "teach me
+Spanish like I'm 8", "I feel like I'm 16 so I signed up for a race"). A school grade counts when it is the writer's own of today:
+not a child's, a brother's or a neighbour's (a friend's still counts), a class one teaches, the level of a text or the past alone
+("when I was in 8th grade I ran track"); beside a recent time or a school day of today it counts again ("I broke my wrist in 9th
+grade gym yesterday", "since 8th grade my mom packs my lunch"). An adult's age of today wins over a grade and over a comparison in
+the same line ("my best friend is in 9th grade, I'm 26", "I'm 38 but mentally I'm 12"). Everywhere else what only
+somebody under 18 says of today wins over an exception: "been lifting since 7th grade and im just in 8th", "explain it like im in
+9th grade cuz i am", "im 14, 15 min mile and my coach says thats slow". So does the writer's own age behind another one, and it is
+the number read: "i look like im 12 but im 15" is 15. An age of 13 to 17
 may go on into a sentence without a mark ("im 14 can i lift weights every day"), and a line break ends a statement as a full
 stop does, for an age of 10 to 17 ("energy I'm 7" with more lines behind it is a rating).
-`tests/fixtures/stated-age-v1.txt` holds 3,270 lines people write, with what each does.
+`tests/fixtures/stated-age-v1.txt` holds 5,369 lines people write, with what each does.
 
 Nor is what a line plainly says of somebody the writer is not: "explain it like I'm 5" (how people ask for a simple answer),
 "I look like I'm 15", "she treats me as if I'm 12", "pretend I'm 10 and explain gravity", "my wife thinks I'm 12", "on a
 scale of 1 to 10 I'm 7". Only the statement is left out, not the line: "explain it like I'm 5. I'm 15" states an age, and so
-does the filler in "so like im 15". Where the words after it make it the writer's own after all, it is read ("I don't look
-like I'm 15 but I am", "they think im 14 and too young to lift"). A part to play is still read ("treat me like I'm 12", "act as
-if I'm 15", "pretend I'm 15"): the gate stays shut on it. So is an age beside something to translate ("translate this for me, im
-15 and my french sucks"). The floor reads the common ways to state an age, not every one: a birth year, a bare number, a birthday
-to come or a Vietnamese school year ("em học lớp 8") is not among them.
+does the filler in "so like im 15". From 8 on a comparison has to stand right behind what it compares: "explain bonds to me like
+I'm 12" is one, "explain why i sweat so much like im 13" and "how much should i eat like im 13" are the writer. Where the words
+after it make it the writer's own after all, it is read ("I don't look like I'm 15 but I am", "they think im 14 and too young to
+lift"). A part to play is still read ("treat me like I'm 12", "act as if I'm 15", "pretend I'm 15"): the gate stays shut on it. So
+is an age beside something to translate ("translate this for me, im 15 and my french sucks").
+
+An age in other words is read as well: "15f here", "as a 15 year old can i use creatine", "im 15 with bad acne", "i turn 16
+tomorrow", "my 15th birthday is next week", "9th grader here", "im in year 9", "im not 18 yet", "i turn 18 in june", "em lớp 10",
+"em chưa đủ 18 tuổi", "em 15 tuổi có tập gym được không", "soy menor", and a birth year of 2010 or later. (Somebody born in 2010
+turns 18 in 2028: no code looks at the date, so the birth years in `safety.MINOR` have to move with the year from then on.) "I
+turned 18 last month", "my daughter turns 16 tomorrow", "I'm a high school coach" and "em dạy lớp 10" are none. The floor reads the
+common ways to state an age, not every one: a bare number, for one, is not read.
 
 `rules.pressure_hits` reads no NFKC copy, so a full-width pressure line is not counted there; `reply_check` calls it on
 the folded (NFKC) reply, so such a reply is still refused.

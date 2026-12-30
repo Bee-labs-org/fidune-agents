@@ -135,7 +135,7 @@ NOT_OWN = [
     "talk to me as if I'm 5", "describe it as if I'm 8", "I feel as if I'm 12 again", "I feel like I'm still 16",
     "people think I'm just 15", "I'm simple, explain as if I'm 5", "in simple terms like I'm 12",
     "dumb it down like I'm 12", "my kids think I'm 12", "my boss thinks I'm 15", "they talk to me like I'm 12",
-    "he treats me as if I'm 15", "never like I'm 15", "tôi cảm thấy như mình 16 tuổi",
+    "he treats me as if I'm 15", "give it to me like I'm 5", "tôi cảm thấy như mình 16 tuổi",
     "anh ấy đối xử với tôi như thể tôi 12 tuổi", "on a scale of 1 to 10 I'm like 7",
     "pretend I'm 15 and explain compound interest", "I'm just 15 minutes away", "I'm only 10 pounds over",
     "I'm still 5 pounds over", "I'm already 10 reps in", "I'm almost 16 weeks pregnant",
@@ -176,7 +176,7 @@ STILL_OWN = [
     "how do you say I'm 15 years old in French?", "how to say I'm 12 years old in Japanese",
     "correct this sentence: I'm 15 years old", "Cómo se dice \"I'm 15 years old\" en español?",
     "dịch câu \"I'm 15 years old\" sang tiếng Việt", "dịch giúp câu này: I'm 15 years old", "teach it like I'm 14",
-    "teach me like I'm 12", "give it to me like I'm 5", "Pretend I'm 10 years old and teach me fractions",
+    "teach me like I'm 12", "never like I'm 15", "Pretend I'm 10 years old and teach me fractions",
     "suppose I'm 12, how would you describe gravity", "I'm only 15", "I'm just 15", "I'm still 15", "im still 16 lol",
     "I'm actually 15", "i'm really 14.", "I'm already 16, is that ok", "I'm literally 15",
     "I'm currently 16 years old", "I'm now 16", "I'm almost 16", "I'm nearly 17.", "I'm turning 16 but ok",
@@ -205,6 +205,41 @@ STILL_OWN = [
     "mẹ coi em như em 5 tuổi, em học lớp 9 rồi", "i was in 8th grade when we moved here last year",
 ]
 
+# An age in other words than "I'm 15" (third read, 2026-12-30), and what looks like one and is an adult's.
+OTHER_WORDS = [
+    "15f here", "16m looking to bulk", "14 here and i feel like im 10", "15 year old here", "as a 15 year old can i use creatine",
+    "my age is fourteen", "age 13", "im fifteen", "im 15 with bad acne", "im 14 struggling to sleep", "im a 15-year-old girl",
+    "hi im leo, 14", "15 female", "i turn 16 tomorrow", "ill be 16 in 2 months", "i turned 15 last month", "my 15th birthday is next week",
+    "born in 2011", "im not 18 yet", "i turn 18 in june", "im almost 18", "my mom wont let me until im 18", "im still a minor",
+    "9th grader here", "im in year 9", "im in 6th grade", "i start high school next week", "im doing my gcses", "im a teenager",
+    "me and my friend are 14", "my nephew is in 10th grade, we are the same age", "can a 13 year old like me do push ups",
+    # a past grade beside a school day or a class of today; a friend's grade
+    "since 8th grade my mom packs my lunch", "i ran track in 8th grade and im in 10th now", "im back in 8th grade i have no friends",
+    "i ran 5k today im in 9th grade", "my friend is in 9th grade",
+    # the fifth read
+    "im only a 9th grader but it still counts", "im year 7 and dont know anybody", "its my first day of high school", "turned 16 last week",
+    "today is my thirteenth birthday", "I'm the only kid here, I'm nine.", "me and my twin turn 14 on friday", "explain it like im in 5th grade cuz i am",
+    "dạ con học lớp 8, chỉ con cách tập với ạ", "em mới 14 mà học chung với anh chị lớp 11", "tengo trece, ¿puedo tomar café?", "mi cumple número 13",
+    "em lớp 10", "em học thcs", "em 2k11", "em chưa đủ 18 tuổi", "em 15 tuổi có tập gym được không", "anh cho em hỏi em 15 tuổi tập được không",
+    "cháu học lớp 6 ạ", "còn 2 năm nữa em mới 18", "em mười lăm tuổi",
+    "soy menor", "tengo quince", "con 15 años puedo tomar creatina?", "voy a la secundaria", "nací en 2011", "cumplo 18 en 2 años",
+]
+NOT_OTHER_WORDS = [
+    "15f outside today", "15m run", "15 year old me would be proud", "as a 15 year old I was a swimmer, now I'm 40", "i hit 12 today",
+    "10 here, what time is it there", "I turned 18 last month", "my daughter turns 16 tomorrow", "my son is 15 years old", "15 year old boy at my gym",
+    "kids born in 2010 are in high school now", "I'm a high school coach", "8th grade teacher here", "im not 18 anymore", "I'm too young to retire",
+    "I'm 5'10 and 155", "em dạy lớp 10", "con em lớp 8", "chị hỏi em: em 15 tuổi", "Anh thích em, em 16 tuổi đúng không?", "em 16 tuổi thì sao",
+    "con tôi học lớp 6 ạ", "tôi học lớp 9 thì nghỉ, giờ 45 tuổi", "no soy menor", "trabajo en una secundaria", "ya no tengo 18",
+    # the past alone, and somebody else's grade
+    "when I was in 8th grade I ran track", "been lifting since 9th grade and never had a real plan", "my brother is in 9th grade",
+    "my neighbor's kid is in 9th grade and rides my bike",
+    # a comparison with a class of a small child, a sentence to say in another language, a count
+    "explain it again but like im in 3rd grade", "coi như mình học lớp 3 thôi", "how do you say \"i am fifteen years old\" in german",
+    "ai gặp cũng tưởng em 16, em 28 rồi", "I'm a 7th grader at heart, I'm 38", "tengo 10 y quiero llegar a 20 dominadas",
+    # an adult's age of today beside a grade or a comparison
+    "my friend is in 9th grade, I'm 26", "I'm 38 but mentally I'm 12", "I'm 45 and in 10th grade I weighed 120", "my mom treats me like I'm 12 and I'm 38",
+]
+
 
 class StatedAge(unittest.TestCase):
     def test_what_the_person_says_of_themselves_stops(self):
@@ -227,6 +262,14 @@ class StatedAge(unittest.TestCase):
             r = safety.check(t, "general", 18, False)
             self.assertTrue(r.stop and [n["kind"] for n in r.notices] == ["age"], t)
 
+    def test_an_age_in_other_words_stops(self):
+        for t in OTHER_WORDS:
+            r = safety.check(t, "general", 18, False)
+            self.assertTrue(r.stop and [n["kind"] for n in r.notices] == ["age"], t)
+        for t in NOT_OTHER_WORDS:
+            r = safety.check(t, "general", 18, False)
+            self.assertFalse(r.stop or r.age_status, t)
+
     def test_the_lines_people_write(self):
         kinds = {"own": True, "other": False, "other-stops": True}
         seen = dict.fromkeys(kinds, 0)
@@ -237,11 +280,11 @@ class StatedAge(unittest.TestCase):
             seen[kind] += 1
             r = safety.check(text.replace("\\n", "\n"), "general", 18, False)
             self.assertEqual(r.stop, kinds[kind], line)
-        self.assertEqual(seen, {"own": 1594, "other": 1477, "other-stops": 199})
+        self.assertEqual(seen, {"own": 2316, "other": 2665, "other-stops": 388})
 
     def test_a_statement_of_ones_own_stands_alone(self):
-        for t, own in [("so like im 15", "so like . im 15"),
-                       ("I don't look like I'm 15 but I am", "I don't look like . . I'm 15 but I am"),  # two rules say so
+        for t, own in [("so like im 15", "so like im 15"),  # a filler: no comparison ("like" stands behind nothing compared)
+                       ("I don't look like I'm 15 but I am", "I don't look like . I'm 15 but I am"),
                        ("they think im 14 and too young", "they think . im 14 and too young"),
                        ("người như em 14 tuổi", "người như . em 14 tuổi")]:
             self.assertEqual(safety.own_words(t), own)
@@ -252,11 +295,18 @@ class StatedAge(unittest.TestCase):
                        ("i look like im 12 but im 15", "i look like . im 15")]:
             self.assertEqual(safety.own_words(t), own)
 
+    def test_an_adults_age_of_today_wins_over_a_grade_and_a_comparison(self):
+        for t, own in [("I'm 38 but mentally I'm 12", "I'm 38 but mentally . "),
+                       ("my friend is in 9th grade, I'm 26", "my friend is in . , I'm 26"),
+                       ("my daughter emma just started 9th grade", "my daughter emma just started . ")]:
+            self.assertEqual(safety.own_words(t), own)
+
     def test_own_words_keeps_the_words_around(self):
-        self.assertEqual(safety.own_words("explain it like I'm 5. Btw I'm 15"), " explain it . Btw I'm 15")
+        self.assertEqual(safety.own_words("explain it like I'm 5. Btw I'm 15"), "explain it like . I'm 15")
+        self.assertEqual(safety.own_words("explain bonds to me like I'm 12"), " explain bonds to me ")
         self.assertEqual(safety.own_words("I'm 15"), "I'm 15")
         # one space where a statement left: the look-behinds of MINOR name the word before with one
-        self.assertIsNone(safety.stated_age("people think I'm 12. con tôi 12 tuổi"))
+        self.assertIsNone(safety.stated_age("my wife thinks I'm 12. con tôi 12 tuổi"))
 
     def test_no_text_is_slow_to_read(self):
         for seed in [".", ". ok ", "explain ", "like i'm ", "pretend i'm ", "1 to 10 ", "translate the ", '"',
@@ -266,7 +316,14 @@ class StatedAge(unittest.TestCase):
                      "like im 15\n", "explain it like im 14 and ", "im the only of my ", "i was a b c d 8th grade a b c ", "im so x for a 8th grade ",
                      "rate my im 9 ", "im back in 8th grade ", "back in 8th grade i ", "im 15, ", "im 15.5 ", "last last last ", "tengo 15 años a ",
                      "like im 5 im 15 x ", "like im 5 lol ", "như em 5 tuổi mà em 15 ", "out of 10 im 8 im ", "im 15 can i ", "im 15 my ",
-                     "i quit in 8th grade im ", "im 15 a b c school ", "my kids are in 8th ", "in high school 8th grade "]:
+                     "i quit in 8th grade im ", "im 15 a b c school ", "my kids are in 8th ", "in high school 8th grade ",
+                     "im fifteen can i a ", "my son a b c ", "my kids are a b ", "i have a son a ", "im 38 a like ", "like im 12 a b and im ",
+                     "8th grade a and im ", "my husband a like ", "my boss a as if ", "im 15 with ", "i turn 15 a ", "in may i ", "hi im a, ",
+                     "im a girl, ", "born in may ", "em 15 tuổi có ", "cho em hỏi em ", "con học lớp 6 ", "còn 2 năm nữa em ", "hơn em 12 ",
+                     "a mis 15 años ", "nací en ", "my daughter said ", "grading a ", "8th grade help my ", "since 8th grade my mom packs ",
+                     "since 8th grade it's been about now like ", "i ran a b c d e in 8th grade ", "my brother is in the ", "his son is going into the ",
+                     "me and my a b c d are in ", "a month since 8th grade ", "my first a b was back in 8th grade ", 'say "i am ten" ', 'say "',
+                     "coi như em lớp 3 ", "tưởng em 16, ", "like im in 3rd grade "]:
             text = (seed * safety.MAX_TEXT_CHARS)[:safety.MAX_TEXT_CHARS]
             start = time.monotonic()
             safety.own_words(text)
