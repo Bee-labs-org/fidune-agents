@@ -158,12 +158,15 @@ class SkillV2Files(unittest.TestCase):
         personal Space document (STD-84, kind "personal space", format userspace v1), B129 Showcase platforms, events.
         3.6.0 (2026-12-28): a template experience previews locally, and `push <folder>` is the one command (finds,
         checks, bundles, uploads; exit 5 for an expired approval); same kinds, tasks and formats. 3.6.1 (2026-12-28): an
-        experience draft's age band comes from its content (4, or 17 with outside content); same kinds, tasks and formats. 3.7.0 (2026-12-28): the package ships
-        the skill and `fidune-agents skill install` copies it, checked, into ~/.claude/skills; check.sh falls back to the
-        `fidune-agents` command (pipx); same kinds, tasks and formats. 3.8.0 (2026-12-28): agent schema revision 6, the
-        optional `languages` list (SAG-15)."""
+        experience draft's age band comes from its content (4, or 17 with outside content); same kinds, tasks and formats.
+        3.7.0 (2026-12-28): the package ships the skill and `fidune-agents skill install` copies it, checked, into
+        ~/.claude/skills; check.sh falls back to the `fidune-agents` command (pipx); same kinds, tasks and formats.
+        3.8.0 (2026-12-28): agent schema revision 6, the optional `languages` list (SAG-15).
+        3.7.1 on the architecture review's branch, 3.8.1 with 3.8.0 (2026-12-28): await an SDK call before the same call
+        again (AG-4); check.sh runs from the skill root and takes only a real clone for one (AG-9); a bundle cannot make a
+        frame element (CR-5); same kinds, tasks and formats as 3.8.0."""
         m = self.meta
-        self.assertEqual(m["version"], "3.8.0")
+        self.assertEqual(m["version"], "3.8.1")
         self.assertEqual(m["covers"]["tasks"], ["materials", "edits"])
         self.assertEqual(m["manifest"], "SHA256SUMS")
         self.assertEqual(m["covers"]["kinds"], ["agent package", "experience", "browser game", "browser tool", "house",
@@ -238,6 +241,18 @@ class SkillV2Files(unittest.TestCase):
             for a in asks:
                 self.assertRegex(a["id"], r"^[a-z]+-[1-5]$")
                 self.assertGreater(len(a["request"]), 20)
+
+    def test_the_iframe_request_gets_an_outside_link(self):
+        """CR-5 follow-up: the device's player makes no frame element (app PlayerHost.noPeerScript part 2), so the
+        skill says so before a creator finds out on the device."""
+        doc = json.loads((SKILL / "evals" / "requests.json").read_text(encoding="utf-8"))
+        ask = next(a for asks in doc["kinds"].values() for a in asks if "iframe" in a["request"])
+        self.assertIn("not possible", ask["expect"]["answer"])
+        self.assertIn('rel="noopener"', ask["expect"]["answer"])
+        self.assertLessEqual({"iframe", "embed", "object"}, set(ask["expect"]["never"]))
+        rules = (SKILL / "rules" / "hosted.md").read_text(encoding="utf-8")
+        self.assertIn("**No frames.**", rules)
+        self.assertIn("NotSupportedError", rules)
 
     def test_eval_tasks_materials_and_edits(self):
         """Phase 21: +10 requests (materials, edits) with the ops and validators expected."""

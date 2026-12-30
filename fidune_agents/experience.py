@@ -1150,8 +1150,8 @@ def _text_checks(m: dict, errors: list[str], pii: bool) -> None:
 
 def canonical_bundle(manifest: dict) -> bytes:
     from .bundle import FORMAT as BUNDLE_FORMAT
-    doc = {"files": {}, "format": BUNDLE_FORMAT, "manifest": manifest}
-    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    from . import canonical
+    return canonical.encode({"files": {}, "format": BUNDLE_FORMAT, "manifest": manifest})
 
 
 def build_experience(manifest: dict, root: Path | None = None, pii: bool = False, today: date | None = None,
@@ -1185,7 +1185,12 @@ def build_experience(manifest: dict, root: Path | None = None, pii: bool = False
     _sponsor_checks(manifest, errors)
     rules.declarative(manifest, "manifest", errors, links=True)
     _text_checks(manifest, errors, pii)
-    data = canonical_bundle(manifest)
+    try:
+        data = canonical_bundle(manifest)
+    except ValueError as e:  # NaN, an infinity or a lone surrogate: the rules above name it, or this does
+        data = b""
+        if not errors:
+            errors.append(f"[bundle.format] not canonical JSON: {e}")
     if len(data) > MAX_BYTES:
         errors.append(f"[bundle.size] the bundle is {len(data)} bytes; at most {MAX_BYTES}")
     errors = list(dict.fromkeys(errors))

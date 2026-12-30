@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import posixpath
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -47,7 +48,10 @@ class Package:
     forms: list[dict] = field(default_factory=list)          # fidune.form.v1 forms (content.forms), revision 2
     updates: list[dict] = field(default_factory=list)        # manifest updates with resolved text
     tests_file: Path | None = None
-    digest: str = ""                                          # content hash of everything loaded
+    # AG-10: 16 hex of a sha256 over the manifest and every file loaded, to tell two loads apart. Not the bundle
+    # digest (the sha256 of the canonical bundle bytes, bundle.digest(make_bundle(pkg))); named so it is not taken
+    # for one (it was `digest` until 2026-12-27).
+    fingerprint: str = ""
     files: dict = field(default_factory=dict)                 # rel path -> text of every named file (bundle input)
     tests_text: str | None = None                             # tests/scenarios.jsonl text, when named
 
@@ -100,7 +104,22 @@ def _load_form_schema() -> dict:
     return json.loads(FORM_SPEC.read_text(encoding="utf-8"))
 
 
+# P5 (audit8, 2026-12-28): a file field holding U+0000 or another C0 control (U+0000..U+001F) or U+007F is refused before
+# any file call: before, a NUL ended validate, fit, submit and bundle with a traceback ("embedded null character").
+_CONTROL_IN_PATH = re.compile("[\x00-\x1f\x7f]")
+
+
+def _control_in_path(rel: str, errors: list[str]) -> bool:
+    if isinstance(rel, str) and _CONTROL_IN_PATH.search(rel):
+        shown = rel.encode("unicode_escape").decode("ascii")
+        errors.append(f"[SPK-05.file] file '{shown}' holds a control character")
+        return True
+    return False
+
+
 def _read_inside(root: Path, rel: str, errors: list[str]) -> str | None:
+    if _control_in_path(rel, errors):
+        return None
     target = (root / rel).resolve()
     if not target.is_relative_to(root.resolve()):
         errors.append(f"[SPK-05.file] file '{rel}' is outside the package folder")
@@ -556,6 +575,8 @@ def _check_program(pid: str, prog: dict, exercises: dict, errors: list[str]) -> 
 def _bundle_reader(files: dict[str, str]):
     """A reader over a bundle's files: the same inside-the-package rule as a folder."""
     def read(rel: str, errors: list[str]) -> str | None:
+        if _control_in_path(rel, errors):
+            return None
         norm = posixpath.normpath(rel)
         if rel.startswith("/") or norm.startswith("..") or "\\" in rel:
             errors.append(f"[SPK-05.file] file '{rel}' is outside the package folder")
@@ -631,6 +652,9 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
     if pii:
         rules.pii(manifest, "manifest", errors)
 
+    # Not canonical.py (A-S3): the fingerprint is printed by validate, from-template and submit (staff record it,
+    # tests/golden/submit-output.json); new bytes would change every package's fingerprint. tests/test_canonical_json.py
+    # pins those of the reference agents.
     hasher = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode())
     files: dict[str, str] = {}
 
@@ -719,4 +743,4 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
     tests_file = (root / manifest["tests"]).resolve() if (root is not None and tests_text is not None) else None
     return Package(manifest=manifest, root=root or Path("."), instructions=instructions.strip(), knowledge=knowledge,
                    programs=programs, exercises=exercises, recipes=recipes, forms=forms, updates=updates,
-                   tests_file=tests_file, digest=hasher.hexdigest()[:16], files=files, tests_text=tests_text)
+                   tests_file=tests_file, fingerprint=hasher.hexdigest()[:16], files=files, tests_text=tests_text)

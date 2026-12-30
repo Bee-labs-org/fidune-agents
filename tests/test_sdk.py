@@ -77,6 +77,50 @@ class Vectors(unittest.TestCase):
             self.assertIn(must, names)
 
 
+class RunningOperations(unittest.TestCase):
+    """AG-4: a second call of an operation whose reply has not been sent is `budget` (spec/space-sdk.md step 15)."""
+
+    def test_replay_v2(self):
+        doc = json.loads((ROOT / "spec" / "vectors" / "space-sdk-v2.json").read_text())
+        self.assertEqual(doc["format"], "fidune.space-sdk-vectors.v2")
+        self.assertEqual(doc["version"], "1")
+        v1 = json.loads(VEC.read_text())["cases"]
+        self.assertEqual(doc["cases"][:len(v1)], v1)
+        held = 0
+        for case in doc["cases"]:
+            h = Host(**case["host"])
+            got = []
+            for m in case["msgs"]:
+                if m in ("pause", "resume", "load"):
+                    getattr(h, m)()
+                elif isinstance(m, str) and m.startswith("wait:"):
+                    h.wait(int(m[5:]))
+                elif isinstance(m, str) and m.startswith("done:"):
+                    h.done(m[5:])
+                else:
+                    hold = isinstance(m, dict) and set(m) == {"hold"}
+                    held += hold
+                    r = h.handle(m["hold"], hold=True) if hold else h.handle(m)
+                    got.append("ignored" if r is None else "ok" if r["ok"] else {"err": r["err"]})
+            self.assertEqual(got, case["expect"], case["name"])
+        self.assertGreater(held, 10)
+
+    def test_burst_of_saves_before_the_first_reply(self):
+        # the per-operation limit counts a success, so without the running rule a burst before the first reply would
+        # pass it; with it the second call is refused at once and the first may run again only after its reply
+        h = Host("ranked", services=["attempts", "rankings"])
+        self.assertTrue(h.handle(msg(1, "board"), hold=True)["ok"])
+        self.assertEqual([h.handle(msg(i, "board"))["err"] for i in range(2, 6)], ["budget"] * 4)
+        self.assertTrue(h.handle(msg(6, "best"))["ok"])
+        h.done("board")
+        self.assertTrue(h.handle(msg(7, "board"))["ok"])
+
+    def test_the_spec_names_the_step(self):
+        text = (ROOT / "spec" / "space-sdk.md").read_text()
+        self.assertIn("still running", text)
+        self.assertIn("space-sdk-v2.json", text)
+
+
 class Client(unittest.TestCase):
     def test_small_and_clean(self):
         code = "\n".join(line for line in SDK.read_text().splitlines() if not line.strip().startswith("//"))

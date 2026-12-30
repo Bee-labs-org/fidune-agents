@@ -241,7 +241,7 @@ class Lint(unittest.TestCase):
             self.assertEqual(self.rules(t), {"TPL-01.target"}, ptr)
 
     def test_vectors_cover_every_rule(self):
-        from fidune_agents.template_vectors import lint_doc
+        from tools.template_vectors import lint_doc
         seen = {r for c in lint_doc()["cases"] for r in c["expect"]["rules"]}
         self.assertEqual(seen, {"TPL-00.format", "TPL-01.target", "TPL-01.pointer", "TPL-02.text", "TPL-03.money",
                                 "TPL-04.screens"})
@@ -255,7 +255,7 @@ class Lint(unittest.TestCase):
             self.assertFalse(t["base"]["id"].startswith("ai.fidune."), job)
 
     def test_unicode_vectors_cover_the_twin_traps(self):
-        from fidune_agents.template_vectors import unicode_doc
+        from tools.template_vectors import unicode_doc
         names = {c["name"] for c in unicode_doc()["cases"]}
         for want in ("nfc-vietnamese-decomposed-composes", "number-fullwidth-digits", "bidi-override-rlo-refused",
                      "zero-width-space-refused", "lone-high-surrogate", "emoji-astral-is-one-code-point",
@@ -383,7 +383,7 @@ class ReviewFixes(unittest.TestCase):
 
     def test_vector_file_replays_like_a_twin(self):
         # Read spec/vectors/templates-v1.json as cloud ph16 would: resolve answers_from/patch/rest_from, then check.
-        from fidune_agents.template_vectors import patched, with_rest
+        from tools.template_vectors import patched, with_rest
         doc = json.loads((ROOT / "spec/vectors/templates-v1.json").read_text(encoding="utf-8"))
         by_name = {c["name"]: c for c in doc["cases"]}
 

@@ -84,9 +84,10 @@ class Result:
 
 
 def canonical(manifest: dict) -> bytes:
-    """Canonical JSON bytes of a manifest: sorted keys (code-point order), "," ":" separators, UTF-8, no NaN."""
-    return json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                      allow_nan=False).encode("utf-8")
+    """Canonical JSON bytes of a manifest (`canonical.py`: sorted keys by code point, "," ":" separators, UTF-8,
+    integral numbers as integers, no NaN)."""
+    from . import canonical as canon
+    return canon.encode(manifest)
 
 
 def digest_of(manifest: dict) -> str:
@@ -1137,3 +1138,44 @@ def _clean(s: str) -> bool:
 def works_in_fidune(surfaces) -> bool:
     """SSV-05: the "Works in Fidune" mark needs at least one valid device test record."""
     return isinstance(surfaces, list) and bool(surfaces) and not surfaces_problems(surfaces)
+
+
+# Review CR-5 follow-up (app PlayerHost.noPeerScript part 2, PlayerSchemeHandler.inertHTML): the device's player makes
+# no frame element. In a served HTML file `<iframe`, `<frame`, `<frameset`, `<object`, `<embed` (opening or closing
+# tag, ASCII case-insensitive, then space, tab, LF, FF, CR, `/`, `>` or the end) get an `x` before the name and show
+# nothing; at run time createElement of those names and markup holding them throw NotSupportedError. Not a rule (no
+# rule id, not in scan, not in hosted-v1: the vectors are frozen and the twin replays them): warning lines only.
+FRAME_NAMES = ("iframe", "frameset", "frame", "object", "embed")
+_FRAME_TAG = re.compile(r"</?(?:iframe|frameset|frame|object|embed)(?=[\t\n\f\r />]|\Z)", re.I | re.A)
+# In JS text, only where a frame is made: markup holding a frame tag (innerHTML and the like), or createElement /
+# createElementNS (after one first argument) whose name argument is a frame name in quotes, with an optional prefix.
+# A quoted name elsewhere (`typeof x === "object"`) is no frame; a name built at run time gets no note (the player
+# throws there anyway; the scan never claims to see everything).
+_FRAME_MARKUP = re.compile(r"<(?:[^\t\n\f\r <>/:]*:)?(?:iframe|frameset|frame|object|embed)(?=[\t\n\f\r />]|\Z)",
+                           re.I | re.A)
+_FRAME_CALL = re.compile(r"createElement(?:NS[\t\n\f\r ]*\([^,()]*,|[\t\n\f\r ]*\()[\t\n\f\r ]*"
+                         r"([\"'`])(?:[A-Za-z0-9_-]*:)?(?i:iframe|frameset|frame|object|embed)\1", re.A)
+
+
+def frame_notes(files: dict) -> list[str]:
+    """One warning per bundle file that holds a frame element the device will not make, path order. Warnings, never
+    problems: the upload check passes such a bundle (spec/hosted.md "No frames")."""
+    out: list[str] = []
+    for p in sorted(f for f in files if isinstance(f, str)):
+        b = files[p]
+        if not isinstance(b, bytes):
+            continue
+        ext = p.rsplit(".", 1)[-1].lower() if "." in p else ""
+        t = b.decode("latin-1")
+        if ext == "html":
+            m = _FRAME_TAG.search(t)
+            if m:
+                out.append(printable(f"{p}: <{m.group(0).lstrip('<').lstrip('/')}> shows nothing on the device "
+                                     "(the player makes no iframe, frame, frameset, object or embed); link out "
+                                     "with <a href=\"https://...\" rel=\"noopener\"> instead"))
+        elif ext in ("js", "mjs"):
+            m = _FRAME_MARKUP.search(t) or _FRAME_CALL.search(t)
+            if m:
+                out.append(printable(f"{p}: {m.group(0)} - making a frame element throws NotSupportedError on the "
+                                     "device (the player makes no iframe, frame, frameset, object or embed)"))
+    return out

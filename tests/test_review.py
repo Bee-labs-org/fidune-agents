@@ -7,7 +7,8 @@ import json
 import unittest
 from pathlib import Path
 
-from fidune_agents import review, review_vectors
+from fidune_agents import review
+from tools import review_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "spec" / "vectors" / "review-v1.json"

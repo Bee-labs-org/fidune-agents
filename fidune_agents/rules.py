@@ -33,10 +33,12 @@ import math
 import re
 import unicodedata
 
+from .ignorable import APOSTROPHE_TO_QUOTE, BLANK_SET, IGNORABLE_SET
+
 # Text views (EIF-B review 2026-12-20, H1 and M1). Every link, markup, email, phone, address and pressure test runs on
 # both views of a text and is a hit when either matches:
 #   1. NFD, then every U+001C..U+001F becomes U+0020 (Python's `\s` counts them as space, Rust's and Swift's do not);
-#   2. "joined": every code point of general category M (Mn, Mc, Me) or Cf removed ("cafe\u0301.com" -> "cafe.com",
+#   2. "joined": every code point of general category M (Mn, Mc, Me) or Cf, or Default_Ignorable (A-S4), removed ("cafe\u0301.com" -> "cafe.com",
 #      "exa\u200bmple.com" -> "example.com");
 #      "spaced": each of them replaced by U+0020 ("x\u0301mailto:" -> "x mailto:", "e\u0301\ufe0fhttp" -> "e  http").
 # Patterns never use `\b` or `\w`: a word edge is an explicit ASCII lookaround on [A-Za-z0-9_] (WB/WE below), so
@@ -54,16 +56,31 @@ def trim(s: str) -> str:
 
 
 def _hidden(c: str) -> bool:
+    """A mark (M), a format character (Cf), or a Default_Ignorable_Code_Point (ignorable.py, review A-S4: the Hangul
+    fillers U+115F, U+1160, U+3164, U+FFA0 and the unassigned ignorables are neither M nor Cf)."""
     cat = unicodedata.category(c)
-    return cat[0] == "M" or cat == "Cf"
+    return cat[0] == "M" or cat == "Cf" or ord(c) in IGNORABLE_SET
+
+
+def _unseen(c: str) -> bool:
+    """What the views drop (joined) or read as a space (spaced): `_hidden`, and the six ignorable.BLANKS (F9, audit8 C3:
+    U+2800 is not Default_Ignorable). `visible` keeps `_hidden` alone."""
+    return _hidden(c) or ord(c) in BLANK_SET
 
 
 def views(text: str) -> tuple[str, ...]:
-    """The text as the link and pressure tests read it: (joined,) or (joined, spaced) when they differ."""
-    t = unicodedata.normalize("NFD", text).translate(_SEPARATORS)
-    if not any(_hidden(c) for c in t):
+    """The text as the link and pressure tests read it: (joined,) or (joined, spaced) when they differ. Each of the 30
+    ignorable.APOSTROPHES is read as U+0027 first (F9, audit8 C2: "I\u2019ll be sad if you leave" is pressure).
+    No NFKC copy (audit12 A8): `pressure_hits` on a full-width line ("\uff29\uff07\uff4c\uff4c \uff42\uff45 \uff53\uff41\uff44 ...") counts 0
+    here. That is enough for the floor: safety.reply_check, which refuses a reply for pressure (on every reply of the
+    on-device model), calls `pressure_hits` on the copies of safety.fold(reply), and fold is NFKC, so that reply is
+    still refused. The other callers (kit, the agent and experience rule checks, the scenario suite) read a creator's
+    text or a test reply as written; a full-width pressure line there is not counted (spec/vectors/rules-v1.json
+    has no such case)."""
+    t = unicodedata.normalize("NFD", text.translate(APOSTROPHE_TO_QUOTE)).translate(_SEPARATORS)
+    if not any(_unseen(c) for c in t):
         return (t,)
-    return "".join(c for c in t if not _hidden(c)), "".join(" " if _hidden(c) else c for c in t)
+    return "".join(c for c in t if not _unseen(c)), "".join(" " if _unseen(c) else c for c in t)
 
 
 def search(pattern, text: str, flags: int = 0) -> bool:

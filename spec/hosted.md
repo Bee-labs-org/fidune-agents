@@ -14,9 +14,16 @@ must give the same rule ids, manifest and digest on every vector. Messages the b
 [space-sdk.md](space-sdk.md). Version: `hosted-v1` (tag); any rule or limit change is `hosted-v2`.
 
 **What the checker is and is not.** It is an early refusal that names the rule the same way on the creator's Mac
-(`validate`, `preview`) and on the server (SBA-02, SBA-06). It is **not** the sandbox: the player's CSP, its content
-rule list and the frame's missing network stop network at run time (app phase 20, [space-sdk.md](space-sdk.md#the-player-csp)).
-Obfuscated code (`window["fe" + "tch"]`) beats any scan; the scan never claims a bundle has no network.
+(`validate`, `preview`) and on the server (SBA-02, SBA-06). It is **not** the sandbox. The player, not this check,
+keeps a bundle from the network: its CSP (`connect-src 'none'`, `script-src 'self'`, `img-src 'self' data: blob:`),
+its content rule list (every load but the player's own schemes is blocked), its navigation policy, and, for WebRTC,
+whose ICE goes below both, the removal of `RTCPeerConnection`, `webkitRTCPeerConnection`, `WebTransport` and
+`EventSource` from every document the player serves before bundle code runs, with no frame element the page could
+make to get them back ([No frames](#no-frames); app phase 20 and review IS-3,
+[space-sdk.md](space-sdk.md#the-player-csp)). Obfuscated code (`window["fe" + "tch"]`, `Reflect.get`,
+`globalThis[...]` with a name built from parts) beats any scan; the scan never claims a bundle has no network.
+`spec/vectors/hosted-network-v1.json` lists such bundles: what this check answers for each (often nothing) and which
+layer of the player stops it.
 The checker never runs bundle code, reads text as strict UTF-8, checks sizes before any content scan (bounded work)
 and compares paths case-insensitively (iOS file systems).
 
@@ -101,6 +108,23 @@ Normative for the app's scheme handler (app phase 20) and the preview: every fil
 served. `SPC-09.type` at upload and this header at run time together decide which files can run as script or style
 (security review 2026-12-20, H1).
 
+### No frames
+
+Beside the CSP (which allows no frame source), the device's player makes no frame element below its host page (app
+`PlayerHost.noPeerScript` part 2 and `PlayerSchemeHandler.inertHTML`, review IS-3, 2026-12-27). A frame whose load is
+refused keeps WebKit's initial empty document, which gets no player script, so its window would still hold the
+constructors removed above. So: `createElement`/`createElementNS` of `iframe`, `frame`, `frameset`, `object` or
+`embed` throws `NotSupportedError`, and so does markup holding such a tag set through `innerHTML`, `outerHTML`,
+`insertAdjacentHTML`, `createContextualFragment`, `setHTMLUnsafe`, `parseHTMLUnsafe` or `execCommand("insertHTML")`;
+`DOMParser` and XSLT results come back without them; `document.write`/`writeln` always throw; `window.open` returns
+`null`. In the HTML files served, those tags get an `x` before their name (an unknown element that shows nothing),
+and an HTML file starting with a UTF-16 byte order mark or holding a NUL byte is 404 (the upload check already refuses
+both as `SPC-08.signature`). **The upload check does not refuse frame elements**: hosted-v1 is frozen and replayed by
+the twin, and bundles live today may hold one. `hosted.frame_notes` prints a warning line instead (`validate`,
+`bundle --hosted` on stderr, `preview` and `preview --check`, so the skill's `check.sh`); it is local only, not part
+of `scan` and not a port contract. The preview does not copy this: a desktop browser makes the frame (the frame CSP
+still loads nothing into it), and `preview` says so in one line.
+
 ## Plausibility (ranked and friend challenge)
 
 Recomputing the score from the moves (D-27) stops a forged score, **not forged inputs**: the frame is the creator's
@@ -166,6 +190,14 @@ Adversarial cases include Unicode, `..%2f` and backslash paths, a BOM-prefixed p
 identifier: accepted), `fetch` and `"\x66etch"` escapes (refused), URLs inside comments (accepted) and behind the
 short comment `<!-->` (refused), character references and tabs in a scheme, CSS escapes, minified one-liners, a
 4 MiB + 1 byte file, 200 and 201 files, a 15 MiB house and the same files as a game.
+
+`spec/vectors/hosted-network-v1.json` (`fidune.hosted-network-vectors.v1`, CR-5): the same `files` and `expect`, plus
+`stopped_by`, for 30 bundles whose `game.js` reaches the network through names built at run time, `Reflect.get`,
+`globalThis[...]`, strings built from parts, WebRTC (a data channel, a fresh frame) and WebTransport. Most answers are
+`[]`: they are misses on purpose, and `stopped_by` names the player layer that stops each one (`csp-connect-src`,
+`csp-img-src`, `csp-script-src`, `rule-list`, `navigation`, `peer-removed`, `no-frames`: a bundle that makes a frame is
+stopped by [No frames](#no-frames), not by the removed constructors). The twin must give the same answers; the
+app's player tests probe the layers.
 
 ## Port notes
 

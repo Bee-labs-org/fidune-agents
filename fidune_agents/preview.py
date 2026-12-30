@@ -79,14 +79,14 @@ class Preview:
         self.today = today
         if is_template_experience(bundle):
             from . import experience_preview as xp
-            raw, tm, problems, scanned = xp.read(bundle)
+            doc, tm, problems, scanned = xp.read(bundle)
             self.problems = problems
             if problems and not anyway:
                 raise PreviewRefused(problems)
             if not tm:
                 raise PreviewRefused(problems or [f"[SPK-02.json] {hosted.EXPERIENCE} is not JSON"])
             self.template = tm
-            self.digest = scanned.digest or hashlib.sha256(raw).hexdigest()
+            self.digest = scanned.digest or hashlib.sha256(doc).hexdigest()
             self.manifest = {"kind": "template experience", "title": tm.get("name", tm.get("id", "?")),
                              "profile": xp.profile(tm), "files": [{"path": hosted.EXPERIENCE}]}
             cfg = {**xp.config(tm), "device": device, "seed": int(self.digest[:8], 16)}
@@ -98,6 +98,8 @@ class Preview:
             if result.manifest is None or (result.problems and not anyway):
                 raise PreviewRefused(result.problems)
             m = result.manifest
+            for note in hosted.frame_notes(raw):
+                out(f"note  {note}")
             self.files = {f["path"]: (raw[f["path"]], f["type"]) for f in m["files"]}
             self.manifest = m
             self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
@@ -331,7 +333,7 @@ def check(bundle: str | Path, experience: str | Path | None = None,
     files = hosted.read_dir(bundle)
     r = hosted.scan(files)
     problems = list(r.problems)
-    notes: list[str] = []
+    notes: list[str] = hosted.frame_notes(files)
 
     def add(line: str) -> None:
         line = hosted.printable(line)
@@ -421,6 +423,7 @@ def run(args) -> int:
     print(f"Preview  {m['kind']} '{m['title']}'  profile={m['profile']}  files={len(m['files'])}")
     print(f"  open {p.host_origin}/   (bundle origin {p.frame_origin}; 127.0.0.1 only; Ctrl-C stops)")
     print("  close to, not equal to, the device: same CSP string and messages, a desktop engine")
+    print("  not copied here: the device makes no iframe, frame, frameset, object or embed (spec/hosted.md \"No frames\")")
     p.start()
     try:
         threading.Event().wait()

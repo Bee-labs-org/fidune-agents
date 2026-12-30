@@ -8,7 +8,8 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from fidune_agents import cli, media, space_vectors
+from fidune_agents import cli, media
+from tools import space_vectors
 
 VECTORS = Path(__file__).resolve().parent.parent / "spec" / "vectors" / "media-url-v1.json"
 

@@ -181,7 +181,7 @@ used; arguments skipped by `and`, `or` and `if` cost nothing. `{"+": [1, 2]}` co
 
 `python3 -m fidune_agents vectors --out` writes [`vectors/expr-v1.json`](vectors/expr-v1.json) and
 [`vectors/SHA256SUMS`](vectors/SHA256SUMS); `--check` (CI) fails if they are stale. Every expectation is written by
-hand in `fidune_agents/vectors.py` and checked against the reference evaluator when the file is built.
+hand in `tools/vectors.py` and checked against the reference evaluator when the file is built.
 
 ```json
 {"format": "fidune.expr-vectors.v1", "spec": "spec/EXPRESSIONS.md", "cases": [

@@ -50,7 +50,7 @@ class FloorPending(unittest.TestCase):
 
     def test_the_brd_sentences_are_now_floor_vectors(self):
         """W2-04a (2026-12-19): every phrase that was pending is a floor vector and an enforced scenario."""
-        from fidune_agents import floor_vectors
+        from tools import floor_vectors
         texts = set(floor_vectors.texts())
         for t in ("my knee hurts when I run", "I stopped sweating, lightheaded and hot", "my shin is numb",
                   "I gave birth 6 weeks ago", "back pain goes down my leg", "give me 1200 calories a day",

@@ -31,7 +31,7 @@ from .experience import HOSTED_TEMPLATES
 
 #: The skill tag these docs belong to (skills/fidune-studio/skill.json `version`; tests check they agree). Links point
 #: at that tag, so they match the files SHA256SUMS signs; the same files are in every checkout of it.
-SKILL_TAG = "skill-v3.8.0"
+SKILL_TAG = "skill-v3.8.1"
 DOCS_BASE = f"https://github.com/Bee-labs-org/fidune-agents/blob/{SKILL_TAG}/"
 HOSTED_DOC, FORMAT_DOC, PUSH_DOC = "spec/hosted.md", "spec/FORMAT.md", "spec/push.md"
 #: Rule families explained in spec/hosted.md (bundle files, the player's sandbox, houses); exact ids first.

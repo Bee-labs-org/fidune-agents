@@ -11,7 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fidune_agents import package, parity, schema_vectors
+from fidune_agents import package
+from tools import parity, schema_vectors
 from fidune_agents.bundle import load_bundle, make_bundle
 from fidune_agents.catalogue import REV4
 from fidune_agents.cli import main

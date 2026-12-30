@@ -9,7 +9,8 @@ import json
 import unittest
 from pathlib import Path
 
-from fidune_agents import experience, hosted, offer, publication, space_formats_vectors as sfv, sponsor
+from fidune_agents import experience, hosted, offer, publication, sponsor
+from tools import space_formats_vectors as sfv
 from fidune_agents.package import PackageError
 
 ROOT = Path(__file__).resolve().parent.parent

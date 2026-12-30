@@ -28,8 +28,9 @@ import re
 from pathlib import Path
 
 from . import schema, templates as T
+from .paths import SPEC
 
-SCHEMA = Path(__file__).resolve().parent.parent / "spec" / "fidune-template-v1.schema.json"
+SCHEMA = SPEC / "fidune-template-v1.schema.json"
 
 # Field targets in agent.json that no template may write (or contain): templates.FORBIDDEN (the floor, the inputs that
 # decide it, the fixed disclosure texts). `/knowledge[].redistributable` is never a field either: a field target never

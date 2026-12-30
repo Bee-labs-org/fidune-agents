@@ -4,7 +4,10 @@
 
 It has NO authentication. It listens on 127.0.0.1 only and reads the user id from the
 X-Fidune-User header, which your own gateway or proxy must set after signing the user in.
-Never expose it directly to the internet.
+Never expose it directly to the internet. Review AG-9: it answers only a Host header that names it
+(127.0.0.1:<port> or localhost:<port>, `preview.Preview.host_ok`), so a web page cannot reach it by DNS
+rebinding (a proxy in front must send that Host), and it refuses a browser's cross-site POST (an Origin other
+than its own, or Sec-Fetch-Site cross-site or same-site).
 
 Endpoints (POST bodies and responses are JSON):
   GET  /health
@@ -27,6 +30,7 @@ from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import models, package
+from .preview import Preview
 from .runtime import Session
 from .state import Store, payload_hash
 
@@ -49,7 +53,30 @@ def make_handler(packages: dict, store: Store, model_name: str):
         def log_message(self, fmt, *args):  # keep request bodies out of logs
             pass
 
+        def _own(self) -> tuple[str, str]:
+            port = self.server.server_address[1]
+            return f"http://127.0.0.1:{port}", f"http://localhost:{port}"
+
+        def _wrong_host(self) -> bool:
+            """AG-9: the Host header must name this server (DNS rebinding), as the preview's servers check."""
+            if Preview.host_ok(self.headers.get("Host"), self._own()[0]):
+                return False
+            self._send(421, {"error": "wrong host"})
+            return True
+
+        def _cross_site(self) -> bool:
+            """AG-9: a browser's POST from another site (Origin, Sec-Fetch-Site). A client that is not a browser
+            sends neither and is not refused here."""
+            origin = self.headers.get("Origin")
+            site = (self.headers.get("Sec-Fetch-Site") or "").lower()
+            if (origin is not None and origin not in self._own()) or site in ("cross-site", "same-site"):
+                self._send(403, {"error": "cross-site request"})
+                return True
+            return False
+
         def do_GET(self):
+            if self._wrong_host():
+                return
             if self.path == "/health":
                 return self._send(200, {"ok": True})
             if self.path == "/agents":
@@ -58,6 +85,8 @@ def make_handler(packages: dict, store: Store, model_name: str):
             self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            if self._wrong_host() or self._cross_site():
+                return
             user = self.headers.get("X-Fidune-User", "")
             if not _USER.match(user):
                 return self._send(401, {"error": "missing or invalid X-Fidune-User header"})

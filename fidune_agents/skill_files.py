@@ -162,6 +162,8 @@ def check_plan(request: dict, ops: list, root: Path = ROOT) -> tuple[list[str], 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    from .paths import need_clone
+    need_clone("fidune_agents.skill_files")  # it reads the clone's skills/ and spec/ (review A-F3)
     if args[:2] == ["sums", "--write"]:
         write_sums()
         print((ROOT / SUMS).read_text(encoding="utf-8"), end="")

@@ -1,5 +1,5 @@
 // Run by tests/test_preview.py when Node is installed (no packages): the preview's mock host replays
-// spec/vectors/space-sdk-v1.json, and the reference client (sdk/fidune-space.js) talks to it in a fake frame.
+// spec/vectors/space-sdk-v1.json and space-sdk-v2.json, and the reference client (sdk/fidune-space.js) talks to it in a fake frame.
 // Prints one JSON line {ok, failures}.
 "use strict";
 const fs = require("fs");
@@ -12,7 +12,10 @@ const { makeHost } = globalThis.FiduneMockHost;
 const failures = [];
 
 const doc = JSON.parse(fs.readFileSync(path.join(root, "spec", "vectors", "space-sdk-v1.json"), "utf8"));
-for (const c of doc.cases) {
+// v2 (AG-4): every v1 case, plus {"hold": msg} (an operation that keeps running) and "done:<op>" (its reply sent).
+const doc2 = JSON.parse(fs.readFileSync(path.join(root, "spec", "vectors", "space-sdk-v2.json"), "utf8"));
+if (doc2.format !== "fidune.space-sdk-vectors.v2" || doc2.cases.length <= doc.cases.length) failures.push("space-sdk-v2.json");
+for (const c of doc.cases.concat(doc2.cases)) {
   let now = 0;  // the vectors' clock: "wait:<ms>" moves it
   const host = makeHost(Object.assign({}, c.host, { clock: () => now }));
   const got = [];
@@ -21,7 +24,9 @@ for (const c of doc.cases) {
     if (m === "resume") { host.resume(); continue; }
     if (m === "load") { host.load(); continue; }
     if (typeof m === "string" && m.startsWith("wait:")) { now += Number(m.slice(5)); continue; }
-    const r = host.handle(m);
+    if (typeof m === "string" && m.startsWith("done:")) { host.done(m.slice(5)); continue; }
+    const held = m !== null && typeof m === "object" && Object.keys(m).length === 1 && "hold" in m;
+    const r = held ? host.handle(m.hold, { hold: true }) : host.handle(m);
     got.push(r === null ? "ignored" : r.ok ? "ok" : { err: r.err });
   }
   if (JSON.stringify(got) !== JSON.stringify(c.expect)) failures.push(`${c.name}: ${JSON.stringify(got)}`);

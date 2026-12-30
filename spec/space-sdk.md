@@ -8,7 +8,9 @@ its Space (BRD-STU SPC-09, SPC-10, SPC-11, SPC-24, SBA-02; lead plan D-20, D-27,
   module), no dependencies. Creators copy it into their bundle (a bundle loads nothing from outside).
 - Host checks: [`fidune_agents/sdk_check.py`](../fidune_agents/sdk_check.py) (`Host.handle(msg)`), the reference for
   the app's host page (app phase 20) and the preview's mock host (`fidune_agents/preview_mock.js`).
-- Vectors: [`spec/vectors/space-sdk-v1.json`](vectors/space-sdk-v1.json). Version: `sdk: "1"` in the bundle's
+- Vectors: [`spec/vectors/space-sdk-v1.json`](vectors/space-sdk-v1.json) and
+  [`space-sdk-v2.json`](vectors/space-sdk-v2.json) (every v1 case, plus operations held running: `{"hold": msg}`,
+  `"done:<op>"`; step 15). Version: `sdk: "1"` in the bundle's
   `hosted.json`; tag `space-sdk-v1`. **Small and closed:** exactly the operations below; anything else is `sdk: "2"`
   and a review.
 
@@ -62,7 +64,12 @@ The host checks, in this order (`sdk_check.Host.handle`; the vectors decide):
 13. The operation's arguments are wrong → `bad_args`; `checkin` before `join` → `not_joined`.
 14. The operation's own rate (below) → `budget`: `save` and `vote` at most once per 10 s, `checkin` once per 60 s,
     counted from the last call that succeeded.
-15. `open_agent`, `open_booking` and `share` open a **confirmation sheet** first; the person declines → `cancelled`.
+15. The same operation is still running → `budget`. An operation runs from the moment the host admits it until its
+    reply is sent (the plane's answer, the app's, or the person's tap on a sheet); other operations may run beside it.
+    The limits of step 14 and the plane's caps count a call once it has succeeded, so without this step a burst sent
+    before the first reply would pass them (the app's security review, phase 20 H3; AG-4). Not reset by a page load.
+    A game awaits one call before it makes the same call again; `budget` here means "try later".
+16. `open_agent`, `open_booking` and `share` open a **confirmation sheet** first; the person declines → `cancelled`.
 
 Every lookup by a name the frame sends (an op, a service, an id in the Space's lists, a reply's `re`, an event name)
 is an own-property or `Map` lookup: `constructor`, `__proto__` and `toString` are never ops, services or ids (vectors
@@ -130,7 +137,8 @@ preview first) and again by the plane whatever the bundle does:
 | `ranked` | `challenge` | one `start` + one `finish` per attempt; ≤ 4 attempts per 30 minutes |
 | `friend_challenge` | – | as ranked, plus ≤ 5 challenges a day |
 
-**Errors.** `bad_args` (fix the call), `budget` (the profile or the plane's cap; show "try later" or nothing),
+**Errors.** `bad_args` (fix the call), `budget` (the profile or the plane's cap, or the same call still running;
+show "try later" or nothing),
 `paused` (wait for `resume`), `stopped` (the release or creator was disabled: end the game), `not_joined`,
 `offline` (no answer in 10 s, or the plane is unreachable), `consent_needed` (the person must agree in Fidune first:
 the host shows the sheet), `unsupported` (unknown op, another SDK version, a house op, or a service the experience
@@ -190,8 +198,10 @@ frame is `sandbox="allow-scripts allow-same-origin"` (its own origin is another 
 pop-ups, top navigation or downloads). The servers drop a connection idle for 10 s and serve at most 16 requests at
 once; `/__log` takes only the host page's Origin and `/__csp` only the frame's. The host page frames the entry at iPhone sizes
 (SE 375×667, Pro Max 440×956), runs a mock host (`preview_mock.js`, in memory, deterministic seed, the checks above)
-and sends `pause`/`resume` from two buttons and when the page is hidden. Every refused message and every CSP
-violation is printed with its rule (`budget` → `SPC-11.profile`, a `finish` with a score → `SPC-10.scoring`, a house
+and sends `pause`/`resume` from two buttons and when the page is hidden. It sends each ok reply 150 ms after the
+message, as the phone answers after the plane, so a second call of an operation still running is refused there too
+(step 15). Every refused message and every CSP violation is printed with its rule (`budget` → `SPC-11.profile`, or
+`SPC-11.running` for step 15, a `finish` with a score → `SPC-10.scoring`, a house
 op → `SPC-24.sdk`, a missing service → `SPC-10.services`, other `bad_args` → `SPC-10.args`; `connect-src` →
 `SPC-27.network`, `script-src` → `SPC-09.inline` or `SPC-08.remote`, other directives → `SPC-08.remote`). The mock
 never calls the network; no telemetry.

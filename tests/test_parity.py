@@ -11,7 +11,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from fidune_agents import package, parity, rules, safety
+from fidune_agents import package, rules, safety
+from tools import parity
 from fidune_agents.bundle import MAX_BYTES, digest, load_bundle, make_bundle
 from fidune_agents.gateway import DEFAULT_LIMITS, Gateway, limits_of, op_id
 from fidune_agents.models import Reply

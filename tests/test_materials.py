@@ -12,7 +12,8 @@ import time
 import unittest
 from pathlib import Path
 
-from fidune_agents import cli, materials as M, materials_vectors as MV, package as pkgmod, passages, rules, vectors
+from fidune_agents import cli, materials as M, package as pkgmod, passages, rules
+from tools import materials_vectors as MV, vectors
 from fidune_agents.materials import MergeError, merge_into, structure, structure_bytes
 
 ROOT = Path(__file__).resolve().parent.parent

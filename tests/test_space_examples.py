@@ -6,16 +6,21 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
 
-from fidune_agents import cli, package, vectors
+from fidune_agents import cli, package
+from tools import vectors
 from fidune_agents.bundle import MAX_BYTES, load_bundle, make_bundle
 from fidune_agents.experience import Experience
 from fidune_agents.play import PlayError, play
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -m unittest tests.<name>` from the root finds it too
+import checks_once  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPACE = ROOT / "examples" / "space"
@@ -123,7 +128,7 @@ class Examples(unittest.TestCase):
 
 class Vectors(unittest.TestCase):
     def test_files_are_current_and_summed(self):
-        self.assertEqual(vectors.check(), [])
+        self.assertEqual(vectors.check(want=checks_once.vector_files()), [])
         sums = {}
         for line in (VEC / "SHA256SUMS").read_text().splitlines():
             digest, rel = line.split("  ", 1)

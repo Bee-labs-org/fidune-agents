@@ -29,7 +29,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Unit tests
+      - name: Build backend for the installed-checker test (tests/test_installed.py; the only download it needs)
+        run: python3 -m pip install --quiet "setuptools>=77,<85"
+      - name: Unit tests (incl. the wheel built, installed in a new venv and run outside the clone; review A-F3)
         run: python3 -m unittest discover -s tests -v
       - name: Every package fits Studio Free (on-device model)
         run: python3 -m fidune_agents fit agents/* examples/intake-coach examples/one-file-agent.json examples/study-buddy.md
@@ -43,6 +45,13 @@ jobs:
         run: python3 -m fidune_agents catalogue --check
       - name: Space vectors are up to date
         run: python3 -m fidune_agents vectors --check
+      - name: Rule registry is up to date (spec/rules.json; every rule id in the code, each with a vector; AG-5)
+        run: python3 -m fidune_agents rules --check
+      - name: Type check (mypy 1.15.0, pinned; no error beyond tools/mypy-baseline.txt; AG-10)
+        if: matrix.python == '3.14'
+        run: |
+          python3 -m pip install --quiet mypy==1.15.0
+          python3 tools/typecheck.py --check
       - name: Job templates lint (TPL-*; spec/templates.md, W3-04)
         run: python3 -m fidune_agents lint-template templates/*/template.json
       - name: Space examples validate (with the personal-data scan; package folders only, D-115)
@@ -62,6 +71,6 @@ jobs:
       - name: Fixture and schema digests (compare with the cloud and app copies)
         if: matrix.python == '3.14'
         run: |
-          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json fidune_agents/fidune-experience-v1.schema.json fidune_agents/fidune-hosted-v1.schema.json spec/scenario-report-v1.schema.json spec/fidune-template-v1.schema.json spec/catalogue.json sdk/fidune-space.js | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum tests/parity/expected.json fidune_agents/fidune-agent-v1.schema.json fidune_agents/fidune-form-v1.schema.json fidune_agents/fidune-experience-v1.schema.json fidune_agents/fidune-hosted-v1.schema.json spec/scenario-report-v1.schema.json spec/fidune-template-v1.schema.json spec/catalogue.json spec/rules.json sdk/fidune-space.js | tee -a "$GITHUB_STEP_SUMMARY"
           (cd spec/vectors && shasum -a 256 -c SHA256SUMS && sed 's|  |  spec/vectors/|' SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
           sha256sum spec/vectors/SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"  # the one digest app and cloud pin

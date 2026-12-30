@@ -14,7 +14,8 @@ import unicodedata
 import unittest
 from pathlib import Path
 
-from fidune_agents import no_ads, offer, package, parity, publication, rules, sponsor
+from fidune_agents import no_ads, offer, package, publication, rules, sponsor
+from tools import parity
 from fidune_agents.lint import PLACEMENT
 from fidune_agents.surface import clean_text
 

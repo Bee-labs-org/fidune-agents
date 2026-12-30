@@ -9,7 +9,8 @@ import json
 import unittest
 from pathlib import Path
 
-from fidune_agents import catalogue, lint, package, schema_rev3_vectors, schema_rev5_vectors, schema_vectors
+from fidune_agents import catalogue, lint, package
+from tools import schema_rev3_vectors, schema_rev5_vectors, schema_vectors
 from fidune_agents.bundle import load_bundle, make_bundle
 
 ROOT = Path(__file__).resolve().parent.parent

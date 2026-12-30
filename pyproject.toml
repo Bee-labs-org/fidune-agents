@@ -20,13 +20,46 @@ claude = ["anthropic>=2.0.0,<3"]
 fidune-agents = "fidune_agents.cli:main"
 
 [tool.setuptools]
+# fidune_agents._spec and ._templates are not code: they are the data files the runner reads (review A-F3), mapped
+# from the one copy in spec/ and templates/ (the ports and the docs point there) and read through fidune_agents/paths.py.
+# Each data folder is listed so that setuptools copies it; tests/test_installed.py checks the list covers spec/schemas.
 # fidune_agents.skill_data is the repository root seen as package data: only the skill's files (the patterns below,
 # the same set skills/fidune-studio/SHA256SUMS lists) go into the wheel, for `fidune-agents skill install`.
-packages = ["fidune_agents", "fidune_agents.models", "fidune_agents.skill_data"]
+packages = ["fidune_agents", "fidune_agents.models", "fidune_agents._spec", "fidune_agents._spec.components",
+            "fidune_agents._spec.schemas.rev2", "fidune_agents._spec.schemas.rev3", "fidune_agents._spec.schemas.rev4",
+            "fidune_agents._spec.schemas.rev5", "fidune_agents._spec.schemas.rev6", "fidune_agents._templates",
+            "fidune_agents._templates.planner", "fidune_agents._templates.tutor", "fidune_agents.skill_data"]
+
+# Only the patterns of package-data below: without this setuptools adds what its manifest lists as well, takes
+# skill_data's folders for packages that `packages` leaves out, and warns about each.
+include-package-data = false
 
 [tool.setuptools.package-dir]
+"fidune_agents._spec" = "spec"
+"fidune_agents._templates" = "templates"
 "fidune_agents.skill_data" = "."
 
 [tool.setuptools.package-data]
 fidune_agents = ["*.json", "*.html", "*.js"]
+"fidune_agents._spec" = ["a2ui-map.json", "fidune-template-v1.schema.json", "floor-pending.json", "review-gates.json",
+                         "scenario-report-v1.schema.json", "scenario-report-v2.schema.json"]
+"fidune_agents._spec.components" = ["*.schema.json"]
+"fidune_agents._spec.schemas.rev2" = ["*.schema.json"]
+"fidune_agents._spec.schemas.rev3" = ["*.schema.json"]
+"fidune_agents._spec.schemas.rev4" = ["*.schema.json"]
+"fidune_agents._spec.schemas.rev5" = ["*.schema.json"]
+"fidune_agents._spec.schemas.rev6" = ["*.schema.json"]
+"fidune_agents._templates" = ["*/template.json"]
+"fidune_agents._templates.planner" = ["template.json"]
+"fidune_agents._templates.tutor" = ["template.json"]
 "fidune_agents.skill_data" = ["skills/fidune-studio/**/*", "spec/edit-ops.md", "spec/vectors/edit-ops-v1.json"]
+
+# The pinned type check (AG-10): `python3 tools/typecheck.py --check` runs mypy 1.15.0 with these settings; errors
+# already there on 2026-12-27 are listed in tools/mypy-baseline.txt, and a new one fails CI.
+[tool.mypy]
+python_version = "3.10"
+files = ["fidune_agents"]
+
+[[tool.mypy.overrides]]
+module = ["anthropic", "anthropic.*"]
+ignore_missing_imports = true

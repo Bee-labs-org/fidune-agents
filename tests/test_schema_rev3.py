@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fidune_agents import (catalogue, cli, gates, package, parity, review_gate_vectors, schema_rev3_vectors,
-                           schema_vectors, surface, surface_vectors)
+from fidune_agents import catalogue, cli, gates, package, surface
+from tools import parity, review_gate_vectors, schema_rev3_vectors, schema_vectors, surface_vectors
 from fidune_agents.bundle import load_bundle, make_bundle
 from fidune_agents.cli import main
 

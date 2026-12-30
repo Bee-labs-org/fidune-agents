@@ -59,10 +59,11 @@ ENVS: dict[str, str | None] = {
     "dev": "https://wbro4j0hhk.execute-api.us-east-1.amazonaws.com/dev",
     "alpha": "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha",
 }
-DEFAULT_ENV = "dev"
 #: The env a command uses when `--env` is not given and no login names one (credentials.json `default`): alpha, while
 #: only alpha takes creators (UX review 2026-12-28). An explicit `--env` always wins.
 DEFAULT_CREATOR_ENV = "alpha"
+#: A Builder made without an env: the same plane (AG-10; it was `dev` until 2026-12-27, where no creator's Space is).
+DEFAULT_ENV = DEFAULT_CREATOR_ENV
 #: How each env is named on screen ("Uploading to: alpha (test)").
 ENV_LABELS = {"alpha": "alpha (test)", "dev": "dev (development)", "local": "local (this computer)"}
 #: Where the owner approves a code in the app. One string: when the one-tap "Approve a builder" row on the Your Space

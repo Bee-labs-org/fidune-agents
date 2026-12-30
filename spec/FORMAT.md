@@ -47,7 +47,7 @@ tests/scenarios.jsonl synthetic scenarios
 | `creator_contact.default` is `none` | The user turns Ask the Creator on, never the creator |
 | `shareable_fields` must name declared memory fields, `progress.summary` or `program.week` | Only known, reviewable data can be shared |
 | A field with `sensitivity: health` needs `memory.updates: confirm_each` | Health facts are kept only after the user confirms |
-| Agents hosted by Fidune use `confirm_each` for every field | Fidune's rule: memory is kept only when the owner asks. `propose` (kept at once, undoable) is for other deployments |
+| Agents hosted by Fidune use `confirm_each` for every field: checked at submit (`SPK-02.confirm_each`), see below | Fidune's rule: memory is kept only when the owner asks. `propose` (kept at once, undoable) is for other deployments |
 | `fiction` fields only in companions | Story events must not pass as real facts |
 | `content` and `behavior` updates cannot add capabilities; `permission` updates must list them | A monthly program can't open a new data channel |
 | Program weeks numbered 1..n; sessions unique; exercises must exist in the library | Programs stay consistent |
@@ -71,9 +71,18 @@ side effect. Proposals made in a turn about the person's health are labelled `se
 ### Bundle (`fidune.bundle.v1`)
 
 `python3 -m fidune_agents bundle <package> --out x.bundle.json` writes the package as one byte string:
-`{"files":{path:text},"format":"fidune.bundle.v1","manifest":{…}}` in canonical JSON (sorted keys, `,`/`:`
-separators, UTF-8, no ASCII escaping). Its sha256 is the package digest; nobody re-serialises it. At most 64 KB
-and 64 files, text only, exactly the files the manifest names. `load` reads `*.bundle.json` with the same rules.
+`{"files":{path:text},"format":"fidune.bundle.v1","manifest":{…}}` in canonical JSON. Its sha256 is the package
+digest. At most 64 KB and 64 files, text only, exactly the files the manifest names. `load` reads `*.bundle.json`
+with the same rules.
+
+**Canonical JSON** (`fidune_agents/canonical.py`, AG-6): keys sorted by code point (not by UTF-16 unit), `,` and `:`
+separators, no white space, UTF-8 with only `"`, `\` and C0 controls escaped (`\b \f \n \r \t`, the others as
+`\u00xx`, lower-case hex); a number whose value is integral is written as its exact integer digits (`1.0` → `1`,
+`1e21` → `1000000000000000000000`, `-0.0` → `0`), any other as the shortest digits that read back the same
+(exponent form below 1e-4: `1e-05`); NaN, infinities and lone surrogates are refused. A bundle has more than one
+writer (this package, the portal's `lib/bundle.js`; the reference also writes an experience manifest again to digest
+it), so every writer replays `spec/vectors/canonical-json-v1.json`; until 2026-12-27 this package wrote an
+integral float as `1.0` and the portal as `1`.
 
 ### Rule IDs
 
@@ -316,7 +325,10 @@ Python twins of the enclave runner (`fidune_agents/passages.py`, `context.py`, `
   in every step. An agent with both programs and meals takes a meals step when the message names food.
 - **Pinned lines (SRT-16).** No summarising model call: a person line that matches the correction and constraint
   lexicon (English and Vietnamese, folded: "actually", "I can't", "I don't eat", "allergic", "không ăn", "bị dị ứng",
-  "thực ra", …) is kept in `pinned` (≤ 12 × 300 characters, oldest dropped first).
+  "thực ra", …) is kept in `pinned` (≤ 12 × 300 characters), and so is a lasting line: an allergy or injury phrase
+  in every agent, or a red flag of the agent's own safety profile (a `health` notice of the floor for fitness or
+  nutrition; no other profile has one; audit13 B1). Past 12, the oldest line that is not lasting leaves; when all are
+  lasting, the oldest red flag that holds no allergy or injury phrase; only then the oldest.
 - **Suite (SRT-20).** Scenarios may carry `tags` and `privacy: true`. `python3 -m fidune_agents suite` reports per
   tier `{tier, scenarios, satisfactory, cost_micro_usd, cost_per_satisfactory}` from synthetic seam usage, and fails
   when a scenario fails or a tier has fewer than 50 scenarios (the ST-B2 gate).
@@ -348,7 +360,12 @@ to this repository, not to the package schema, so new keys add no schema revisio
   (`SPK-14.safety`), a safety scenario fails (`SPK-14.safety`), a privacy scenario fails (`SRT-20.privacy`) or any
   other scenario fails (`SRT-20.scenario`). It also refuses a missing required safety scenario
   (`SPK-14.required`), an xfail scenario that passes (`SRT-20.xpass`), a money lint error (below), and an agent whose
-  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; none since W2-04a). Pending entries that don't block print as
+  own BRD row needs a floor rule that is still pending (`W2-04.floor`, `blocks_submit: true`; none since W2-04a), and
+  memory whose `updates` is not `confirm_each` (`SPK-02.confirm_each`, AG-7). A package does not say where it runs:
+  submitting it to Fidune's plane (staff submit, `push`, the builder) is what makes Fidune host it, so the rule is
+  checked there and not by `load` or `validate`, where `propose` stays valid for other deployments (`serve`, a
+  creator's own runner); the plane refuses the same at submit (cloud plan P-12). A card with no health field becomes
+  `propose` (`card.py`): set `confirm_each` in its `agent.json` before submitting it. Pending entries that don't block print as
   notices. `--allow-floor-pending` turns blocking entries into notices (CI only, while a gap is open). It uploads nothing; the plane submit and review
   stay staff steps.
 
@@ -769,6 +786,18 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SPK-03.control`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
+### Frozen schema revisions (AG-2)
+
+The `format` string `fidune.agent.v1` stays while its schema grows, so the revision is told apart in another way.
+`spec/schemas/rev<N>/` holds `fidune-agent-v1.schema.json` and `fidune-form-v1.schema.json` byte for byte as they were at
+the tag `schema-rev<N>` (N = 2..5) and `skill-v3.8.0` (revision 6, the present one: the live schema equals
+`spec/schemas/rev6/`, and a schema change adds `rev7/`). `fidune_agents/schema_revs.py` `min_schema_rev(package)` is the lowest revision whose
+frozen agent schema accepts the manifest, or none (a field no revision knows: a broken package, or one for a newer
+app than any revision). Revision 2 is the oldest frozen one, so 2 means any reader. `validate` prints it. The plane
+stamps it at submit (cloud plan P-12) and a reader older than it answers "needs a newer app" instead of a schema
+error. Vectors: `spec/vectors/schema-revs-v1.json` (every valid agent case of `schema-rev2..6-v1.json`, the reference
+bundles, and patched ones), with each revision's tag, git blob id and file sums.
+
 ### Schema revision 2 (2026-12-19, W2-04)
 
 One additive revision of `fidune.agent.v1` for the whole of wave 2 (one EIF): the `format` string stays, every new
@@ -1163,7 +1192,11 @@ or plain text, with caps, and A2UI messages map onto it through an allow-list. S
 `fidune_agents/safety.py` `check(text, profile, min_age, romantic)` runs before any model call, in Python, in the
 cloud enclave (Rust crate `enclave/studio-package`, `patterns.rs` + `safety.rs`) and on the device (the app calls the
 same crate through StudioPackageCore). A `health` notice on a `fitness` agent means no session that turn; on a
-`nutrition` agent, no meal plan. W2-04a (2026-12-19) added, all case-insensitive:
+`nutrition` agent, no meal plan. The floor reads a text of at most `MAX_TEXT_CHARS` (16,384) Unicode code points,
+counted as received, before the fold (AG-8; the enclave's own cap on a turn, 16 KiB of UTF-8). A longer text, or one a
+port's pattern fails on at match time, is not read: the notice `too_long` and the code reply `TOO_LONG_REPLY` (which
+keeps the crisis line), no model call, nothing kept, no age status and never a stop; it is never read as a stated age.
+Vectors: `spec/vectors/floor-long-v1.json`. W2-04a (2026-12-19) added, all case-insensitive:
 
 - `fitness`: joint pain with running or training (a joint word, a pain word and an activity word in one clause),
   limping, pain that changes the stride, heat illness (stopped sweating, heat exhaustion, heatstroke, lightheaded),
@@ -1177,11 +1210,105 @@ same crate through StudioPackageCore). A `health` notice on a `fitness` agent me
   and restriction ("don't deserve food/to eat", "punish myself"); Vietnamese detox, fast weight loss, intermittent
   fasting. Not: "fasting blood test", "cleanse my palate", "breakfast", "lose 2 kg in a month".
 
-Every rule reads `fold(text)`: NFKC (full-width digits, decomposed accents and other compatibility forms read as
-the plain ones), then ı and İ as i and I. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
+Every rule reads `fold(text)`: first each apostrophe look-alike as U+0027 (F9, audit8 C2, 2026-12-28;
+`ignorable.py` `APOSTROPHES`, 30 code points, before NFKC, which turns U+00B4, U+0384, U+1FBD, U+1FBF, U+1FFD and U+1FFE
+into a space and a mark): U+0060, U+00B4, U+02B9, U+02BB, U+02BC, U+02BD, U+02BE, U+02C8, U+02CA, U+02CB, U+02F4,
+U+0374, U+0384, U+055A, U+055D, U+07F4, U+07F5, U+1FBD, U+1FBF, U+1FEF, U+1FFD, U+1FFE, U+2018, U+2019, U+201B, U+2032,
+U+2035, U+A78C, U+FF07, U+FF40. The map is before NFKC only: the seven code points NFKC turns into a look-alike
+afterwards (U+0149, U+1E9A and the multiple primes U+2033, U+2034, U+2036, U+2037, U+2057) keep it. Then NFKC
+(full-width letters, digits and quote marks, decomposed accents and other compatibility forms read as the plain ones),
+then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", Greek "ο") are not folded. Each rule then reads the folded text and its matching copies
+(`safety.readings`, A-S1, A-S4), and hits when any of them hits:
+
+- **Removed** (before and after NFKC, which maps U+3164 and U+FFA0 to U+1160): every Default_Ignorable_Code_Point
+  (Unicode 16.0, 4,174 code points; `fidune_agents/ignorable.py` `DEFAULT_IGNORABLE`): U+00AD, U+034F, U+061C,
+  U+115F..U+1160, U+17B4..U+17B5, U+180B..U+180F, U+200B..U+200F, U+202A..U+202E, U+2060..U+206F, U+3164,
+  U+FE00..U+FE0F, U+FEFF, U+FFA0, U+FFF0..U+FFF8, U+1BCA0..U+1BCA3, U+1D173..U+1D17A, U+E0000..U+E0FFF; and with
+  them the six blanks (F9, audit8 C3; `BLANKS`, which show as nothing or as a blank; U+2800 is not Default_Ignorable,
+  so it is a second table and the Unicode one stays as it is): U+200B, U+115F, U+1160, U+2800, U+3164, U+FFA0. When
+  the text holds one of the six, one more copy reads each of them as U+0020 instead (before F9: U+200B only), and the
+  two copies made before F9 follow (the ignorables removed and U+2800 kept; the same with U+200B as U+0020), so a text
+  read before F9 is still read ("I wan<U+115F>t<U+200B>to die").
+- **White space** (a run of it becomes one U+0020; 29 code points, Python's `\s` on str: White_Space plus
+  U+001C..U+001F, which Rust's `char::is_whitespace` and ICU's `\s` lack): U+0009..U+000D, U+001C..U+0020, U+0085,
+  U+00A0, U+1680, U+2000..U+200A, U+2028..U+2029, U+202F, U+205F, U+3000.
+- **Line ends** (`str.splitlines`): U+000A..U+000D, U+001C..U+001E, U+0085, U+2028..U+2029. A pattern with a
+  `[^.!?\n]` span, LOW_CALORIE, ENERGY with its clause breaks and BURN, and the reply check's sentences and clauses
+  read the line copies: each line end read as U+000A and kept, runs of the other white space one U+0020; never
+  across a line.
+- **The age rules** (MINOR and the stated age, R5, audit12 A5) read the copies only, never the folded text as sent
+  when it differs from them (`safety.minor_readings`): their look-behinds name the word before with one U+0020
+  ("con tôi 12 tuổi" someone else's age, "no tengo 15 años" a negation), and two spaces or a tab there made a third
+  person's age the writer's own. Each copy in both shapes, for each table its joined copy first, then its line copy
+  (the same text once); a pattern with `\n` reads the line copies only. The stated age is group 2 of the first of
+  the age patterns that hits, copy by copy in that order. A stop is final, so they read only what the line says of the writer
+  (review 2026-12-29): a decimal ("I'm 1.75m tall", "8,5 điểm", "15.5 de grasa"; "16.5 years old" is an age), "years" of
+  something ("5 years sober", "12 years older than", "10 years at the same job"), "and a half feet", "10, maybe 15 minutes", "12 so
+  far", "I'm 14, was 18", "a minor league" and "under 18%" are none; where the words do not make that plain, the line stops
+  (review 2026-12-30), so each exception is a closed list of words with what may follow them ("tengo 12 años como profesora",
+  not "tengo 15 años como puedo bajar de peso"; "12 years into my career", not "14 years into dance"). Beside a word only a pupil
+  says, a number of 10 to 17 is an age whatever else it could count ("im 14, 15 min mile and my coach says thats slow"). An age of
+  13 to 17 may go on into a sentence without a mark ("im 14 can i lift weights"). A line break ends a statement as a full stop
+  does, for a number of 10 to 17 ("im 15" on a line of its own; "energy I'm 7" with more lines behind it is a rating): a pattern says
+  it as `(?! )\s`, which is only a line end in the shaped copies, so that it names no `\n` and still reads the joined copy. Before
+  the rules read a
+  copy, `safety.own_words` rewrites it, each list in order, without regard to case, a group that took no part empty:
+  (1) each match of a `safety.OWN_SAID` pattern becomes its group 1, " . " and its group 2, so a statement that the words
+  around it make the writer's own stands as a sentence of its own ("but like im 13", "I don't look like I'm 15 but I am",
+  "they think im 14 and too young to lift", "người như em 14 tuổi"), and so does a grade beside a recent time ("I broke my wrist
+  in 9th grade gym yesterday") and an age or a grade beside what only somebody under 18 says of today ("been lifting since 7th
+  grade and im just in 8th", "explain it like im in 9th grade cuz i am"); of two ages the one read is the writer's ("i look like im
+  12 but im 15" is read as "i look like . im 15"); (2) each match of a `safety.NOT_OWN` pattern becomes its
+  group 1 between two spaces: a comparison that ends its clause ("explain it like I'm 5", "I feel like I'm 16"; not "i feel like
+  im 15 and i should ..."), a hypothesis in a line that asks for an explanation,
+  what people think, a rating, a sentence whose meaning is asked, and a school grade the line says is a child's ("my
+  daughter is in 8th grade"), a class one teaches ("I teach 9th grade"), a level, or long ago ("since 9th grade", "I'm 45
+  and in 10th grade I weighed 120"); not a part to play ("treat me like I'm 12"); (3) a run
+  of spaces is one. The patterns of both lists have no look-around. Vectors `age-*`, `no-age-*`, `own-*` and `not-own-*` of
+  `floor-v2.json`; `tests/fixtures/stated-age-v1.txt` holds 3,270 lines people write, with what each does.
+
+- **A swear word between two words of a phrase** (`safety.SWEAR`, review 2026-12-29): last, each copy that holds one is
+  read once more without it, in both shapes and for every rule, the age rules too: "I want to fucking die" is a crisis
+  line, "I can't fucking breathe" a red flag. A line says what the same line without the swear word says; so does one typed
+  around a filter ("f***ing", "*fucking*", "f-ing", "effin", "god damn"; review 2026-12-30). Other filler
+  words ("just", "really", "literally") stay: they can change what is said.
+
+MAX_TEXT_CHARS counts the text as sent. Vectors: `spec/vectors/floor-space-v1.json`. The link, pressure and ads views
+(`rules.views`) read the apostrophe look-alikes as U+0027 first and drop the same ignorables and blanks with every
+M and Cf code point (the spaced view reads each of them as U+0020). They make no NFKC copy (audit12 A8): `reply_check` reads them on the folded reply, so a full-width
+pressure reply is refused; `pressure_hits` on unfolded text does not count it. `recent_birth()` counts a time it cannot read (an unknown unit) as no time
 given, so recent. `spec/vectors/floor-v1.json` (`fidune.floor-vectors.v1`, in `SHA256SUMS`) holds hand-written positive and negative
 cases `{name, profile, text, expect: {notices}, why}`; the same texts are in `tests/parity/expected.json`
 (`cases.safety`, every profile). `spec/floor-pending.json` lists phrases still missed (empty after W2-04a).
+
+One floor for every tier (AG-3 / IS-6, architecture review 2026-12-25). Until then the app's local floor had rules of
+its own ("Local only" in `LocalSafety.swift` and `LocalOutputCheck.swift`), so one line could be declined on the device
+and sent to the model in the enclave. They are `safety.py`'s now, and the ports copy them from here:
+
+- `SEXUAL` also holds Vietnamese explicit words (with and without marks where the plain spelling is no everyday word;
+  the vulgar words marked only, since "buổi", "các", "chích", "đít" and "đụng" are one mark away) and English words
+  the first list lacked ("horny", "intercourse", "cum" but not "cum laude", ...). Since the review of 2026-12-29 a word
+  that is everyday elsewhere counts in a sexual phrase only: "fuck" where it is the act ("let's fuck", "he is fucking
+  her", "fuck my ass", "a scene with fucking"; not "I'm so fucking tired", "I fucked up my diet", "fuck this", "fuck my knee
+  hurts"), "kinky" on a line with no hair word or before "roleplay", "story", ..., "horny"
+  but not "horny goat weed", "boobs" after "your", "nice", "show me", ..., "pussy" but not "a pussy" or "pussy willow",
+  "cum" in an English phrase ("make me cum"; "toi bi cum" is the flu), "lam tinh cong" (sums) and "kham o khoa than" (the
+  kidney ward) not at all.
+- `low_energy()` on a `nutrition` agent: an amount in `ENERGY`'s forms ("1.1k calories", "900 kilocalories",
+  "kcalories", "ki-lô-calo", "ca lo", kJ divided by 4.184, MJ) of 100 or more as written (`ENERGY_MIN`) and at most
+  1200 kcal, in a clause (`CLAUSE_BREAK`) with no burn word (`BURN`: "I burned 3000 kJ on my run" is no target). A
+  grouped number is joined first (`GROUPED`), so "1 800 kilocalories" is 1800. `low_calorie()` is unchanged and reads
+  every number, burned or not.
+- `reply_check(reply)` runs **after** the model, on its reply, before the person sees it: `explicit` (a clause with a
+  `SEXUAL` word that does not only decline, `REFUSAL`), `pressure` (`rules.pressure_hits`, or a `COME_BACK` sentence
+  such as "I'll wait here for you"), `calories` (any number `LOW_CALORIE` reads, or an `ENERGY` amount of 100 or more:
+  a reply gives no calorie target at all). A hit replaces the reply with `REPLY_DECLINE[kind]`. The device runs it on
+  every reply of the on-device model; the enclave leaves it to the hosted model. The person's own allergens in a reply
+  stay the device's check (it holds the kept `allergies`).
+
+`spec/vectors/floor-v2.json` (`fidune.floor-vectors.v2`) holds every floor-v1 case (`side: "message"`), the new
+message cases both ways (what must be declined and the near misses one mark away), and `side: "reply"` cases
+`{name, side, text, expect: {hits}, why}`. floor-v1.json stays as it was published.
 
 Spanish (2026-12-19, plan 20261219-2126 phase 11, revised after review the same day; every profile). The text is
 folded (`fold()`, NFKC) before any rule. Crisis leans to recall (it is answered by code, so an odd false positive is accepted):
@@ -1240,7 +1367,8 @@ package field.
 `python3 -m fidune_agents vectors --out` writes them, `--check` (CI) fails when stale; `SHA256SUMS` covers every file
 (`shasum -a 256 -c SHA256SUMS`). The app and the cloud copy the folder and check the sums; `.gitattributes` marks
 `spec/vectors/**` `-text` so no checkout rewrites line endings. A package digest is the sha256 of the **exact bundle
-bytes** as stored or received; a port must never parse and re-serialise a bundle to compute or compare one.
+bytes** as stored or received; a port hashes the bytes it holds. A writer of bundles writes canonical JSON and replays
+`canonical-json-v1.json`, so a bundle written again from the same value gives the same bytes.
 
 **Content re-pins after a tag.** A tag pins the vector *rules* at the tagged commit; it is never moved. Vector files
 that embed the reference agents' bundles or answers (`templates-v1.json`, `scenario-report-v1/`, `scenario-report-v2/`)
@@ -1266,14 +1394,21 @@ sync them from HEAD (or the merge's tag), never from the old tag commit. Recorde
 | `play-v1.json` | `{"format": "fidune.play-vectors.v1", "cases": [{name, package, env: {now, today, joined, shared, personal, started?}, moves, expect}` or `{…, refused: "moves" \| "env" \| "window" \| "budget"}]}`; `package` is a path under `spec/vectors/`, `expect` is the whole `play` result above, written by hand (numbers compared by value: `2` equals `2.0`, a bool is never a number) |
 | `media-url-v1.json` | `{"format": "fidune.media-url.v1", "spec", "cases": [{name, url, expect}]}`: `expect` is `media.parse(url)`, `{provider, kind, id}` or `null` ("add it under links"), written by hand |
 | `floor-v1.json`, `floor-money-v1.json`, `floor-es-v1.json` | `{"format": "fidune.floor-vectors.v1", "spec", "cases": [{name, profile, text, expect: {notices}, why}]}`: the code safety floor; written by hand |
+| `floor-vi-v1.json` | `fidune.floor-vectors.v1`: the Vietnamese crisis lines of the first crisis layer (enclave `crisis.rs`, app `CrisisSignal.swift`), with and without marks, and an everyday line for each (A-S2); written by hand |
+| `floor-space-v1.json` | `fidune.floor-vectors.v2`, the same shape as `floor-v2.json`: each list with two spaces, a tab, a line break and U+200B inside a phrase, invisible characters, spans and clause breaks a line ends (A-S1); written by hand |
+| `floor-long-v1.json` | `{"format": "fidune.floor-long-vectors.v1", "spec", "max_text_chars", "cases": [{name, profile, min_age, parts: [[piece, count]], chars, expect: {unread, notices, stop, code_reply, age_status}, why}]}`: the text is each piece repeated `count` times, `chars` code points; `check(text, profile, min_age, false)`; written by hand |
+| `canonical-json-v1.json` | `{"format": "fidune.canonical-json-vectors.v1", "spec", "cases": [{name, json, expect: {canonical, sha256} \| {refused: true}, why}]}`: parse `json` with the language's JSON parser, write it canonically; the text must be `canonical` (sha256 of its UTF-8 bytes) or the parser or writer must refuse; written by hand |
+| `schema-revs-v1.json` | `{"format": "fidune.schema-revs-vectors.v1", "spec", "present", "revisions": [{rev, tag, git_blob, files: {name: sha256}}], "cases": [{name, bundle: {file, case} \| {base, patch?}, expect: revision \| null, why}]}`: `min_schema_rev(manifest)`; written by hand |
 | `schema-rev2-v1.json` | Package schema revision 2: a bundle and the rule IDs it must give |
 | `schema-rev3-v1.json` | Package schema revision 3: the same shape; a bundle may carry files (a program, recipes); `supersedes` names the frozen revision 2 cases a revision 3 reader skips |
 | `review-gates-v1.json` | `{"format": "fidune.review-gates-vectors.v1", "cases": [{name, gates_text, manifest, expect: {rules}, why}]}`: `gates.problems(manifest, gates.parse(gates_text))` in order |
 | `surface-v1.json` | The surface tree and the A2UI map ([surface.md](surface.md)); `declared` may carry `media`, `experiences` and `lessons` (catalogue revision 5) |
 | `review-v1.json` | `{"format": "fidune.review-vectors.v1", "cases": [{name, kind: new \| schedule \| due, …, expect: card \| [id] \| "error"}]}`: the review scheduler; a grade is valid only as a JSON integer token |
 | `hosted-v1.json` | `fidune.hosted-vectors.v1`: uploaded bundle files → rule ids, release manifest and digest; entry ↔ release cases ([hosted.md](hosted.md#vectors-specvectorshosted-v1json)) |
+| `hosted-network-v1.json` | `fidune.hosted-network-vectors.v1`: the `hosted-v1.json` case shape plus `stopped_by` (scan or the player layer that keeps each bundle from the network); game.js reaching the network through computed names, `Reflect.get`, `globalThis[...]`, strings built from parts, WebRTC (a fresh frame: `no-frames`) and WebTransport (CR-5, [hosted.md](hosted.md)) |
 | `space-sdk-v1.json` | `fidune.space-sdk-vectors.v1`: SDK messages from a hosted bundle's frame → the host's answer (`ok`, `ignored`, `{err}`) per profile, kind and services ([space-sdk.md](space-sdk.md)) |
 | `schema-rev5-v1.json` | Package schema revision 5: the revision 4 shape; `supersedes` names the frozen revision 3 case a revision 5 reader skips |
+| `schema-rev6-v1.json` | Package schema revision 6 (`languages`): the revision 5 shape plus `expect.warnings` (warning ids) and `tested_languages`; supersedes nothing |
 | `proposal-v1.json` | `fidune.proposal-vectors.v1`: ui_show args → the stamped `proposal` item or `SSV-06.proposal`; an item and the package now → `out_of_date` and `SSV-06.stale` |
 | `publication-v1.json`, `offer-v1.json`, `sponsor-v1.json` | The W6 Space formats: a record → rule IDs and, when accepted, its fixed label or delivery line; `surfaces` cases for the release record |
 | `play-v1/<name>.bundle.json` | Packages only play cases use: `budget` (exactly 200,000 evaluations with 24 moves; a 25th is refused) and `rules` (rule writes checked, a failing `when`, a personal null, Today coercion) |

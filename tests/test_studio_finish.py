@@ -11,7 +11,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from fidune_agents import context, kit, package, parity, passages, program, rules, scenarios
+from fidune_agents import context, kit, package, passages, program, rules, scenarios
+from tools import parity
 from fidune_agents.gateway import Gateway, step_of
 from fidune_agents.models import Reply
 from fidune_agents.models.mock import MockModel
@@ -451,17 +452,17 @@ class Pinned(unittest.TestCase):
     def test_lexicon_english_and_vietnamese(self):
         for line in ("Actually it's Tuesday", "I can’t run", "I dont eat meat", "allergic to nuts", "không ăn cay",
                      "Tôi bị dị ứng tôm", "thực ra là thứ ba", "THUC RA"):
-            self.assertTrue(context.should_pin(line), line)
+            self.assertTrue(context.has_pin_phrase(line), line)
         for line in ("I like walking", "factually", "an toàn", "Can you plan?", "khongan"):
-            self.assertFalse(context.should_pin(line), line)
+            self.assertFalse(context.has_pin_phrase(line), line)
 
     def test_fifo_dupes_and_caps(self):
         pinned: list[str] = []
         for i in range(15):
-            context.pin(pinned, f"actually {i}")
+            context.pin(pinned, f"actually {i}", "general")
         self.assertEqual(pinned, [f"actually {i}" for i in range(3, 15)])
-        self.assertFalse(context.pin(pinned, "actually 14"))
-        context.pin(pinned, "actually " + "y" * 400)
+        self.assertFalse(context.pin(pinned, "actually 14", "general"))
+        context.pin(pinned, "actually " + "y" * 400, "general")
         self.assertEqual(len(pinned[-1]), context.PINNED_CHARS)
 
     def test_session_pins_but_never_a_crisis_line(self):
@@ -559,7 +560,7 @@ class Vectors(unittest.TestCase):
             self.assertIn(key, cases)
         self.assertIn("example.intake-coach", exp["bundles"])
         self.assertEqual(len({c["message"] for c in cases["passages"]}), 7)
-        self.assertEqual(len(cases["pinned"]), 10)
+        self.assertEqual(len(cases["pinned"]), 28)  # 10 of the pin lexicon, 6 of what lasts (SRT-16), 4 red flags or not (A9), 2 own-profile red flags (B1), 6 plurals and "I've hurt my" (review 2026-12-29)
         texts = [c["text"] for c in cases["pressure"]]
         self.assertEqual(len(texts), len(set(texts)))
         for text, hits in Sag06Exemption.K2:

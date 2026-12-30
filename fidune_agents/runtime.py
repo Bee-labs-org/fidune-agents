@@ -157,6 +157,10 @@ class Session:
         profile = "companion" if self._is_companion() else m.get("safety", {}).get("profile", "general")
         check = safety.check(text, profile, m["audience"]["min_age"], romantic)
         result.notices.extend(check.notices)
+        if check.unread:
+            # AG-8: a text too long for the floor is answered by code and neither read, kept nor sent to a model.
+            result.reply = check.code_reply
+            return result
         if check.age_status:
             inst["age_status"] = check.age_status
         if check.stop:
@@ -185,7 +189,7 @@ class Session:
         if check.health:
             self._health_notice(result.notices)
         pinned = inst.setdefault("pinned", [])
-        envelope.pin(pinned, text)  # SRT-16: corrections and constraints survive history trimming
+        envelope.pin(pinned, text, profile)  # SRT-16; audit13 B1: red flags of this agent's own profile only
         gw = Gateway(self.pkg, inst, self.today, turn_id=turn_id)
         gw.health = check.health
         gw.now = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # the session clock (proposal-v1)

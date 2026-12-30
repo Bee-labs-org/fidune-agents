@@ -7,3 +7,5 @@ houses/** -text
 sdk/** -text
 # W6 pilot content (agents phase 25): sha-checked by SHA256SUMS and tests/parity/expected.json pilot.
 examples/space/beelabs/** -text
+# Frozen schema revisions (AG-2): byte copies of the files at the tags schema-rev<N> (git blob ids checked).
+spec/schemas/** -text

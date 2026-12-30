@@ -10,7 +10,9 @@ budget per profile (D-28, SPC-11), the house's two operations (SPC-24), the serv
 (SPC-10) and the argument shapes (a `finish` never carries a score, D-27). The values of an ok reply come from the
 plane (space-wire.md) or the app; here an ok reply has no `value`. No network and no real clock: `wait(ms)` moves
 the host's clock (the rate limits), `load()` is a new frame document (ids and session state start again), and
-`confirms` is what the person answers on the confirmation sheet (security review 2026-12-20, M6).
+`confirms` is what the person answers on the confirmation sheet (security review 2026-12-20, M6). `handle(msg,
+hold=True)` keeps the admitted operation running until `done(op)` (the reply has not been sent yet): a second call of
+the same operation meanwhile answers `budget` (AG-4, the app's security review ph20 H3).
 """
 
 from __future__ import annotations
@@ -133,6 +135,10 @@ class Host:
         self.window_count = 0
         self.rate_limited = 0             # messages dropped by the message rate limit (counted, M6)
         self.last_op: dict[str, int] = {}  # op -> when it last succeeded (the per-operation limits)
+        # Operations admitted whose reply has not been sent (AG-4): a second call of one meanwhile answers `budget`,
+        # so a burst sent before the first reply cannot pass the per-operation limits or the plane's caps, which
+        # count a call once it succeeded. Not reset by load(): the first call still runs in the plane.
+        self.running: set[str] = set()
         self.load()
 
     def load(self) -> None:
@@ -153,10 +159,14 @@ class Host:
     def resume(self) -> None:
         self.paused = False
 
+    def done(self, op: str) -> None:
+        """The reply of a held operation was sent (answered, refused by the plane or failed): it may run again."""
+        self.running.discard(op)
+
     def _err(self, mid: int, code: str) -> dict:
         return {"fidune": VERSION, "re": mid, "ok": False, "err": code}
 
-    def handle(self, msg: Any) -> dict | None:
+    def handle(self, msg: Any, hold: bool = False) -> dict | None:
         if not isinstance(msg, dict) or "fidune" not in msg:
             return None
         mid = msg.get("id")
@@ -194,6 +204,8 @@ class Host:
             return self._err(mid, code)
         if op in OP_EVERY_MS and op in self.last_op and self.now - self.last_op[op] < OP_EVERY_MS[op]:
             return self._err(mid, "budget")
+        if op in self.running:
+            return self._err(mid, "budget")
         if op in CONFIRM and not self.confirms:
             return self._err(mid, "cancelled")
         if op in OP_EVERY_MS:
@@ -204,6 +216,8 @@ class Host:
             self.attempt_open = False
         elif op == "join":
             self.joined = True
+        if hold:
+            self.running.add(op)
         return {"fidune": VERSION, "re": mid, "ok": True}
 
     def _args_problem(self, op: str, args: dict) -> str | None:

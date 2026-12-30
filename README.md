@@ -51,7 +51,7 @@ Needs Python 3.10 or later. Nothing to install for the offline mock model.
 ```bash
 python3 -m fidune_agents validate agents/fitness-coach
 python3 -m fidune_agents test agents/fitness-coach
-python3 -m fidune_agents suite                      # every agent's scenarios, cost per satisfactory task per tier
+python3 -m fidune_agents suite                      # every agent's scenarios, cost per satisfactory task per tier (in the clone)
 python3 -m fidune_agents chat agents/fitness-coach --ask-creator
 python3 -m unittest discover -s tests
 ```
@@ -132,11 +132,21 @@ the expression language in [spec/EXPRESSIONS.md](spec/EXPRESSIONS.md), and the r
 
 Every native component's data has a JSON Schema in [`spec/components/`](spec/components/), and
 [`spec/catalogue.json`](spec/catalogue.json) lists each catalogue revision with its components, schemas, fallbacks
-and functions (`python3 -m fidune_agents catalogue --check`).
+and functions (`python3 -m fidune_agents catalogue --check`, in the clone).
 
-`python3 -m fidune_agents vectors --check` checks the conformance vectors in `spec/vectors/` (expressions, the
+`python3 -m fidune_agents vectors --check` (in the clone) checks the conformance vectors in `spec/vectors/` (expressions, the
 template bundles, invalid packages with their rule IDs, play scripts, scenario reports, the job templates' apply,
 text, lint, phrase and CSV vectors, hosted bundles and SDK messages) that the app and cloud must also pass.
+The generators of those files (`vectors`, `parity` and the `*_vectors` modules) are in `tools/`, which is part of a
+clone and not of the installed package (AG-10); the commands stay the same. Installed (`pip install <clone>`),
+`vectors`, `parity`, `rules`, `catalogue` and `suite` without packages stop with exit code 2 and say that they run in
+the clone; every creator command works (the schemas, gates and templates it reads are packaged from `spec/` and
+`templates/`, `fidune_agents/paths.py`). `python3 tools/typecheck.py --check` is
+the pinned type check (mypy 1.15.0): no error beyond the ones listed in `tools/mypy-baseline.txt`.
+`python3 -m fidune_agents rules --check` (in the clone) checks `spec/rules.json`, the rule registry: every rule id the validators,
+lints, the submit pre-check and the safety floor answer, with its severity, the kind of input, the ports that owe it
+(the cloud's Rust crate and TypeScript, the portal, the app's Swift) and the vector files that fire it. A port checks
+its part against it: every id that names the port appears in a vector it replays.
 
 ## Upload a finished game, tool or house (hosted bundles, W4 2026-12-20)
 
@@ -163,8 +173,8 @@ into the folder). A ranked game posts its moves; Fidune's server works out the s
    python3 -m fidune_agents logout --env alpha         # revokes the grant
    ```
 
-   `--env alpha` is the plane the alpha testers' Spaces are on (0.2.1 and later); without `--env` the commands go
-   to `dev`.
+   `--env alpha` is the plane the alpha testers' Spaces are on (0.2.1 and later), and the default since
+   2026-12-27 (it was `dev`); every command prints the plane it uses.
 
    `login` is a device code you approve on your iPhone, for one Space and drafts only; the token is kept in
    `~/.config/fidune/credentials.json` (mode 0600). `push` runs the same checks first and sends nothing when they

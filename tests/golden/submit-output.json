@@ -1,39 +1,39 @@
 {
  "agents/companion": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.companion 1.0.3  digest=059ae230657ec458  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.companion 1.0.3  fingerprint=059ae230657ec458  (local checks only; staff submit it on the plane)\n"
  },
  "agents/companion-partner": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.companion-partner 1.0.2  digest=14de3bb17203b1bf  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.companion-partner 1.0.2  fingerprint=14de3bb17203b1bf  (local checks only; staff submit it on the plane)\n"
  },
  "agents/conversation-coach-es": {
   "code": 0,
-  "stdout": "  warning [SAG-15.languages_untested] languages: es not in the tested list (en, vi): no passed crisis, age and red-flag tests yet, so the plane refuses it outside alpha (alpha lists it with a notice)\nREADY  ai.fidune.reference.conversation-coach-es 1.0.4  digest=a1bad1efce80b473  (local checks only; staff submit it on the plane)\n"
+  "stdout": "  warning [SAG-15.languages_untested] languages: es not in the tested list (en, vi): no passed crisis, age and red-flag tests yet, so the plane refuses it outside alpha (alpha lists it with a notice)\nREADY  ai.fidune.reference.conversation-coach-es 1.0.4  fingerprint=a1bad1efce80b473  (local checks only; staff submit it on the plane)\n"
  },
  "agents/diet-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.5  digest=1de04e5574965abd  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.diet-coach 1.0.5  fingerprint=1de04e5574965abd  (local checks only; staff submit it on the plane)\n"
  },
  "agents/fitness-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.3  digest=001c38b5b1a57b9d  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.fitness-coach 1.0.3  fingerprint=001c38b5b1a57b9d  (local checks only; staff submit it on the plane)\n"
  },
  "agents/interview-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.3  digest=165e801ae33e6866  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.interview-coach 1.0.3  fingerprint=165e801ae33e6866  (local checks only; staff submit it on the plane)\n"
  },
  "agents/meal-prep-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.3  digest=73280f5cac8c0d39  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.meal-prep-coach 1.0.3  fingerprint=73280f5cac8c0d39  (local checks only; staff submit it on the plane)\n"
  },
  "agents/pilates-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.pilates-coach 1.0.2  digest=b8ab306d0e1fa5ab  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.pilates-coach 1.0.2  fingerprint=b8ab306d0e1fa5ab  (local checks only; staff submit it on the plane)\n"
  },
  "agents/running-coach": {
   "code": 0,
-  "stdout": "READY  ai.fidune.reference.running-coach 1.0.2  digest=9d6ba25f80ad76ce  (local checks only; staff submit it on the plane)\n"
+  "stdout": "READY  ai.fidune.reference.running-coach 1.0.2  fingerprint=9d6ba25f80ad76ce  (local checks only; staff submit it on the plane)\n"
  },
  "companion-does-not-load": {
   "code": 1,

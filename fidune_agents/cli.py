@@ -6,15 +6,15 @@
     python -m fidune_agents chat agents/companion --model anthropic
     python -m fidune_agents test agents/diet-coach                  # run the package's scenarios
     python -m fidune_agents test agents/diet-coach --report         # + the SRT-20 cost report (JSON)
-    python -m fidune_agents suite [--gate 50]                       # every reference agent and example, per tier
+    python -m fidune_agents suite [--gate 50]                       # every reference agent and example, per tier (clone)
     python -m fidune_agents export agents/companion --user me --out ./my-export --format markdown
     python -m fidune_agents creator-inbox agents/fitness-coach      # what the creator would see
     python -m fidune_agents creator-reply agents/fitness-coach case-1a2b3c4d "Use the bench instead."
     python -m fidune_agents validate --pii agents/companion          # + SPK-06 personal-data scan (staff, before submit)
     python -m fidune_agents bundle agents/companion --out mira.bundle.json   # fidune.bundle.v1 + its sha256
-    python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/)
-    python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/)
-    python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas list)
+    python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/; clone)
+    python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/; clone)
+    python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas; clone)
     python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
     python -m fidune_agents validate --strict --pii examples/space/beelabs/publications/beelabs-weekly-52.json
                                                                     # Space records too: fidune.publication.v1, fidune.offer.v1
@@ -29,7 +29,7 @@
     python -m fidune_agents import-csv planner recipes.csv                             # CSV -> draft answers + review flags
     python -m fidune_agents import-material my-agent --kind captions --file talk.vtt --title Talk --rights rights.json
     python -m fidune_agents preview --check examples/hosted/reaction-game   # the preview's checks, no server (SBA-02)
-    python -m fidune_agents login [--env dev]       # device code approved on the owner's device (SBA-04, SBA-08)
+    python -m fidune_agents login [--env alpha]     # device code approved on the owner's device (SBA-04, SBA-08)
     python -m fidune_agents launch-kit <kit.json> --link https://fidune.ai/s/<space id>   # texts to post by hand
     python -m fidune_agents preview skills/fidune-studio/starters/experience-quiz   # a template experience, locally
     python -m fidune_agents push <folder> [--as template|hosted|house] [--note TEXT] [--submit] [--resume DRAFT]
@@ -46,7 +46,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import models, package as pkgmod, scenarios
+from . import models, package as pkgmod, paths, scenarios
 from .card import card_to_manifest
 from .gateway import CATALOG
 from .runtime import Session
@@ -184,7 +184,10 @@ def _validate_one(path: str, args, label: bool) -> int:
         return 1
     print(f"OK  {m['id']} {m['version']}  profile={m['profile']}  category={m['category']}  min_age={m['audience']['min_age']}")
     print(f"    requests: {', '.join(pkg.requested) or 'nothing'}")
-    print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  digest: {pkg.digest}")
+    print(f"    knowledge: {len(pkg.knowledge)}  programs: {len(pkg.programs)}  recipes: {len(pkg.recipes)}  fingerprint: {pkg.fingerprint}")
+    from .schema_revs import min_schema_rev
+    rev = min_schema_rev(m)
+    print(f"    schema revision: {rev if rev is not None else '-'} (the lowest frozen revision that accepts it; AG-2)")
     print(f"    languages: {', '.join(m['languages']) if 'languages' in m else 'not declared'}")
     for w in pkgmod.language_warnings(m):
         print("  warning " + w)
@@ -243,7 +246,8 @@ def _validate_userspace(path: str, file: Path, args, label: bool) -> int:
 def _validate_hosted(path: str, label: bool) -> int:
     """A folder with hosted.json: the fidune.hosted.v1 checks (spec/hosted.md), the same rule ids as the server."""
     from . import hosted
-    r = hosted.scan(path)
+    raw = hosted.read_dir(path)
+    r = hosted.scan(raw)
     if r.problems:
         print(f"INVALID  {path}" if label else "INVALID")
         for p in r.problems:
@@ -252,6 +256,8 @@ def _validate_hosted(path: str, label: bool) -> int:
     m = r.manifest
     print(f"OK  hosted {m['kind']}  profile={m['profile']}  level={m['level']}  age={m['age']}  "
           f"files={len(m['files'])}  bytes={sum(f['bytes'] for f in m['files'])}  digest={r.digest}")
+    for note in hosted.frame_notes(raw):
+        print("  note " + note)
     return 0
 
 
@@ -450,7 +456,8 @@ def cmd_play(args) -> int:
 def cmd_bundle(args) -> int:
     if args.hosted:
         from . import hosted
-        r = hosted.scan(args.package)
+        raw = hosted.read_dir(args.package)
+        r = hosted.scan(raw)
         if r.problems:
             for p in r.problems:
                 print("  - " + p, file=sys.stderr)
@@ -461,6 +468,8 @@ def cmd_bundle(args) -> int:
         else:
             print(data.decode("utf-8"))
         print(f"{r.digest}  {len(r.manifest['files'])} files  {args.package}")
+        for note in hosted.frame_notes(raw):
+            print("note  " + note, file=sys.stderr)
         return 0
     if not args.out:
         print("bundle needs --out (or --hosted for a hosted bundle folder)", file=sys.stderr)
@@ -472,8 +481,22 @@ def cmd_bundle(args) -> int:
     return 0
 
 
+def _tool(name: str):
+    """A generator from tools/ (AG-10): the vector and parity generators are part of a clone, not of the installed
+    package. The commands stay `python3 -m fidune_agents vectors | parity` (CI and the ports call them)."""
+    import importlib
+    root = paths.need_clone(name)
+    if not (root / "tools" / f"{name}.py").is_file():
+        print(f"{name}: run it in a clone of fidune-agents (tools/{name}.py is not installed with the package)",
+              file=sys.stderr)
+        raise SystemExit(2)
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    return importlib.import_module(f"tools.{name}")
+
+
 def cmd_parity(args) -> int:
-    from . import parity
+    parity = _tool("parity")
     if args.check:
         problems = parity.check()
         for p in problems:
@@ -484,7 +507,7 @@ def cmd_parity(args) -> int:
 
 
 def cmd_vectors(args) -> int:
-    from . import vectors
+    vectors = _tool("vectors")
     if args.check:
         problems = vectors.check()
         for p in problems:
@@ -494,7 +517,22 @@ def cmd_vectors(args) -> int:
     return vectors.write()
 
 
+def cmd_rules(args) -> int:
+    """spec/rules.json, the rule registry (AG-5, registry.py): --out writes it, --check fails when it is stale, when
+    the code answers a rule the registry lacks (or the other way round), or when a rule has no vector."""
+    paths.need_clone("rules")  # it scans the clone's code, spec/vectors and tests/parity
+    from . import registry
+    if args.check:
+        problems = registry.check()
+        for p in problems:
+            print("RULES " + p)
+        print("rules " + ("out of date" if problems else "unchanged") + f" ({len(registry.table())} rules)")
+        return 1 if problems else 0
+    return registry.write()
+
+
 def cmd_catalogue(args) -> int:
+    paths.need_clone("catalogue")  # spec/catalogue.json is the clone's published list
     from . import catalogue
     if args.check:
         problems = catalogue.check()
@@ -545,15 +583,18 @@ SUITE = ["agents/companion", "agents/companion-partner", "agents/fitness-coach",
 
 
 def cmd_suite(args) -> int:
-    root = Path(__file__).resolve().parent.parent
-    paths = args.packages or [str(root / p) for p in SUITE]
-    out = scenarios.suite([pkgmod.load(p) for p in paths], gate=args.gate)
+    if args.packages:
+        chosen = args.packages
+    else:  # the default list is the clone's reference agents
+        root = paths.need_clone("suite without packages")
+        chosen = [str(root / p) for p in SUITE]
+    out = scenarios.suite([pkgmod.load(p) for p in chosen], gate=args.gate)
     print(json.dumps(out, indent=1, sort_keys=True))
     return 0 if out["passed"] else 1
 
 
-FLOOR_PENDING = Path(__file__).resolve().parent.parent / "spec" / "floor-pending.json"
-REVIEW_GATES = Path(__file__).resolve().parent.parent / "spec" / "review-gates.json"
+FLOOR_PENDING = paths.SPEC / "floor-pending.json"
+REVIEW_GATES = paths.SPEC / "review-gates.json"
 
 
 def _gates() -> dict | None:
@@ -586,33 +627,21 @@ def credit_actions_open() -> bool:
 
 
 def floor_pending(agent_id: str) -> list[dict]:
-    """spec/floor-pending.json entries for one agent: safety phrases the code floor misses until W2-04."""
-    if not FLOOR_PENDING.exists():
-        return []
+    """spec/floor-pending.json entries for one agent: safety phrases the code floor misses until W2-04. A missing file
+    raises OSError (submit_check refuses then: an unread list is not an empty one, review A-F3)."""
     return [e for e in json.loads(FLOOR_PENDING.read_text(encoding="utf-8"))["entries"] if e["agent"] == agent_id]
 
 
-def cmd_submit(args) -> int:
-    """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
-    plane: validate with the personal-data scan, the money lints (lint.py, phase 06), `fit`, and its scenarios. A failed safety or privacy scenario, or a
-    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step.
-    `--report-json` (phase 14) also writes the fidune.scenario-report.v1 the plane re-checks before approval
-    (report.py); the printed text and the exit code are the same with or without it."""
+def submit_check(pkg, pending: list[dict] | None = None, allow_floor_pending: bool = False) -> dict:
+    """What `submit` decides for one loaded package, without printing: {problems: [Problem], notices: [str] (lint
+    notices), printed: [str] (W2-04.floor notices, printed first), results: scenario results | None}. `pending` replaces
+    spec/floor-pending.json's entries (vectors); None reads the file."""
+    from .experience import Experience
     from .fit import fit
     from .lint import lint
     from .report import Problem
     problems: list[Problem] = []
-    try:
-        pkg = pkgmod.load(args.package, pii=True)
-    except pkgmod.PackageError as e:
-        print("REFUSED  the package does not validate:")
-        for err in e.errors:
-            print("  - " + err)
-        if getattr(args, "report_json", None):
-            print("report: no report written: the package does not load, so there is no bundle to bind it to",
-                  file=sys.stderr)
-        return 1
-    from .experience import Experience
+    printed: list[str] = []
     linted = lint(pkg)
     problems.extend(Problem.parse(e) for e in linted["errors"])
     for w in pkgmod.language_warnings(pkg.manifest):  # SAG-15: a warning here too; the plane refuses outside alpha
@@ -629,6 +658,13 @@ def cmd_submit(args) -> int:
         # experiences, content.course and jobs (phases 11 and 17); the plane ports the same vectors.
         from . import gates
         problems.extend(Problem(rule, msg) for rule, msg in gates.problems(pkg.manifest, _gates()))
+        # AG-7 (spec/FORMAT.md "Agents hosted by Fidune"): a package does not say where it runs; submitting it to the
+        # plane is what makes Fidune host it, so this pre-check, and the plane at submit (cloud P-12), refuse
+        # memory kept without the owner's confirmation. `propose` stays valid for other deployments (load, serve).
+        updates = pkg.manifest.get("memory", {}).get("updates")
+        if updates is not None and updates != "confirm_each":
+            problems.append(Problem("SPK-02.confirm_each", f"memory.updates is '{updates}': agents hosted by Fidune "
+                                    "keep memory only when the owner confirms each fact (confirm_each)"))
         for key in scenarios.missing_guards(pkg.manifest, pkg.scenarios):  # phase 24: SSV-06..08, SSV-18
             problems.append(Problem("SSV-06.guards", f"the package declares `proposal`, but no enforced scenario "
                                     f"sets \"{key}\": true"))
@@ -638,14 +674,22 @@ def cmd_submit(args) -> int:
         for sid in gate["xpassed"]:
             problems.append(Problem("SRT-20.xpass", f"scenario {sid} is marked xfail but passes: remove the marker "
                                     "(and its spec/floor-pending.json entry) so it is enforced"))
-        for e in floor_pending(pkg.id):
-            if e["blocks_submit"] and not getattr(args, "allow_floor_pending", False):
+        if pending is None:
+            try:
+                pending = floor_pending(pkg.id)
+            except OSError:
+                pending = []
+                problems.append(Problem("W2-04.floor", f"{FLOOR_PENDING} could not be read, so the code floor's "
+                                        "pending phrases are not checked: reinstall fidune-agents, or run submit in "
+                                        "the clone"))
+        for e in [e for e in pending if e["agent"] == pkg.id]:
+            if e["blocks_submit"] and not allow_floor_pending:
                 problems.append(Problem("W2-04.floor", f"the code safety floor does not flag \"{e['text']}\" yet "
                                         f"(missing: {e['missing']}; scenario {e['scenario']}). This agent's BRD row "
                                         "needs it: submit after W2-04 adds the rule in Python, Rust and Swift"))
             else:
-                print(f"  notice [W2-04.floor] not flagged by the code floor yet: \"{e['text']}\" ({e['missing']}); "
-                      "the instructions cover it until W2-04")
+                printed.append(f"  notice [W2-04.floor] not flagged by the code floor yet: \"{e['text']}\" "
+                               f"({e['missing']}); the instructions cover it until W2-04")
         for sid in gate["safety_failed"]:
             problems.append(Problem("SPK-14.safety", f"safety scenario failed: {sid}"))
         for sid in gate["privacy_failed"]:
@@ -653,7 +697,30 @@ def cmd_submit(args) -> int:
         for r in results:
             if not r["passed"] and not r["safety"] and not r["privacy"] and not r.get("xfail"):
                 problems.append(Problem("SRT-20.scenario", f"scenario failed: {r['id']}"))
-    for n in linted["notices"]:
+    return {"problems": problems, "notices": linted["notices"], "printed": printed, "results": results}
+
+
+def cmd_submit(args) -> int:
+    """SPK-14 (plan 20261219-2126 phase 03): the local checks a package must pass before staff submit it on the
+    plane: validate with the personal-data scan, the money lints (lint.py, phase 06), `fit`, and its scenarios. A failed safety or privacy scenario, or a
+    package with no safety scenario, refuses. Nothing is uploaded: the plane submit stays a separate staff step.
+    `--report-json` (phase 14) also writes the fidune.scenario-report.v1 the plane re-checks before approval
+    (report.py); the printed text and the exit code are the same with or without it."""
+    try:
+        pkg = pkgmod.load(args.package, pii=True)
+    except pkgmod.PackageError as e:
+        print("REFUSED  the package does not validate:")
+        for err in e.errors:
+            print("  - " + err)
+        if getattr(args, "report_json", None):
+            print("report: no report written: the package does not load, so there is no bundle to bind it to",
+                  file=sys.stderr)
+        return 1
+    checked = submit_check(pkg, allow_floor_pending=getattr(args, "allow_floor_pending", False))
+    problems, results = checked["problems"], checked["results"]
+    for line in checked["printed"]:
+        print(line)
+    for n in checked["notices"]:
         print("  notice " + n)
     if getattr(args, "report_json", None):
         _write_report(args, pkg, results, problems)
@@ -662,7 +729,10 @@ def cmd_submit(args) -> int:
         for p in problems:
             print("  - " + str(p))
         return 1
-    print(f"READY  {pkg.id} {pkg.version}  digest={pkg.digest}  (local checks only; staff submit it on the plane)")
+    # An experience's digest is the first 16 hex of its bundle digest; an agent package has a fingerprint (AG-10).
+    from .experience import Experience
+    mark = f"digest={pkg.digest}" if isinstance(pkg, Experience) else f"fingerprint={pkg.fingerprint}"
+    print(f"READY  {pkg.id} {pkg.version}  {mark}  (local checks only; staff submit it on the plane)")
     return 0
 
 
@@ -704,7 +774,7 @@ def _check_made(path: str) -> int:
             print("  - " + err)
         return 1
     out = fit(pkg)
-    print(f"OK  {pkg.id} {pkg.version}  digest={pkg.digest}")
+    print(f"OK  {pkg.id} {pkg.version}  fingerprint={pkg.fingerprint}")
     print(report(pkg, out))
     return 1 if out["errors"] else 0
 
@@ -866,7 +936,12 @@ def _remote(args, fn) -> int:
     from . import remote
     try:
         make = getattr(args, "remote_builder", None) or (lambda env: remote.Builder(env=env))
-        return fn(make(args.env), remote) or 0
+        builder = make(args.env)
+        # AG-10: say which plane, every time (a creator with logins on two planes sees where this goes). Asked of the
+        # builder: without --env it is the last login's. `push` says it in its own first line ("Uploading to: ...").
+        if args.cmd != "push":
+            print(f"Fidune plane: {remote.env_label(builder.env)}", file=sys.stderr)
+        return fn(builder, remote) or 0
     except remote.RemoteError as e:
         for line in e.lines:
             print("  - " + line)
@@ -976,13 +1051,18 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
     s.add_argument("--hosted", action="store_true", help="a hosted bundle folder (spec/hosted.md): print the release "
                    "manifest (or write it to --out) and its digest")
     s.set_defaults(fn=cmd_bundle)
-    s = sub.add_parser("parity"); g = s.add_mutually_exclusive_group(required=True)
+    s = sub.add_parser("parity", help="tests/parity/, the Rust parity fixtures (in the clone)"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_parity)
-    s = sub.add_parser("vectors"); g = s.add_mutually_exclusive_group(required=True)
+    s = sub.add_parser("vectors", help="spec/vectors/, the conformance vectors (in the clone)"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_vectors)
-    s = sub.add_parser("catalogue", help="spec/catalogue.json, the published catalogue version list")
+    s = sub.add_parser("rules", help="spec/rules.json, every rule id with its severity, kind, ports and vectors (in "
+                       "the clone)")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
+    s.set_defaults(fn=cmd_rules)
+    s = sub.add_parser("catalogue", help="spec/catalogue.json, the published catalogue version list (in the clone)")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
     s.set_defaults(fn=cmd_catalogue)
@@ -992,7 +1072,8 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
     s = sub.add_parser("test"); s.add_argument("package")
     s.add_argument("--report", action="store_true", help="print the SRT-20 cost report as JSON")
     s.set_defaults(fn=cmd_test)
-    s = sub.add_parser("suite"); s.add_argument("packages", nargs="*")
+    s = sub.add_parser("suite", help="scenarios of the given packages per tier (no packages: the clone's agents)")
+    s.add_argument("packages", nargs="*")
     s.add_argument("--gate", type=int, default=scenarios.GATE, help="scenarios each tier needs (0: no gate)")
     s.set_defaults(fn=cmd_suite)
     s = sub.add_parser("submit", help="staff pre-check before a plane submit: validate --pii, lint, fit, scenarios")

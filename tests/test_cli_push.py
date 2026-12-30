@@ -24,8 +24,9 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:  # `python -m unittest tests.test_cli_push` from the repo root finds the fake door too
     sys.path.insert(0, str(HERE))
 
-from fidune_agents import cli, hosted, push_vectors, remote  # noqa: E402
-from fidune_agents.hosted_vectors import Rep, decode_files  # noqa: E402
+from fidune_agents import cli, hosted, remote  # noqa: E402
+from tools import push_vectors
+from tools.hosted_vectors import Rep, decode_files  # noqa: E402
 
 import fake_builder  # noqa: E402
 
@@ -181,7 +182,7 @@ class Login(World):
             remote.base_for("staging")  # not a pinned environment
         self.assertEqual(c.exception.code, 2)
         self.assertEqual(sorted(remote.ENVS), ["alpha", "dev"])
-        self.assertEqual(remote.DEFAULT_ENV, "dev")
+        self.assertEqual(remote.DEFAULT_ENV, "alpha")  # AG-10: the plane creators use (CREATORS.md)
         for bad in ("http://example.com:80/dev", "https://127.0.0.1:443/dev", "http://127.0.0.1.evil.example:8/dev",
                     "http://localhost:8787/dev", "http://127.0.0.1:0/dev", "http://127.0.0.1:99999", ""):
             with self.assertRaises(remote.RemoteError, msg=bad):
@@ -253,7 +254,25 @@ class Alpha(World):
         self.assertEqual(remote.base_for("alpha"), "https://jllwu3orx4.execute-api.us-east-1.amazonaws.com/alpha")
         b = remote.Builder(env="alpha", creds=remote.Credentials(self.cred_path))
         self.assertEqual((b.issuer, b.resource), (ALPHA_ISSUER, ALPHA_RESOURCE))
-        self.assertEqual(remote.Builder(creds=remote.Credentials(self.cred_path)).env, "dev", "default stays dev")
+        self.assertEqual(remote.Builder(creds=remote.Credentials(self.cred_path)).env, "alpha", "the default is alpha")
+
+    def test_every_command_says_which_plane_it_uses(self):
+        """AG-10: without --env and without a login a command goes to alpha, the plane CREATORS.md describes; after a
+        login on another plane it goes there. Each one says which, `push` in its own first line."""
+        def plane(env):
+            return f"Fidune plane: {remote.env_label(env)}\n"
+
+        for argv in (["drafts"], ["logout"]):
+            self.assertIn(plane("alpha"), self.cli(*argv)[2], argv)
+        self.assertIn(plane("dev"), self.cli("drafts", "--env", "dev")[2])
+        _, out, err = self.cli("push", str(GAME))
+        self.assertTrue(out.startswith("Uploading to: alpha (test)\n"), out)
+        self.assertNotIn("Fidune plane", err, "push says it once")
+        code, out, err = self.cli("login")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn(plane("alpha"), err)
+        self.login()  # on `local`: now the last login
+        self.assertIn(plane("local"), World.cli(self, "drafts")[2])
 
     def test_login_then_push_reach_only_the_alpha_door(self):
         code, out, err = self.cli("login", "--env", "alpha")

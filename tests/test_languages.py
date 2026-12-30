@@ -13,8 +13,9 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from fidune_agents import cli, package, schema_rev6_vectors, schema_vectors
+from fidune_agents import cli, package
 from fidune_agents.card import card_to_manifest
+from tools import schema_rev6_vectors, schema_vectors
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"

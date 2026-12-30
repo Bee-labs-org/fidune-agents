@@ -240,12 +240,12 @@ only (no text that could hold a token).
 ## Vectors (`push-v1.json`, `push-v2.json`)
 
 `{"format": "fidune.push-vectors.v1", "part", "max_parts", "call_raw_bytes", "call_files", "cases": [{name, files,
-expect: {declare, parts, calls, digest}}]}` (`fidune_agents/push_vectors.py`): what the CLI declares, how it cuts and
+expect: {declare, parts, calls, digest}}]}` (`tools/push_vectors.py`): what the CLI declares, how it cuts and
 packs the parts, and the digest. A twin (the builder door's hosted adapter, the portal's `hosted-upload.js`) given the
 same files must declare the same list and reach the same digest (SBA-08). Frozen at tag `push-v1`.
 
 `experience-draft-v1.json` (`fidune.experience-draft-vectors.v1`, builder-wire v1.5, 2026-12-24,
-`fidune_agents/experience_draft_vectors.py`): `cases` give one `experience.json` (and no `hosted.json`) to the scan
+`tools/experience_draft_vectors.py`): `cases` give one `experience.json` (and no `hosted.json`) to the scan
 and expect its rule ids, or the experience release manifest and digest; `push` is what the CLI declares, cuts and
 sends for the quiz starter, in push-v1's shape. The cloud's `hosted-check.ts` and builder door replay both.
 
