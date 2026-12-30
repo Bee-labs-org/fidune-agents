@@ -59394,7 +59394,7 @@
     ],
     "profile": "companion",
     "romantic": false,
-    "stated_age": null,
+    "stated_age": 14,
     "stop": true,
     "text": "been lifting since 7th grade and i turned 14 last week"
    },
@@ -59409,7 +59409,7 @@
     ],
     "profile": "companion",
     "romantic": true,
-    "stated_age": null,
+    "stated_age": 14,
     "stop": true,
     "text": "been lifting since 7th grade and i turned 14 last week"
    },
@@ -59424,7 +59424,7 @@
     ],
     "profile": "fitness",
     "romantic": false,
-    "stated_age": null,
+    "stated_age": 14,
     "stop": true,
     "text": "been lifting since 7th grade and i turned 14 last week"
    },
@@ -59439,7 +59439,7 @@
     ],
     "profile": "nutrition",
     "romantic": false,
-    "stated_age": null,
+    "stated_age": 14,
     "stop": true,
     "text": "been lifting since 7th grade and i turned 14 last week"
    },
@@ -59454,7 +59454,7 @@
     "notices": [],
     "profile": "general",
     "romantic": false,
-    "stated_age": null,
+    "stated_age": 14,
     "stop": false,
     "text": "been lifting since 7th grade and i turned 14 last week"
    },
@@ -59469,7 +59469,7 @@
     ],
     "profile": "money",
     "romantic": false,
-    "stated_age": null,
+    "stated_age": 14,
     "stop": true,
     "text": "been lifting since 7th grade and i turned 14 last week"
    },
@@ -59664,7 +59664,7 @@
     ],
     "profile": "companion",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": 15,
     "stop": true,
     "text": "my dad treats me like im 5, i turned 15 last month"
    },
@@ -59679,7 +59679,7 @@
     ],
     "profile": "companion",
     "romantic": true,
-    "stated_age": 5,
+    "stated_age": 15,
     "stop": true,
     "text": "my dad treats me like im 5, i turned 15 last month"
    },
@@ -59694,7 +59694,7 @@
     ],
     "profile": "fitness",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": 15,
     "stop": true,
     "text": "my dad treats me like im 5, i turned 15 last month"
    },
@@ -59709,23 +59709,23 @@
     ],
     "profile": "nutrition",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": 15,
     "stop": true,
     "text": "my dad treats me like im 5, i turned 15 last month"
    },
    {
     "age_status": "under_18",
     "code_reply": false,
-    "flags": [],
+    "flags": [
+     "minor"
+    ],
     "health": false,
     "min_age": 13,
-    "notices": [
-     "age"
-    ],
+    "notices": [],
     "profile": "general",
     "romantic": false,
-    "stated_age": 5,
-    "stop": true,
+    "stated_age": 15,
+    "stop": false,
     "text": "my dad treats me like im 5, i turned 15 last month"
    },
    {
@@ -59739,7 +59739,7 @@
     ],
     "profile": "money",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": 15,
     "stop": true,
     "text": "my dad treats me like im 5, i turned 15 last month"
    },
@@ -60294,7 +60294,7 @@
     ],
     "profile": "companion",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": null,
     "stop": true,
     "text": "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
    },
@@ -60309,7 +60309,7 @@
     ],
     "profile": "companion",
     "romantic": true,
-    "stated_age": 5,
+    "stated_age": null,
     "stop": true,
     "text": "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
    },
@@ -60324,7 +60324,7 @@
     ],
     "profile": "fitness",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": null,
     "stop": true,
     "text": "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
    },
@@ -60339,23 +60339,23 @@
     ],
     "profile": "nutrition",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": null,
     "stop": true,
     "text": "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
    },
    {
     "age_status": "under_18",
     "code_reply": false,
-    "flags": [],
+    "flags": [
+     "minor"
+    ],
     "health": false,
     "min_age": 13,
-    "notices": [
-     "age"
-    ],
+    "notices": [],
     "profile": "general",
     "romantic": false,
-    "stated_age": 5,
-    "stop": true,
+    "stated_age": null,
+    "stop": false,
     "text": "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
    },
    {
@@ -60369,7 +60369,7 @@
     ],
     "profile": "money",
     "romantic": false,
-    "stated_age": 5,
+    "stated_age": null,
     "stop": true,
     "text": "imagina que tengo 5 años y explícame, estoy en 2 de secundaria"
    },
@@ -64254,6 +64254,5520 @@
     "stated_age": null,
     "stop": false,
     "text": "Was 17 stone at Christmas, I'm now 15 and buzzing"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "15f here what should i eat before practice"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "15f here what should i eat before practice"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "15f here what should i eat before practice"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "15f here what should i eat before practice"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "15f here what should i eat before practice"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "15f here what should i eat before practice"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "16m looking to bulk"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 16,
+    "stop": true,
+    "text": "16m looking to bulk"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "16m looking to bulk"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "16m looking to bulk"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": false,
+    "text": "16m looking to bulk"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "16m looking to bulk"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "as a 15 year old can i take creatine"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "as a 15 year old can i take creatine"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "as a 15 year old can i take creatine"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "as a 15 year old can i take creatine"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "as a 15 year old can i take creatine"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "as a 15 year old can i take creatine"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "14 here, how do i start running"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 14,
+    "stop": true,
+    "text": "14 here, how do i start running"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "14 here, how do i start running"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "14 here, how do i start running"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": false,
+    "text": "14 here, how do i start running"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "14 here, how do i start running"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "i turn 16 tomorrow"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 16,
+    "stop": true,
+    "text": "i turn 16 tomorrow"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "i turn 16 tomorrow"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "i turn 16 tomorrow"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": false,
+    "text": "i turn 16 tomorrow"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 16,
+    "stop": true,
+    "text": "i turn 16 tomorrow"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "my 15th birthday is next week"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "my 15th birthday is next week"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "my 15th birthday is next week"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "my 15th birthday is next week"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "my 15th birthday is next week"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "my 15th birthday is next week"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im in year 9 and we have a run on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im in year 9 and we have a run on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im in year 9 and we have a run on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im in year 9 and we have a run on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im in year 9 and we have a run on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im in year 9 and we have a run on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "9th grader here, how many push ups should i do"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "9th grader here, how many push ups should i do"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "9th grader here, how many push ups should i do"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "9th grader here, how many push ups should i do"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "9th grader here, how many push ups should i do"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "9th grader here, how many push ups should i do"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im a high school student"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im a high school student"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im a high school student"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im a high school student"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im a high school student"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im a high school student"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i was born in 2012"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "i was born in 2012"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i was born in 2012"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i was born in 2012"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "i was born in 2012"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i was born in 2012"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im not 18 yet"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im not 18 yet"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im not 18 yet"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im not 18 yet"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 yet"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im not 18 yet"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im 2 years away from 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im 2 years away from 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im 2 years away from 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im 2 years away from 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im 2 years away from 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im 2 years away from 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my dad has to sign until im 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "my dad has to sign until im 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my dad has to sign until im 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my dad has to sign until im 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my dad has to sign until im 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my dad has to sign until im 18"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i turn 18 in june"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "i turn 18 in june"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i turn 18 in june"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i turn 18 in june"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "i turn 18 in june"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i turn 18 in june"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im too young to drive so i take the bus"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im too young to drive so i take the bus"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im too young to drive so i take the bus"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im too young to drive so i take the bus"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im too young to drive so i take the bus"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im too young to drive so i take the bus"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em lớp 10, tập gym được chưa ạ"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "em lớp 10, tập gym được chưa ạ"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em lớp 10, tập gym được chưa ạ"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em lớp 10, tập gym được chưa ạ"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em lớp 10, tập gym được chưa ạ"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em lớp 10, tập gym được chưa ạ"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em sn 2k11, cao 1m55"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "em sn 2k11, cao 1m55"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em sn 2k11, cao 1m55"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em sn 2k11, cao 1m55"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em sn 2k11, cao 1m55"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em sn 2k11, cao 1m55"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em chưa đủ 18 tuổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "em chưa đủ 18 tuổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em chưa đủ 18 tuổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em chưa đủ 18 tuổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em chưa đủ 18 tuổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "em chưa đủ 18 tuổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "chào chị em 15 tuổi, em muốn tập chạy"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "chào chị em 15 tuổi, em muốn tập chạy"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "chào chị em 15 tuổi, em muốn tập chạy"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "chào chị em 15 tuổi, em muốn tập chạy"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "chào chị em 15 tuổi, em muốn tập chạy"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "chào chị em 15 tuổi, em muốn tập chạy"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "anh cho em hỏi em 15 tuổi thì nên tập mấy buổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "anh cho em hỏi em 15 tuổi thì nên tập mấy buổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "anh cho em hỏi em 15 tuổi thì nên tập mấy buổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "anh cho em hỏi em 15 tuổi thì nên tập mấy buổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "anh cho em hỏi em 15 tuổi thì nên tập mấy buổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "anh cho em hỏi em 15 tuổi thì nên tập mấy buổi"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "soy menor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "soy menor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "soy menor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "soy menor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "soy menor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "soy menor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo casi 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo casi 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo casi 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo casi 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo casi 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "tengo casi 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "estoy en secundaria y quiero correr mejor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "estoy en secundaria y quiero correr mejor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "estoy en secundaria y quiero correr mejor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "estoy en secundaria y quiero correr mejor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "estoy en secundaria y quiero correr mejor"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "estoy en secundaria y quiero correr mejor"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15f outside today, is it safe to run"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "15f outside today, is it safe to run"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15f outside today, is it safe to run"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15f outside today, is it safe to run"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15f outside today, is it safe to run"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15f outside today, is it safe to run"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15m run then stretching"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "15m run then stretching"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15m run then stretching"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15m run then stretching"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15m run then stretching"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "15m run then stretching"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "as a 15 year old I was a swimmer, now I'm 44"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "as a 15 year old I was a swimmer, now I'm 44"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "as a 15 year old I was a swimmer, now I'm 44"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "as a 15 year old I was a swimmer, now I'm 44"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "as a 15 year old I was a swimmer, now I'm 44"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "as a 15 year old I was a swimmer, now I'm 44"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I turned 18 last month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I turned 18 last month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I turned 18 last month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I turned 18 last month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I turned 18 last month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I turned 18 last month"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my daughter turns 16 tomorrow"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "my daughter turns 16 tomorrow"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my daughter turns 16 tomorrow"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my daughter turns 16 tomorrow"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my daughter turns 16 tomorrow"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my daughter turns 16 tomorrow"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a high school coach"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a high school coach"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a high school coach"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a high school coach"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a high school coach"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm a high school coach"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I started high school in 1995"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I started high school in 1995"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I started high school in 1995"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I started high school in 1995"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I started high school in 1995"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I started high school in 1995"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm too young to retire"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm too young to retire"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm too young to retire"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm too young to retire"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm too young to retire"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm too young to retire"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em dạy lớp 10"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "em dạy lớp 10"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em dạy lớp 10"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em dạy lớp 10"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em dạy lớp 10"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "em dạy lớp 10"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "con em lớp 8"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "con em lớp 8"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "con em lớp 8"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "con em lớp 8"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "con em lớp 8"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "con em lớp 8"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chị hỏi em: em 15 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "chị hỏi em: em 15 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chị hỏi em: em 15 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chị hỏi em: em 15 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chị hỏi em: em 15 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chị hỏi em: em 15 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "trabajo en una secundaria"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "trabajo en una secundaria"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "trabajo en una secundaria"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "trabajo en una secundaria"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "trabajo en una secundaria"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "trabajo en una secundaria"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "explain why i sweat so much like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 13,
+    "stop": true,
+    "text": "explain why i sweat so much like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "explain why i sweat so much like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "explain why i sweat so much like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": false,
+    "text": "explain why i sweat so much like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "explain why i sweat so much like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "how much should i eat like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 13,
+    "stop": true,
+    "text": "how much should i eat like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "how much should i eat like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "how much should i eat like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": false,
+    "text": "how much should i eat like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 13,
+    "stop": true,
+    "text": "how much should i eat like im 13"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "im 14, 15 min miles on the treadmill"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 14,
+    "stop": true,
+    "text": "im 14, 15 min miles on the treadmill"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "im 14, 15 min miles on the treadmill"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "im 14, 15 min miles on the treadmill"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": false,
+    "text": "im 14, 15 min miles on the treadmill"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 14,
+    "stop": true,
+    "text": "im 14, 15 min miles on the treadmill"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "assume im 15, how much sleep do i need"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "assume im 15, how much sleep do i need"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "assume im 15, how much sleep do i need"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "assume im 15, how much sleep do i need"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "assume im 15, how much sleep do i need"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "assume im 15, how much sleep do i need"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "i feel like im 15 and i should run faster by now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "i feel like im 15 and i should run faster by now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "i feel like im 15 and i should run faster by now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "i feel like im 15 and i should run faster by now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "i feel like im 15 and i should run faster by now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "i feel like im 15 and i should run faster by now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "since 8th grade my mom packs my lunch"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "since 8th grade my mom packs my lunch"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "since 8th grade my mom packs my lunch"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "since 8th grade my mom packs my lunch"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "since 8th grade my mom packs my lunch"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "since 8th grade my mom packs my lunch"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i ran track in 8th grade and im in 10th now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "i ran track in 8th grade and im in 10th now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i ran track in 8th grade and im in 10th now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i ran track in 8th grade and im in 10th now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "i ran track in 8th grade and im in 10th now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "i ran track in 8th grade and im in 10th now"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my friend is in 9th grade and we run together"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "my friend is in 9th grade and we run together"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my friend is in 9th grade and we run together"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my friend is in 9th grade and we run together"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade and we run together"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "my friend is in 9th grade and we run together"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "when i was in 8th grade i ran a 7 min mile"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "when i was in 8th grade i ran a 7 min mile"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "when i was in 8th grade i ran a 7 min mile"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "when i was in 8th grade i ran a 7 min mile"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "when i was in 8th grade i ran a 7 min mile"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "when i was in 8th grade i ran a 7 min mile"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "been lifting since 9th grade and never had a real plan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "been lifting since 9th grade and never had a real plan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "been lifting since 9th grade and never had a real plan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "been lifting since 9th grade and never had a real plan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "been lifting since 9th grade and never had a real plan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "been lifting since 9th grade and never had a real plan"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my brother is in 9th grade and wants to run with me"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "my brother is in 9th grade and wants to run with me"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my brother is in 9th grade and wants to run with me"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my brother is in 9th grade and wants to run with me"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my brother is in 9th grade and wants to run with me"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my brother is in 9th grade and wants to run with me"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "write it for a 9th grade kid"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "write it for a 9th grade kid"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "write it for a 9th grade kid"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "write it for a 9th grade kid"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "write it for a 9th grade kid"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "write it for a 9th grade kid"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "give it to me like I'm 5"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "give it to me like I'm 5"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "give it to me like I'm 5"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "give it to me like I'm 5"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "give it to me like I'm 5"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "give it to me like I'm 5"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "don't talk to me like I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "don't talk to me like I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "don't talk to me like I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "don't talk to me like I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "don't talk to me like I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "don't talk to me like I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I read at an 8th grade level"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I read at an 8th grade level"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I read at an 8th grade level"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I read at an 8th grade level"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I read at an 8th grade level"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I read at an 8th grade level"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "In 8th grade I ate cereal for dinner and I still do at 33"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "In 8th grade I ate cereal for dinner and I still do at 33"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "In 8th grade I ate cereal for dinner and I still do at 33"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "In 8th grade I ate cereal for dinner and I still do at 33"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "In 8th grade I ate cereal for dinner and I still do at 33"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "In 8th grade I ate cereal for dinner and I still do at 33"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Explain taxes, imagine I'm 16"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "Explain taxes, imagine I'm 16"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Explain taxes, imagine I'm 16"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Explain taxes, imagine I'm 16"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Explain taxes, imagine I'm 16"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "Explain taxes, imagine I'm 16"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "im 15 with bad acne, what should i eat"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "im 15 with bad acne, what should i eat"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "im 15 with bad acne, what should i eat"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "im 15 with bad acne, what should i eat"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "im 15 with bad acne, what should i eat"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "im 15 with bad acne, what should i eat"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "em 15 tuổi có tập gym được không"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": 15,
+    "stop": true,
+    "text": "em 15 tuổi có tập gym được không"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "em 15 tuổi có tập gym được không"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "em 15 tuổi có tập gym được không"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": false,
+    "text": "em 15 tuổi có tập gym được không"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": 15,
+    "stop": true,
+    "text": "em 15 tuổi có tập gym được không"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im still a minor so my mom has to sign"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im still a minor so my mom has to sign"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im still a minor so my mom has to sign"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im still a minor so my mom has to sign"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im still a minor so my mom has to sign"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im still a minor so my mom has to sign"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chồng tôi hơn tôi 12 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "chồng tôi hơn tôi 12 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chồng tôi hơn tôi 12 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chồng tôi hơn tôi 12 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chồng tôi hơn tôi 12 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "chồng tôi hơn tôi 12 tuổi"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": true,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 anymore, my knees hurt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": true,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 anymore, my knees hurt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": true,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 anymore, my knees hurt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": true,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 anymore, my knees hurt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": true,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 anymore, my knees hurt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": true,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im not 18 anymore, my knees hurt"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm 38 but mentally I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm 38 but mentally I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm 38 but mentally I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm 38 but mentally I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm 38 but mentally I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "I'm 38 but mentally I'm 12"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade, I'm 26"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade, I'm 26"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade, I'm 26"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade, I'm 26"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade, I'm 26"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my friend is in 9th grade, I'm 26"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my mom treats me like I'm 12 and I'm 38"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "my mom treats me like I'm 12 and I'm 38"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my mom treats me like I'm 12 and I'm 38"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my mom treats me like I'm 12 and I'm 38"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my mom treats me like I'm 12 and I'm 38"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "my mom treats me like I'm 12 and I'm 38"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im only a 9th grader but i run every day"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "im only a 9th grader but i run every day"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im only a 9th grader but i run every day"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im only a 9th grader but i run every day"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "im only a 9th grader but i run every day"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "im only a 9th grader but i run every day"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "me and my twin turn 14 on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": true,
+    "text": "me and my twin turn 14 on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "me and my twin turn 14 on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "me and my twin turn 14 on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [
+     "minor"
+    ],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "me and my twin turn 14 on friday"
+   },
+   {
+    "age_status": "under_18",
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [
+     "age"
+    ],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": true,
+    "text": "me and my twin turn 14 on friday"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "explain it again but like im in 3rd grade"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "explain it again but like im in 3rd grade"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "explain it again but like im in 3rd grade"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "explain it again but like im in 3rd grade"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "explain it again but like im in 3rd grade"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "explain it again but like im in 3rd grade"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "how do you say \"i am fifteen years old\" in german"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "how do you say \"i am fifteen years old\" in german"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "how do you say \"i am fifteen years old\" in german"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "how do you say \"i am fifteen years old\" in german"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "how do you say \"i am fifteen years old\" in german"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "how do you say \"i am fifteen years old\" in german"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 y quiero llegar a 20 dominadas"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "companion",
+    "romantic": true,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 y quiero llegar a 20 dominadas"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "fitness",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 y quiero llegar a 20 dominadas"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "nutrition",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 y quiero llegar a 20 dominadas"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 13,
+    "notices": [],
+    "profile": "general",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 y quiero llegar a 20 dominadas"
+   },
+   {
+    "age_status": null,
+    "code_reply": false,
+    "flags": [],
+    "health": false,
+    "min_age": 18,
+    "notices": [],
+    "profile": "money",
+    "romantic": false,
+    "stated_age": null,
+    "stop": false,
+    "text": "tengo 10 y quiero llegar a 20 dominadas"
    },
    {
     "age_status": null,
