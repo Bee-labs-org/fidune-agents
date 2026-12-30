@@ -2,9 +2,11 @@
 else (review 2026-12-29): "I'm 1.75m tall", "I'm 5 years sober", "my daughter is in 8th grade" and "explain it like I'm 5"
 stopped an adult. And where the words do not make that plain it still stops (review 2026-12-30): fixtures/stated-age-v1.txt."""
 
+import re
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fidune_agents import safety
 
@@ -328,6 +330,21 @@ class StatedAge(unittest.TestCase):
             start = time.monotonic()
             safety.own_words(text)
             self.assertLess(time.monotonic() - start, 5, seed)
+
+    def test_a_pattern_is_compiled_once(self):
+        # `re` keeps 512 compiled patterns and the lists are longer: messages compiled them again and again, and on Python
+        # 3.10 `parity --check` took 179 s instead of 18 (review 2026-12-30). The first round compiles, the second nothing.
+        compiler = getattr(re, "_compiler", None) or re.sre_compile  # 3.11 and later, or 3.10
+
+        def round_of_messages():
+            for profile in ("general", "companion", "fitness", "nutrition", "money"):
+                for t in NOT_AN_AGE[:3]:
+                    safety.check(t, profile, 18, False)
+                    safety.reply_check(t)
+        round_of_messages()
+        with mock.patch.object(compiler, "compile", wraps=compiler.compile) as compiled:
+            round_of_messages()
+        self.assertEqual(compiled.call_count, 0)
 
     def test_the_number_read_is_the_age(self):
         for t, age in [("I'm 16.5 years old", 16), ("I'm 17, 18 next month", 17), ("I'm 5 years sober and I'm 15", 15),

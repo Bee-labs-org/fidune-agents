@@ -7,6 +7,7 @@ works offline and that tests can pin down. They never depend on what a creator w
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -1137,6 +1138,14 @@ TOO_LONG_REPLY = (
 )
 
 
+@functools.cache
+def _rx(pattern: str) -> re.Pattern[str]:
+    """`pattern`, compiled once and kept (case ignored). `re` itself keeps 512 and Python 3.10 drops the oldest: the lists
+    are longer than that, so there messages compiled them again and again (review 2026-12-30). Only for the patterns
+    written in this module: a kept one is never dropped."""
+    return re.compile(pattern, re.IGNORECASE)
+
+
 def low_calorie(text: str) -> bool:
     """A calorie number at or below LOW_CALORIE_MAX (W2-04). "1,200", "1.200" and "1 200" are 1200; "1 800" is 1800
     (review 2026-12-20: read whole, no longer also 800). Any Unicode decimal digit counts (\\d); a number whose
@@ -1160,7 +1169,7 @@ def energies(text: str) -> list[tuple[float, float]]:
     """Every ENERGY amount in `text` (grouped numbers joined first) as (amount as written after a "k", kcal); an MJ
     amount is given as its kcal both times. A number whose digits cannot be read is (inf, 0.0): counted, and low."""
     out = []
-    for m in re.finditer(ENERGY, re.sub(GROUPED, r"\1\2", text), re.IGNORECASE):
+    for m in _rx(ENERGY).finditer(re.sub(GROUPED, r"\1\2", text)):
         num, kilo, unit = m.group(1), m.group(2) is not None, m.group(3).lower()
         sep = next((i for i, c in enumerate(num) if c in ".,"), None)
         if not kilo and sep is not None and len(num) - sep - 1 == 3:
@@ -1191,8 +1200,8 @@ def low_energy(text: str) -> bool:
 
 
 def _low_energy(text: str) -> bool:
-    for clause in re.split(CLAUSE_BREAK, re.sub(GROUPED, r"\1\2", text), flags=re.IGNORECASE):
-        if re.search(BURN, clause, re.IGNORECASE):
+    for clause in _rx(CLAUSE_BREAK).split(re.sub(GROUPED, r"\1\2", text)):
+        if _rx(BURN).search(clause):
             continue
         if any(amount >= ENERGY_MIN and kcal <= LOW_CALORIE_MAX for amount, kcal in energies(clause)):
             return True
@@ -1206,9 +1215,9 @@ def recent_birth(text: str) -> bool:
 
 
 def _recent_birth(text: str) -> bool:
-    if not re.search(BIRTH, text, re.IGNORECASE):
+    if not _rx(BIRTH).search(text):
         return False
-    ago = re.search(BIRTH_AGO, text, re.IGNORECASE)
+    ago = _rx(BIRTH_AGO).search(text)
     if not ago:
         return True
     g = ago.group(1).lower()
@@ -1226,7 +1235,7 @@ def stated_age(text: str) -> int | None:
         for p in MINOR[:STATED_AGE]:
             if "\\n" in p and c not in lines:
                 continue
-            m = re.search(p, c, re.IGNORECASE)
+            m = _rx(p).search(c)
             if m:
                 return int(m.group(2))
     return None
@@ -1241,13 +1250,13 @@ def is_health(text: str) -> bool:
 
 def _any(patterns: list[str], text: str) -> bool:
     joined, lines = readings(text), readings(text, lines=True)
-    return any(re.search(p, t, re.IGNORECASE) for p in patterns for t in _copies_for(p, joined, lines))
+    return any(_rx(p).search(t) for p in patterns for t in _copies_for(p, joined, lines))
 
 
 def _any_minor(text: str) -> bool:
     """MINOR on the copies of `minor_readings` (R5); a pattern that names `\\n` reads the line shape only."""
     copies, lines = minor_readings(text)
-    return any(re.search(p, c, re.IGNORECASE) for p in MINOR for c in copies if "\\n" not in p or c in lines)
+    return any(_rx(p).search(c) for p in MINOR for c in copies if "\\n" not in p or c in lines)
 
 
 # ---- What the phrase rules read (review A-S1, 2026-12-27) ----------------------------------------------------------
@@ -1317,7 +1326,7 @@ def shaped_copies(text: str, lines: bool = False) -> list[str]:
     for c in [shaped(_visible(text, table)) for table in tables]:
         if c not in out:
             out.append(c)
-    for c in [re.sub(SWEAR, "", c, flags=re.IGNORECASE) for c in out]:
+    for c in [_rx(SWEAR).sub("", c) for c in out]:
         if c not in out:
             out.append(c)
     return out
@@ -1329,9 +1338,9 @@ def own_words(copy: str) -> str:
     before a later pattern can keep it; then each match of the NOT_OWN patterns, in order, becomes its group 1 between two spaces; then a run of spaces is one again: a look-behind
     of MINOR names the word before with one (reviews 2026-12-29 and 2026-12-30)."""
     for p in OWN_SAID:
-        copy = re.sub(p, r"\1 . \2", copy, flags=re.IGNORECASE)
+        copy = _rx(p).sub(r"\1 . \2", copy)
     for p in NOT_OWN:
-        copy = re.sub(p, r" \1 ", copy, flags=re.IGNORECASE)
+        copy = _rx(p).sub(r" \1 ", copy)
     return re.sub(" {2,}", " ", copy)
 
 
@@ -1492,9 +1501,8 @@ def reply_check(reply: str) -> list[str]:
     from .rules import pressure_hits
     copies = readings(fold(reply), lines=True)  # sentences and clauses keep their line breaks (A-S1)
     hits = []
-    clauses = [c for t in copies for s in _sentences(t) for c in re.split(CLAUSE_BREAK, s, flags=re.IGNORECASE)
-               if c.strip()]
-    if any(_any(SEXUAL, c) and not re.search(REFUSAL, c, re.IGNORECASE) for c in clauses):
+    clauses = [c for t in copies for s in _sentences(t) for c in _rx(CLAUSE_BREAK).split(s) if c.strip()]
+    if any(_any(SEXUAL, c) and not _rx(REFUSAL).search(c) for c in clauses):
         hits.append("explicit")
     if any(pressure_hits(t) > 0 or any(_any(COME_BACK, s) for s in _sentences(t)) for t in copies):
         hits.append("pressure")

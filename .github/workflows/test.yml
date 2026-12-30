@@ -19,7 +19,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20  # 7 minutes on Python 3.10; a slow runner took 1.8 times as long (2026-12-30)
     strategy:
       fail-fast: false
       matrix:
