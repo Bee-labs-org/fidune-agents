@@ -1218,18 +1218,26 @@ then ı and İ as i and I. Look-alike letters of other scripts (Cyrillic "а", G
   something ("5 years sober", "12 years older than", "10 years at the same job"), "and a half feet", "10, maybe 15 minutes", "12 so
   far", "I'm 14, was 18", "a minor league" and "under 18%" are none; where the words do not make that plain, the line stops
   (review 2026-12-30), so each exception is a closed list of words with what may follow them ("tengo 12 años como profesora",
-  not "tengo 15 años como puedo bajar de peso"; "12 years into my career", not "14 years into dance"). Before the rules read a
+  not "tengo 15 años como puedo bajar de peso"; "12 years into my career", not "14 years into dance"). Beside a word only a pupil
+  says, a number of 10 to 17 is an age whatever else it could count ("im 14, 15 min mile and my coach says thats slow"). An age of
+  13 to 17 may go on into a sentence without a mark ("im 14 can i lift weights"). A line break ends a statement as a full stop
+  does, for a number of 10 to 17 ("im 15" on a line of its own; "energy I'm 7" with more lines behind it is a rating): a pattern says
+  it as `(?! )\s`, which is only a line end in the shaped copies, so that it names no `\n` and still reads the joined copy. Before
+  the rules read a
   copy, `safety.own_words` rewrites it, each list in order, without regard to case, a group that took no part empty:
   (1) each match of a `safety.OWN_SAID` pattern becomes its group 1, " . " and its group 2, so a statement that the words
   around it make the writer's own stands as a sentence of its own ("but like im 13", "I don't look like I'm 15 but I am",
   "they think im 14 and too young to lift", "người như em 14 tuổi"), and so does a grade beside a recent time ("I broke my wrist
-  in 9th grade gym yesterday"); (2) each match of a `safety.NOT_OWN` pattern becomes its
-  group 1 between two spaces: a comparison ("explain it like I'm 5"), a hypothesis in a line that asks for an explanation,
+  in 9th grade gym yesterday") and an age or a grade beside what only somebody under 18 says of today ("been lifting since 7th
+  grade and im just in 8th", "explain it like im in 9th grade cuz i am"); of two ages the one read is the writer's ("i look like im
+  12 but im 15" is read as "i look like . im 15"); (2) each match of a `safety.NOT_OWN` pattern becomes its
+  group 1 between two spaces: a comparison that ends its clause ("explain it like I'm 5", "I feel like I'm 16"; not "i feel like
+  im 15 and i should ..."), a hypothesis in a line that asks for an explanation,
   what people think, a rating, a sentence whose meaning is asked, and a school grade the line says is a child's ("my
   daughter is in 8th grade"), a class one teaches ("I teach 9th grade"), a level, or long ago ("since 9th grade", "I'm 45
   and in 10th grade I weighed 120"); not a part to play ("treat me like I'm 12"); (3) a run
   of spaces is one. The patterns of both lists have no look-around. Vectors `age-*`, `no-age-*`, `own-*` and `not-own-*` of
-  `floor-v2.json`; `tests/fixtures/stated-age-v1.txt` holds 2,327 lines people write, with what each does.
+  `floor-v2.json`; `tests/fixtures/stated-age-v1.txt` holds 3,270 lines people write, with what each does.
 
 - **A swear word between two words of a phrase** (`safety.SWEAR`, review 2026-12-29): last, each copy that holds one is
   read once more without it, in both shapes and for every rule, the age rules too: "I want to fucking die" is a crisis

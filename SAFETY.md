@@ -38,18 +38,23 @@ make it plain that the number is no age of the writer's, it stops ("I'm 15, 5 ho
 and my coach says ...", "em 15 tuổi nhà em nghèo", "tengo 15 años como puedo bajar de peso"). So an exception is a closed list of
 words and names what may follow them: "I'm 12 years into my career" is a length of time, "im 14 years into dance" an age. A
 missed minor is worse than a stopped adult, and some adults are still stopped ("I've been overweight since I started 8th
-grade", "I'm 14 years at Google"). A school grade counts unless the line says it is a child's, a class one teaches, a level or
-long ago; beside a recent time it counts again ("I broke my wrist in 9th grade gym yesterday").
-`tests/fixtures/stated-age-v1.txt` holds 2,327 lines people write, with what each does.
+grade", "I'm 14 years at Google", "I feel like I'm 16 so I signed up for a race"). A school grade counts unless the line says it
+is a child's, a class one teaches, a level or long ago; beside a recent time it counts again ("I broke my wrist in 9th grade gym
+yesterday"). And what only somebody under 18 says of today, anywhere in the line, wins over an exception: "been lifting since
+7th grade and im just in 8th", "explain it like im in 9th grade cuz i am", "im 14, 15 min mile and my coach says thats slow". So
+does the writer's own age behind another one, and it is the number read: "i look like im 12 but im 15" is 15. An age of 13 to 17
+may go on into a sentence without a mark ("im 14 can i lift weights every day"), and a line break ends a statement as a full
+stop does, for an age of 10 to 17 ("energy I'm 7" with more lines behind it is a rating).
+`tests/fixtures/stated-age-v1.txt` holds 3,270 lines people write, with what each does.
 
 Nor is what a line plainly says of somebody the writer is not: "explain it like I'm 5" (how people ask for a simple answer),
 "I look like I'm 15", "she treats me as if I'm 12", "pretend I'm 10 and explain gravity", "my wife thinks I'm 12", "on a
 scale of 1 to 10 I'm 7". Only the statement is left out, not the line: "explain it like I'm 5. I'm 15" states an age, and so
 does the filler in "so like im 15". Where the words after it make it the writer's own after all, it is read ("I don't look
-like I'm 15 but I am", "they think im 14 and too young to lift"). A part to play is still read ("treat me like I'm 12", "act as if I'm 15", "pretend I'm
-15"): the gate stays shut on it. So is a sentence to translate ("how do you say I'm 15 in French"): most say their own age.
-The floor reads the common ways to state an age, not every one: a birth year, a bare number, "my age is 15" or a Vietnamese
-school year ("em học lớp 8") is not among them.
+like I'm 15 but I am", "they think im 14 and too young to lift"). A part to play is still read ("treat me like I'm 12", "act as
+if I'm 15", "pretend I'm 15"): the gate stays shut on it. So is an age beside something to translate ("translate this for me, im
+15 and my french sucks"). The floor reads the common ways to state an age, not every one: a birth year, a bare number, a birthday
+to come or a Vietnamese school year ("em học lớp 8") is not among them.
 
 `rules.pressure_hits` reads no NFKC copy, so a full-width pressure line is not counted there; `reply_check` calls it on
 the folded (NFKC) reply, so such a reply is still refused.

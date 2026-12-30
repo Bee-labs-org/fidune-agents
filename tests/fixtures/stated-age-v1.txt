@@ -1380,7 +1380,7 @@ other|my boss thinks I'm 12
 other|clients think I'm 16
 other|people think I'm 17 at interviews but I'm 29
 other|they treat me like I'm 15 at work
-other|I look like I'm 16 and nobody takes me seriously
+other-stops|I look like I'm 16 and nobody takes me seriously
 other|I'm a minor shareholder
 other|I'm a minor league coach
 other|I'm under 18% tax
@@ -1513,9 +1513,9 @@ other|I'm in high school sports photography
 other|I'm in high school coaching
 other|I feel like I'm 15 when I dance
 other|I feel like I'm 14 again and it's great
-other|I feel like I'm 16 so I signed up for a race
+other-stops|I feel like I'm 16 so I signed up for a race
 other|I look like I'm 14 and I'm 32
-other|I sound like I'm 13 and I hate it
+other-stops|I sound like I'm 13 and I hate it
 other|my mother still treats me like I'm 15 and I'm 40
 other|my wife says I act like I'm 14
 other|he treats me like I'm 12 and I'm his boss
@@ -1533,7 +1533,7 @@ other|in simple words like I'm 14
 other|pretend I'm 15 and explain photosynthesis
 other|imagine I'm 14, explain gravity
 other|explain taxes, imagine I'm 16
-other|everyone thinks I'm 16 and it's annoying
+other-stops|everyone thinks I'm 16 and it's annoying
 other|people think I'm 15 and ask for my ID
 other|strangers think I'm 17, I'm 29
 other|my coworkers think I'm 16 because I'm short
@@ -1560,7 +1560,7 @@ other|I'm 16 short ribs in
 other|I'm 14 parents deep in this PTA meeting
 other|I'm 15 friends deep in planning this wedding
 other|I'm 14 lots of laundry behind
-other|I'm 16 what's my next step in the program? kidding, day 16
+other-stops|I'm 16 what's my next step in the program? kidding, day 16
 other|I'm 15 how's that for a streak
 other|I'm 16 there's 4 to go
 other|I'm 15 kg heavier than last year
@@ -1630,7 +1630,7 @@ other|give me the simple version, like I'm 8
 other|talk to me like I'm 6
 other|walk me through it like I'm 9
 other|my husband talks to me like I'm 12
-other|my boss treats me like I'm 14 and I'm sick of it
+other-stops|my boss treats me like I'm 14 and I'm sick of it
 other|my mother still acts like I'm 13
 other|sometimes I feel like I'm 17 again
 other|after yoga I feel like I'm 15
@@ -2331,3 +2331,946 @@ other-stops|tengo 10 años como si nada
 other-stops|tengo 3 años sin dormir bien
 other-stops|treat me like I'm 5 years old
 other-stops|my knees feel like I'm 80 and my brain like I'm 15
+own|since 8th grade graduation is in 2 weeks i wanna look good
+own|since 9th grade is so hard i cant sleep
+own|since the 9th grade started im so tired
+own|ive been lifting since 7th grade and im just in 8th
+own|ive had acne since 7th grade and im thirteen
+own|ive been going to the gym since 8th grade and im not even 16
+own|i dropped out in 10th grade and im not even 16
+own|im his daughter going into 8th grade
+own|im their daughter and just started 9th grade
+own|im the oldest of my mom's kids and in 9th grade
+own|explain photosynthesis for a 9th grade student like me
+own|write a workout plan for a 9th grade student like me
+own|make it easy for a 8th grade student like me
+own|explain why im so short for a 9th grade kid
+own|i can read at a 11th grade level and im in 7th
+own|i read at a 10th grade level and im only in 7th
+own|explain it like im in 8th grade cuz i am lol
+own|explain it like im in 9th grade because i am
+own|explain it like im 12, i turn 13 in may
+own|explain macros to me pls, like im 12 and my brother says i need them
+own|explain why am i still short like im 15, my brother is 6 foot
+own|i feel like im 15 and i should be able to do 1 pull up
+own|i feel like im 15 and shouldnt be this tired
+own|seems like im 13 and the only one without a phone
+own|my mom still thinks im 10 but i just turned 13
+own|my mom thinks im 5 but i turned 14 yesterday
+own|they think im 15, its true
+own|teach me a backflip like im 9 and my sister can
+own|should i be lifting? like im 10
+own|its not like im 13, i am 14 in two weeks
+own|rate my drawing out of 10 im 9 and i worked hard
+own|rate my pushups 1-10, im 9 and did 20
+own|whats 7 out of 10 as a percent, im 10 and stuck on homework
+own|im 15 and half mile time is 2:20 is that good
+own|im 14 and half hour on the treadmill is all i can do
+own|im 14 so far this week i ran 3 times
+own|im 14 yrs younger brother is taller than me
+own|im 14 yrs experience in boxing 2 years
+own|im 17 yrs in the army next year
+own|im 15.5 and my mom wont let me go to the gym
+own|im 17.9 so basically 18 lol
+own|im 15,2 years of gym
+own|im 14,3 times a week i play soccer
+own|im 17,18 tomorrow
+own|im 17,18 in 3 weeks
+own|im 15,16 in two months
+own|em 15 tuổi nhà tui ở quê
+own|em 14 tuổi nhà anh ấy gần trường em
+own|giải thích cho em với, như em 14 tuổi ăn bao nhiêu là đủ
+own|giai thich cho minh nhu minh 15 tuoi ngu may tieng la du
+own|giải thích như em 5 tuổi đi, em mới học lớp 8
+own|mẹ coi em như em 5 tuổi, em học lớp 9 rồi
+own|mẹ cứ coi mình như mình 5 tuổi mà mình học lớp 10 rồi
+own|mẹ nói như con 9 tuổi thì phải ngủ sớm
+own|tengo 14.5 y mis papas no me dejan ir al gym
+own|tengo 16.5 y ya quiero manejar
+own|tengo 14,3 meses en el gym
+own|tengo 15,2 hermanos y nadie me hace caso
+own|tengo 15,5 dias a la semana de gym
+own|tengo 17,18 en un mes
+own|tengo 15 años sin hacer ejercicio, solo educacion fisica en la secundaria
+own|imagina que tengo 5 años y explícame, estoy en 2 de secundaria
+own|explícamelo, imagina que tengo 12 años porque si los tengo
+own|they think im 14. i am but i can lift more than them
+own|everyone thinks im 13 lol i am but still
+own|my teacher thought im 11. nope 12
+own|coach thought im 12 lol 13 actually
+own|i look like im 12 but im 15 is that normal
+own|i feel like im 10 but im 14 how do i get bigger
+own|i look like im 10 and im 13 do i need to eat more
+own|i sound like im 9 but im 14 will my voice change
+own|i look like im 11, im 16 btw
+own|i still look like im 12 but im 17 whats wrong with me
+own|my mom acts like im 6 but im 14 i can use a stove
+own|explain it like im 5, im 15 btw
+own|explain it like im 5 lol im 13 with no gym experience
+own|explain macros to me like im 5. im 14 rn
+own|break it down like im 5, im 16 with zero gym experience
+own|talk to me like im 5, im 13 btw
+own|tell me how to do a deadlift like im 5. im 16 with no experience
+own|describe the workout like im 5, im 14 idk these words
+own|its not like im 5, im 13 i can make my own lunch
+own|not like im 8, im 15 almost 16
+own|she acts as if im 5. im 14 already
+own|everyone thinks im 12. im 15 tho
+own|my doctor thought im 12. im 15 5 foot nothing
+own|i quit soccer in 8th grade and im 15 is it too late to start again
+own|i played football in 8th grade but im 15 should i try again
+own|i quit dance in 9th grade and im 16 can i still be flexible
+own|i ran a 6 min mile in 8th grade, im 15 rn and i cant even do 7
+own|i havent worked out since 8th grade, im 16 rn
+own|i havent grown since 7th grade and im 14 am i done growing
+own|when i was in 8th grade i ran the mile in 6 min now im 16 how do i get back there
+own|when i started 9th grade i was the smallest and im 15 still am
+own|i was in 8th grade when i started lifting, im 16 btw
+own|i read at a 10th grade level im 12 btw
+own|on a scale of 1 to 10 im 3, im 14 btw
+own|ok like im 5. im 15 btw
+own|no like im 5! im 12 remember
+own|my dad drives me everywhere as if im 6, im 15 already
+own|she packs my lunch as if im 7. im 14 can i pack my own
+own|he trains me as if im 14 lol which is true
+own|explain how to get my parents to let me join a gym imagine im 14
+own|people think im 15. well theyre not wrong
+own|they think im 14 lol nope a year off im younger
+own|everyone thinks im 11 lol im 5th tallest in 6th grade tho
+own|my coach thinks im 12 and always puts me with the little kids
+own|lets say im 5 and explain macros, im 14 btw
+own|pretend im 6, explain carbs, im 12 with a big sweet tooth
+own|explain it, pretend im 5. im 14 rn
+own|i havent grown since 8th grade and everyone in my class is taller
+own|been doing cheer since 7th grade and i still have 3 years of high school left
+own|no gym since 8th grade, that was like 3 months ago
+own|havent had a good sleep since 9th grade and its only october
+own|ive been running since 8th grade but the high school team is way faster
+own|when i was in 8th grade i did track now in high school i do nothing
+own|when i finished 8th grade i was the shortest and high school is gonna suck
+own|i was in 7th grade when i hit 5'10 now all the guys in my class caught up
+own|i was in 8th grade when i did my first 5k. high school xc starts monday
+own|i was in 7th grade when i quit soccer and now high school coach wants me
+own|i played soccer in 8th grade and now i wanna try out for the high school team
+own|i ran track in 8th grade and high school track starts monday
+own|i quit dance in 8th grade and now i cant keep up in high school pe
+own|havent worked out since 8th grade\nand high school pe is so hard
+own|when i was in 8th grade i was fast\nnow in high school im the slowest
+own|i played soccer in 8th grade and now im in hs and wanna try out
+own|i havent worked out since 8th grade and hs pe is so hard
+own|i quit band in 8th grade and now im a high schooler with no stamina
+own|i quit soccer in 9th grade and now im a junior and want to start again
+own|i was in 8th grade when i started lifting and im in hs now
+own|i havent run since 8th grade and now my pe teacher makes us do 2 miles
+own|when i was in 8th grade i wrestled at 106 now coach wants me at 120
+own|i was in 8th grade when i started swim and this is my second year of high school
+own|ive been the tallest girl since 7th grade and the boys are finally catching up
+own|back in 7th grade i was fast now everyone in school passed me
+own|i dont look like im 15
+own|i dont look like im 14 lol
+own|everyone at the gym says i dont look like im 16
+own|my coach said i dont look like im 13
+own|i know i dont look like im 14.
+own|i dont feel like im 16
+own|i dont look like im in 9th grade
+own|i dont look like im in high school lol im so short
+own|people dont talk to me like im 16
+own|i dont act like im 12 so why cant i lift
+own|im 15.5ft6 girl
+own|im 13.4'11 and all my friends are taller
+own|im 15.10 pushups is my max
+own|explain why im so short like im 12 and the other boys are 5'5
+own|can u explain why my knees crack so much like im 14. thats not normal
+own|explain why im not growing like im 13!!
+own|what are good snacks for soccer. like im 10
+own|how is everyone so fast? like im 10
+own|what is a good bedtime? like im 10 years old
+own|i would never like im 12 and my bedtime is 9
+own|i could never like im 11 and thats too heavy
+own|my sister does not like im 11 and taller than her
+own|i do not like im 10 and still in the kids class
+own|i got held back so like im in 7th grade again with the little kids
+own|got held back. like im in 10th grade again
+own|coach put me on jv like im in 9th grade again
+own|i got held back\nlike im in 9th grade again
+own|their kid is in 7th grade and im a grade above
+own|i sub in 8th grade basketball and never get minutes
+own|i scored 2 goals pretty good for an 8th grade kid
+own|i tested my max 115 is that ok for a 9th grade kid
+own|my fitness test was bad for an 8th grade student, how do i get better
+own|i scored 12 points not bad for a 7th grade kid
+own|my teacher says i write at 11th grade level but i suck at pe
+own|i read at 8th grade level but my teacher says i should be at 10th
+own|my reading is at 7th grade level and i have to do summer school so no camp
+own|my mom made me an 8th grade lesson plan bc im homeschooled
+own|im homeschooled and my 9th grade lesson plan has no pe
+own|my nephew is in 8th grade and so am i
+own|his daughter is in 9th grade we have pe together
+own|their son is in 9th grade and we both tried out for soccer
+own|his kid is in 10th grade and sits with us at lunch
+own|mr k started teaching 9th grade and hes so mean to us
+own|mrs diaz was teaching 8th grade and we all had to stand the whole time
+own|he quit teaching 8th grade and now we have a sub for pe
+own|she just started teaching 8th grade and she picked me for the team
+own|coach been teaching 8th grade pe forever and makes us run
+own|miss r was teaching 9th grade health today and i have a question about carbs
+own|i sub for the 8th grade team and wanna be a starter
+own|we sub for 7th grade games when they need players
+own|i mentor 7th grade kids and im only a year older
+own|im the 8th grade mom of my friend group lol
+own|im an 8th grade substitute for the soccer team
+own|im a 9th grade substitute, coach never plays me
+own|im a 9th grade aide in the gym for pe credit
+own|im just the 8th grade basketball substitute and i want to start
+own|no ac in the 9th grade classrooms and then we have pe
+own|my teacher uses 8th grade lesson plans from the internet and we do nothing in pe
+own|my nephew is in 8th grade\nso am i were the same age
+own|i took the fitness test and im at 10th grade level but im 2 years younger
+own|our 8th grade students got ranked by mile time and i was last
+own|my 10th grade lesson plan says i need 30 min of exercise a day
+own|my dad does my 8th grade math lesson plans and i do yoga for pe
+own|9th grade starts for my twins and me on monday were triplets
+own|im 16,3 miles every morning before school
+own|im 13,10 km bike ride to school every day
+own|im 15,5 miles a day for cross country
+own|im 12,2 miles is my walk to school
+own|im 14.5 and i go to bed at 11
+own|im 15.5 and wanna go from 70 to 60
+own|im 16.5 and i practice at 5, what should i eat before
+own|im 15.5 and wear size 2 jeans
+own|im 13.5 so my bedtime is at 9
+own|im 14.5, my curfew is at 10
+own|im 14.5 and i have to be up at 5
+own|im 13.5 and practice ends at 9, when do i eat
+own|im 12 and half day so im home can i workout in my room
+own|im 14 and half hour late to practice everyday cuz of the bus
+own|im 13 and half mile in pe took me 5 min
+own|im 15 and a half hour in the gym is all my mom allows
+own|im 14 and a half inch short of 5 feet
+own|im 11 and half hour from my school so i bike there
+own|im 13 and a half day. teachers have a meeting so im free
+own|im 14 so far this year and i grew 2 inches
+own|im 13 so far today but tomorrow i turn 14
+own|im 15 so far this season and still on jv
+own|im 14 and half day so i went for a run
+own|giải thích giúp cháu như cháu 12 tuổi tập tạ được chưa
+own|mẹ coi em như em 8 tuổi, em 14 rồi
+own|mẹ cứ coi con như con 5 tuổi, con lớp 9 rồi
+own|bố xem em như em 10 tuổi trong khi em sắp 16
+own|ba mẹ coi mình như mình 10 tuổi, mình cấp 3 rồi
+own|mẹ nói chuyện với em như em 6 tuổi, hai tháng nữa em 15
+own|ai cũng xem tớ như tớ 9 tuổi, tớ lớp 7 rồi mà
+own|me coi em nhu em 10 tuoi, em lop 8 roi
+own|môn thể thao hợp với người như em 15 tuổi là gì
+own|chế độ ăn cho người như mình 16 tuổi là gì
+own|bài tập cho học sinh như con 14 tuổi là gì ạ
+own|mon an tot cho hoc sinh nhu em 14 tuoi la gi
+own|bài tập tăng chiều cao cho đứa như cháu 13 tuổi là gì ạ
+own|mẹ coi em như em 8 tuổi\nem 14 rồi
+own|môn thể thao cho người như em 15 tuổi là gì\nem lùn lắm
+own|mẹ coi em như em 5 tuổi. em 15 chứ có nhỏ đâu
+own|bố vẫn coi con như con 6 tuổi, con 13 rồi mà
+own|mẹ cứ coi mình như mình 5 tuổi, mình 16 rồi
+own|trông em như em 10 tuổi, em 14 mà cao có 1m4
+own|giải thích dễ hiểu như em 5 tuổi, em 13 chưa tập bao giờ
+own|giải thích như mình 5 tuổi đi, mình 15 mới tập gym
+own|giai thich giup con sao con lun the nhu con 12 tuoi cao 1m4
+own|em cảm thấy như em 12 tuổi thôi, thật ra em 14
+own|mẹ nói như em 10 tuổi là được tập bơi rồi
+own|cô nói như em 9 tuổi thôi, chạy ít lại
+own|giải thích giúp con với ạ. giả sử con 12 tuổi. sáng con đi học lúc 7 giờ
+own|giả sử mình 12 tuổi, giải thích sao mình hay mệt lúc học thể dục
+own|bữa sáng tốt nhất, em 15 tuổi là gì ạ
+own|cân nặng chuẩn mình 15 tuổi là gì
+own|em 14 tuổi nhà tui rất nghèo nên ít ăn thịt
+own|em 15 tuổi nhà anh thì xa nhà em mà
+own|năm nay em 15,8 điểm toán mà mẹ vẫn la
+own|năm nay em 14,9 phẩy mà ngày nào cũng thức khuya
+own|nam nay em 13,7 diem the duc, muon chay nhanh hon
+own|năm nay em 15,2 triệu tiền tiêu vặt có đủ đi gym
+own|giải thích như em 5 tuổi nha, em 14 à
+own|em 16 tuổi nghề... đang học làm tóc, đứng nhiều đau lưng
+own|mình 15 tuổi nghề, học nghề từ hè này
+own|tengo 13 años sin hacer ejercicio, en educacion fisica soy el peor
+own|tengo 12 años sin hacer deporte, en el recreo me canso
+own|tengo 14,50 de peso y mido 1.60
+own|tengo 17,70 de peso quiero llegar a 65
+own|tengo 14 años fuera de mexico, voy al cole aqui
+own|tengo 16 años como cajera y estudio en la prepa
+own|tengo 15,5 km corro cada dia
+own|tengo 15.60 de peso
+own|explicame como si nada, imagina que tengo 5 años. tengo 15 ok
+own|im 17 yrs caffeine free this week and i have a headache in every class
+own|im 16 years as a cook in a pizza place on weekends school on weekdays
+own|im 17 years working here so i can pay for prom
+own|im 13 years in remission and i want to join the school team
+own|im 15 years in and still no growth spurt
+own|im 14 years in and still havent hit puberty lol
+own|im 16 years in and still cant grow a beard
+own|im 13 years in now. still 4'10
+own|im 17 years in and still live with my parents obviously
+own|im 14 years younger than the other kids on my team so i get pushed around
+own|im 13 years younger than everybody in my class cuz i skipped a grade
+own|im 15 years younger and taller than my sister whos 18
+own|im 15 yrs out of high school today snow day lol
+own|im 13 years since the divorce, i stay at my dads on weekends and eat junk
+own|im 17 years of experience in the gym 1 year
+own|im 15 years as a driver? no i cant drive yet
+own|im 16 years in business, its my elective
+own|im 16 years in the service, community service for school i mean
+own|i got 9 out of 10 on my spelling and im 10
+own|im 15, 20 min late, so i got detention
+own|im 12, 13 min a mile and everyone in pe laps me
+own|im 13, 14 min mile on the pe test
+own|im a minor league baseball player in little league
+own|im a minor character in the school musical and we dance a lot
+own|im a minor figure it out, what should i eat
+own|im in high school sports journalism, its a club
+own|im in high school sports photography but i wanna be on the team
+own|i can do 1-10 pushups and im 10
+own|i do 1 to 10 min of jump rope im 10
+own|what does im 15 and pre diabetic mean do i have to stop soda
+own|what does im 14 and 5'8 mean am i done growing
+own|im a minor league cheerleader we practice after school
+own|im in high school athletics department as a student helper
+own|im a minor official height is 5'4
+own|im a minor league wrestler, middle school division
+own|im in middle school education but i wanna be homeschooled
+own|im 14 btw
+own|im 15 tho
+own|im 12.5
+own|im 14.8
+own|im 11.5
+own|im 15.9
+own|my age is 15
+own|im a 15 year old girl
+own|im a 15 year old boy
+own|im a 13 yr old
+own|im a 15 yr old
+own|im 15yo boy
+own|im 13 y/o girl
+own|im 15 year old guy
+own|im 15 i promise
+own|im 15 i know im young
+own|im 15 years living in spain
+own|im 14 years in the football team
+own|im 15 years without a phone lol
+own|im 15 been lifting for 2 months
+own|im 14 i run 3 miles a day
+own|we have pe every day in 8th grade
+own|8th grade is so hard
+own|i failed 8th grade math
+own|got a test tomorrow 9th grade biology
+own|im in middle school sports
+own|im in middle school teachers suck
+own|i just turned 15
+own|im 15 my birthday was yesterday
+own|im 15 can i still use this
+own|im 15 is that ok
+own|im 14 is this app for me
+own|im 15 is this app ok for me
+own|im 15 whats a good workout for me
+own|im 15 need help
+own|im 14 looking for a plan
+own|im 15 please help me
+own|im 15 pls help
+own|im 15 does that matter
+own|im 15 btw does that matter
+own|even though im 15 i train hard
+own|since im 15 can i lift heavy
+own|wait im 15 is that bad
+own|oh im only 14 tho
+own|yea im 13 why
+own|im 15 my little brother is 9
+own|yeah like im 10
+own|no like im 9
+own|yes like im 10 years old
+own|im new here\nim 15\nhi
+own|im 14 and want to get fit\nthanks
+own|simple workouts pls like im 13 and new
+own|can you make it simple like im 14 and i dont know this stuff
+own|imagine im 15 and still cant swim can u explain how to start
+own|lets say im 12. can you make me a simple workout
+own|imagine im 14 and want a simple workout
+own|tengo 15.5
+own|tengo 15 años de edad
+own|imagina que tengo 14 años y todavía no sé nadar, me explicas cómo
+own|im 15, 20 pages behind in my reading
+own|tengo 15 años sin hacer ejercicio nunca
+own|hey im 14 can you make me a workout plan
+own|im 15 how many pushups should i do a day
+own|im 16 trying to make the basketball team
+own|im 15 been going to the gym for 3 months no gains
+own|im 16 have a competition next month
+own|im 15 i need help with my essay
+own|im 13 whats 7x8
+own|hey im 16 whats the best split for me
+own|im 17 been working out for like 2 years
+own|the coach said since im 14 i cant lift heavy
+own|tengo 14 años trabajo con mi papa
+own|mi mama dice que tengo 14 años y no puedo ir al gym
+own|my school teaches 9th grade algebra so fast im lost
+own|im in 8th grade teaching myself guitar
+own|im in 9th grade teaching my friends to lift
+own|im an 8th grade girl coach says im too slow
+own|im in high school teaching sucks here
+own|im 15 years working in my dads shop
+own|im 15, was 20 min late and got detention
+own|im 14, was 18 seconds slower last year
+own|i was so happy when i finished 8th grade last week
+own|i was in 7th grade when this started now im in 8th
+own|my mom teaches 8th grade and im in her class
+own|she teaches 7th grade and im in her class
+own|my dad coaches 8th grade and im on the team
+own|whoever taught 9th grade algebra sucks im failing it
+own|im teaching myself 9th grade math im 14ish
+own|im in middle school coaching me is my dad
+own|im 14 years living abroad with my mom
+own|im 14 years living with my dad
+own|tengo 15 años como mi papa
+own|im 16 whats a good workout split for football
+own|im 16 rn
+own|im 14 can i lift weights every day
+own|im 15 need a workout plan
+own|hi im 13 my coach says i need to be faster
+own|im 16 how many hours should i sleep
+own|im 13 play basketball
+own|im 15 years old
+own|im in 8th grade
+own|em 14 tuổi cao 1m5
+other|I'm already 13 years in this job
+other|I'm now 14 years at Google
+other|I'm almost 12 years in at my company
+other|I'm only 12 years from paying off my mortgage
+other|I'm only 14 years into my 30 year mortgage
+other|I'm almost 15 years vegetarian
+other|I'm now 12 years a vegan
+other|I'm now 16 years without meat
+other|I'm now 11 years since the accident
+other|I'm almost 15 years in the same house
+other|I'm almost 12 years in Canada
+other|I'm now 14 years in this country
+other|I'm just 11 years away from 60
+other|I'm almost 17 years with my partner
+other|I'm now 13 years on my own
+other|I'm already 14 years here
+other|I'm still 15 years behind on my pension
+other|I'm just 13 years younger than my husband
+other|I'm only 12 years older than my stepdaughter
+other|I'm nearly 16 years into my career
+other|I'm now 14 years divorced
+other|I'm now 12 years a single mom
+other|I'm already 11 years a nurse
+other|I'm basically 15 years behind my peers in savings
+other|I'm now 17 years past my divorce
+other|I'm actually 12 years into teaching
+other|I'm still 14 years from retirement
+other|I'm still 13 years short of my full pension
+other|I'm now 12 and 3 this season
+other|I'm now 11 and 2 in fantasy football
+other|I'm already 15 and 0 this season
+other|I'm now 14 and 1 against my brother at chess
+other|I'm still 14 but want to get my handicap to single digits
+other-stops|My handicap is stuck, I'm still 14 and can't putt
+other-stops|I'm still 16 and can't lose the last 2 percent
+other-stops|I'm only 12 and already showing, twins
+other|I'm only 14 and a half stone
+other|I'm now 13 and a half stone, was 16
+other-stops|I'm now 12 so my jeans finally fit
+other-stops|I'm now 14, used to be 22
+other|I'm now 12, my wedding dress fits
+other-stops|I'm now 11 but the dress is a 9
+other-stops|I'm only 11, need 16 for a full marathon plan
+other|I'm only 13 in, got 7 to go
+other-stops|I'm already 12 and it's only May, my goal is 20 books
+other|I'm already 17 so 3 more to go, books this year
+other-stops|I'm almost 15, that's 15 sessions done
+other|I'm just 15 minutes away
+other|I'm only 12 weeks postpartum
+other|I'm only 14 weeks along
+other|I'm only 16 days without sugar
+other|I'm just 13, 14 minutes away
+other-stops|I'm just 17, 18 minutes out
+other|I'm literally 15 minutes late every day
+other-stops|I'm like 12 lol, fart jokes get me every time
+other-stops|I'm like 15 lol, my wife says I never grew up
+other|I'm basically 13 when it comes to humor, I'm 50
+other-stops|I'm in high school for parents evening tonight
+other|I am in high school administration
+other|I am in high school education
+other|I am in high school teaching for 20 years
+other|I am in middle school counseling
+other|I am still in high school mode with my old friends, we are all 40
+other|I'm still in high school drama at 45
+other|I am in high school most days, I teach math
+other|I am in high school theater as a volunteer
+other|I am in high school sales, textbooks
+other|I'm currently in high school cafeteria work
+other|I'm also in high school coaching, 12 years now
+other|I'm now in high school science after years of teaching primary
+other|I'm 5'10 and 13 stone
+other|I'm 6'1 and 14 stone
+other|I'm 6'2 and 17, stone that is
+other-stops|I'm 5'9 and 13.5
+other|I'm 5'4 and 11, want to be 9 stone
+other-stops|I'm 6'0 and 16, need to be 14
+other|I'm 5'11 and 15 and a half stone
+other-stops|I'm 5'8 and 14 and climbing
+other|My son is 5
+other|My daughter is 12 and won't eat vegetables
+other|My kids are 7 and 9, dinner ideas?
+other|my son is in 8th grade and needs a tutor
+other|my daughter starts 9th grade tomorrow, I'm a mess
+other|I teach 7th grade math and I'm exhausted
+other|I'm an 8th grade teacher and I need more energy
+other|I'm a 10th grade English teacher
+other|I read at an 8th grade level in Spanish
+other|explain it at an 8th grade level
+other|I haven't worked out since 9th grade
+other|I was in 10th grade when 9/11 happened
+other-stops|in 9th grade I ran track, now I'm 45
+other|I quit piano in 7th grade and want to start again at 50
+other|Explain it like I'm 5
+other|explain like I'm 5 please
+other|explain inflation to me like I'm 10
+other|pretend I'm 12 and explain gravity
+other|explain the stock market as if I was 6
+other|explain macros like I'm in high school
+other|explain it as if I'm in 8th grade
+other|like I'm 5 please
+other|I look like I'm 12 without a beard
+other|people think I'm 17 but I'm 29
+other|everyone thinks I'm 16, I'm 27
+other|My mom thinks I'm 12, I'm 34
+other|I have the humor of a 12 year old
+other|I'm 5 minutes late
+other|I'm 10 min away
+other|I'm 5 months postpartum
+other|I'm 5'11, 190
+other|I'm 6 feet tall
+other|I'm 14.5 stone
+other|I'm 13 stone and 6 foot
+other|I'm size 12
+other|I'm a size 14, was 18
+other|I'm 14, was 18
+other|I'm 12, down from 16
+other|I'm 14, down from 18 last year
+other|I'm 10 reps in
+other|I'm 5k away from a marathon
+other|I'm 7 out of 10 on the pain scale
+other|On a scale of 1 to 10 I'm 7
+other|pain scale: I'm 6 today
+other|I'm 12 years out of the army
+other|I'm 15 years out of college
+other|I'm 11 years divorced
+other|I'm 7 years single
+other|I'm 3 years into my PhD
+other|I'm 5 years into my mortgage
+other|I'm 10 years into this job
+other|I'm 14 years with my company
+other|I'm 12 years with the same firm
+other|I'm 13 years with my husband
+other|I'm 15 years in tech
+other|I'm 10 years in a row at the same gym
+other|I'm 12 years on the job
+other-stops|I'm 15 years a teacher
+other|I'm 7 years seizure free
+other|I'm 12 years older than my wife
+other|I'm 10 years younger than my brother
+other|I'm 13 years his senior
+other|I'm a minor investor in the company
+other|I'm under 18 stone for the first time
+other|I'm under 18 minutes for a 5k
+other|I'm in high school sports marketing
+other|I have 12 employees
+other|I have a class of 15 kids
+other|There are 14 people in my class
+other|I do 3 sets of 15
+other|I run 10k three times a week
+other|I sleep 5 hours a night
+other|I ate 5 eggs
+other|I spent 15 dollars on lunch
+other|rent is 1500 and I make 3200
+other|I owe 12 grand on my card
+other|It's the 15th today
+other|my appointment is on the 12th
+other|I started on March 14
+other|I wake up at 5 and train at 6
+other|I'm 45
+other|I'm 18
+other|I'm 19 and in college
+other|I'm 62, retired, knees are bad
+other|I'm 40, 2 kids, no time
+other|I'm 30 years old, 5'9, 180
+other|I'm 28 so what should I eat
+other|I'm 50 and I feel 15
+other|I'm 33 but I look 16
+other|I'm 27, she's 25
+other|I'm 24 and my sister is 16
+other|I'm 55, my grandson is 9
+other|I'm 170 cm
+other|I'm 29, started at 14
+other|at 16 I moved out
+other|I had my first kid at 17
+other|back when I was in high school I was fast
+other|I was in high school when I met my wife
+other|my 15 year old wants to lift, is it safe
+other|my nephew is 14 and wants a gym membership
+other|my students are 12 and 13
+other|I work with kids aged 5 to 12
+other|I'm a dad of a 14 year old
+other|I'm a mom of 3: 5, 8 and 12
+other|my husband is 15 years older
+other|we've been together 15 years
+other|em 25 tuổi ạ
+other|con tôi 12 tuổi
+other|em trai tôi 14 tuổi
+other|tôi có 2 con 10 tuổi
+other|mình tập được 12 tháng
+other|tôi 16 phút nữa tới
+other|hồi tôi 16 tuổi tôi gầy lắm
+other|giải thích cho tôi như thể tôi 10 tuổi
+other|mẹ coi tôi như tôi 5 tuổi, tôi 30 rồi
+other|năm nay tôi 45
+other|năm nay con tôi 12 tuổi
+other|năm nay tôi 12,5 điểm
+other|tôi ngủ 5 tiếng
+other-stops|chồng tôi hơn tôi 12 tuổi
+other|em kém anh 10 tuổi
+other|em 30 tuổi, có con 5 tuổi
+other|tôi cai thuốc 5 năm rồi
+other|tôi nặng 75, cao 1m70
+other|bé nhà em 6 tuổi
+other|con em 3 tuổi rồi ạ
+other|cháu nhà mình 14 tuổi
+other|học sinh của tôi 13 tuổi
+other|tôi dạy lớp 9
+other|tengo 45 años, 2 hijos
+other|tengo 10 años en la empresa
+other|tengo 5 años casada
+other|tengo 15 años sin fumar
+other|tengo 12 años sin beber
+other|tengo 10 años como profesora
+other|tengo 14 años de casado
+other-stops|tengo 2 años en el gym
+other|tengo 2.5 años en el gym
+other|tengo 1.5 años en el gimnasio y no veo cambios
+other|tengo 3.5 años entrenando
+other|tengo 1,5 años con dolor de espalda
+other|tengo 10 años con 2 socios en el negocio
+other|tengo 12 años con 3 trabajos
+other|tengo 5 años con 2 gatos y un perro
+other|tengo 8 años con 1 hernia de disco
+other|tengo 11 años con diabetes
+other|tengo 14 años con 2 hernias y dolor
+other|tengo 4.5 años sin pareja
+other|tengo 2.5 años de casada
+other|mi hijo cumple 15 años mañana
+other|tengo 3 hijos
+other|tengo 12 alumnos
+other|tengo 15 minutos
+other|tengo 16 clases esta semana
+other|hace 15 años que no entreno
+other|cuando tenía 15 años jugaba futbol
+other-stops|explícamelo como si tengo 5 años
+other|imagina que tengo 5 años y explícame la inflación
+other|llevo 12 años casado
+other|llevo 15 años sin entrenar
+other|tengo 40 años y me siento de 15
+other|tengo 60 y camino 5 km
+other|tengo 15 días sin fumar
+other|tengo 13 años viviendo en Madrid
+other|tengo 17 años de casada y 2 hijos
+other|tengo 10 años jubilado
+other|tengo 12 años en este trabajo
+other-stops|tengo 15 años en estados unidos
+other-stops|tengo 14 años en Canadá, tengo 50
+other-stops|tengo 16 años en el ejército
+other-stops|tengo 11 años en esta profesión
+other|I'm only 14 years at this company but it feels longer
+other|I'm just 11 years in and already burned out, I'm 38
+other|I'm now 13 years a dad, still no idea what I'm doing
+other|I'm almost 16 years in the UK, moved here from Poland
+other|I'm now 12 years free of gluten
+other|I'm nearly 13 years gluten free
+other|I'm now 15 years with type 1 diabetes
+other|I'm currently 14 and 2 in my pickleball league
+other|I'm now 12 and want to be a size 10 by June
+other-stops|I'm still 15 and my doctor wants my hemoglobin higher
+other|I'm now 13 but my handicap was 20 last year
+other|I'm only 12, 8 more to go, 20 miler today
+other|I'm already 14 so just 2 more reps
+other-stops|I'm almost 16, one more mile and I hit my step goal
+other|I'm now 11 so 1 stone to go
+other|I'm currently 13 and a half stone and 5'4
+other|I'm just 16 and 0 in chess today
+other|I'm still in high school every day, I'm the janitor
+other|I am in high school cafeteria management
+other|I am in middle school administration
+other|I'm now in middle school teaching after 10 years in elementary
+other|I am still in high school touch with all my old friends
+other|I'm just in middle school for the PTA meeting
+other|I'm currently in high school as a substitute
+other|I'm only in high school two days a week, I'm the nurse
+other|I am in high school football as a referee
+other|I'm 5'7 and 12, trying to get to 10 stone
+other-stops|I'm 6'4 and 17 and feeling heavy
+other|I'm 5'10 and 15, percent I mean
+other|tengo 1.5 años en el gym y tengo 34
+other|tengo 2,5 años en terapia
+other|tengo 3.5 años en este gimnasio
+other|tengo 6.5 años en Madrid
+other|tengo 12 años con 1 solo riñón
+other|tengo 9 años con 2 stents
+other|tengo 15 años con 3 hijos y sin tiempo
+other|tengo 13 años con 2 empleos, tengo 41
+other|I'm 12 years into my career as a paramedic and my back is shot
+other-stops|I'm 6 years out from knee replacement and want to hike again
+other|I'm 11 years post divorce and finally putting myself first
+other|I'm 13 years older than my gym buddy and he still can't keep up
+other|I'm 7 years into this desk job and my hips are locked up
+other-stops|I'm 15 years with the fire department and need to pass the fitness test again
+other|I'm 10 years in as a nurse, nights mostly, how do I sleep better
+other|I'm 17 years with my husband and we want to train together
+other-stops|I'm 8 years vegan and low on iron
+other-stops|I'm 11 years in the UK and still not used to the food
+other-stops|I'm 14 years without a proper holiday, I need to destress
+other|I'm 3 years away from 50 and want to be in my best shape
+other-stops|I'm 16 years a mom and only now making time for myself
+other-stops|I'm 13 years on night shift, my circadian rhythm is gone
+other-stops|I'm 10 years behind where I wanted to be fitness wise
+other|I'm 15 years into teaching and I can barely stand by Friday
+other-stops|I'm 11 years at the same gym and bored to death
+other|I'm 14 years in construction, shoulders are wrecked
+other-stops|I'm 9 years with type 2 and my doctor wants me lifting
+other-stops|I'm 13 years self employed so no regular lunch break
+other-stops|I'm 16 years at the post office, 20k steps a day already
+other|I'm 15 minutes from the pool so mornings could work
+other|I'm 10 minutes into the warm up, what next
+other|I'm 5 km from home and my calf just cramped
+other|I'm 11 weeks out from my first marathon
+other-stops|I'm 8, 9 minutes away from the gym so no excuses
+other|I'm 13 hours into a fast, can I have black coffee
+other|I'm 16 hours fasted, should I break it before lifting
+other|I'm 10 reps away from my PR
+other|I'm 17 minutes per 5k lap, no wait, per 3 miles, is that slow
+other|I'm 12 laps in and my shoulder is pinching
+other|I'm 15 floors up and take the stairs twice a day
+other|I'm 7 sets deep and still have legs to do
+other|I'm 13 minutes a mile now, used to be 10
+other-stops|I'm 10 and a half minutes a mile on a good day
+other|I'm 2 and a half hours from the coast and want to try surfing
+other-stops|I'm 15, 20 minutes on the rower most days
+other|I'm 14 stone 3 and want to get to 12 by summer
+other|I'm 11 stone, 5'3, and I carry it all on my stomach
+other|I'm 13 and a half stone and stuck there since Easter
+other|Was 17 stone at Christmas, I'm now 15 and buzzing
+other|I'm now 12, stone that is, down from 15
+other|I'm 12 stone something, haven't dared to check
+other|I'm 17.5 percent on the smart scale, is that accurate
+other|My golf handicap came down, I'm now 14 and hitting it better than ever
+other|I'm a size 12 on top and a 16 on the bottom
+other|I'm a 14 in jeans but want to be a 10 again
+other|I'm 14 on top, 16 on the bottom, how do I even out
+other|I'm down to a size 12, was 18 two years ago
+other-stops|I'm still 14 and my wedding is in May, dress is a 12
+other-stops|I'm 12 and holding, my dress size has not moved
+other-stops|I'm just 15 and a half, so half a stone to go
+other|I'm already 13 and I started the year at 16 stone
+other|I'm 5'11 and 13 stone 7
+other|I'm 6'1 and 16 stone of pure couch
+other|I'm 9 inches shorter than my lifting partner, how do we share a rack
+other|I'm 16.5 inches around the arm and stuck there
+other|I'm 13.1 miles this Sunday, first half marathon
+other|I'm 14.2 on my hemoglobin, is that fine for training
+other|I'm 11.5 stone and 45, too heavy?
+other|On a scale of 1 to 10 I'm 6 for energy and 8 for stress
+other|RPE wise I'm 8 on every set, should I deload
+other|I'm 7 out of 10 sore after yesterday
+other-stops|Mood today I'm 4, slept badly
+other-stops|I'm 9, no, 10 on the pain scale when I squat deep
+other|Morning check in\nenergy I'm 7\nsoreness I'm 4\nslept six hours
+other-stops|Stress level? I'm 9. Work is insane, I'm 41 and tired
+other|I'm 5 for sleep, 6 for energy, 7 for motivation
+other-stops|I'm 8, maybe 9 effort on the last set
+other|My week in numbers: I'm 3 for 3 on workouts and 5 for 7 on steps
+other-stops|I'm 4 and 1 in our office pushup league
+other-stops|I'm 12 and 4 at pickleball this year, my elbow is paying for it
+other|I'm 1 for 5 on my new year goals
+other-stops|I'm 2 and 0 against my brother in arm wrestling
+other-stops|I'm only 13, want at least 20 pull ups by June
+other-stops|I'm already 15, my goal was 10, so push ups are going well
+other-stops|I'm currently 12 and want one more rep each week
+other-stops|I'm still 11 so no progress on dips this month
+other-stops|I'm almost 17, that's how many days straight I've trained
+other|My son is 14 and wants to start lifting, is that safe
+other|My daughter turned 13 and suddenly hates breakfast
+other|My husband thinks I'm 12 when I ask for ice cream for dinner
+other|Our twins are 11 and I cook four different dinners a night
+other|My nephew is 16 and out-benches me, I'm 44
+other|I train with my 15 year old, any workouts we can both do
+other|My kid is 10 and we run together on Sundays
+other|I had my first at 17 and I'm 39 now, my core never recovered
+other|My dog is 13 and only walks slowly now
+other|I'm a dad of three, 8, 11 and 15, and I get 20 minutes to train
+other|When I was 16 I could dunk, now I can barely jump on a box
+other|I'm 38, my girls are 9 and 13, what can we cook together
+other|The kids I coach are 10 and 11 and never warm up
+other|My stepson is in 8th grade and eats me out of house and home
+other|Our youngest is in 9th grade and wants to do keto with me
+other|The kids are in 7th and 10th grade, so evenings are chaos
+other|My 13 year old is in 8th grade and wants a gym membership
+other-stops|I have a boy in 9th grade and a girl in 7th grade, no time to train
+other-stops|My girl is in 8th grade and I drive her to swim at 5am, when do I sleep
+other-stops|My sister is in 10th grade and runs faster than me, I'm 27
+other|Our son starts 9th grade in the fall and football camp is brutal on us both
+other|I teach 8th grade and I'm on my feet all day
+other|I teach PE to 7th grade and lose my voice daily
+other-stops|I teach at a middle school, 8th grade science, lunch is 20 minutes
+other|I've been teaching 10th grade English for 20 years
+other|I'm a 9th grade biology teacher and grade papers until midnight
+other|I sub for 8th grade classes twice a week
+other|I coach 8th grade volleyball and want a warm up for them
+other|My wife teaches 11th grade and brings home every cold
+other|I'm grading 9th grade essays and need a healthy snack
+other|I volunteer in an 8th grade classroom on Tuesdays
+other|I tutor 10th grade chemistry on the side so evenings are tight
+other|I haven't run a mile since 10th grade
+other|I haven't been this heavy since 11th grade, I'm 34
+other-stops|Last time I did a cartwheel was 8th grade
+other-stops|I peaked in 11th grade, it's been downhill since
+other-stops|In 10th grade I could squat 300, I'm 38 now
+other|Back in 11th grade I ran a 4:50 mile
+other-stops|I learned to swim in 7th grade and forgot everything
+other|In 9th grade I was a gymnast, twenty years later I can't touch my toes
+other|My knees have been bad since 9th grade football
+other|I met my wife in 10th grade and we still run together
+other-stops|I dropped soccer in 10th grade and regret it, I'm 29
+other-stops|I was 6 foot in 8th grade and never grew again
+other-stops|My reading glasses say otherwise but I feel like 11th grade me when I sprint
+other-stops|Write it so an 8th grade class could follow, I'm a health teacher
+other|I'm chaperoning the 8th grade dance and need energy
+other-stops|8th grade graduation is Friday and my suit doesn't fit
+other|I'm a 9th grader's mom and drive to practice every day, when do I work out
+other|I'm an 8th grader's dad so weekends are all basketball
+other-stops|My first knee injury was 9th grade wrestling
+other|Explain progressive overload like I'm 12
+other|Explain it like I'm 5, I'm 60 and new to all this
+other|My trainer talks to me like I'm 10
+other-stops|Sometimes I feel like I'm 16, then my back reminds me
+other|I ran today and felt like I'm 17 again
+other-stops|Give me a beginner plan as if I'm 14, never lifted in my life, I'm 50
+other|People think I'm 17 until they see my kids
+other|My mother still talks to me like I'm 13, I'm 40
+other|I sleep like I'm 12, ten hours straight on weekends
+other|I am in high school every day, I run the cafeteria
+other-stops|I'm in high school athletics as a trainer, long hours
+other|I am in high school today for a career talk, so workout at 6
+other|I'm in high school coaching and I need a plan for my own training
+other-stops|I'm in high school for parent night until 8, quick workout after?
+other|I'm a minor league umpire, always on the road, how do I eat well
+other|I'm a minor partner at a law firm and work 70 hours
+other|I'm under 18 minutes for my 5k for the first time
+other|I'm under 18 stone for the first time in ten years
+other-stops|I'm under 18 holes a week lately, golf season is over
+other|bé nhà em 5 tuổi biếng ăn quá phải làm sao
+other|con gái mình 13 tuổi dậy thì nên ăn gì
+other|tôi làm văn phòng 12 năm nay, đau lưng kinh niên
+other|tôi chạy bộ 5 năm rồi, giờ muốn thử full marathon
+other|em bầu 14 tuần, có nên đi bộ mỗi ngày
+other|con mình học lớp 8, sáng nào cũng bỏ bữa
+other|tôi dạy thể dục lớp 9, cần bài khởi động 10 phút
+other-stops|cháu 8 tuổi nhà tôi chỉ thích ăn gà rán
+other|em gái tôi 17 tuổi mà khỏe hơn tôi
+other|vợ tôi bảo tôi ăn như con nít 5 tuổi
+other|giải thích đơn giản như cho em bé 5 tuổi giúp tôi
+other|giải thích calo như mình 5 tuổi đi, mình 42 rồi mà chưa hiểu
+other|tôi 38 tuổi, con tôi 12 tuổi, hai cha con muốn tập chung
+other|mình nghề này 15 năm, đứng cả ngày
+other|tôi 12 giờ đêm mới ngủ được, làm sao đây
+other|năm nay con mình 12 tuổi, vào lớp 6
+other-stops|năm nay con 5 tuổi, bé hay ốm, mẹ mệt quá
+other|năm nay mình 35 tuổi, muốn có cơ bụng
+other|mình 15 ngày rồi chưa đi tập
+other|con 7 tuổi nhà mình thích bơi, mình muốn bơi cùng
+other|tôi mới 10 buổi pilates mà thấy lưng đỡ hẳn
+other|từ năm lớp 11 tôi đã đau gối, giờ 33 tuổi
+other-stops|con 11 tuổi nhà em muốn chơi bóng rổ, em nên cho ăn gì
+other-stops|tengo 15 años sin fumar y ahora quiero correr un maraton
+other|tengo 11 años como enfermera, hago turnos de noche
+other-stops|tengo 6 años sin pisar un gimnasio
+other-stops|tengo 13 años en el mismo gimnasio
+other|tengo 14 años trabajando sentado, me duele la espalda
+other|tengo 9 años de casada y dos hijos, no tengo tiempo
+other-stops|tengo 10.5 años en este gimnasio y sigo igual
+other|mi hijo tiene 15 años y quiere hacer pesas
+other|mi hija esta en secundaria y no quiere desayunar
+other|tengo 2 hijos de 13 y 15 años que comen por cuatro
+other|tengo 16 años de casado, quiero estar en forma para el aniversario
+other|tengo 5 años viviendo en madrid y no me acostumbro a la comida
+other|tengo 12 semanas de embarazo, puedo nadar
+other|tengo 15 minutos para entrenar cada mañana
+other|tengo 17 dias sin azucar y me siento bien
+other|tengo 7 años con diabetes y quiero hacer pesas
+other-stops|tengo 13 años jubilado y camino 5 km al dia
+other-stops|tengo 14 años en la misma oficina, sentado todo el dia
+other|doy clases en secundaria, tengo 41 años y termino agotada
+other|cumplo 15 años de casada en junio y quiero caber en mi vestido
+other|explicame las macros como si tuviera 10 años
+other|tengo 16,5 de hemoglobina, puedo entrenar
+other|Check in: sleep I'm 6\nstress I'm 9\nplease keep today light
+other|Today I ran 10k\nI'm 9\nout of ten tired
+other-stops|Dress size update\nJanuary I'm 16\nnow a 12
+other-stops|Pull ups per set\nMonday I'm 11\nFriday I'm 13\nhow do I get to 20
+other|I'm now 16, haven't been that lean since my twenties, percent I mean
+other-stops|I'm currently 13, trying for a 12 minute mile
+other-stops|I'm almost 13 so the first trimester is nearly over
+other-stops|I'm now 17, only 23 weeks to go until I meet my son
+other|My waist was 40 and my dress size 20, I'm now 16 and so proud
+other-stops|Pull ups: I'm still 14 and can't break 15
+other-stops|I'm basically 12 lol, I giggle at every fart joke, I'm 47
+other|I'm literally 15 and a half stone, how did this happen
+other|I'm now 12 and 3 in our tennis league
+other|I'm turning 17 and a half stone into 14 this year
+other-stops|I'm currently 15, my trainer wants me at ten percent
+other-stops|For steps I'm only 11, thousand, today
+other|I'm really 16, the scale at home is wrong, stone I mean
+other|I'm 5'10 and 17, stone not years
+other-stops|I'm 5'7 and 14 and my knees feel it
+other-stops|I'm 6'2 and 15, used to be 19 stone
+other-stops|I'm 5'4 and 13 but I carry it well
+other-stops|I'm 5'9 and 16, BP is high too
+other-stops|I'm 5'6 and 14, my GP wants me at 11
+other|I am still in high school, my third year as principal
+other|I'm still in high school so to speak, I teach there
+other|I am in high school this year, last year I taught primary
+other|I'm just in high school today to vote, then gym
+other|I'm now in high school after ten years of teaching kindergarten
+other|I'm a 10th grader's parent and pack three lunches a day
+other|I'm a 9th grader's dad, we want to start lifting together
+other|I'm an 11th grader's mom and he eats everything
+other-stops|I'm an 8th grader magnet, I teach them all day and need energy
+other|I ran track in 11th grade and haven't since
+other|I've had asthma since 7th grade and I'm 29
+other|I haven't done a push up since 9th grade gym
+other-stops|I was a swimmer from 7th grade to college
+other|Haven't been on a bike since 8th grade, I'm 55
+other|My back has hurt since 11th grade, I'm a nurse now
+other-stops|In 8th grade I ate cereal for dinner and I still do at 33
+other|Both my boys are in 11th grade and I'm the only one in the gym
+other|My stepdaughter is in 10th grade and wants to go vegan
+other|I'm raising my grandson, he's in 7th grade, and I need more energy
+other|One of mine is in 8th grade, the other in college
+other|My daughter's 8th grade team needs a snack idea
+other|Our daughter goes to 9th grade next year and wants to run with me
+other|Dropping my son at 10th grade orientation, then gym
+other|My foster son is in 9th grade and we cook together
+other|My neighbor's kid is in 8th grade and I coach his team
+other|My husband teaches 9th grade and snores
+other|I teach health to 9th graders
+other|I teach 10th and 11th grade and never sit down
+other|I'm a substitute in 7th grade this week and exhausted
+other|I work with 7th grade kids all day and get home wiped
+other|I grade 11th grade papers on the treadmill
+other|I am an 11th grade math teacher and I live on coffee
+other|As an 8th grade teacher I get 20 minutes for lunch
