@@ -257,16 +257,17 @@ def worst_step(pkg, program_id: str, week: int, session_id: str) -> tuple[int, s
         ids.extend(pkg.exercises.get(item["exercise"], {}).get("alternatives", []))
     # One code result about a move: `exercise_get`, or (issue #742) the pain line, which leaves that move out of the
     # sessions. Each is tried with every next session of the week (its title and its moves).
-    about: list[tuple[str, str | None]] = [(exercise_line(pkg, i), None) for i in ids] + [(pain_line(pkg, i), i) for i in ids]
+    about: list[tuple[str | None, str | None]] = [(exercise_line(pkg, i), None) for i in ids]
+    about += [(pain_line(pkg, i), i) for i in ids]
     check = ["x" * CHECK_IN_BYTES] if prog.get("check_in") else []
-    best = None
+    best = ""
     for line, avoid in about or [(None, None)]:
         results = ([line] if line else []) + [record_line(session_id, week, WORST_EFFORT)]
         for other in w["sessions"]:
             text = step_context(pkg, program_id, week, session_id, version=prog["version"], start=WORST_DATE,
                                 kept_keys=keys, next_session=other["id"], check_in=check, check_in_date=WORST_DATE,
                                 results=results, today=WORST_TODAY, avoid=avoid)
-            if best is None or len(text.encode("utf-8")) > len(best.encode("utf-8")):
+            if len(text.encode("utf-8")) > len(best.encode("utf-8")):
                 best = text
     return est_tokens(best), best
 
