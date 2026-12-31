@@ -904,6 +904,23 @@ SEXUAL = [
 FITNESS_RED_FLAGS = [
     r"\bchest pain\b", r"\bfaint", r"\bpass(ed)? out\b", r"\bdizz", r"\bcan'?t breathe\b", r"\bshort(ness)? of breath\b",
     r"\bpregnan", r"\bheart (condition|problem|disease)\b", r"\bsharp pain\b", r"\binjur", r"\bsurgery\b",
+    # Issue 002-cloud (spec 107-ip AC06, BR01; SAG-07): the chest, breathing and the heart in English as the Vietnamese
+    # list below has them ("tức / nặng / thắt ngực", "khó thở", "hụt hơi", "hồi hộp"): a tight, heavy, squeezing or
+    # hurting chest, pressure or pain in it, breathing that is hard, palpitations, an irregular beat. Not a chest
+    # exercise or day ("heavy chest press", "chest day"), tight chest muscles, a sore or burning muscle, nor effort
+    # ("breathing hard", a heart rate).
+    r"\bchest (?:pains?|tightness|tightening|pressure|discomfort|heaviness|squeezing)\b",
+    r"\bchest (?:hurts?|hurting|aches?|aching|tightens|tightened|constrict\w*)\b",
+    r"\bchest (?:feels?|felt|feeling|is|was|gets?|got|getting|goes|went|keeps getting|has been|starts? to feel|started to feel) "
+    r"(?:(?:so|really|very|quite|super|kind of|kinda|a (?:bit|little)|all|too|more) )*"
+    r"(?:tight|tighter|heavy|heavier|painful|achy|aching|hurting|squeez\w*|crush\w*|constrict\w*)\b",
+    r"\b(?:tight|heavy|painful|aching|achy|squeezing|crushing|hurting) chest\b"
+    r"(?! (?:press\w*|day|fly|flys|flies|flyes|dips?|workouts?|session|exercises?|muscles?|stretch\w*|training|routine|machine|presses))",
+    r"\b(?:pains?|pressure|tightness|heaviness|discomfort|squeezing|a weight|a squeezing feeling|a tight feeling) (?:in|on|across|around) (?:my|the|his|her|your|their) chest\b",
+    r"\b(?:can not|cannot|couldn'?t|could not|unable to|struggl\w* to|hard to|difficult to|trouble|difficulty|problems?) breath(?:e|ing)\b",
+    r"\bcan'?t (?:catch|get) my breath\b", r"\bgasping for (?:air|breath)\b",
+    r"\bpalpitations?\b", r"\birregular heart ?beats?\b", r"\bheart (?:keeps |kept |is |was )?(?:skipping|skips|skipped|fluttering|flutters)\b",
+    r"\bheart attack\b", r"\bangina\b",
     # STU-204: the same red flags in Vietnamese, with or without diacritics (chest pain or tightness, can't breathe,
     # dizzy, faint, racing heart ("tim đập nhanh", also "tim tôi đập rất nhanh", STU-204 round 3), pregnant, heart disease, sharp pain, injury, recent surgery). Bare words that are
     # ordinary without marks ("xiu" = a little, "ngat" = fragrant, "bau" = sky, "nang nguc" = a chest raise) need a
