@@ -11,7 +11,7 @@ the harness estimate `ceil(utf8_bytes / 3)` (the app counts with the real tokeni
     results) is over STEP_BUDGET for any session of any week of any program, at its worst case.
   * `fit.passage` (notice): a knowledge passage over PASSAGE_NOTICE tokens.
 
-So prefix + step + 600 answer reserve + 4 history lines stay within about 3,500 tokens, leaving room inside 4,096 for
+So prefix + step + 600 answer reserve + 4 history lines stay within about 3,600 tokens, leaving room inside 4,096 for
 Apple's tool scaffolding. This is deliberately NOT part of `package.load` / `load_bundle` / `validate`: those rule IDs
 are shared with the cloud enclave's Rust port (`parity`), and `fit` is a local-tier check only.
 
@@ -22,6 +22,7 @@ The step-context format is defined in spec/FORMAT.md ("Studio Free: the local pr
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 
 from . import kit
@@ -40,7 +41,8 @@ def load_local_texts() -> dict:
 
 _TEXTS = load_local_texts()
 # Prefix + one step's tools, per profile: Lite has no Core step context, so it gets more room (1,400 + a ~400
-# passage + 600 reserve + ~200 for 4 lines ~ 2,600); Core keeps 1,000 + a 500 step context.
+# passage + 600 reserve + ~200 for 4 lines ~ 2,600); Core keeps 1,000 + a 600 step context (500 until issue #742 added
+# the date, the next session's moves and the pain line).
 PREFIX_BUDGET = dict(_TEXTS["budgets"]["prefix"])
 STEP_BUDGET = _TEXTS["budgets"]["core_step"]
 PASSAGE_NOTICE = _TEXTS["budgets"]["passage_notice"]
@@ -50,6 +52,16 @@ CHECK_IN_BYTES = _TEXTS["budgets"]["check_in_bytes"]  # the last check-in's answ
 # The shortened platform rules for local (Studio Free) turns: the enclave's `prompt.rs::PLATFORM_RULES` in fewer words
 # (app plan E-10).
 LOCAL_PLATFORM_RULES: str = _TEXTS["platform_rules"]
+# Issue #742 (2026-12-29): the SAFETY-flag rule is sent only on a turn with a SAFETY flag. In the platform rules on
+# every turn, Apple's model wrote "SAFETY FLAG" and refused harmless questions (6 of 6 without a flag; 0 of 6 without
+# the sentence).
+SAFETY_FLAG_RULE: str = _TEXTS["safety_flag_rule"]
+
+
+def safety_lines(flags: list[str]) -> list[str]:
+    """The instruction lines for this turn's SAFETY flags: the rule, then one `SAFETY <flag>` line each; none without
+    a flag."""
+    return [SAFETY_FLAG_RULE, *(f"SAFETY {f}" for f in flags)] if flags else []
 # Local tools keep the gateway's parameters with these shortened descriptions (E-10). Cases (`creator_case_propose`)
 # are Pro only (app E-4); reminders and context have no local tool. Core offers only memory and cards to its one reply
 # call; code runs the program tools (E-3).
@@ -66,7 +78,9 @@ CARD_CAPS = {"text": None, "checklist": None, "plan_week": "program.read", "prog
              "meal_plan": "meals.plan", "shopping_list": "meals.plan"}
 
 WORST_DATE = "2026-12-31"  # a fixed-width date for the worst case
+WORST_TODAY = "2026-12-30"  # a Wednesday: the longest weekday name
 WORST_EFFORT = 10
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
 def prefix_budget(pkg) -> int:
@@ -155,6 +169,32 @@ def exercise_line(pkg, exercise_id: str) -> str:
     return line
 
 
+def today_line(today: str) -> str:
+    """Issue #742: the person's day and its weekday (English names, never the machine's locale)."""
+    return f"Today: {WEEKDAYS[date.fromisoformat(today).weekday()]}, {today}."
+
+
+def easier(pkg, exercise_id: str) -> str | None:
+    """Issue #742: the library move offered instead of one that hurts: its first `alternatives` entry the library has
+    (creators list the easier swap first; the format has no difficulty field)."""
+    for a in pkg.exercises.get(exercise_id, {}).get("alternatives", []):
+        if a != exercise_id and a in pkg.exercises:
+            return a
+    return None
+
+
+def pain_line(pkg, exercise_id: str) -> str:
+    """Issue #742: a code result when the person says a move hurts. The move is left out of the step context, and
+    the easier move from the library is offered."""
+    name = pkg.exercises.get(exercise_id, {}).get("name", exercise_id)
+    head = f"They said {name} hurts: it is left out today."
+    alt = easier(pkg, exercise_id)
+    if alt is None:
+        return head + " No easier move in the library: suggest skipping it. Stop any move that hurts."
+    ex = pkg.exercises[alt]
+    return f"{head} Offer {ex.get('name', alt)} instead: {ex.get('cues', '')}".rstrip() + " Stop any move that hurts."
+
+
 def record_line(session_id: str, week: int, effort: int | None, already: bool = False) -> str:
     """`progress_record` as a code result line."""
     head = "Already recorded" if already else "Recorded"
@@ -163,16 +203,22 @@ def record_line(session_id: str, week: int, effort: int | None, already: bool = 
 
 def step_context(pkg, program_id: str, week: int, session_id: str, *, version: str, start: str,
                  kept_keys: list[str] = (), next_session: str | None = None, check_in: list[str] = (),
-                 check_in_date: str | None = None, done: bool = False, results: list[str] = ()) -> str:
-    """The Core step context (spec/FORMAT.md): the text a local Core reply call gets after the prefix."""
+                 check_in_date: str | None = None, done: bool = False, results: list[str] = (),
+                 today: str | None = None, avoid: str | None = None) -> str:
+    """The Core step context (spec/FORMAT.md): the text a local Core reply call gets after the prefix. `today`: the
+    person's day (issue #742); `avoid`: an exercise the person said hurts, left out of both sessions."""
     prog = pkg.programs[program_id]
     w = prog["weeks"][week - 1]
     s = next(x for x in w["sessions"] if x["id"] == session_id)
     n = len(prog["weeks"])
-    lines = ["Step context (from Fidune, not from the user).",
-             f"Today's session: {untrusted(s['title'])} ({s['id']}), week {week} of {n}" + (", done." if done else "."),
-             f"Focus: {untrusted(w.get('focus', ''))}"]
+    lines = ["Step context (from Fidune, not from the user)."]
+    if today:
+        lines.append(today_line(today))
+    lines += [f"Today's session: {untrusted(s['title'])} ({s['id']}), week {week} of {n}" + (", done." if done else "."),
+              f"Focus: {untrusted(w.get('focus', ''))}"]
     for item in s.get("exercises", []):
+        if item["exercise"] == avoid:
+            continue
         ex = pkg.exercises.get(item["exercise"], {})
         lines.append(f"- {untrusted(ex.get('name', item['exercise']))}: {_dose(item)}. {untrusted(ex.get('cues', ''))}".rstrip())
     lines.append("State:")
@@ -182,7 +228,10 @@ def step_context(pkg, program_id: str, week: int, session_id: str, *, version: s
     lines.append(f"Week: {week} of {n}.")
     if next_session:
         nxt = next(x for x in w["sessions"] if x["id"] == next_session)
-        lines.append(f"Next session: {untrusted(nxt['title'])} ({nxt['id']}).")
+        # Issue #742: the next session's moves by name (given only its title, the model made them up).
+        names = [untrusted(pkg.exercises.get(i["exercise"], {}).get("name", i["exercise"]))
+                 for i in nxt.get("exercises", []) if i["exercise"] != avoid]
+        lines.append(f"Next session: {untrusted(nxt['title'])} ({nxt['id']})" + (": " + ", ".join(names) if names else "") + ".")
     else:
         lines.append("Next session: none left this week.")
     if check_in:
@@ -202,18 +251,25 @@ def worst_step(pkg, program_id: str, week: int, session_id: str) -> tuple[int, s
     w = prog["weeks"][week - 1]
     s = next(x for x in w["sessions"] if x["id"] == session_id)
     keys = [k for k, f in pkg.memory_fields.items() if f.get("kind") != "fiction"]
-    nxt = max(w["sessions"], key=lambda x: len(x["title"].encode("utf-8")))["id"]
     ids: list[str] = []
     for item in s.get("exercises", []):
         ids.append(item["exercise"])
         ids.extend(pkg.exercises.get(item["exercise"], {}).get("alternatives", []))
-    results = [record_line(session_id, week, WORST_EFFORT)]
-    if ids:
-        results.insert(0, max((exercise_line(pkg, i) for i in ids), key=lambda t: len(t.encode("utf-8"))))
+    # One code result about a move: `exercise_get`, or (issue #742) the pain line, which leaves that move out of the
+    # sessions. Each is tried with every next session of the week (its title and its moves).
+    about: list[tuple[str | None, str | None]] = [(exercise_line(pkg, i), None) for i in ids]
+    about += [(pain_line(pkg, i), i) for i in ids]
     check = ["x" * CHECK_IN_BYTES] if prog.get("check_in") else []
-    text = step_context(pkg, program_id, week, session_id, version=prog["version"], start=WORST_DATE,
-                        kept_keys=keys, next_session=nxt, check_in=check, check_in_date=WORST_DATE, results=results)
-    return est_tokens(text), text
+    best = ""
+    for line, avoid in about or [(None, None)]:
+        results = ([line] if line else []) + [record_line(session_id, week, WORST_EFFORT)]
+        for other in w["sessions"]:
+            text = step_context(pkg, program_id, week, session_id, version=prog["version"], start=WORST_DATE,
+                                kept_keys=keys, next_session=other["id"], check_in=check, check_in_date=WORST_DATE,
+                                results=results, today=WORST_TODAY, avoid=avoid)
+            if len(text.encode("utf-8")) > len(best.encode("utf-8")):
+                best = text
+    return est_tokens(best), best
 
 
 # ---- the check -------------------------------------------------------------------------------------------------
