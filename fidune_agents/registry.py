@@ -123,6 +123,7 @@ SPC-13.media              experience                error   cloud,swift
 SPC-14.links              experience                error   cloud,swift
 SPC-15.today              experience                error   cloud,swift
 SPC-24.house              experience                error   cloud,swift
+SPC-24.link               hosted                    error   cloud
 SPC-24.place              hosted                    error   cloud
 SPC-24.sdk                hosted                    error   cloud
 SPC-24.secure_input       hosted                    error   cloud

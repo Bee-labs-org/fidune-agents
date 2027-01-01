@@ -1138,6 +1138,11 @@ def html_problems(t: str, where: str, house: bool, hints: list[str] | None = Non
                 elif kind == "data" and (name, k) not in DATA_OK:
                     add(f"[SPC-09.inline] {where}: <{name} {k}=\"data:…\"> carries code or a document inline "
                         "(data: URLs are for images and sounds)")
+                elif house and kind == "remote" and name == "a" and k == "href" and outside_link_ok(u, a.get("rel")):
+                    # 130-ip AC05, 079-ip AC14: a house never opens an outside link (a tap
+                    # on it opens nothing), so a house release carrying one is refused; games and tools keep theirs.
+                    add(f"[SPC-24.link] {where}: <a href=\"{u[:60]}\"> (a house opens no outside link: a tap on it "
+                        "opens nothing; outside links are for hosted games and tools)")
                 elif kind == "remote" and not (name == "a" and k == "href" and outside_link_ok(u, a.get("rel"))):
                     add(f"[SPC-08.remote] {where}: <{name} {k}=\"{u[:60]}\"> (every file comes from the bundle; "
                         "an outside link is <a href=\"https:…\" rel=\"noopener\">)")

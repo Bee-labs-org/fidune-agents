@@ -205,8 +205,10 @@ class SkillV2Files(unittest.TestCase):
             self.assertTrue((STARTERS / ref).is_dir(), ref)
 
     def test_hosted_rules_name_every_upload_rule(self):
-        doc = json.loads((ROOT / "spec" / "vectors" / "hosted-v1.json").read_text(encoding="utf-8"))
-        ids = {r for c in doc["cases"] for r in c["expect"]["problems"]} | {"SPC-24.place"}
+        ids = {"SPC-24.place"}
+        for name in ("hosted-v1.json", "hosted-link-v1.json"):  # hosted-v1 is frozen; later rules have their own file
+            doc = json.loads((ROOT / "spec" / "vectors" / name).read_text(encoding="utf-8"))
+            ids |= {r for c in doc["cases"] for r in c["expect"]["problems"]}
         text = (SKILL / "rules" / "hosted.md").read_text(encoding="utf-8")
         for rule in sorted(ids):
             self.assertIn(f"`{rule}`", text, rule)

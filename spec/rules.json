@@ -1,4 +1,4 @@
-{"count": 249, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
+{"count": 250, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
 {"id": "EDIT-01.allow", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.path", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.pointer", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
@@ -70,7 +70,7 @@
 {"id": "SPC-08.manifest", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/experience-draft-v1.json", "spec/vectors/hosted-v1.json", "spec/vectors/hosted-v2.json"]},
 {"id": "SPC-08.path", "kinds": ["hosted"], "ports": ["cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/hosted-v1.json"]},
 {"id": "SPC-08.release", "kinds": ["hosted"], "ports": ["cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/hosted-v1.json"]},
-{"id": "SPC-08.remote", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-network-v1.json", "spec/vectors/hosted-v1.json", "spec/vectors/hosted-v2.json"]},
+{"id": "SPC-08.remote", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-link-v1.json", "spec/vectors/hosted-network-v1.json", "spec/vectors/hosted-v1.json", "spec/vectors/hosted-v2.json"]},
 {"id": "SPC-08.secret", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/experience-draft-v1.json", "spec/vectors/hosted-v1.json", "spec/vectors/hosted-v2.json"]},
 {"id": "SPC-08.signature", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-v1.json", "spec/vectors/hosted-v2.json"]},
 {"id": "SPC-08.size", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-v1.json", "spec/vectors/hosted-v2.json"]},
@@ -86,6 +86,7 @@
 {"id": "SPC-14.links", "kinds": ["experience"], "ports": ["cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json"]},
 {"id": "SPC-15.today", "kinds": ["experience"], "ports": ["cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json"]},
 {"id": "SPC-24.house", "kinds": ["experience"], "ports": ["cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json"]},
+{"id": "SPC-24.link", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-link-v1.json", "spec/vectors/hosted-v2.json"]},
 {"id": "SPC-24.place", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "SPC-24.sdk", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-v1.json"]},
 {"id": "SPC-24.secure_input", "kinds": ["hosted"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/hosted-v1.json"]},

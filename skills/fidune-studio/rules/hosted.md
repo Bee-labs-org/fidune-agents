@@ -50,7 +50,7 @@ fidune-space.js  the SDK, copied unchanged from sdk/fidune-space.js (rules/sdk.m
 | `SPC-08.entry` | the entry file missing; a `<meta http-equiv="Content-Security-Policy">` anywhere (the player sets it) |
 | `SPC-08.signature` | an image, font or sound whose first bytes are not its type; a text file that is not UTF-8 |
 | `SPC-08.secret` | anything that looks like a key or token (AWS ids, private keys, JWTs, `sk-…`, `ghp_…`, `key = "<long random>"`) |
-| `SPC-08.remote` | any URL that is not relative, `data:` or `blob:` in HTML, CSS or JS (scripts, styles, images, imports, `@import`, `url()`); `<meta http-equiv=refresh>`. The one exception is an outside link `<a href="https://…" rel="noopener">`, which Fidune opens in the system browser after asking |
+| `SPC-08.remote` | any URL that is not relative, `data:` or `blob:` in HTML, CSS or JS (scripts, styles, images, imports, `@import`, `url()`); `<meta http-equiv=refresh>`. The one exception is an outside link `<a href="https://…" rel="noopener">`, which Fidune opens in the system browser after asking (games and tools only; a house may not: `SPC-24.link`) |
 | `SPC-08.worker` | `serviceWorker`, `importScripts`, a `Worker` whose URL is not a relative file |
 | `SPC-09.inline` | an inline `<script>` with code, an `on…=` attribute, `javascript:` URLs, `srcdoc`, inline `<svg>`/`<math>`, a `data:`/`blob:` string in JS other than the bundle's own media types |
 | `SPC-09.type` | a file loaded as code that is not of that type (`<script src="x.txt">`, a stylesheet that is not `.css`) |
@@ -60,6 +60,7 @@ fidune-space.js  the SDK, copied unchanged from sdk/fidune-space.js (rules/sdk.m
 | `SPC-24.secure_input` | house only: password fields, credential or card `autocomplete`, `<form action>` |
 | `SPC-24.sdk` | house only: an SDK call other than `Fidune.ready` and `Fidune.openExperience` (`on`/`off` listen) |
 | `SPC-24.place` | a Fidune house template's `place.js` (rules/house.md) |
+| `SPC-24.link` | house only: an outside link `<a href="https://…" rel="noopener">` (a tap in a house would open nothing; outside links are for games and tools) |
 
 The checker is an early refusal, not the sandbox: the player's content security policy (`connect-src 'none'`, no
 inline script, no WebAssembly) is the real boundary. Never try to get round a rule (building a banned name at run
@@ -69,7 +70,8 @@ time, hiding a URL): the bundle would do nothing on the iPhone and review would 
 them (`bundle --hosted` and `scripts/check.sh` print a `note` line), but on the device such a tag in your HTML shows
 nothing, and making one from script (`createElement("iframe")`, `innerHTML = "<iframe…"`) throws `NotSupportedError`;
 `document.write` and `window.open` do nothing useful either. To show another site, use an outside link
-`<a href="https://…" rel="noopener">`.
+`<a href="https://…" rel="noopener">` in a game or tool; a house can only open the Space's own experiences
+(`Fidune.openExperience`).
 
 ## How to write one
 

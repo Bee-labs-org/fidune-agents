@@ -19,6 +19,7 @@ from tools.hosted_vectors import BASE, html, js, man
 
 ROOT = Path(__file__).resolve().parent.parent
 VEC = ROOT / "spec" / "vectors" / "hosted-v1.json"
+LINK_VEC = ROOT / "spec" / "vectors" / "hosted-link-v1.json"
 EXAMPLES = ROOT / "examples" / "hosted"
 
 
@@ -89,6 +90,24 @@ class Rules(unittest.TestCase):
         self.assertEqual(scan(index_html=body).rules, [])
         self.assertEqual(scan(hosted_json=man(kind="house"), index_html=body).rules, ["SPC-24.secure_input"])
         self.assertEqual(scan(hosted_json=man(kind="house"), game_js=js(b"Fidune.save({a: 1});")).rules, ["SPC-24.sdk"])
+
+    def test_a_house_opens_no_outside_link(self):
+        """130-ip AC05, 079-ip AC14: a tap on an https link in a house opens nothing, so the release check
+        refuses the link in a house (SPC-24.link) and names the file; a game or tool keeps its outside links."""
+        link = html(b'<a href="https://example.org/about" rel="noopener">About</a>')
+        self.assertEqual(scan(index_html=link).rules, [])
+        r = scan(hosted_json=man(kind="house"), index_html=link)
+        self.assertEqual(r.rules, ["SPC-24.link"])
+        self.assertTrue(r.problems[0].startswith("[SPC-24.link] index.html: "), r.problems)
+        for body in (b'<A HREF=" HTTPS://example.org" REL="nofollow noopener">x</A>',  # case, spaces, more rel tokens
+                     b'<a href="https&#58;//example.org" rel="noopener">x</a>'):  # an entity in the scheme
+            self.assertEqual(scan(hosted_json=man(kind="house"), index_html=html(body)).rules, ["SPC-24.link"], body)
+        # Other links in a house stay what they were: http or no noopener is SPC-08.remote; a relative link passes.
+        self.assertEqual(scan(hosted_json=man(kind="house"),
+                              index_html=html(b'<a href="http://example.org" rel="noopener">x</a>')).rules, ["SPC-08.remote"])
+        self.assertEqual(scan(hosted_json=man(kind="house"), index_html=html(b'<a href="help.html">Help</a>')).rules, [])
+        self.assertEqual(hosted.scan({**BASE, "hosted.json": man(kind="house"), "index.html": link}, rules=2).rules,
+                         ["SPC-24.link"])
 
     def test_url_kind(self):
         for v, want in [("img/a.png", "relative"), ("./a.js", "relative"), ("/a.js", "relative"), ("#top", "relative"),
@@ -161,6 +180,29 @@ class Vectors(unittest.TestCase):
         for e in doc["entries"]:
             got = sorted({p[1:p.index("]")] for p in hosted.entry_problems(e["entry"], e["release"], e["digest"])})
             self.assertEqual(got, e["expect"], e["name"])
+
+    def test_link_vectors_replay(self):
+        """130-ip AC05, 079-ip AC14: hosted-v1.json is frozen (test_schema_rev5), so the house outside-link cases
+        live in their own file, same shape; the server's check and the app replay it as they do hosted-v1."""
+        doc = json.loads(LINK_VEC.read_text())
+        self.assertEqual((doc["format"], doc["version"], doc["extends"]),
+                         ("fidune.hosted-vectors.v1", "hosted-v1", "hosted-v1.json"))
+        self.assertEqual([c["name"] for c in doc["cases"]],
+                         ["house-outside-link", "house-outside-link-case", "house-outside-link-http",
+                          "valid-house-relative-link"])
+        base = {c["name"] for c in json.loads(VEC.read_text())["cases"]}
+        self.assertFalse(base & {c["name"] for c in doc["cases"]}, "no name shared with hosted-v1.json")
+        rules = set()
+        for case in doc["cases"]:
+            r = hosted.scan(hosted_vectors.decode_files(case["files"]))
+            self.assertEqual(r.rules, case["expect"]["problems"], case["name"])
+            rules |= set(r.rules)
+            if not case["expect"]["problems"]:
+                self.assertEqual(r.digest, case["expect"]["digest"], case["name"])
+                self.assertEqual(r.manifest, case["expect"]["manifest"], case["name"])
+        self.assertEqual(rules, {"SPC-24.link", "SPC-08.remote"})
+        from tools import vectors
+        self.assertNotIn("hosted-link-v1.json", vectors.check())
 
     def test_repeat_files_decode(self):
         self.assertEqual(hosted_vectors.decode_files({"a": {"$repeat": base64.b64encode(b"ab").decode(), "times": 3},

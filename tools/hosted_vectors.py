@@ -461,6 +461,21 @@ CASES: list[tuple[str, dict, list[str]]] = [
     ("l7-css-import-url-escaped", files(style_css=b"@import u\\72l(data:text/css,p{});\n" + CSS), ["SPC-09.inline"]),
 ]
 
+# 130-ip AC05, 079-ip AC14: a house opens no outside link; a game keeps its (valid-outside-link-*).
+# hosted-v1.json is frozen (tests/test_schema_rev5.py), so these are spec/vectors/hosted-link-v1.json, same shape.
+LINK_CASES: list[tuple[str, dict, list[str]]] = [
+    ("house-outside-link", files(hosted_json=man(kind="house"),
+                                 index_html=html(b'<a href="https://example.org/about" rel="noopener">About</a>')),
+     ["SPC-24.link"]),
+    ("house-outside-link-case", files(hosted_json=man(kind="house"),
+                                      index_html=html(b'<A HREF=" HTTPS://example.org" REL="nofollow noopener">x</A>')),
+     ["SPC-24.link"]),
+    ("house-outside-link-http", files(hosted_json=man(kind="house"),
+                                      index_html=html(b'<a href="http://example.org" rel="noopener">x</a>')),
+     ["SPC-08.remote"]),
+    ("valid-house-relative-link", files(hosted_json=man(kind="house"), index_html=html(b'<a href="#top">Top</a>')), []),
+]
+
 # An experience.v1 entry against a release (hosted.entry_problems).
 D = "6f" * 32
 ENTRIES: list[tuple[str, dict, dict, str, list[str]]] = [
@@ -494,9 +509,9 @@ def decode_files(enc: dict) -> dict[str, bytes]:
     return out
 
 
-def cases() -> list[dict]:
+def cases(which: list[tuple[str, dict, list[str]]] | None = None) -> list[dict]:
     out, names = [], set()
-    for name, fs, want in CASES:
+    for name, fs, want in (CASES if which is None else which):
         if name in names:
             raise AssertionError(f"duplicate hosted vector {name}")
         names.add(name)
@@ -508,6 +523,8 @@ def cases() -> list[dict]:
         if not want:
             expect.update(digest=r.digest, manifest=r.manifest)
         out.append({"name": name, "files": {p: _b64(v) for p, v in fs.items()}, "expect": expect})
+    if which is not None:
+        return out
     by = {c["name"]: c["expect"].get("digest") for c in out}
     # Same files, any upload order, a manifest number written 4.0: one digest (SBA-08, D-21).
     if not by["valid-minimal-game"] == by["valid-upload-order-reversed"] == by["valid-age-written-4.0"]:
@@ -586,6 +603,11 @@ def cases_v2() -> list[tuple[str, dict, list[str], list[str]]]:
         ("v2-service-worker", files(game_js=js(b'navigator.serviceWorker.register("sw.js");')), ["SPC-08.worker"], []),
         ("v2-javascript-url", files(game_js=js(b'a.href = "javascript:go()";')), ["SPC-09.inline"], []),
         ("v2-inline-handler", files(index_html=html(body=b'<button onclick="go()">Go</button>')), ["SPC-09.inline"], []),
+        # 130-ip AC05: a house opens no outside link under hosted-v2 too; a game keeps it
+        ("v2-house-outside-link", files(hosted_json=man(kind="house"),
+                                        index_html=html(body=b'<a href="https://example.org" rel="noopener">x</a>')),
+         ["SPC-24.link"], []),
+        ("v2-game-outside-link", files(index_html=html(body=b'<a href="https://example.org" rel="noopener">x</a>')), [], []),
         ("v2-remote-script-tag", files(index_html=html(head=b'<script src="https://cdn.example/a.js"></script>')),
          ["SPC-08.remote"], []),
         ("v2-secret-in-a-comment", files(game_js=js(b'// "' + AWS + b'"')), ["SPC-08.secret"], []),
@@ -682,3 +704,11 @@ def doc() -> dict:
                        "file_bytes": hosted.MAX_FILE, "files": hosted.MAX_FILES, "manifest_bytes": hosted.MAX_MANIFEST,
                        "path_chars": hosted.MAX_PATH, "path_segments": hosted.MAX_DEPTH},
             "cases": cases(), "entries": entries()}
+
+
+def doc_links() -> dict:
+    """spec/vectors/hosted-link-v1.json: cases added to hosted-v1 after it was frozen (SPC-24.link)."""
+    if {n for n, _, _ in LINK_CASES} & {n for n, _, _ in CASES}:
+        raise AssertionError("hosted-link vectors: a name already in hosted-v1.json")
+    return {"format": FORMAT, "spec": "spec/hosted.md", "version": hosted.SPEC_VERSION, "extends": "hosted-v1.json",
+            "cases": cases(LINK_CASES)}
