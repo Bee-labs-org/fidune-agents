@@ -199,6 +199,79 @@ short comment `<!-->` (refused), character references and tabs in a scheme, CSS 
 stopped by [No frames](#no-frames), not by the removed constructors). The twin must give the same answers; the
 app's player tests probe the layers.
 
+## hosted-v2: danger, not words (B159, 2027-01-01)
+
+Rule set 2 of `scan(files, rules=2)`; vectors [`spec/vectors/hosted-v2.json`](vectors/hosted-v2.json) (same format,
+`"version": "hosted-v2"`, plus `hints` and `calls` in each `expect`, and `entry_hints` cases). hosted-v1 above is
+unchanged and stays the default; the cloud's `HostedRules` switch chooses (off = v1). BRD-STU STD-96, SPC-56, SPC-57,
+SPC-58, SPC-60 (Dat 2027-01-01; Tony's rule B159). Plan: `plans/20270101-0827-b159-upload-check/plan.md`.
+
+**The rule:** each thing the check refuses is a danger or cannot work on the phone. A word alone refuses nothing.
+`Result.hints` holds `[RULE] path: message` lines that pass (the digest is given); a rule that refuses a file gives
+no hint on it too.
+
+**The reading.** `js_reading(t)` reads JS once, left to right, and knows:
+- strings, which end at their quote or at the line end;
+- templates, where `${ … }` is code, nested to any depth;
+- regular expression literals (`/` after punctuation or an expression keyword; otherwise it divides): their text
+  counts as code, and a quote inside one opens no string;
+- comments.
+
+The rules read the **code view**: every comment and all string and template text blanked, with positions kept. Ports
+follow it exactly. Known miss: a regular expression right after `)` (`if (x) /re/`) is read as a division.
+
+| Rule | v2 refuses | v2 hint (passes) |
+|---|---|---|
+| `SPC-27.network` | in code: `WebSocket`, `EventSource`, `sendBeacon`, `RTCPeerConnection`, `WebTransport`, `navigator.connection` (no server to reach) | any network word in a comment or a text; `fetch` and `XMLHttpRequest` in code pass without a hint (a game reads its own files, SPC-56; the player needs `connect-src 'self' blob: data:`) |
+| `SPC-27.eval` | in code: as v1 (`eval`, `Function(`, string timers, `document.write`, `WebAssembly`) | the words in a comment or a text |
+| `SPC-27.storage` | nothing | `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie` in code: "kept only while the game is open, until the player keeps it (SPC-59)"; in a comment or a text |
+| `SPC-08.worker` | in code: `serviceWorker`, `importScripts`; a worker from a computed, data or remote URL | the words in a comment or a text |
+| `SPC-08.remote` | HTML and CSS as v1; JS `import`/`export … from`, `import()` as v1; `fetch(…)` or `x.open(method, …)` whose URL literal is absolute | an address in a text anywhere, or a `file:`, `about:` or `fidune:` string |
+| `SPC-09.inline` | as v1 in HTML; a `javascript:` / `vbscript:` string | a `data:` / `blob:` string that is not a media `data:` URL |
+| `SPC-08.type` | `.svgz`, `.wasm` (Unity and Godot wait for STV-60), any other unlisted type | |
+| `SPC-08.size` | more than 1,000 files; more than 30 MiB in all (a house 15 MiB); one file over 15 MiB; more than 15 MiB **before it starts**: the entry, what its tags load (`script src`, `link href`, `img`/`audio`/`video`/`source src`, `video poster`, `input src`), static relative imports of those scripts, CSS `url()`/`@import`, transitively; a named engine counts all its files | |
+| `SPC-08.signature` | also `.glb` (`glTF` then version 2 little-endian), `.wav` (`RIFF….WAVE`), `.ogg` (`OggS`); `.svg` is text (strict UTF-8, no NUL) | |
+| `SPC-60.svg` | an `.svg` with `<script`, `<foreignObject`, `<iframe`, `<embed`, `<object`, `<frame`, `<base`, `<link`, `<meta`, `<!DOCTYPE`, `<!ENTITY`, `<?xml-stylesheet`, `javascript:`, `vbscript:`, `data:text/`, `@import`, an `on…=` attribute, an `href`/`xlink:href` that is not `#…` or a relative `.png/.jpg/.jpeg/.gif/.webp`, a `url(…)` not `#…` (entities decoded first) | |
+| `SPC-58.engine` | `hosted.json` `engines` naming an engine or version not in [`fidune_agents/engines.json`](../fidune_agents/engines.json); a file uploaded under `_engines/`; a static reference under `_engines/` that is not a file of a named engine | an uploaded file whose sha256 is a known engine file: "a known engine (not searched)", and no text rule reads it; a bare import of an engine's name (`"three"`) that `engines` does not name |
+| `SPC-10.services` (entry) | | `entry_hints(entry, calls)`: an SDK call in code (`Result.calls`: `Fidune.x(` or a raw `op: "x"`) whose service (`start finish best challenge` attempts, `board` rankings, `save load` progress, `join checkin` checkin, `vote`, `share`) the entry does not declare |
+
+**Types added:**
+
+| Extension | Content-Type | Signature |
+|---|---|---|
+| `glb` | `model/gltf-binary` | `glTF`, then version 2 |
+| `wav` | `audio/wav` | `RIFF` … `WAVE` |
+| `ogg` | `audio/ogg` | `OggS` |
+| `svg` | `image/svg+xml` | text; a picture only (`SPC-60.svg`) |
+
+**Engines (SPC-58).** [`fidune_agents/engines.json`](../fidune_agents/engines.json) holds, for each engine: name,
+version, licence, source, import map entries, and its files (path, sha256, bytes).
+
+- **The set, checked once:** Three.js 0.170.0, Phaser 3.88.2 and PixiJS 8.6.6, all from npm. The files match byte for
+  byte on jsdelivr and unpkg (2027-01-01).
+- **Vendored:** [`engines/`](../engines), with the MIT licences. This is the one copy the player serves.
+- **Naming engines:** `engines` in `hosted.json` lists 1–4 different `name@version` strings. v1 refuses the field.
+- **Loading a named engine:** the game imports it from `_engines/<name>-<version>/<path>`. It may instead use the
+  bare name (`three`, `three/addons/…`) through the player's import map. The game does not carry the engine, and the
+  release manifest keeps `engines`.
+
+**The try (SPC-57), the creator's side.** `preview --try [--rules 2] [--seconds N]` opens the bundle in headless
+Chrome. It runs under the preview's player CSP (the v2 CSP with `--rules 2`) and its mock host, with
+`preview_probe.js` first in the entry. It prints:
+- `TRY error` (an error or a failed promise at the start);
+- `TRY dead_button` (a visible button that no click listener on it, or on an ancestor or the window, would hear);
+- `REFUSED` (an SDK call the phone refuses, such as an undeclared service);
+- `BLOCKED` (a CSP violation).
+
+It exits 1 when it found any. The server cannot run it, because there is no browser there. It gives the same static
+answers (SBA-06).
+
+**Before `HostedRules=v2` (the app player, not this repo):**
+- `connect-src 'self' blob: data:` (SPC-56);
+- serving `_engines/` from one copy, with the import map entries (SPC-58);
+- the four new Content-Types, files loaded side by side, a game kept after its first play, 30 MiB (SPC-60);
+- storage kept (SPC-59), before the storage hint's words change.
+
 ## Port notes
 
 - Read each file's bytes as **Latin-1** (one character per byte; JS `buffer.toString("latin1")`) and run every text

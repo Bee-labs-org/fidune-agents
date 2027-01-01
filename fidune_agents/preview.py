@@ -64,7 +64,9 @@ def engine_files(manifest: dict) -> dict[str, tuple[bytes, str]]:
         return out
     for eid in manifest.get("engines", ()):
         e = hosted.ENGINE_IDS.get(eid)
-        for f in (e or {}).get("files", ()):
+        if e is None:
+            continue
+        for f in e["files"]:
             src = ENGINES_ROOT / f"{e['name']}-{e['version']}" / f["path"]
             try:
                 b = src.read_bytes()

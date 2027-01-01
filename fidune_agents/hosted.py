@@ -782,17 +782,18 @@ def js_check_v2(t: str, where: str, house: bool) -> tuple[list[str], list[str]]:
             typed = f"imports '{s[:60]}'"
     for m in _IMPORT_CALL_AT.finditer(code):
         lit = _lit_at(lits, m, 1) or _lit_at(lits, m, 2)
-        s = js_unescape(lit[0]) if lit else None
-        if lit is None or lit[1] or url_kind(s) != "relative":
+        if lit is None or lit[1] or url_kind(js_unescape(lit[0])) != "relative":
             remote = remote or "a dynamic import of a computed or remote URL"
-        elif typed is None and _module_specifier(s) and script_url_problem(s):
+            continue
+        s = js_unescape(lit[0])
+        if typed is None and _module_specifier(s) and script_url_problem(s):
             typed = f"imports '{s[:60]}'"
     for m in _WORKER_AT.finditer(code):
         lit = None if m.group(1) is not None else _lit_at(lits, m, 2)
-        s = js_unescape(lit[0]) if lit else None
-        if lit is None or lit[1] or url_kind(s) != "relative":
+        if lit is None or lit[1] or url_kind(js_unescape(lit[0])) != "relative":
             add(out, f"[SPC-08.worker] {where}: a worker from a computed, data or remote URL (name a bundle file)")
             break
+        s = js_unescape(lit[0])
         if typed is None and script_url_problem(s):
             typed = f"a worker from '{s[:60]}'"
     if remote:
@@ -819,7 +820,9 @@ def js_check_v2(t: str, where: str, house: bool) -> tuple[list[str], list[str]]:
         for view in (text_u, js_blank_comments(text_u)):
             for line in _sdk_problems(view, where):
                 add(out, line)
-    return out, hints
+    # A rule that refuses this file gives no hint on it as well.
+    refused = {o.split("]")[0] for o in out}
+    return out, [h for h in hints if h.split("]")[0] not in refused]
 
 
 #: The service an SDK call needs (the host refuses it otherwise: preview_mock.js NEEDS, spec/space-sdk.md).
@@ -1085,10 +1088,11 @@ def html_problems(t: str, where: str, house: bool, hints: list[str] | None = Non
     file's words are hints (plan D3)."""
     out: list[str] = []
     v2 = hints is not None
+    hint_list: list[str] = hints if hints is not None else []
 
     def hint(line: str) -> None:
-        if not any(o.split("]")[0] == line.split("]")[0] for o in hints):
-            hints.append(line)
+        if not any(o.split("]")[0] == line.split("]")[0] for o in hint_list):
+            hint_list.append(line)
 
     def add(line: str) -> None:  # one line per rule per file
         if not any(o.split("]")[0] == line.split("]")[0] for o in out):
@@ -1270,9 +1274,9 @@ def static_refs(p: str, t: str) -> list[tuple[str, str]]:
         c = css_strip_comments(css_unescape(t))
         for pat in (CSS_URL, CSS_IMPORT):
             for m in pat.finditer(c):
-                v = next((g for g in m.groups() if g is not None), None)
-                if v is not None:
-                    refs.append(("url", v.strip(" \t\r\n\f")))
+                found: str | None = next((g for g in m.groups() if g is not None), None)
+                if found is not None:
+                    refs.append(("url", found.strip(" \t\r\n\f")))
     return refs
 
 
@@ -1481,10 +1485,10 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
                 hinted = False
                 for kind, spec in static_refs(p, data[p].decode("latin-1")):
                     if kind == "bare":
-                        hit = bare_engine(spec)
-                        if hit and engine_id(hit[0]) not in named and not hinted:
+                        bare = bare_engine(spec)
+                        if bare and engine_id(bare[0]) not in named and not hinted:
                             hinted = True
-                            hints.append(f"[SPC-58.engine] {p}: imports '{spec[:60]}': name '{engine_id(hit[0])}' "
+                            hints.append(f"[SPC-58.engine] {p}: imports '{spec[:60]}': name '{engine_id(bare[0])}' "
                                          f"in {MANIFEST} engines so the player maps it")
                         continue
                     q = _resolve(p, spec)
