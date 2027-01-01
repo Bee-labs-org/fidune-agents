@@ -146,5 +146,93 @@ class TheReading(unittest.TestCase):
         self.assertEqual((r.rules, hint_rules(r)), ([], ["SPC-09.inline"]))
 
 
+
+MIB = 1024 * 1024
+PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
+GLB = b"glTF" + (2).to_bytes(4, "little") + (20).to_bytes(4, "little") + b"\x00" * 8
+WAV = b"RIFF" + (36).to_bytes(4, "little") + b"WAVEfmt " + b"\x00" * 24
+OGG = b"OggS\x00\x02" + b"\x00" * 20
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="4" fill="#f00"/></svg>\n'
+
+
+def png(size: int) -> bytes:
+    return PNG + b"\x00" * (size - len(PNG))
+
+
+def bundle_v2(extra: dict, **over) -> hosted.Result:
+    f = dict(BASE)
+    for k, v in over.items():
+        f[k.replace("__", "/").replace("_", ".")] = v
+    f.update(extra)
+    return hosted.scan(f, rules=2)
+
+
+class FilesAndLimits(unittest.TestCase):
+    """SPC-60: bigger games, 3D models and more kinds of files (no Unity or Godot: .wasm stays refused)."""
+
+    def test_models_sounds_and_pictures(self):
+        r = bundle_v2({"models/cat.glb": GLB, "snd/purr.wav": WAV, "snd/song.ogg": OGG, "img/logo.svg": SVG})
+        self.assertEqual(r.rules, [])
+        types = {f["path"]: f["type"] for f in r.manifest["files"]}
+        self.assertEqual([types["models/cat.glb"], types["snd/purr.wav"], types["snd/song.ogg"], types["img/logo.svg"]],
+                         ["model/gltf-binary", "audio/wav", "audio/ogg", "image/svg+xml"])
+        self.assertEqual(hosted.scan(dict(BASE, **{"models/cat.glb": GLB})).rules, ["SPC-08.type"], "v1 unchanged")
+
+    def test_a_disguised_file_is_refused(self):
+        for path in ("models/cat.glb", "snd/purr.wav", "snd/song.ogg"):
+            self.assertEqual(bundle_v2({path: PNG}).rules, ["SPC-08.signature"], path)
+        self.assertEqual(bundle_v2({"img/logo.svg": b"\xff\xfe<svg/>"}).rules, ["SPC-08.signature"])
+
+    def test_opaque_code_stays_refused(self):
+        self.assertEqual(bundle_v2({"a.wasm": b"\x00asm\x01\x00\x00\x00"}).rules, ["SPC-08.type"])
+        self.assertEqual(bundle_v2({"a.svgz": b"\x1f\x8b"}).rules, ["SPC-08.type"])
+
+    def test_a_game_of_20_mb_with_300_files_passes(self):
+        extra = {f"art/{i:03}.png": png(68 * 1024) for i in range(300)}
+        r = bundle_v2(extra)
+        self.assertGreater(sum(f["bytes"] for f in r.manifest["files"]), 20 * 1000 * 1000)
+        self.assertEqual(r.rules, [])
+
+    def test_the_limits(self):
+        self.assertEqual(bundle_v2({f"a/{i}.png": PNG for i in range(1001)}).rules, ["SPC-08.size"])
+        self.assertEqual(bundle_v2({f"a/{i}.png": png(8 * MIB) for i in range(4)}).rules, ["SPC-08.size"], "32 MiB")
+        self.assertEqual(bundle_v2({"a.png": png(15 * MIB + 1)}).rules, ["SPC-08.size"], "one file")
+        self.assertEqual(bundle_v2({"a.png": png(15 * MIB)}).rules, [], "15 MiB in one file")
+        house = {"hosted.json": BASE["hosted.json"].replace(b'"game"', b'"house"').replace(b'"age": 4', b'"age": 4'),
+                 "a.png": png(8 * MIB), "b.png": png(8 * MIB)}
+        self.assertIn("SPC-08.size", bundle_v2(house).rules, "a house stays at 15 MiB")
+
+    def test_15_mb_before_it_starts(self):
+        big = {"img/a.png": png(8 * MIB), "img/b.png": png(8 * MIB)}
+        shown = html(body=b'<img src="img/a.png" alt=""><img src="./img/b.png" alt="">')
+        r = bundle_v2(big, index_html=shown)
+        self.assertEqual(r.rules, ["SPC-08.size"])
+        self.assertIn("before it starts", r.problems[0])
+        # The same pictures loaded later, by the game itself, pass.
+        self.assertEqual(bundle_v2(big, game_js=js(b'fetch("img/a.png"); fetch("img/b.png");')).rules, [])
+        # Static imports count, one after another.
+        chain = {"lib/a.js": b'import "./b.js";\n// ' + b"x" * (8 * MIB) + b"\n", "lib/b.js": b"// " + b"y" * (8 * MIB) + b"\n"}
+        r = bundle_v2(chain, game_js=js(b'import "./lib/a.js";'), index_html=html(head=b'<script type="module" src="game.js"></script>'))
+        self.assertEqual(r.rules, ["SPC-08.size"])
+
+
+class SvgPictures(unittest.TestCase):
+    """SPC-60: SVG files used as pictures; an SVG that runs code or loads from outside is refused."""
+
+    def test_a_plain_picture_passes(self):
+        ok = b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><g id="d"/></defs>' \
+             b'<use href="#d"/><image xlink:href="bg.png"/><rect style="fill:url(#grad)"/></svg>'
+        self.assertEqual(bundle_v2({"img/ok.svg": ok}).rules, [])
+
+    def test_code_or_outside_is_refused(self):
+        for bad in (b"<svg><script>alert(1)</script></svg>", b'<svg onload="go()"/>',
+                    b"<svg><foreignObject><p>x</p></foreignObject></svg>", b'<svg><a href="javascript:go()">x</a></svg>',
+                    b'<svg><image href="https://x.example/a.png"/></svg>', b'<svg><use xlink:href="other.svg#a"/></svg>',
+                    b'<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>', b'<svg><style>@import "a.css";</style></svg>',
+                    b'<svg><rect style="fill:url(https://x.example/p)"/></svg>', b"<svg><iframe/></svg>",
+                    b'<?xml-stylesheet href="a.css"?><svg/>'):
+            self.assertEqual(bundle_v2({"img/bad.svg": bad}).rules, ["SPC-60.svg"], bad)
+
+
 if __name__ == "__main__":
     unittest.main()

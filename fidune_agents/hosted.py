@@ -58,6 +58,18 @@ TYPES = {**TEXT_TYPES, **BINARY_TYPES}
 REFUSED_AT_BASIC = {"svg": "SVG can carry script", "svgz": "SVG can carry script",
                     "wasm": "WebAssembly is opaque code (SPC-31)"}
 
+# hosted-v2 (B159, SPC-60; plan D8): 3D models, more sounds, SVG pictures; bigger games. .svgz and .wasm stay refused
+# (Unity and Godot wait for one real game each on the oldest iPhone, STV-60).
+TEXT_TYPES_V2 = {**TEXT_TYPES, "svg": "image/svg+xml"}
+BINARY_TYPES_V2 = {**BINARY_TYPES, "glb": "model/gltf-binary", "wav": "audio/wav", "ogg": "audio/ogg"}
+TYPES_V2 = {**TEXT_TYPES_V2, **BINARY_TYPES_V2}
+REFUSED_AT_BASIC_V2 = {"svgz": "compressed SVG cannot be read", "wasm": "WebAssembly (Unity, Godot) waits for STV-60"}
+MAX_TOTAL_V2 = 30 * MIB
+MAX_FILE_V2 = 15 * MIB
+MAX_FILES_V2 = 1000
+#: What the entry loads before the game starts (the entry, its scripts, styles and pictures, static imports).
+MAX_START_V2 = 15 * MIB
+
 KIND_TEMPLATE = {"game": "browser_game", "tool": "browser_tool", "house": "house"}
 # The SDK methods a frame can call (spec/space-sdk.md); a house may call only these two (and listen with on/off).
 SDK_METHODS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
@@ -257,6 +269,12 @@ def _signature_ok(ext: str, b: bytes) -> bool:
         return b.startswith(b"ID3") or (len(b) >= 2 and b[0] == 0xFF and (b[1] & 0xE0) == 0xE0)
     if ext == "m4a":
         return len(b) >= 8 and b[4:8] == b"ftyp"
+    if ext == "glb":  # glTF 2.0 binary: magic, version 2
+        return len(b) >= 12 and b[:4] == b"glTF" and b[4:8] == b"\x02\x00\x00\x00"
+    if ext == "wav":
+        return len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WAVE"
+    if ext == "ogg":
+        return b.startswith(b"OggS")
     # text: strict UTF-8 (a byte-order mark is fine), no NUL
     if b"\x00" in b:
         return False
@@ -1090,6 +1108,103 @@ def html_problems(t: str, where: str, house: bool, hints: list[str] | None = Non
     return out
 
 
+# ---------------------------------------------------------------- hosted-v2 SVG pictures and the start (SPC-60)
+
+_SVG_NEVER = re.compile(r"<\s*(?:script|foreignobject|iframe|embed|object|frame|frameset|base|link|meta)(?![a-z0-9_-])|"
+                        r"<!\s*(?:doctype|entity)|<\?\s*xml-stylesheet|javascript:|vbscript:|data:text/|@import", re.I | re.A)
+_SVG_ON = re.compile(f"(?<![A-Za-z0-9_:.-])on[A-Za-z]+{WS}*=", re.A)
+_SVG_HREF = re.compile(f"(?<![A-Za-z0-9_-])(?:xlink:)?href{WS}*={WS}*(?:\"([^\"]*)\"|'([^']*)'|([^ \t\r\n\f>]*))", re.I | re.A)
+_SVG_URL = re.compile(f"(?<![A-Za-z0-9_-])url{WS}*\\({WS}*[\"']?([^\"')]*)", re.I | re.A)
+_PICTURE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+
+
+def svg_problems(t: str, where: str) -> list[str]:
+    """SPC-60.svg: an SVG file is a picture. No code (script, handlers, foreign HTML, frames, javascript:), no XML
+    entities or style sheets, and every reference is in the file (`#id`) or one of the bundle's raster pictures."""
+    def bad(what: str) -> list[str]:
+        return [f"[SPC-60.svg] {where}: {what} (an SVG is a picture: no code, nothing from outside)"]
+    tu = html_unescape(t)
+    m = _SVG_NEVER.search(tu)
+    if m:
+        return bad(f"'{m.group(0).strip()[:30]}'")
+    m = _SVG_ON.search(tu)
+    if m:
+        return bad(f"an event handler '{m.group(0)[:30]}'")
+    for m in _SVG_HREF.finditer(tu):
+        v = next((g for g in m.groups() if g is not None), "")
+        if v.startswith("#"):
+            continue
+        if url_kind(v) != "relative" or not _url_path(v).lower().endswith(_PICTURE_EXT):
+            return bad(f"a reference to '{v[:60]}'")
+    for m in _SVG_URL.finditer(tu):
+        if not m.group(1).strip(" \t\r\n\f").startswith("#"):
+            return bad(f"url({m.group(1)[:60]})")
+    return []
+
+
+def _resolve(base: str, u: str) -> str | None:
+    """A relative URL of file `base`, as a bundle path (None: leaves the bundle or is not relative)."""
+    if url_kind(u) != "relative":
+        return None
+    v = _url_path(u)
+    if not v:
+        return None
+    parts = [] if v.startswith("/") else base.split("/")[:-1]
+    for seg in v.split("/"):
+        if seg in ("", "."):
+            continue
+        if seg == "..":
+            if not parts:
+                return None
+            parts.pop()
+        else:
+            parts.append(seg)
+    return "/".join(parts)
+
+
+_START_TAGS = {("script", "src"), ("link", "href"), ("img", "src"), ("audio", "src"), ("video", "src"),
+               ("video", "poster"), ("source", "src"), ("input", "src")}
+
+
+def start_bytes(data: dict[str, bytes], entry: str, extra: int = 0) -> int:
+    """Bytes loaded before the game starts (plan D8): the entry HTML, what its tags load (script, stylesheet,
+    picture, sound), static relative imports of those scripts and url() / @import of those styles, transitively;
+    plus `extra` (named engines). A file counts once."""
+    seen: set[str] = set()
+    todo = [entry]
+    while todo:
+        p = todo.pop()
+        if p in seen or p not in data:
+            continue
+        seen.add(p)
+        t = data[p].decode("latin-1")
+        ext = extension(p)
+        refs: list[str] = []
+        if ext == "html":
+            for name, attrs, _raw in tags(t):
+                for k, v in attrs:
+                    if (name, k) in _START_TAGS:
+                        refs.append(html_unescape(v))
+        elif ext in ("js", "mjs"):
+            code, lits = js_reading(t)
+            for m in _IMPORT_FROM_AT.finditer(code):
+                lit = _lit_at(lits, m, 1)
+                if lit and not lit[1]:
+                    refs.append(js_unescape(lit[0]))
+        elif ext == "css":
+            c = css_strip_comments(css_unescape(t))
+            for pat in (CSS_URL, CSS_IMPORT):
+                for m in pat.finditer(c):
+                    v = next((g for g in m.groups() if g is not None), None)
+                    if v is not None:
+                        refs.append(v.strip(" \t\r\n\f"))
+        for u in refs:
+            q = _resolve(p, u)
+            if q and q not in seen:
+                todo.append(q)
+    return sum(len(data[p]) for p in seen) + extra
+
+
 # ---------------------------------------------------------------- the scan
 
 
@@ -1132,6 +1247,10 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
     if rules not in RULE_SETS:
         raise ValueError(f"rules must be one of {RULE_SETS}")
     v2 = rules == 2
+    types = TYPES_V2 if v2 else TYPES
+    text_types = TEXT_TYPES_V2 if v2 else TEXT_TYPES
+    refused = REFUSED_AT_BASIC_V2 if v2 else REFUSED_AT_BASIC
+    max_files, max_file = (MAX_FILES_V2, MAX_FILE_V2) if v2 else (MAX_FILES, MAX_FILE)
     problems: list[str] = []
     hints: list[str] = []
     files = _files_in(source, problems)
@@ -1163,11 +1282,11 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
             add(f"[SPC-08.path] {p}: the same name as {folded[key]} on a case-insensitive file system")
         folded.setdefault(key, p)
         ext = extension(p)
-        if ext.lower() in REFUSED_AT_BASIC:
-            add(f"[SPC-08.type] {p}: .{ext} is refused at Basic ({REFUSED_AT_BASIC[ext.lower()]})")
-        elif ext not in TYPES:
+        if ext.lower() in refused:
+            add(f"[SPC-08.type] {p}: .{ext} is refused at Basic ({refused[ext.lower()]})")
+        elif ext not in types:
             add(f"[SPC-08.type] {p}: .{ext or '(none)'} is not an allowed type "
-                f"({' '.join(sorted(TYPES))}; lowercase extensions)")
+                f"({' '.join(sorted(types))}; lowercase extensions)")
     # Review L1: a path that is also a folder of another path ("a" and "a/b.js") cannot be stored on any file system.
     for p in sorted(files, key=lambda s: s.encode("utf-8", "surrogatepass")):
         if files[p] is None or path_problem(p):
@@ -1181,17 +1300,17 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
     # sizes, before any content scan (bounded work)
     data = {p: b for p, b in files.items() if isinstance(b, bytes)}
     total = sum(len(b) for b in data.values())
-    cap = MAX_TOTAL_HOUSE if house else MAX_TOTAL
+    cap = MAX_TOTAL_HOUSE if house else MAX_TOTAL_V2 if v2 else MAX_TOTAL
     sized = True
-    if len(files) > MAX_FILES:
-        add(f"[SPC-08.size] {len(files)} files; at most {MAX_FILES} (besides {MANIFEST})")
+    if len(files) > max_files:
+        add(f"[SPC-08.size] {len(files)} files; at most {max_files} (besides {MANIFEST})")
         sized = False
     if total > cap:
         add(f"[SPC-08.size] {total} bytes in all; at most {cap} ({'house' if house else 'game or tool'})")
         sized = False
     for p in sorted(data, key=lambda s: s.encode("utf-8", "surrogatepass")):
-        if len(data[p]) > MAX_FILE:
-            add(f"[SPC-08.size] {p}: {len(data[p])} bytes; one file is at most {MAX_FILE}")
+        if len(data[p]) > max_file:
+            add(f"[SPC-08.size] {p}: {len(data[p])} bytes; one file is at most {max_file}")
             sized = False
     if m:
         entry = m["entry"]
@@ -1209,10 +1328,10 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
             if hit:
                 add(f"[SPC-08.secret] {p}: looks like a secret ({hit}); never ship keys in a bundle")
             ext = extension(p)
-            if ext not in TYPES:
+            if ext not in types:
                 continue
             if not _signature_ok(ext, b):
-                what = "valid UTF-8 text without NUL" if ext in TEXT_TYPES else f"a .{ext} file (its first bytes)"
+                what = "valid UTF-8 text without NUL" if ext in text_types else f"a .{ext} file (its first bytes)"
                 add(f"[SPC-08.signature] {p}: the content is not {what}")
                 continue
             if ext == "html":
@@ -1231,12 +1350,20 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
             elif ext == "css":
                 for line in css_problems(t, p):
                     add(line)
+            elif ext == "svg":
+                for line in svg_problems(t, p):
+                    add(line)
+        if v2 and m and m["entry"] in data:
+            start = start_bytes(data, m["entry"])
+            if start > MAX_START_V2:
+                add(f"[SPC-08.size] {m['entry']}: {start} bytes before it starts; at most {MAX_START_V2} (the entry, "
+                    "what it loads and imports; load the rest later with fetch)")
     manifest = None
     if m is not None:
         # Only files of an allowed type are listed (any other is already SPC-08.type, and never served).
-        listed = [{"path": p, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b), "type": TYPES[extension(p)]}
+        listed = [{"path": p, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b), "type": types[extension(p)]}
                   for p, b in sorted(data.items(), key=lambda kv: kv[0].encode("utf-8", "surrogatepass"))
-                  if extension(p) in TYPES]
+                  if extension(p) in types]
         manifest = {**m, "files": listed}
     digest = digest_of(manifest) if manifest is not None and not problems else None
     out: list[str] = []
