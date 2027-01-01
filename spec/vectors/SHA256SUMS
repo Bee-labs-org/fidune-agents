@@ -4,7 +4,7 @@
 1e5e5d249b5064e09eed9a6d71e1ce72dd3d4f51f6b93684ee92d10fe3116158  domain-parse-v1.json
 fb1005248ace34cd6dfcf61e4a0cab5331d4124fcb284e2fcbb7a3c2aa8b1aa0  edit-ops-v1.json
 c5216c3f7eb94943bcce47d2afba7704d8be2dcb2cf30bf84f065026480cbc77  experience-draft-v1.json
-52302e0e358a8aa9174f19f91a65ffcc2c1217e5d6147fbd75dcd763016b9e1e  experience-v1/expected.json
+4d24d63f0776ff545e6555eb86a17d9dcd7759c0f6474e15d1e5eb54ada7ed60  experience-v1/expected.json
 e8fcc44130d7202456651c7e413f1f5777f4a845813768b82008bba360738625  experience-v1/invalid/bundle-files-experience.bundle.json
 b1e821a2b7fef3d3af5a5ce495fa4dc157f4db3b01902c8258bb34284f0b992a  experience-v1/invalid/bundle-size-over-64-kb.bundle.json
 814541424afde2ade4c64cfdb5af9b5a809b0f4119c39aca0111b34a2687dc4c  experience-v1/invalid/sag-04-min-age-16.bundle.json
@@ -99,6 +99,12 @@ f3183cea66f8c71bb08fb2ea61e2193b652c71737cabba2acef13f9bebd65cca  experience-v1/
 667319c74baa448402649c909b0ccb47e1b60e81b69d2ad0c079353244a351af  experience-v1/invalid/spk-03-key-script.bundle.json
 9137386afb1f1faa35c326004c06a941eb587f2eb20eecf641ea4045d6a28c04  experience-v1/invalid/spk-03-url-in-content.bundle.json
 828ccde27578906f0beb437faf1a4148fadde7d155675ece834071458bc6b42f  experience-v1/invalid/spk-06-pii-email.bundle.json
+4806964275a767f183294ace6507e0086261c31f2a2cb8b00701b24707e90ab9  experience-v1/invalid/sra-07-by-fidune.bundle.json
+42b7c281fc23fe37db79e0a6a47db8bda7c7fa08152bef184fd626a0127b4de1  experience-v1/invalid/sra-07-by-lone-care.bundle.json
+decb0d268b54027b15a55b30c3112780ea56702a872631e9ee5026cde39e2791  experience-v1/invalid/sra-07-by-official.bundle.json
+d005d4a4d092962c73cffd4a0df7735088cec3daaf1787a4857a8af49020f7d2  experience-v1/invalid/sra-07-by-spaced-letters.bundle.json
+6f1547925c89c1d294a22b55cf4cb180a36a4ab0e081c0fdc81beed3bf02eed8  experience-v1/invalid/sra-07-by-support-words.bundle.json
+26700e802329fbb400c56b79baa3f7865f1c083ab8c834990273672138f1df3d  experience-v1/invalid/sra-07-space-by-fidune.bundle.json
 a254a818a196f644fad2418baffd603a98e2c7016b8d86ace3f7722163113f19  experience-v1/valid/beelabs-space.bundle.json
 63589aaf9c1e5f403d55fe361f98841bb510c2a05a5100d4864020a6ed207511  experience-v1/valid/calculator.bundle.json
 e4a5abd3d09143a6dccae9120e8a68544f8e093f957cc65f2f2d170bdb55e107  experience-v1/valid/daily-challenge.bundle.json

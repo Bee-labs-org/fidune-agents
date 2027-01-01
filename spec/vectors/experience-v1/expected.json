@@ -285,6 +285,24 @@
   ],
   "spk-06-pii-email.bundle.json": [
    "SPK-06.pii"
+  ],
+  "sra-07-by-fidune.bundle.json": [
+   "SRA-07.reserved_name"
+  ],
+  "sra-07-by-lone-care.bundle.json": [
+   "SRA-07.reserved_name"
+  ],
+  "sra-07-by-official.bundle.json": [
+   "SRA-07.reserved_name"
+  ],
+  "sra-07-by-spaced-letters.bundle.json": [
+   "SRA-07.reserved_name"
+  ],
+  "sra-07-by-support-words.bundle.json": [
+   "SRA-07.reserved_name"
+  ],
+  "sra-07-space-by-fidune.bundle.json": [
+   "SRA-07.reserved_name"
   ]
  },
  "spec": "spec/FORMAT.md#rule-ids-for-experiences",
