@@ -1,0 +1,66 @@
+{
+  "format": "fidune.engines.v1",
+  "note": "B159 SPC-58: engines Fidune checked once (plan 20270101-0827 D7). Files are the npm package's, byte for byte (checked against jsdelivr and unpkg, 2027-01-01), vendored under engines/<name>-<version>/ with their licences. A game names one in hosted.json `engines` and imports it from _engines/<name>-<version>/<path> (or by its bare name, through the player's import map); an uploaded copy is known by its sha256 and not searched.",
+  "engines": [
+    {
+      "name": "three",
+      "version": "0.170.0",
+      "licence": "MIT",
+      "source": "https://github.com/mrdoob/three.js",
+      "from": "npm three@0.170.0",
+      "imports": {
+        "three": "build/three.module.min.js",
+        "three/addons/": "examples/jsm/"
+      },
+      "files": [
+        {
+          "path": "build/three.module.min.js",
+          "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+          "bytes": 691648
+        },
+        {
+          "path": "examples/jsm/loaders/GLTFLoader.js",
+          "sha256": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44",
+          "bytes": 110273
+        },
+        {
+          "path": "examples/jsm/utils/BufferGeometryUtils.js",
+          "sha256": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6",
+          "bytes": 31768
+        }
+      ]
+    },
+    {
+      "name": "phaser",
+      "version": "3.88.2",
+      "licence": "MIT",
+      "source": "https://github.com/phaserjs/phaser",
+      "from": "npm phaser@3.88.2",
+      "imports": {},
+      "files": [
+        {
+          "path": "dist/phaser.min.js",
+          "sha256": "397fc65bb751b2549b59c64647edf70300d604b742cd6be03d8298b8f35ca9d6",
+          "bytes": 1193491
+        }
+      ]
+    },
+    {
+      "name": "pixi.js",
+      "version": "8.6.6",
+      "licence": "MIT",
+      "source": "https://github.com/pixijs/pixijs",
+      "from": "npm pixi.js@8.6.6",
+      "imports": {
+        "pixi.js": "dist/pixi.min.mjs"
+      },
+      "files": [
+        {
+          "path": "dist/pixi.min.mjs",
+          "sha256": "77549c6fb22228d0aa69194b33d5f6162881d9d883815a779438cacdbd435afb",
+          "bytes": 666372
+        }
+      ]
+    }
+  ]
+}

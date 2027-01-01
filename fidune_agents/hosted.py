@@ -70,6 +70,39 @@ MAX_FILES_V2 = 1000
 #: What the entry loads before the game starts (the entry, its scripts, styles and pictures, static imports).
 MAX_START_V2 = 15 * MIB
 
+# hosted-v2 known engines (B159, SPC-58; plan D7): fidune_agents/engines.json, the vendored files' hashes.
+_ENGINE_DOC = json.loads((Path(__file__).resolve().parent / "engines.json").read_text("utf-8"))
+ENGINES: list[dict] = _ENGINE_DOC["engines"]
+#: sha256 -> (engine, file) of every known engine file.
+ENGINE_FILES: dict[str, tuple[dict, dict]] = {f["sha256"]: (e, f) for e in ENGINES for f in e["files"]}
+#: "name@version" -> engine.
+ENGINE_IDS: dict[str, dict] = {f"{e['name']}@{e['version']}": e for e in ENGINES}
+#: Where the player serves a named engine: _engines/<name>-<version>/<file path>. A bundle leaves it out.
+ENGINE_DIR = "_engines/"
+_ENGINE_ID = re.compile(r"[a-z][a-z0-9.-]{0,30}@[0-9][0-9A-Za-z.-]{0,20}")
+MAX_ENGINES = 4
+
+
+def engine_id(e: dict) -> str:
+    return f"{e['name']}@{e['version']}"
+
+
+def engine_path(e: dict, rel: str) -> str:
+    return f"{ENGINE_DIR}{e['name']}-{e['version']}/{rel}"
+
+
+def bare_engine(spec: str) -> tuple[dict, str] | None:
+    """The engine and file a bare module specifier names through the player's import map ("three",
+    "three/addons/loaders/GLTFLoader.js"), or None."""
+    for e in ENGINES:
+        for key, target in e["imports"].items():
+            if spec == key and not key.endswith("/"):
+                return e, target
+            if key.endswith("/") and spec.startswith(key) and len(spec) > len(key):
+                return e, target + spec[len(key):]
+    return None
+
+
 KIND_TEMPLATE = {"game": "browser_game", "tool": "browser_tool", "house": "house"}
 # The SDK methods a frame can call (spec/space-sdk.md); a house may call only these two (and listen with on/off).
 SDK_METHODS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
@@ -165,7 +198,7 @@ def _json_number(text: str) -> Any:
     return int(f) if f.is_integer() and abs(f) <= 2 ** 53 else f
 
 
-def _read_manifest(raw: bytes, problems: list[str]) -> dict | None:
+def _read_manifest(raw: bytes, problems: list[str], v2: bool = False) -> dict | None:
     def bad(msg: str) -> None:
         problems.append(f"[SPC-08.manifest] {MANIFEST}: {msg}")
     if len(raw) > MAX_MANIFEST:
@@ -207,11 +240,25 @@ def _read_manifest(raw: bytes, problems: list[str]) -> dict | None:
     if "files" in m:
         bad("'files' is computed by the checker from the bundle; leave it out")
         return None
-    errors = schema_validate(m, _load_schema())
+    engines = None
+    if v2 and "engines" in m:
+        # hosted-v2 (SPC-58): `engines` names engines the player provides, each "name@version" of engines.json.
+        engines = m["engines"]
+        if (not isinstance(engines, list) or not 1 <= len(engines) <= MAX_ENGINES
+                or not all(isinstance(x, str) and _ENGINE_ID.fullmatch(x) for x in engines)
+                or len(set(engines)) != len(engines)):
+            bad(f"'engines' is a list of 1 to {MAX_ENGINES} different 'name@version' strings")
+            return None
+    errors = schema_validate({k: v for k, v in m.items() if k != "engines"} if engines is not None else m,
+                             _load_schema())
     for e in errors:
         bad(e)
     if errors:
         return None
+    for x in engines or ():
+        if x not in ENGINE_IDS:
+            problems.append(f"[SPC-58.engine] {MANIFEST}: '{x}' is not a known engine "
+                            f"({', '.join(sorted(ENGINE_IDS))})")
     if m["level"] != "basic":
         problems.append(f"[SBA-10.level] {MANIFEST}: level '{m['level']}' is not open; upload at level 'basic' (D-24)")
     # Schema revision 3 (review 2026-12-20): bidi embeddings, overrides and isolates are refused in every string Fidune
@@ -1166,43 +1213,72 @@ _START_TAGS = {("script", "src"), ("link", "href"), ("img", "src"), ("audio", "s
                ("video", "poster"), ("source", "src"), ("input", "src")}
 
 
-def start_bytes(data: dict[str, bytes], entry: str, extra: int = 0) -> int:
-    """Bytes loaded before the game starts (plan D8): the entry HTML, what its tags load (script, stylesheet,
-    picture, sound), static relative imports of those scripts and url() / @import of those styles, transitively;
-    plus `extra` (named engines). A file counts once."""
+def static_refs(p: str, t: str) -> list[tuple[str, str]]:
+    """What file `p` (text `t`, Latin-1) loads by itself: ("url", a URL) from HTML tags (script, stylesheet,
+    picture, sound), CSS url() and @import; from JS static imports ("url", ./x or /x) or ("bare", "three")."""
+    refs: list[tuple[str, str]] = []
+    ext = extension(p)
+    if ext == "html":
+        for name, attrs, _raw in tags(t):
+            for k, v in attrs:
+                if (name, k) in _START_TAGS:
+                    refs.append(("url", html_unescape(v)))
+    elif ext in ("js", "mjs"):
+        code, lits = js_reading(t)
+        for m in _IMPORT_FROM_AT.finditer(code):
+            lit = _lit_at(lits, m, 1)
+            if lit and not lit[1]:
+                spec = js_unescape(lit[0])
+                if _module_specifier(spec):
+                    refs.append(("url", spec))
+                elif url_kind(spec) == "relative":
+                    refs.append(("bare", spec))
+    elif ext == "css":
+        c = css_strip_comments(css_unescape(t))
+        for pat in (CSS_URL, CSS_IMPORT):
+            for m in pat.finditer(c):
+                v = next((g for g in m.groups() if g is not None), None)
+                if v is not None:
+                    refs.append(("url", v.strip(" \t\r\n\f")))
+    return refs
+
+
+def _engine_of(kind: str, p: str, spec: str, named: dict) -> dict | None:
+    """The named engine a reference reaches (a bare specifier through the import map, or a path under _engines/)."""
+    if kind == "bare":
+        hit = bare_engine(spec)
+        return hit[0] if hit and engine_id(hit[0]) in named else None
+    q = _resolve(p, spec)
+    if q is None or not q.lower().startswith(ENGINE_DIR):
+        return None
+    for e in named.values():
+        if any(q == engine_path(e, f["path"]) for f in e["files"]):
+            return e
+    return None
+
+
+def start_bytes(data: dict[str, bytes], entry: str, named: dict | None = None) -> int:
+    """Bytes loaded before the game starts (plan D8): the entry HTML, what its tags load, static imports of those
+    scripts and url() / @import of those styles, transitively. A named engine reached counts all its files' bytes
+    (engines.json). A file counts once."""
+    named = named or {}
     seen: set[str] = set()
+    engines: set[str] = set()
     todo = [entry]
     while todo:
         p = todo.pop()
         if p in seen or p not in data:
             continue
         seen.add(p)
-        t = data[p].decode("latin-1")
-        ext = extension(p)
-        refs: list[str] = []
-        if ext == "html":
-            for name, attrs, _raw in tags(t):
-                for k, v in attrs:
-                    if (name, k) in _START_TAGS:
-                        refs.append(html_unescape(v))
-        elif ext in ("js", "mjs"):
-            code, lits = js_reading(t)
-            for m in _IMPORT_FROM_AT.finditer(code):
-                lit = _lit_at(lits, m, 1)
-                if lit and not lit[1]:
-                    refs.append(js_unescape(lit[0]))
-        elif ext == "css":
-            c = css_strip_comments(css_unescape(t))
-            for pat in (CSS_URL, CSS_IMPORT):
-                for m in pat.finditer(c):
-                    v = next((g for g in m.groups() if g is not None), None)
-                    if v is not None:
-                        refs.append(v.strip(" \t\r\n\f"))
-        for u in refs:
-            q = _resolve(p, u)
+        for kind, spec in static_refs(p, data[p].decode("latin-1")):
+            e = _engine_of(kind, p, spec, named)
+            if e is not None:
+                engines.add(engine_id(e))
+                continue
+            q = _resolve(p, spec) if kind == "url" else None
             if q and q not in seen:
                 todo.append(q)
-    return sum(len(data[p]) for p in seen) + extra
+    return sum(len(data[p]) for p in seen) + sum(f["bytes"] for i in engines for f in ENGINE_IDS[i]["files"])
 
 
 # ---------------------------------------------------------------- the scan
@@ -1265,7 +1341,7 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
         add(f"[SPC-08.manifest] {MANIFEST}: missing (a bundle names its kind, entry, profile and age there)")
         m = None
     else:
-        m = _read_manifest(raw_manifest, problems)
+        m = _read_manifest(raw_manifest, problems, v2)
     house = bool(m) and m["kind"] == "house"
     # paths, links, types
     folded: dict[str, str] = {MANIFEST: MANIFEST}
@@ -1282,6 +1358,9 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
             add(f"[SPC-08.path] {p}: the same name as {folded[key]} on a case-insensitive file system")
         folded.setdefault(key, p)
         ext = extension(p)
+        if v2 and key.startswith(ENGINE_DIR):
+            add(f"[SPC-58.engine] {p}: {ENGINE_DIR} is where the player puts the engines named in {MANIFEST}; "
+                "leave it out")
         if ext.lower() in refused:
             add(f"[SPC-08.type] {p}: .{ext} is refused at Basic ({refused[ext.lower()]})")
         elif ext not in types:
@@ -1334,7 +1413,12 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
                 what = "valid UTF-8 text without NUL" if ext in text_types else f"a .{ext} file (its first bytes)"
                 add(f"[SPC-08.signature] {p}: the content is not {what}")
                 continue
-            if ext == "html":
+            known = ENGINE_FILES.get(hashlib.sha256(b).hexdigest()) if v2 and ext in ("js", "mjs") else None
+            if known:
+                e, f = known
+                hints.append(f"[SPC-58.engine] {p}: {e['name']} {e['version']} {f['path']}, a known engine "
+                             "(not searched)")
+            elif ext == "html":
                 for line in html_problems(t, p, house, hints if v2 else None):
                     add(line)
             elif ext in ("js", "mjs") and v2:
@@ -1353,8 +1437,25 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
             elif ext == "svg":
                 for line in svg_problems(t, p):
                     add(line)
+        named = {i: ENGINE_IDS[i] for i in (m or {}).get("engines", ()) if i in ENGINE_IDS} if v2 else {}
+        if v2:
+            for p in sorted(data, key=lambda s: s.encode("utf-8", "surrogatepass")):
+                if extension(p) not in ("html", "js", "mjs", "css"):
+                    continue
+                hinted = False
+                for kind, spec in static_refs(p, data[p].decode("latin-1")):
+                    if kind == "bare":
+                        hit = bare_engine(spec)
+                        if hit and engine_id(hit[0]) not in named and not hinted:
+                            hinted = True
+                            hints.append(f"[SPC-58.engine] {p}: imports '{spec[:60]}': name '{engine_id(hit[0])}' "
+                                         f"in {MANIFEST} engines so the player maps it")
+                        continue
+                    q = _resolve(p, spec)
+                    if q and q.lower().startswith(ENGINE_DIR) and _engine_of(kind, p, spec, named) is None:
+                        add(f"[SPC-58.engine] {p}: '{spec[:60]}' is not a file of an engine named in {MANIFEST}")
         if v2 and m and m["entry"] in data:
-            start = start_bytes(data, m["entry"])
+            start = start_bytes(data, m["entry"], named)
             if start > MAX_START_V2:
                 add(f"[SPC-08.size] {m['entry']}: {start} bytes before it starts; at most {MAX_START_V2} (the entry, "
                     "what it loads and imports; load the rest later with fetch)")

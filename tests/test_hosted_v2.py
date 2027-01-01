@@ -234,5 +234,105 @@ class SvgPictures(unittest.TestCase):
             self.assertEqual(bundle_v2({"img/bad.svg": bad}).rules, ["SPC-60.svg"], bad)
 
 
+
+ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
+ENGINES = ROOT / "engines"
+THREE = ENGINES / "three-0.170.0"
+
+
+def engine(rel: str) -> bytes:
+    return (ENGINES / rel).read_bytes()
+
+
+def house_3d(named: bool) -> dict:
+    """A small 3D scene: Three.js and its glTF loader, one model. `named`: the engine is named, not uploaded."""
+    base = "_engines/three-0.170.0/" if named else "lib/three/"
+    f = {"hosted.json": BASE["hosted.json"] if not named else
+         BASE["hosted.json"].replace(b'"sdk": "1"', b'"sdk": "1",\n  "engines": ["three@0.170.0"]'),
+         "index.html": html(head=b'<script type="module" src="scene.js"></script>'),
+         "scene.js": (f'import * as THREE from "./{base}build/three.module.min.js";\n'
+                      f'import {{ GLTFLoader }} from "./{base}examples/jsm/loaders/GLTFLoader.js";\n'
+                      'new GLTFLoader().load("models/room.glb", g => scene.add(g.scene));\n'
+                      'const scene = new THREE.Scene();\n').encode(),
+         "models/room.glb": GLB, "style.css": BASE["style.css"], "img/bg.png": BASE["img/bg.png"]}
+    if not named:
+        for rel in ("build/three.module.min.js", "examples/jsm/loaders/GLTFLoader.js",
+                    "examples/jsm/utils/BufferGeometryUtils.js"):
+            f["lib/three/" + rel] = (THREE / rel).read_bytes()
+    return f
+
+
+class KnownEngines(unittest.TestCase):
+    """SPC-58: Three.js, Phaser and PixiJS at a version checked once; named, or uploaded and known by its bytes."""
+
+    def test_the_registry_is_the_vendored_bytes(self):
+        import hashlib
+        self.assertEqual([(e["name"], e["version"]) for e in hosted.ENGINES],
+                         [("three", "0.170.0"), ("phaser", "3.88.2"), ("pixi.js", "8.6.6")])
+        for e in hosted.ENGINES:
+            d = ENGINES / f"{e['name']}-{e['version']}"
+            self.assertTrue(any((d / n).exists() for n in ("LICENSE", "LICENSE.md")), e["name"])
+            for f in e["files"]:
+                b = (d / f["path"]).read_bytes()
+                self.assertEqual((hashlib.sha256(b).hexdigest(), len(b)), (f["sha256"], f["bytes"]), f["path"])
+
+    def test_an_uploaded_engine_is_known_and_not_searched(self):
+        # Their own live code holds eval, Function( and workers (test_one_byte_changed_is_plain_code): known, they pass.
+        r = hosted.scan(dict(BASE, **{"lib/phaser.min.js": engine("phaser-3.88.2/dist/phaser.min.js"),
+                                      "lib/pixi.min.mjs": engine("pixi.js-8.6.6/dist/pixi.min.mjs")}), rules=2)
+        self.assertEqual(r.rules, [])
+        self.assertEqual(sorted(h for h in r.hints if h.startswith("[SPC-58.engine]")),
+                         ["[SPC-58.engine] lib/phaser.min.js: phaser 3.88.2 dist/phaser.min.js, a known engine (not searched)",
+                          "[SPC-58.engine] lib/pixi.min.mjs: pixi.js 8.6.6 dist/pixi.min.mjs, a known engine (not searched)"])
+
+    def test_one_byte_changed_is_plain_code(self):
+        for rel, where in (("phaser-3.88.2/dist/phaser.min.js", "lib/phaser.min.js"),
+                           ("pixi.js-8.6.6/dist/pixi.min.mjs", "lib/pixi.min.mjs")):
+            b = engine(rel) + b"\n"
+            r = hosted.scan(dict(BASE, **{where: b}), rules=2)
+            self.assertIn("SPC-27.eval", r.rules, rel)
+            self.assertFalse(any(h.startswith("[SPC-58.engine]") for h in r.hints), rel)
+
+    def test_the_3d_house_passes_uploaded_and_shrinks_named(self):
+        up, named = hosted.scan(house_3d(False), rules=2), hosted.scan(house_3d(True), rules=2)
+        self.assertEqual((up.rules, named.rules), ([], []), (up.problems, named.problems))
+        size = lambda r: sum(f["bytes"] for f in r.manifest["files"])
+        self.assertGreater(size(up), 800 * 1024)
+        self.assertLess(size(named), 10 * 1024, "the phone keeps the engine, the game does not carry it")
+        self.assertEqual(named.manifest["engines"], ["three@0.170.0"])
+
+    def test_a_named_engine_must_be_known_and_its_paths_real(self):
+        m = lambda e: BASE["hosted.json"].replace(b'"sdk": "1"', b'"sdk": "1",\n  "engines": ' + e)
+        self.assertEqual(hosted.scan(dict(BASE, **{"hosted.json": m(b'["three@0.171.0"]')}), rules=2).rules,
+                         ["SPC-58.engine"])
+        self.assertEqual(hosted.scan(dict(BASE, **{"hosted.json": m(b'"three"')}), rules=2).rules, ["SPC-08.manifest"])
+        self.assertEqual(hosted.scan(dict(BASE, **{"hosted.json": m(b'["three@0.170.0"]')})).rules, ["SPC-08.manifest"],
+                         "v1 does not know engines")
+        # A path under _engines/ that no named engine has, and a file uploaded there.
+        f = house_3d(True)
+        f["scene.js"] = f["scene.js"].replace(b"GLTFLoader.js", b"OBJLoader.js")
+        self.assertEqual(hosted.scan(f, rules=2).rules, ["SPC-58.engine"])
+        f = house_3d(True)
+        f["_engines/three-0.170.0/build/three.module.min.js"] = b"// mine\n"
+        self.assertEqual(hosted.scan(f, rules=2).rules, ["SPC-58.engine"])
+
+    def test_a_bare_engine_import_needs_the_name(self):
+        r = hosted.scan(dict(BASE, **{"game.js": js(b'import * as THREE from "three";')}), rules=2)
+        self.assertEqual(r.rules, [])
+        self.assertIn("[SPC-58.engine] game.js: imports \'three\': name \'three@0.170.0\' in hosted.json engines so the "
+                      "player maps it", r.hints)
+        f = house_3d(True)
+        f["scene.js"] = b'import * as THREE from "three";\nimport { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";\n'
+        r = hosted.scan(f, rules=2)
+        self.assertEqual((r.rules, [h for h in r.hints if "SPC-58" in h]), ([], []))
+
+    def test_a_named_engine_counts_before_it_starts(self):
+        f = house_3d(True)
+        f["img/a.png"] = png(14 * MIB + 500 * 1024)
+        f["index.html"] = html(head=b'<script type="module" src="scene.js"></script>', body=b'<img src="img/a.png" alt="">')
+        r = hosted.scan(f, rules=2)
+        self.assertEqual(r.rules, ["SPC-08.size"], "14.5 MiB + the engine\'s 0.8 MiB")
+
+
 if __name__ == "__main__":
     unittest.main()
