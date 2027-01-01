@@ -485,6 +485,28 @@ class Push(World):
         self.assertEqual(code, 4)
         self.assertIn("Do not publish this draft", err)
 
+    def test_a_plane_on_hosted_v2_gives_the_marked_digest_and_the_push_goes_on(self):
+        """HostedRules=v2 (space-wire v1.118 §10.14): the plane signs the release manifest with `rules: 2`. The push
+        checks that digest against its own hosted-v2 check, marked the same way, not against the v1 one (exit 4)."""
+        self.door.rules = 2
+        code, out, err = self.cli("push", str(GAME), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        v2 = hosted.scan(str(GAME), rules=2)
+        marked = hosted.digest_of({**v2.manifest, "rules": 2})
+        self.assertNotEqual(marked, hosted.scan(str(GAME)).digest)
+        self.assertIn(f"Server digest {marked}", out)
+        self.assertIn("hosted-v2", out)
+        (d,) = self.door.drafts.values()
+        self.assertEqual((d["state"], d["digest"]), ("ready", marked))
+
+    def test_an_experience_draft_is_never_marked_on_hosted_v2(self):
+        self.door.rules = 2
+        code, out, err = self.cli("push", str(self.copy(STARTERS / "experience-quiz")), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        (case,) = json.loads((ROOT / "spec" / "vectors" / "experience-draft-v1.json").read_text())["push"]
+        self.assertIn(f"Server digest {case['expect']['digest']}", out)
+        self.assertNotIn("hosted-v2", out)
+
     def test_a_revoked_grant_fails_at_once(self):
         """SBA-04: the owner revokes on their device; the next push exits 5 (EXIT_AUTH_EXPIRED) before any upload and
         forgets the login."""

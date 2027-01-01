@@ -79,6 +79,7 @@ class Builder:
         self.tool_error: dict[str, dict] = {}  # tool -> structuredContent of a refusal
         self.rate_limited = False
         self.digest_mode = "hosted"            # "stub": the pre-merge memory port's digest (a different definition)
+        self.rules = 1                         # the plane's HostedRules: 2 checks hosted-v2 and marks the release
         self.extra_problem: dict | None = None
         self.need_everything = False           # ignore what the store held before a draft began (a fresh owner)
         self.before_tool = None                # (name, args) -> None, run before a tool (a discard racing a call)
@@ -126,11 +127,16 @@ class Builder:
             canon = json.dumps({"files": {p: f["sha"] for p, f in d["files"].items()}}, sort_keys=True,
                                separators=(",", ":")).encode()
             return hashlib.sha256(canon).hexdigest(), []
-        r = hosted.scan(files)
+        v2 = self.rules == 2 and hosted.MANIFEST in files
+        r = hosted.scan(files, rules=2) if v2 else hosted.scan(files)
         problems = [{"rule": p[1:p.index("]")], "path": p[p.index("]") + 2:].split(":", 1)[0]} for p in r.problems]
         if self.extra_problem:
             problems.append(self.extra_problem)
-        return (r.digest if not problems else None), problems
+        if problems:
+            return None, problems
+        # space-wire v1.118 §10.14 (hosted-check.ts scanUpload): under HostedRules=v2 the signed release manifest
+        # carries `rules: 2`, so its digest covers the mark; a template experience is never marked.
+        return (hosted.digest_of({**r.manifest, "rules": 2}) if v2 else r.digest), []
 
     def held(self, d: dict, f: dict) -> bool:
         """hosted.ts `#need`: a file is held when the store has its sha (`h/<sha>`), whichever draft or path stored

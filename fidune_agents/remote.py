@@ -507,7 +507,20 @@ def plan_of(files: dict) -> dict:
     order = sorted(data, key=lambda s: s.encode("utf-8"))
     declare = [{"path": p, "sha": hashlib.sha256(data[p]).hexdigest(), "bytes": len(data[p])} for p in order]
     return {"declare": declare, "parts": {p: split(data[p]) for p in order}, "digest": result.digest,
-            "manifest": result.manifest, "bytes": sum(len(b) for b in data.values())}
+            "digest_v2": marked_v2_digest(files), "manifest": result.manifest,
+            "bytes": sum(len(b) for b in data.values())}
+
+
+def marked_v2_digest(files: dict) -> str | None:
+    """The digest a plane on HostedRules=v2 gives this bundle: its hosted-v2 check's manifest with `rules: 2`, which
+    the plane writes into the signed release manifest (space-wire v1.118 §10.14). None for a template experience
+    (never marked) or a bundle the hosted-v2 check refuses."""
+    if hosted.MANIFEST not in files:
+        return None
+    r = hosted.scan(files, rules=2)
+    if r.problems or r.manifest is None or r.digest is None:
+        return None
+    return hosted.digest_of({**r.manifest, "rules": 2})
 
 
 def split(b: bytes) -> list[bytes]:
@@ -1040,7 +1053,10 @@ class Builder:
         if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
             raise RemoteError(EXIT_REFUSED, f"the draft {draft} is {shown(state, 20)} without a digest")
         self.out(f"Server digest {digest}")
-        if digest != plan["digest"]:
+        if digest != plan["digest"] and digest == plan.get("digest_v2"):
+            # The plane checks with hosted-v2 and signed `rules: 2` into the release: the same bytes, checked alike.
+            self.out("The server checked it with hosted-v2 (rules: 2); it matches this folder's hosted-v2 check.")
+        elif digest != plan["digest"]:
             why = ("this folder changed since the draft began, or the server checks with another version of the "
                    "format" if resumed else "the server checks with another version of the format")
             raise RemoteError(EXIT_REFUSED, f"the server's digest differs from the local one ({plan['digest']}): {why}. "

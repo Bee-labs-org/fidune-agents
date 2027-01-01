@@ -114,7 +114,10 @@ uploaded in step 4. `validate`, `preview` and `bundle --hosted` stay as separate
    3`). Today `cap = 755540 >= PART`, so `CALL_RAW = PART` (the vectors' `call_raw_bytes`) and every body stays
    <= 1 MiB (a test encodes that worst case). Up to three rounds while the server still names needed files.
 4. When nothing is needed the server checks the draft: `failed` prints the server's `[rule] path` lines (exit 1);
-   `ready` must carry the same digest as `hosted.scan` locally (else exit 4: do not publish). `--submit` then calls
+   `ready` must carry the same digest as `hosted.scan` locally (else exit 4: do not publish). A plane on
+   `HostedRules=v2` writes `rules: 2` into the signed release manifest (space-wire v1.118 §10.14), so its digest is
+   that of the local `hosted.scan(rules=2)` manifest plus `rules: 2`; the CLI accepts that one too and says so. A
+   template experience is never marked. `--submit` then calls
    `submit_draft` (the owner's list shows it as ready for review; still not a publish). The last line says to open
    Fidune on the iPhone to preview and publish.
 5. `--space <id>` refuses (exit 3) unless the login is for that Space (a grant is one Space, SBA-04).
@@ -194,7 +197,7 @@ holds by sha are not sent again).
    the tool error `draft_state` (exit 4). A draft another login began is `not_yours` (exit 4): a new `login` is a new
    grant, so resume with the login that started the draft.
 4. As step 4 of a new push: `failed` prints the server's problems (exit 1); a checked draft (`ready`, `submitted` or
-   `published`) must carry this folder's `hosted.scan` digest, else exit 4 (the folder changed since the draft began,
+   `published`) must carry this folder's `hosted.scan` digest (or its marked hosted-v2 digest, as above), else exit 4 (the folder changed since the draft began,
    or the server checks another format version: do not publish), before `--submit` calls `submit_draft` (not for a
    `published` draft). `drafts <draft>` also prints the `--resume` line for an open draft that still needs files.
 
