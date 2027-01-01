@@ -73,6 +73,7 @@ class Result:
     manifest: dict | None              # the release manifest (with `files`), or None when hosted.json is unusable
     digest: str | None                 # sha256 hex of canonical(manifest), only when problems == []
     problems: list[str] = field(default_factory=list)  # "[RULE] path: message", in check order, no duplicates
+    hints: list[str] = field(default_factory=list)  # hosted-v2: "[RULE] path: message" that passes (never blocks)
 
     @property
     def rules(self) -> list[str]:
@@ -509,6 +510,252 @@ def _js_view(t: str, where: str, house: bool, strings: bool) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------- hosted-v2 (B159): danger, not words
+
+#: Rule sets: 1 = hosted-v1 (spec/vectors/hosted-v1.json), 2 = hosted-v2 (B159; spec/vectors/hosted-v2.json).
+RULE_SETS = (1, 2)
+#: v2: still refused in live code: there is no server to reach, and the player removes them (STD-96, SPC-57).
+NETWORK_NO_SERVER = NETWORK[2:]
+#: After one of these, a `/` starts a regular expression literal; after a value (a name, a number, `)`, `]`, `}`,
+#: a string) it divides. Keywords after which an expression starts count as punctuation.
+_REGEX_AFTER = "(,=:[!&|?{};~+-*%<>^"
+_REGEX_KEYWORDS = ("return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof",
+                   "yield", "await")
+_ID_CHAR = re.compile(f"[{ID}\x80-\xff\\\\]")
+
+
+def js_reading(t: str) -> tuple[str, dict[int, tuple[str, bool]]]:
+    """One linear reading of JS text (v2). Returns the **code view** and the **literals**.
+    The code view: `t` with every comment and the text of every string and template replaced by spaces (line breaks
+    stay, so positions are those of `t`); quotes, backticks, `${ … }` code and regular expression literals stay.
+    The literals: opening quote or backtick position -> (raw text up to the closing quote, the line end or the first
+    `${`, whether a `${` follows). A `/` is a regular expression after punctuation or an expression keyword, else a
+    division; a regular expression's text is kept as code (a word in it counts), it only stops a quote inside it from
+    opening a string. A string ends at its quote or the line end; a comment `/*` with no end runs to the end."""
+    n = len(t)
+    code = list(t)
+    lits: dict[int, tuple[str, bool]] = {}
+    stack: list[int] = []  # brace depth at each open `${`
+    depth = 0
+    prev = ""  # "" (start), a punctuation character, an expression keyword, or "a" (a value)
+
+    def blank(a: int, b: int) -> None:
+        for k in range(a, b):
+            if t[k] not in "\r\n":
+                code[k] = " "
+
+    def template(j: int, start: int) -> int:
+        """Template text from j; returns the index after the closing backtick, or after `${` (code follows)."""
+        k = j
+        while k < n:
+            c = t[k]
+            if c == "\\":
+                k += 2
+                continue
+            if c == "`":
+                blank(j, k)
+                if start >= 0:
+                    lits[start] = (t[j:k], False)
+                return k + 1
+            if c == "$" and k + 1 < n and t[k + 1] == "{":
+                blank(j, k)
+                if start >= 0:
+                    lits[start] = (t[j:k], True)
+                stack.append(depth)
+                return k + 2
+            k += 1
+        blank(j, n)
+        if start >= 0:
+            lits[start] = (t[j:n], False)
+        return n
+
+    i = 0
+    while i < n:
+        c = t[i]
+        if c == "/" and i + 1 < n and t[i + 1] == "/":
+            e = _JS_LINE_END.search(t, i + 2)
+            end = e.start() if e else n
+            blank(i, end)
+            i = end
+            continue
+        if c == "/" and i + 1 < n and t[i + 1] == "*":
+            k = t.find("*/", i + 2)
+            end = n if k < 0 else k + 2
+            blank(i, end)
+            i = end
+            continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and t[j] != c and t[j] not in "\r\n":
+                j += 2 if t[j] == "\\" else 1
+            j = min(j, n)
+            blank(i + 1, j)
+            lits[i] = (t[i + 1:j], False)
+            i = j + 1 if j < n and t[j] == c else j
+            prev = "a"
+            continue
+        if c == "`":
+            i = template(i + 1, i)
+            prev = "{" if t[i - 1] == "{" else "a"  # after `${` an expression starts
+            continue
+        if c == "/" and (prev == "" or prev in _REGEX_AFTER or prev in _REGEX_KEYWORDS):
+            j, in_class = i + 1, False
+            while j < n and t[j] not in "\r\n":
+                d = t[j]
+                if d == "\\":
+                    j += 2
+                    continue
+                if in_class:
+                    in_class = d != "]"
+                elif d == "[":
+                    in_class = True
+                elif d == "/":
+                    j += 1
+                    while j < n and (t[j].isascii() and t[j].isalpha()):
+                        j += 1
+                    break
+                j += 1
+            i = min(j, n)
+            prev = "a"
+            continue
+        if _ID_CHAR.match(c):
+            j = i + 1
+            while j < n and _ID_CHAR.match(t[j]):
+                j += 1
+            word = t[i:j]
+            prev = word if word in _REGEX_KEYWORDS else "a"
+            i = j
+            continue
+        if c in " \t\r\n\f\v":
+            i += 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if stack and depth == stack[-1]:
+                stack.pop()
+                i = template(i + 1, -1)
+                prev = "{" if t[i - 1] == "{" else "a"
+                continue
+            depth -= 1
+        prev = "a" if c in ")]}" else c
+        i += 1
+    return "".join(code), lits
+
+
+# A load call whose first argument is a string or template: fetch("…"), x.open("GET", "…").
+_FETCH_AT = re.compile(f"(?<![{ID}])fetch{WS}*\\({WS}*([\"'`])")
+# (In the code view a string's text is spaces: `"GET"` reads as `"   "`.)
+_OPEN_AT = re.compile(f"\\.{WS}*open{WS}*\\({WS}*[\"'`][^\"'`\r\n]*[\"'`]{WS}*,{WS}*([\"'`])")
+_IMPORT_FROM_AT = re.compile(f"(?<![{ID}.])(?:from|import){WS}*([\"'`])")
+_IMPORT_CALL_AT = re.compile(f"(?<![{ID}.])import{WS}*(?:(`)|\\({WS}*([\"'`])?)")
+_WORKER_AT = re.compile(f"(?<![{ID}])(?:Shared)?Worker{WS}*(?:(`)|\\({WS}*(?:new{WS}+URL{WS}*\\({WS}*)?([\"'`])?)")
+_ABS = re.compile(f"{WS}*(?:(?:https?|wss?|ftp):|[/\\\\]{{2}}[A-Za-z0-9])", re.I | re.A)
+#: A web address anywhere in a text (a hint, D5).
+_ADDRESS = re.compile("(?:https?|wss?|ftp)://", re.I | re.A)
+_LIT_SCHEME = re.compile(f"{WS}*(data|blob|javascript|vbscript|file|about|fidune-exp|fidune):", re.I | re.A)
+_LIT_DATA_MEDIA = re.compile(f"{WS}*data:(?:image/(?:png|jpeg|gif|webp|svg\\+xml)|audio/(?:mp4|mpeg|wav|ogg)|"
+                             "font/woff2|model/gltf-binary)[;,]", re.I | re.A)
+_LIT_URL_OK = re.compile(r"http://www\.w3\.org/(?:1999/xhtml|2000/svg|1998/Math/MathML|1999/xlink|"
+                         r"XML/1998/namespace|2000/xmlns/)$")
+TEXT_HINT = "in a comment or a text (a hint: it passes)"
+
+
+def _lit_at(lits: dict, m: re.Match, group: int) -> tuple[str, bool] | None:
+    """The literal whose opening quote is group `group` of m (None: no literal there)."""
+    return lits.get(m.start(group)) if m.group(group) is not None else None
+
+
+def js_check_v2(t: str, where: str, house: bool) -> tuple[list[str], list[str]]:
+    """hosted-v2 JS rules (plan D3-D6): problems (refused) and hints (never block), one line per rule each."""
+    code, lits = js_reading(t)
+    code_u = js_unescape(code)  # \u0065val in a name is eval
+    text_u = js_unescape(t)
+    out: list[str] = []
+    hints: list[str] = []
+
+    def add(lst: list[str], line: str) -> None:
+        if not any(o.split("]")[0] == line.split("]")[0] for o in lst):
+            lst.append(line)
+    # What cannot work on the phone, in live code (D4); the same words elsewhere are a hint (D3).
+    for rule, pats, what in (("SPC-27.network", NETWORK_NO_SERVER, "needs a server (a game has none; the SDK is the "
+                              "only way out)"),
+                             ("SPC-27.eval", EVAL, "code made from text or bytes (the player runs only bundle files)"),
+                             ("SPC-08.worker", SERVICE_WORKER, "no service workers or imported scripts")):
+        m = _first(pats, code_u)
+        if m:
+            add(out, f"[{rule}] {where}: '{m.group(0)}': {what}")
+    # Storage works while the game is open (D5); fetch and XMLHttpRequest read the game's own files (D6).
+    m = _first(STORAGE, code_u)
+    if m:
+        add(hints, f"[SPC-27.storage] {where}: '{m.group(0)}': kept only while the game is open, until the player "
+                   "keeps it (SPC-59); Fidune.save keeps progress now")
+    for rule, pats in (("SPC-27.network", NETWORK), ("SPC-27.eval", EVAL), ("SPC-27.storage", STORAGE),
+                       ("SPC-08.worker", SERVICE_WORKER)):
+        if any(o.startswith(f"[{rule}]") for o in out + hints):
+            continue
+        m = _first(pats, text_u)
+        if m and not _first(pats, code_u):
+            add(hints, f"[{rule}] {where}: '{m.group(0)}' {TEXT_HINT}")
+    # Loads: from another address is refused (D4).
+    remote = None
+    typed = None
+    for pat in (_FETCH_AT, _OPEN_AT):
+        for m in pat.finditer(code):
+            lit = _lit_at(lits, m, 1)
+            if lit and _ABS.match(js_unescape(lit[0])):
+                remote = remote or f"loads '{js_unescape(lit[0])[:60]}'"
+    for m in _IMPORT_FROM_AT.finditer(code):
+        lit = _lit_at(lits, m, 1)
+        if lit is None:
+            continue
+        s = js_unescape(lit[0])
+        if lit[1] or url_kind(s) in ("remote", "data", "script"):
+            remote = remote or f"imports '{s[:60]}'"
+        elif typed is None and _module_specifier(s) and script_url_problem(s):
+            typed = f"imports '{s[:60]}'"
+    for m in _IMPORT_CALL_AT.finditer(code):
+        lit = _lit_at(lits, m, 1) or _lit_at(lits, m, 2)
+        s = js_unescape(lit[0]) if lit else None
+        if lit is None or lit[1] or url_kind(s) != "relative":
+            remote = remote or "a dynamic import of a computed or remote URL"
+        elif typed is None and _module_specifier(s) and script_url_problem(s):
+            typed = f"imports '{s[:60]}'"
+    for m in _WORKER_AT.finditer(code):
+        lit = None if m.group(1) is not None else _lit_at(lits, m, 2)
+        s = js_unescape(lit[0]) if lit else None
+        if lit is None or lit[1] or url_kind(s) != "relative":
+            add(out, f"[SPC-08.worker] {where}: a worker from a computed, data or remote URL (name a bundle file)")
+            break
+        if typed is None and script_url_problem(s):
+            typed = f"a worker from '{s[:60]}'"
+    if remote:
+        add(out, f"[SPC-08.remote] {where}: {remote} (every file comes from the bundle)")
+    # Texts: an address or a scheme in a string is a hint; only javascript: / vbscript: is code inline (D5).
+    for _pos, (raw, _subst) in sorted(lits.items()):
+        s = js_unescape(raw)
+        if (_ABS.match(s) or _ADDRESS.search(s)) and not _LIT_URL_OK.match(s):
+            add(hints, f"[SPC-08.remote] {where}: an address in a text (a hint: a load from it would fail)")
+            continue
+        sm = _LIT_SCHEME.match(s)
+        if not sm or (sm.group(1).lower() == "data" and _LIT_DATA_MEDIA.match(s)):
+            continue
+        scheme = sm.group(1).lower()
+        if scheme in ("javascript", "vbscript"):
+            add(out, f"[SPC-09.inline] {where}: a {scheme}: URL in a string (code inline; the player runs none)")
+        elif scheme in ("data", "blob"):
+            add(hints, f"[SPC-09.inline] {where}: a {scheme}: URL in a text (a hint: as a script it would not run)")
+        else:
+            add(hints, f"[SPC-08.remote] {where}: a {scheme}: URL in a text (a hint: it leads out of the game)")
+    if typed:
+        add(out, f"[SPC-09.type] {where}: {typed}: a script is a .js or .mjs file")
+    if house:
+        for view in (text_u, js_blank_comments(text_u)):
+            for line in _sdk_problems(view, where):
+                add(out, line)
+    return out, hints
+
+
 def _sdk_problems(t: str, where: str) -> list[str]:
     for m in SDK_CALL.finditer(t):
         if m.group(1) in SDK_METHODS and m.group(1) not in HOUSE_METHODS:
@@ -735,8 +982,15 @@ def _link_type(a: dict) -> tuple | None:
     return None
 
 
-def html_problems(t: str, where: str, house: bool) -> list[str]:
+def html_problems(t: str, where: str, house: bool, hints: list[str] | None = None) -> list[str]:
+    """The HTML rules. With `hints` (a list to fill), hosted-v2: script words are read by js_check_v2 and the whole
+    file's words are hints (plan D3)."""
     out: list[str] = []
+    v2 = hints is not None
+
+    def hint(line: str) -> None:
+        if not any(o.split("]")[0] == line.split("]")[0] for o in hints):
+            hints.append(line)
 
     def add(line: str) -> None:  # one line per rule per file
         if not any(o.split("]")[0] == line.split("]")[0] for o in out):
@@ -795,8 +1049,15 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
                 and script_runs(a.get("type", "")):
             add(f"[SPC-09.inline] {where}: an inline <script> (the player's CSP runs only bundle .js files)")
         if name == "script" and raw is not None:
-            for line in js_problems(raw, where, house):
-                add(line)
+            if v2:
+                probs, hs = js_check_v2(raw, where, house)
+                for line in probs:
+                    add(line)
+                for line in hs:
+                    hint(line)
+            else:
+                for line in js_problems(raw, where, house):
+                    add(line)
         if name == "style" and raw is not None:
             for line in css_problems(raw, where):
                 add(line)
@@ -807,6 +1068,19 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
                 add(f"[SPC-24.secure_input] {where}: a house asks for no credentials (autocomplete)")
             if name == "form" and "action" in a:
                 add(f"[SPC-24.secure_input] {where}: a house posts no form (<form action>)")
+    if v2:
+        # hosted-v2: the player runs no code in an HTML file, so a script word anywhere in it is a hint (D3).
+        text_u = js_unescape(t)
+        for rule, pats in (("SPC-27.network", NETWORK), ("SPC-27.eval", EVAL), ("SPC-27.storage", STORAGE),
+                           ("SPC-08.worker", SERVICE_WORKER)):
+            m = _first(pats, text_u)
+            if m and not any(o.startswith(f"[{rule}]") for o in out):
+                hint(f"[{rule}] {where}: '{m.group(0)}' {TEXT_HINT}")
+        if house:
+            for view in (text_u, js_blank_comments(text_u)):
+                for line in _sdk_problems(view, where):
+                    add(line)
+        return out
     # The script rules also read the whole file, so markup a browser parses differently from this tokeniser (an
     # escaped script, a broken comment) cannot hide a call. Prose that says "fetch" is refused too (spec/hosted.md).
     for line in js_problems(t, where, house):
@@ -853,8 +1127,13 @@ def _files_in(source: str | Path | dict, problems: list[str]) -> dict:
     return files
 
 
-def scan(source: str | Path | dict) -> Result:
+def scan(source: str | Path | dict, rules: int = 1) -> Result:
+    """`rules`: 1 = hosted-v1, 2 = hosted-v2 (B159; plan 20270101-0827). The cloud's flag `HostedRules` chooses."""
+    if rules not in RULE_SETS:
+        raise ValueError(f"rules must be one of {RULE_SETS}")
+    v2 = rules == 2
     problems: list[str] = []
+    hints: list[str] = []
     files = _files_in(source, problems)
 
     def add(line: str) -> None:
@@ -937,8 +1216,15 @@ def scan(source: str | Path | dict) -> Result:
                 add(f"[SPC-08.signature] {p}: the content is not {what}")
                 continue
             if ext == "html":
-                for line in html_problems(t, p, house):
+                for line in html_problems(t, p, house, hints if v2 else None):
                     add(line)
+            elif ext in ("js", "mjs") and v2:
+                probs, hs = js_check_v2(t, p, house)
+                for line in probs:
+                    add(line)
+                for line in hs:
+                    if line not in hints:
+                        hints.append(line)
             elif ext in ("js", "mjs"):
                 for line in js_problems(t, p, house):
                     add(line)
@@ -958,7 +1244,7 @@ def scan(source: str | Path | dict) -> Result:
         line = printable(line)
         if line not in out:
             out.append(line)
-    return Result(manifest=manifest, digest=digest, problems=out)
+    return Result(manifest=manifest, digest=digest, problems=out, hints=[printable(h) for h in hints])
 
 
 # ---------------------------------------------------------------- an experience draft (SBA-10, builder-wire v1.5)
