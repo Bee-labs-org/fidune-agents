@@ -164,7 +164,9 @@ class ServerCasesEndToEnd(World):
                 code, out, err = self.cli("push", str(folder), "--env", "local", "--resume", draft)
                 self.assertEqual(code, 0, out + err)
                 calls = self.mcp_calls()
-                self.assertEqual(calls[0]["params"]["arguments"], {"draft": draft, "parts": True})
+                self.assertEqual([k["params"]["name"] for k in calls[:2]], ["list_space", "get_review_status"],
+                                 "the rule-set question, then the draft's state")
+                self.assertEqual(calls[1]["params"]["arguments"], {"draft": draft, "parts": True})
                 sent = [(f["path"], f["part"]) for k in calls if k["params"]["name"] == "upload_draft"
                         for f in k["params"]["arguments"]["files"]]
                 want = [(e["path"], e["part"]) for b in remote.batches(plan["parts"], c["need"]) for e in b]

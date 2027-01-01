@@ -97,11 +97,19 @@ The chosen candidate decides what is read: a template experience sends only `exp
 also holds `hosted.json` (`remote.upload_plan(folder, template=True)`), and the plan checked in step 2 is the plan
 uploaded in step 4. `validate`, `preview` and `bundle --hosted` stay as separate, optional commands.
 
-1. Locally, before any request: the folder must hold `hosted.json` (games, tools, houses) or, for a personal Space,
-   `experience.json` (a template experience, "Experience drafts" below; agent packages and a creator package
-   Space's experiences go through the portal). It is read once (`hosted.read_dir`), and `hosted.scan` (plus `place.js` for a
-   Fidune house template) must pass: else exit 1 with the problems, nothing sent. The bytes uploaded are the bytes
-   checked. `--note` is at most 200 characters without control characters (hosted_begin's rule).
+1. Locally, before any file is sent: the folder must hold `hosted.json` (games, tools, houses) or, for a personal
+   Space, `experience.json` (a template experience, "Experience drafts" below; agent packages and a creator package
+   Space's experiences go through the portal). `--note` is at most 200 characters without control characters
+   (hosted_begin's rule) and `--resume` names a draft id: else exit 2, before any request. For a hosted bundle, when
+   signed in, the CLI then asks the plane its rule set: `tools/call list_space` `rules` (1 or 2, the rule set
+   the plane checks with). Not signed in, no `rules` in the answer (an older plane), another value, or a failed call: 1. An
+   approval that expired or was revoked stops the push (exit 5) as the upload would. A template experience asks
+   nothing (checked alike under both). The folder is read once (`hosted.read_dir`), and `hosted.scan` with that rule
+   set (plus `place.js` for a Fidune house template) must pass: else exit 1 with the problems, no file sent. Under
+   rule set 2 the digest expected is the release manifest's with `rules: 2`, which the plane signs into it
+   (space-wire v1.118 §10.14). Signed in during the push (a terminal), the CLI asks again and, when the answer
+   differs, checks again before step 2. The bytes uploaded are the bytes checked. (`list_space` `rules` is builder-wire
+   v1.7; a plane from before it sends none and reads as 1, which is also the plane's default.)
 2. `tools/call upload_draft {files: declare, note?}`: `declare` is every file, `hosted.json` included, as
    `{path, sha, bytes}`, sorted by path bytewise. The answer names the `draft` and the paths the server `need`s
    (files it already holds by sha are not sent again).
@@ -114,7 +122,7 @@ uploaded in step 4. `validate`, `preview` and `bundle --hosted` stay as separate
    3`). Today `cap = 755540 >= PART`, so `CALL_RAW = PART` (the vectors' `call_raw_bytes`) and every body stays
    <= 1 MiB (a test encodes that worst case). Up to three rounds while the server still names needed files.
 4. When nothing is needed the server checks the draft: `failed` prints the server's `[rule] path` lines (exit 1);
-   `ready` must carry the same digest as `hosted.scan` locally (else exit 4: do not publish). `--submit` then calls
+   `ready` must carry the digest of step 1's check (else exit 4: do not publish). `--submit` then calls
    `submit_draft` (the owner's list shows it as ready for review; still not a publish). The last line says to open
    Fidune on the iPhone to preview and publish.
 5. `--space <id>` refuses (exit 3) unless the login is for that Space (a grant is one Space, SBA-04).
@@ -194,7 +202,7 @@ holds by sha are not sent again).
    the tool error `draft_state` (exit 4). A draft another login began is `not_yours` (exit 4): a new `login` is a new
    grant, so resume with the login that started the draft.
 4. As step 4 of a new push: `failed` prints the server's problems (exit 1); a checked draft (`ready`, `submitted` or
-   `published`) must carry this folder's `hosted.scan` digest, else exit 4 (the folder changed since the draft began,
+   `published`) must carry this folder's `hosted.scan` digest (under the plane's rule set, step 1), else exit 4 (the folder changed since the draft began,
    or the server checks another format version: do not publish), before `--submit` calls `submit_draft` (not for a
    `published` draft). `drafts <draft>` also prints the `--resume` line for an open draft that still needs files.
 

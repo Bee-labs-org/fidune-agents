@@ -325,9 +325,10 @@ class Push(World):
         self.assertEqual((d["state"], d["digest"], d["note"], d["way"]), ("ready", local, "first try", "cli"))
         calls = self.mcp_calls()
         names = [c["params"]["name"] for c in calls]
-        self.assertEqual(names, ["upload_draft", "upload_draft", "list_space"],
-                         "begin, then one call with every part; then list_space (is one of that title live?)")
-        begin = calls[0]["params"]["arguments"]
+        self.assertEqual(names, ["list_space", "upload_draft", "upload_draft", "list_space"],
+                         "the rule-set question, begin, then one call with every part; then list_space (is one of "
+                         "that title live?)")
+        begin = calls[1]["params"]["arguments"]
         self.assertEqual([f["path"] for f in begin["files"]],
                          ["fidune-space.js", "game.js", "hosted.json", "index.html", "style.css"])
         self.assertNotIn("submit_draft", names)
@@ -375,8 +376,8 @@ class Push(World):
         self.door.log.clear()
         code, out, _ = self.cli("push", str(GAME), "--env", "local")
         self.assertEqual(code, 0)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["upload_draft", "list_space"],
-                         "begin only (dedupe), then the live check")
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "upload_draft", "list_space"],
+                         "the rule-set question, begin only (dedupe), then the live check")
         self.assertIn("0 part(s) sent", out)
 
     def test_submit_puts_it_in_the_owners_list_and_still_does_not_publish(self):
@@ -393,7 +394,9 @@ class Push(World):
         self.assertIn("[SPC-27.network]", out)
         self.assertIn("[SPC-08.remote]", out)
         self.assertIn("nothing was uploaded", err)
-        self.assertEqual(self.door.log, [], "no request at all")
+        self.assertEqual([e["path"].rsplit("/", 1)[-1] for e in self.door.log], ["token", "mcp"],
+                         "an access token and the rule-set question only; no file was sent")
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space"])
 
     def test_a_broken_house_placement_is_refused_locally(self):
         bad = self.copy(HOUSE)
@@ -401,7 +404,9 @@ class Push(World):
         code, out, _ = self.cli("push", str(bad), "--env", "local")
         self.assertEqual(code, 1)
         self.assertIn("[SPC-24.place]", out)
-        self.assertEqual(self.door.log, [])
+        self.assertEqual([e["path"].rsplit("/", 1)[-1] for e in self.door.log], ["token", "mcp"],
+                         "an access token and the rule-set question only; no file was sent")
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space"])
 
     def test_only_hosted_bundles_and_experience_drafts_are_pushed(self):
         # SBA-10 (builder-wire v1.5): a template experience pushes too (test_push_an_experience_draft); an agent
@@ -485,6 +490,62 @@ class Push(World):
         self.assertEqual(code, 4)
         self.assertIn("Do not publish this draft", err)
 
+    def test_a_plane_on_hosted_v2_gives_the_marked_digest_and_the_push_goes_on(self):
+        """Rule set 2 (space-wire v1.118 §10.14): push asks the plane its rule set (list_space `rules`), checks
+        with hosted-v2 here, and expects the release digest with `rules: 2`, which the plane signs into it."""
+        self.door.rules = 2
+        code, out, err = self.cli("push", str(GAME), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        marked = hosted.digest_of({**hosted.scan(str(GAME), rules=2).manifest, "rules": 2})
+        self.assertNotEqual(marked, hosted.scan(str(GAME)).digest)
+        self.assertIn("same rules as Fidune's server (hosted-v2)", out)
+        self.assertIn(f"digest={marked}", out)
+        self.assertIn(f"Server digest {marked}", out)
+        (d,) = self.door.drafts.values()
+        self.assertEqual((d["state"], d["digest"]), ("ready", marked))
+        self.assertEqual(self.mcp_calls()[0]["params"]["name"], "list_space", "asked before the local check")
+
+    def v2_only_bundle(self) -> Path:
+        """The starter game with a glTF model: hosted-v2 takes .glb, hosted-v1 refuses the type."""
+        from tools.hosted_vectors import GLB
+        folder = self.copy(GAME)
+        (folder / "room.glb").write_bytes(GLB)
+        return folder
+
+    def test_a_bundle_only_hosted_v2_takes_is_checked_with_the_planes_rules(self):
+        folder = self.v2_only_bundle()
+        self.door.rules = 1
+        code, out, _ = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 1, "a v1 plane: refused here")
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space"], "no file was sent")
+        self.door.rules = 2
+        self.door.log.clear()
+        code, out, err = self.cli("push", str(folder), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        (d,) = self.door.drafts.values()
+        self.assertEqual(d["digest"], hosted.digest_of({**hosted.scan(str(folder), rules=2).manifest, "rules": 2}))
+
+    def test_a_plane_that_does_not_say_or_cannot_be_asked_is_v1(self):
+        folder = self.v2_only_bundle()
+        for case in ("older plane", "list_space refused"):
+            with self.subTest(case=case):
+                self.door.says_rules = case != "older plane"
+                self.door.tool_error = {"list_space": {"err": "paused"}} if case == "list_space refused" else {}
+                code, out, _ = self.cli("push", str(folder), "--env", "local")
+                self.assertEqual(code, 1, out)
+                self.assertNotIn("hosted-v2", out)
+                code, out, err = self.cli("push", str(GAME), "--env", "local")
+                self.assertEqual(code, 0, out + err)
+                self.assertIn(f"Server digest {hosted.scan(str(GAME)).digest}", out)
+
+    def test_an_experience_draft_is_never_marked_on_hosted_v2(self):
+        self.door.rules = 2
+        code, out, err = self.cli("push", str(self.copy(STARTERS / "experience-quiz")), "--env", "local")
+        self.assertEqual(code, 0, out + err)
+        (case,) = json.loads((ROOT / "spec" / "vectors" / "experience-draft-v1.json").read_text())["push"]
+        self.assertIn(f"Server digest {case['expect']['digest']}", out)
+        self.assertNotIn("hosted-v2", out)
+
     def test_a_revoked_grant_fails_at_once(self):
         """SBA-04: the owner revokes on their device; the next push exits 5 (EXIT_AUTH_EXPIRED) before any upload and
         forgets the login."""
@@ -540,7 +601,8 @@ class Push(World):
         code, _, err = self.cli("push", str(GAME), "--env", "local", "--space", "u-0000000000")
         self.assertEqual(code, 3)
         self.assertIn("not u-0000000000", err)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "list_space"],
+                         "the rule-set question, then the Space guard; no file was sent")
         self.assertEqual(self.cli("push", str(GAME), "--env", "local", "--space", "u-3f2a9c1b7d")[0], 0)
 
 
@@ -910,7 +972,7 @@ class StoppedUpload(World):
 
     def test_a_mid_upload_failure_names_the_draft_and_how_to_finish_or_remove_it(self):
         self.login()
-        self.door.mcp_faults = [None, "drop"]  # begin goes through, the first continue call is lost
+        self.door.mcp_faults = [None, None, "drop"]  # the rule-set question and the begin go through, the first continue call is lost
         code, _, err = self.cli("push", str(GAME), "--env", "local")
         self.assertEqual(code, 2)
         (d,) = self.door.drafts.values()
@@ -922,7 +984,7 @@ class StoppedUpload(World):
 
     def test_a_busy_gateway_is_tried_once_more(self):
         self.login()
-        self.door.mcp_faults = [None, 502]
+        self.door.mcp_faults = [None, None, 502]  # the rule-set question and the begin go through; a continue call is busy
         code, out, err = self.cli("push", str(GAME), "--env", "local")
         self.assertEqual(code, 0, err)
         self.assertIn(1, self.sleeps, "the injected sleep, not time.sleep")
@@ -950,8 +1012,9 @@ class ResumeWorld(World):
 
     def stop_at(self, k: int, fault: str = "drop") -> str:
         """Push, with the k-th continue call (1-based) failing; answers the open draft's id. A v1.3 door costs one more
-        call: the begin's `parts: true` refused as bad arguments (nothing done), then the begin without it."""
-        self.door.mcp_faults = [None] * (k + (self.door.wire == "1.3")) + [fault]
+        call: the begin's `parts: true` refused as bad arguments (nothing done), then the begin without it. The first
+        request asks the plane its rule set (list_space `rules`, before the local check)."""
+        self.door.mcp_faults = [None] * (1 + k + (self.door.wire == "1.3")) + [fault]
         code, _, err = self.cli("push", str(self.folder), "--env", "local")
         self.assertEqual(code, 2, err)
         (d,) = self.door.drafts.values()
@@ -986,9 +1049,10 @@ class Resume(ResumeWorld):
                 code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
                 self.assertEqual(code, 0, out + err)
                 names = [c["params"]["name"] for c in self.mcp_calls()]
-                self.assertEqual(names[:2], ["get_review_status"] * 2, "`parts: true` refused, then asked without")
-                self.assertEqual(self.mcp_calls()[0]["params"]["arguments"], {"draft": draft, "parts": True})
-                self.assertTrue(all("parts" not in c["params"]["arguments"] for c in self.mcp_calls()[1:]),
+                self.assertEqual(names[:3], ["list_space"] + ["get_review_status"] * 2,
+                                 "the rule-set question; `parts: true` refused, then asked without")
+                self.assertEqual(self.mcp_calls()[1]["params"]["arguments"], {"draft": draft, "parts": True})
+                self.assertTrue(all("parts" not in c["params"]["arguments"] for c in self.mcp_calls()[2:]),
                                 "this session stays on whole files")
                 self.assertNotIn("submit_draft", names)
                 self.assertTrue(all("note" not in c["params"]["arguments"] for c in self.mcp_calls()))
@@ -1027,7 +1091,7 @@ class Resume(ResumeWorld):
         code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
         self.assertEqual(code, 4)
         self.assertIn("discarded", err)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "get_review_status"])
         self.assertNotIn(draft, [d["draft"] for d in self.builder().drafts()["drafts"]], "list_space hides it")
 
     def test_a_draft_discarded_during_the_resume_answers_draft_state(self):
@@ -1046,12 +1110,12 @@ class Resume(ResumeWorld):
         self.door.log.clear()
         code, out, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft, "--submit")
         self.assertEqual(code, 0, err)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status", "submit_draft", "list_space"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "get_review_status", "submit_draft", "list_space"])
         self.assertIn(f"Server digest {self.local}", out)
         self.door.log.clear()
         code, _, _ = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)  # submitted: still fine
         self.assertEqual(code, 0)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status", "list_space"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "get_review_status", "list_space"])
 
     def test_a_complete_draft_of_other_files_is_refused(self):
         self.assertEqual(self.cli("push", str(GAME), "--env", "local")[0], 0)
@@ -1069,7 +1133,7 @@ class Resume(ResumeWorld):
         self.assertIn("[SPC-08.secret] game.js", out)
         self.door.log.clear()
         self.assertEqual(self.cli("push", str(self.folder), "--env", "local", "--resume", draft)[0], 1)
-        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+        self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "get_review_status"])
 
     def test_a_draft_made_whole_elsewhere_is_checked_by_one_call(self):
         """Open with nothing needed (the same bytes arrived through another draft): one continue call that writes
@@ -1215,7 +1279,7 @@ class PerPartResume(ResumeWorld):
                     code, _, err = self.cli("push", str(self.folder), "--env", "local", "--resume", draft)
                 self.assertEqual(code, 4, err)
                 self.assertTrue("does not exist" in err or "not declared" in err, err)
-                self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["get_review_status"])
+                self.assertEqual([c["params"]["name"] for c in self.mcp_calls()], ["list_space", "get_review_status"])
 
     def test_a_new_push_asks_parts_on_every_upload_call(self):
         code, _, err = self.cli("push", str(self.folder), "--env", "local")

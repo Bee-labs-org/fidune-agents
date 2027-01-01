@@ -462,12 +462,13 @@ def _os_reason(e: OSError) -> str:
 # ---------------------------------------------------------------- the upload plan (local, deterministic)
 
 
-def upload_plan(folder: str | Path, template: bool | None = None) -> dict:
+def upload_plan(folder: str | Path, template: bool | None = None, rules: int = 1) -> dict:
     """Read the bundle once, run the same checks as `validate` / `preview --check` (hosted.scan, plus place.js for a
     Fidune house template) and build what `upload_draft` sends (`plan_of`). The bytes uploaded are the bytes checked.
     Raises RemoteError 1 with the problems when a check fails, 2 when the folder is not a hosted bundle.
     `template`: True sends only experience.json (a template experience) even when hosted.json is there too, False
-    only the hosted bundle; None (default) takes hosted.json when present (push_flow.py asks the person first)."""
+    only the hosted bundle; None (default) takes hosted.json when present (push_flow.py asks the person first).
+    `rules`: the plane's rule set (`Builder.rule_set`), 1 when unknown; a template experience is checked alike."""
     folder = Path(folder)
     if not folder.is_dir():
         raise RemoteError(EXIT_USAGE, f"{folder} is not a folder")
@@ -487,27 +488,43 @@ def upload_plan(folder: str | Path, template: bool | None = None) -> dict:
         raise RemoteError(EXIT_USAGE, f"{folder} has no {hosted.MANIFEST} or {hosted.EXPERIENCE}: `push` uploads hosted "
                                       "bundles (a game, a tool or a house; spec/hosted.md) and template experiences for a "
                                       "personal Space (spec/push.md). Agent packages go through the portal")
-    return plan_of(hosted.read_dir(folder))
+    return plan_of(hosted.read_dir(folder), rules=rules)
 
 
-def plan_of(files: dict) -> dict:
-    """{path: bytes} (hosted.json included) -> {declare, parts, digest, manifest, bytes}: `declare` lists every file
-    `{path, sha, bytes}` sorted by path (bytewise), `parts` cuts each file at PART (spec/push.md; vectors push-v1)."""
-    result = hosted.scan(files)
+def check_push_args(note: str | None, resume: str | None) -> None:
+    """`--note` and `--resume` as the wire takes them, before any request (exit 2)."""
+    if resume is not None:
+        if not DRAFT.fullmatch(resume):
+            raise RemoteError(EXIT_USAGE, "a draft id is 8..64 of A-Z a-z 0-9 _ -")
+        if note is not None:
+            raise RemoteError(EXIT_USAGE, "--note goes with a new draft only (a continue call carries no note)")
+    if note is not None and (len(note) > MAX_NOTE or any(ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 for c in note)):
+        raise RemoteError(EXIT_USAGE, f"--note is at most {MAX_NOTE} characters, without control characters")
+
+
+def plan_of(files: dict, rules: int = 1) -> dict:
+    """{path: bytes} (hosted.json included) -> {declare, parts, digest, manifest, bytes, rules}: `declare` lists every
+    file `{path, sha, bytes}` sorted by path (bytewise), `parts` cuts each file at PART (spec/push.md; vectors push-v1).
+    `rules` 2 (a plane on rule set 2): a hosted bundle is checked with hosted-v2, and its digest is the release
+    manifest's with `rules: 2`, which the plane signs into it (space-wire v1.118 §10.14). A template experience is
+    never marked."""
+    v2 = rules == 2 and hosted.MANIFEST in files
+    result = hosted.scan(files, rules=2) if v2 else hosted.scan(files)
     if isinstance(files.get("place.js"), bytes) and result.manifest and result.manifest.get("kind") == "house":
         from .houses import place_problems
         extra = [hosted.printable(x) for x in place_problems(files["place.js"])]
         if extra:
             result.problems.extend(x for x in extra if x not in result.problems)
             result.digest = None
-    if result.problems or result.digest is None:
+    if result.problems or result.digest is None or result.manifest is None:
         raise RemoteError(EXIT_CHECKS, "the bundle fails its checks; nothing was uploaded",
                           result.problems or [f"[SPC-08.manifest] {hosted.MANIFEST}: unusable"])
     data = {p: b for p, b in files.items() if isinstance(b, bytes)}
     order = sorted(data, key=lambda s: s.encode("utf-8"))
     declare = [{"path": p, "sha": hashlib.sha256(data[p]).hexdigest(), "bytes": len(data[p])} for p in order]
-    return {"declare": declare, "parts": {p: split(data[p]) for p in order}, "digest": result.digest,
-            "manifest": result.manifest, "bytes": sum(len(b) for b in data.values())}
+    digest = hosted.digest_of({**result.manifest, "rules": 2}) if v2 else result.digest
+    return {"declare": declare, "parts": {p: split(data[p]) for p in order}, "digest": digest,
+            "manifest": result.manifest, "bytes": sum(len(b) for b in data.values()), "rules": 2 if v2 else 1}
 
 
 def split(b: bytes) -> list[bytes]:
@@ -939,20 +956,30 @@ class Builder:
                                          "and approve it for that Space")
         return s
 
+    def rule_set(self) -> int:
+        """The rule set the plane checks with: `list_space` `rules`, 1 or 2. 1 when this env has no
+        login, the plane does not say (an older plane), says something else, or cannot be asked. An approval that
+        expired or was revoked is not "cannot be asked": that RemoteError (3 or 5) goes to the caller."""
+        if self.creds.get(self.env) is None:
+            return 1
+        try:
+            r = self.tool("list_space", {}).get("rules")
+        except RemoteError as e:
+            if e.code in (EXIT_AUTH, EXIT_AUTH_EXPIRED):
+                raise
+            return 1
+        return r if type(r) is int and r in (1, 2) else 1
+
     def push(self, folder: str | Path, note: str | None = None, submit: bool = False, space: str | None = None,
              resume: str | None = None, plan: dict | None = None, hint: bool = True) -> dict:
         """Upload `folder` as a draft. `plan` is upload_plan(folder) already made and shown by the caller
         (push_flow.py: the bytes uploaded are the bytes it checked); without it the folder is read and checked here.
         `hint` False: the caller says where the draft is in the app (push_flow.py), so the generic line is left out."""
-        if resume is not None:
-            if not DRAFT.fullmatch(resume):
-                raise RemoteError(EXIT_USAGE, "a draft id is 8..64 of A-Z a-z 0-9 _ -")
-            if note is not None:
-                raise RemoteError(EXIT_USAGE, "--note goes with a new draft only (a continue call carries no note)")
+        check_push_args(note, resume)
         shown_plan = plan is not None
-        plan = plan or upload_plan(folder)  # local checks first: nothing is sent for a failing bundle
-        if note is not None and (len(note) > MAX_NOTE or any(ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 for c in note)):
-            raise RemoteError(EXIT_USAGE, f"--note is at most {MAX_NOTE} characters, without control characters")
+        # Local checks first: nothing is sent for a failing bundle. push_flow.py (the CLI) makes the plan with the
+        # plane's rule set (rule_set); this fallback checks with hosted-v1.
+        plan = plan or upload_plan(folder)
         if len(plan["declare"]) > MAX_FILES:  # hosted.scan already refuses this; the wire's own bound, kept explicit
             raise RemoteError(EXIT_CHECKS, f"a bundle is at most {MAX_FILES} files, {hosted.MANIFEST} included")
         m = plan["manifest"]

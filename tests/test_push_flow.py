@@ -128,7 +128,10 @@ class Problems(World):
         rules = re.findall(r"\[(SPC-[0-9]+\.[a-z_]+)\]", out)
         self.assertTrue(rules, out)
         self.assertIn(f"how to fix: {push_flow.DOCS_BASE}spec/hosted.md (look for {rules[0]})", out)
-        self.assertEqual(self.door.log, [], "nothing was sent for a failing bundle")
+        self.assertEqual([e["path"].rsplit("/", 1)[-1] for e in self.door.log], ["token", "mcp"],
+                         "an access token and the rule-set question only: nothing of a failing bundle was sent")
+        self.assertEqual([json.loads(e["body"])["params"]["name"] for e in self.door.log if e["path"].endswith("/mcp")],
+                         ["list_space"])
 
     def test_a_template_rule_links_the_format_document(self):
         folder = self.copy(QUIZ)
@@ -215,6 +218,18 @@ class InlineLogin(World):
         (d,) = self.door.drafts.values()
         self.assertEqual(d["state"], "ready")
         self.assertTrue(self.cred_path.exists(), "the login is kept for the next push")
+
+    def test_signing_in_to_a_hosted_v2_plane_checks_again_with_its_rules(self):
+        """Not signed in, the plane's rule set is unknown: checked with v1. Once signed in, the plane says `rules: 2`:
+        checked again with hosted-v2 before any file goes, and the marked digest is the one expected."""
+        self.door.rules = 2
+        code, out, err = run_cli(self, ["push", str(GAME), "--env", "local"], interactive=True)
+        self.assertEqual(code, 0, out + err)
+        marked = hosted.digest_of({**hosted.scan(str(GAME), rules=2).manifest, "rules": 2})
+        self.assertLess(out.index("ABCD-EFGH"), out.index("checks with hosted-v2: checking again"))
+        self.assertLess(out.index(f"passed, digest={marked}"), out.index("Step 4 of 4"))
+        (d,) = self.door.drafts.values()
+        self.assertEqual((d["state"], d["digest"]), ("ready", marked))
 
     def test_signed_in_on_a_terminal_asks_for_no_code(self):
         self.login()

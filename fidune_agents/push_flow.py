@@ -36,7 +36,7 @@ DOCS_BASE = f"https://github.com/Bee-labs-org/fidune-agents/blob/{SKILL_TAG}/"
 HOSTED_DOC, FORMAT_DOC, PUSH_DOC = "spec/hosted.md", "spec/FORMAT.md", "spec/push.md"
 #: Rule families explained in spec/hosted.md (bundle files, the player's sandbox, houses); exact ids first.
 RULE_DOCS = {"SBA-10.experience": PUSH_DOC}
-HOSTED_FAMILIES = ("SPC-08.", "SPC-09.", "SPC-24.", "SPC-27.")
+HOSTED_FAMILIES = ("SPC-08.", "SPC-09.", "SPC-24.", "SPC-27.", "SPC-58.", "SPC-60.")  # hosted-v2: engines, SVG
 #: Families documented for both: hosted.md for a bundle, FORMAT.md for a template experience.
 SHARED_FAMILIES = ("SPC-10.", "SPC-11.", "SPC-12.", "SBA-10.")
 RULE = re.compile(r"\[([A-Z]{3}-[0-9]+\.[a-z0-9_]+)\]")
@@ -170,31 +170,43 @@ def run(args, builder: "remote.Builder", out: Callable[[str], None] = print) -> 
 
     target = choose(args.bundle, getattr(args, "as_kind", None), ask, out)
     step(1, f"Found {target.describe()} in {target.path}")
-    step(2, "Checking it with the same rules as Fidune's server (nothing is sent yet)...")
-    try:
-        plan = remote.upload_plan(target.path, template=target.family == "template")
-    except remote.RemoteError as e:
-        if e.code == remote.EXIT_CHECKS:
-            out(f"Step 2 of {STEPS} failed: {len(e.lines)} problem(s); fix them and run push again. Nothing was uploaded.")
-            raise remote.RemoteError(e.code, e.message, with_docs(e.lines, target.family)) from None
-        raise
+    # The plane's rule set (list_space `rules`; 1 when not signed in or it cannot say). A template
+    # experience is checked alike under both, so it asks nothing.
+    hosted_target = target.family != "template"
+    remote.check_push_args(args.note, args.resume)  # a usage error sends nothing, not even the question
+    rules = _ask_rules(builder, env, out) if hosted_target else 1
+    step(2, "Checking it with the same rules as Fidune's server" + (" (hosted-v2)" if rules == 2 else "")
+         + " (no files are sent yet)...")
+
+    def check(rules: int) -> dict:
+        try:
+            return remote.upload_plan(target.path, template=target.family == "template", rules=rules)
+        except remote.RemoteError as e:
+            if e.code == remote.EXIT_CHECKS:
+                out(f"Step 2 of {STEPS} failed: {len(e.lines)} problem(s); fix them and run push again. Nothing was "
+                    "uploaded.")
+                raise remote.RemoteError(e.code, e.message, with_docs(e.lines, target.family)) from None
+            raise
+
+    plan = check(rules)
     m = plan["manifest"]
     out(f"{' ' * 13}Checked locally: {m['kind']} '{remote.shown(m['title'], 60)}'  passed")
     step(3, f"Bundled {len(plan['declare'])} file(s), {_size(plan['bytes'])}, digest={plan['digest']}  age={m['age']}+")
     if builder.creds.get(env) is None and interactive and not getattr(args, "no_login", False):
         out(f"{' ' * 13}Not signed in to {env} yet: sign in now, then the upload goes on.")
         builder.login()
+        now = _ask_rules(builder, env, out) if hosted_target else 1
+        if now != rules:  # signed in just now: the plane checks with the other rule set, so check again with it
+            out(f"{' ' * 13}Fidune's server checks with hosted-v{now}: checking again with those rules...")
+            plan = check(now)
+            out(f"{' ' * 13}Checked locally: {m['kind']} '{remote.shown(m['title'], 60)}'  passed, digest={plan['digest']}")
     step(4, f"Uploading a draft to your Space on {env}...")
     try:
         done = builder.push(target.path, note=args.note, submit=args.submit, space=args.space, resume=args.resume, plan=plan,
                             hint=False)
     except remote.RemoteError as e:
-        if e.code == remote.EXIT_AUTH:
-            out(f"Step 4 of {STEPS} stopped: not signed in. Run `fidune-agents login --env {env}`, approve the code on "
-                "your device, then run this push again.")
-        elif e.code == remote.EXIT_AUTH_EXPIRED:
-            out(f"Step 4 of {STEPS} stopped: your approval has expired or was revoked on the device. Run "
-                f"`fidune-agents login --env {env}` and approve the new code, then run this push again.")
+        if e.code in (remote.EXIT_AUTH, remote.EXIT_AUTH_EXPIRED):
+            _auth_stopped(e, env, out)
         elif e.code == remote.EXIT_CHECKS:
             out(f"Step 4 of {STEPS} failed: the server's check refused the draft.")
             raise remote.RemoteError(e.code, e.message, with_docs(e.lines, target.family)) from None
@@ -206,6 +218,26 @@ def run(args, builder: "remote.Builder", out: Callable[[str], None] = print) -> 
         if _live_same(builder, m):
             out(f"Publishing will update '{title}' (it is already live in your Space): choose Update when you publish.")
     return remote.EXIT_OK
+
+
+def _auth_stopped(e: "remote.RemoteError", env: str, out: Callable[[str], None]) -> None:
+    if e.code == remote.EXIT_AUTH:
+        out(f"Step 4 of {STEPS} stopped: not signed in. Run `fidune-agents login --env {env}`, approve the code on "
+            "your device, then run this push again.")
+    else:
+        out(f"Step 4 of {STEPS} stopped: your approval has expired or was revoked on the device. Run "
+            f"`fidune-agents login --env {env}` and approve the new code, then run this push again.")
+
+
+def _ask_rules(builder: "remote.Builder", env: str, out: Callable[[str], None]) -> int:
+    """The plane's rule set (Builder.rule_set: 1 when it cannot say); an approval that expired or was revoked stops
+    the push with the step-4 words, as the upload would."""
+    try:
+        return builder.rule_set()
+    except remote.RemoteError as e:
+        if e.code in (remote.EXIT_AUTH, remote.EXIT_AUTH_EXPIRED):
+            _auth_stopped(e, env, out)
+        raise
 
 
 def _live_same(builder: "remote.Builder", m: dict) -> bool:
