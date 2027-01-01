@@ -114,8 +114,9 @@ class RecordsOnTheCli(unittest.TestCase):
         doc["blocks"][1]["text"] = "Ring 415-555-0134 for more."
         with tempfile.TemporaryDirectory() as tmp:
             f = write(Path(tmp), "p.json", doc)
-            self.assertEqual(validate(str(f))[0], 0)  # not personal data unless --pii asks
-            code, out = validate("--pii", str(f))
+            code, out = validate(str(f))  # 001-agents AC14: the scan runs with no option
+            self.assertEqual((code, RULE.findall(out)), (1, ["SPK-06.pii"]), out)
+            code, out = validate("--pii", str(f))  # still accepted, same verdict
             self.assertEqual((code, RULE.findall(out)), (1, ["SPK-06.pii"]), out)
             doc["blocks"][1]["text"] = "Use my code WALK10 at the shop."
             write(Path(tmp), "p.json", doc)

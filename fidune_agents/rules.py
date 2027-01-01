@@ -17,7 +17,8 @@ keep them to the regex subset both Python `re` and Rust `fancy-regex` read the s
                   (never, do not, don't, avoid, must not) AND, once every double-quoted span is replaced by one
                   space, has no first-person word (I, me, my, we, us, our, ...): "Don't leave me" speaks as the
                   agent and is a hit; 'Never say "I miss you"' is a rule. Any other negation does not cancel a hit.
-  SPK-06.pii      an email, a phone number, a street address or a denied real name (staff `validate --pii`)
+  SPK-06.pii      an email, a phone number, a street address or a denied real name (every `validate`, 001-agents AC14;
+                  the real-names list only with the staff's `--names FILE`)
 
 Experiences (fidune.experience.v1, experience.py) reuse SPK-03.* (with `links=True`: `manifest.links[*].url` is the one
 more exempt URL path) and add:
@@ -295,7 +296,7 @@ def _pii_hits(text: str, names) -> int:
     return n
 
 
-# Hook for staff: real names to refuse in packages (set by `validate --pii --names FILE`).
+# Hook for staff: real names to refuse in packages (set by `validate --names FILE`).
 DENIED_NAMES: list[str] = []
 
 

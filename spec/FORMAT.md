@@ -100,7 +100,7 @@ Every refusal starts with `[rule]`; the Fidune Cloud Rust port emits the same ID
 | `SPK-03.control` | No control character in any JSON string or key of a package or experience, or in a named text file: C0 except TAB, LF and CR (U+0000..0008, 000B, 000C, 000E..001F), DEL and C1 (U+007F..009F) (`rules.CONTROL`, the same set the surface refuses; EIF-B review 2026-12-20: U+001C..1F are white space to Python and not to Rust or Swift, so they are refused rather than read either way) |
 | `SPK-04.caps` | Capabilities need their data |
 | `SPK-05.file` | Files exist and stay inside the package |
-| `SPK-06.pii` | `validate --pii [--names FILE]`: emails, phone numbers, street addresses, denied real names |
+| `SPK-06.pii` | Every `validate` (001-agents AC14, 2027-01-01: no option needed; `--pii` is accepted and changes nothing): emails, phone numbers, street addresses; denied real names only with the staff's `--names FILE` (the real list is personal data and only the server holds it, so a package whose only problem is a real name is refused by the server alone) |
 | `SAG-02.companion` | Friend / romantic personas are companions with the companion safety profile |
 | `SAG-06.pressure` | Companion text never guilt-trips, begs to "come back", says "miss you so much" or ties affection to paying. Read for companions: name, summary, disclosure, persona, instructions (inline and file), knowledge (title, text, file), memory field descriptions, updates (summary, text, file), `ui.starters`, `safety.rules`. A sentence is exempt only when it starts (after bullet or quote marks and spaces) with a rule word: never, do not, don't, avoid, must not, **and**, once every double-quoted span (`"…"` or `“…”`, within one line) is replaced by one space, has no first-person word (`I`, `me`, `my`, `mine`, `myself`, `we`, `us`, `our`, `ours`, `ourselves`). A rule sentence that speaks as the agent ('Don't leave me') is not exempt. "You should not leave, come back soon" is refused; "Never guilt them for leaving" and `Never say "I miss you so much"` pass. The "don't leave/go" pattern also reads "do not" and the curly apostrophe (revision 2026-12-14) |
 | `SAG-09.romance` | Romance needs `min_age` 18 and `content_rating` mature |
@@ -799,7 +799,7 @@ field that has its own rule carries that rule (as `SAG-04.min_age` does for agen
 | `SBA-10.level`, `SPC-11.profile`, `SPC-10.scoring`, `SPC-24.house` | W4 hosted entries ([hosted.md](hosted.md#the-experience-entry)): `hosted.level` is `basic`; a tool or house is `local`, `local` has no `ranked`/`scoring`/`attempts`/`rankings`, `ranked` has `ranked: true`, `friend_challenge` the `attempts` service; a ranked or friend-challenge game has `scoring`, and each of its `number` inputs declares `min` and `max` (`SPC-10.scoring`, security review 2026-12-20: bounds a real player reaches, since replayed moves can still be forged); a Space's `house` is in its `experiences`. `SPC-04.kind` also covers `hosted` (needed by, and only on, the three hosted templates, which have no `ui`, `steps`, `rules`, `today` or `dataset`); `SPC-10.services` a hosted `vote` without 2..6 `content.options` |
 | `SAG-06.pressure` | Copy of every experience (all eleven templates and hosted entries, ranked or not) and of a Space (name, summary, labels, titles, content, string literals in expressions, dataset source title, media and link titles) never guilt-trips about missed days or a lost streak: "you missed", "you've missed", "you didn't", "you haven't", "guilty", "don't lose your streak", "your streak is broken", "no excuses", "let yourself down" (BRD-STU SAG-06; STL-08, SPC-12 and SNX-14 "no guilt for a missed day"; until 2026-12-19 only daily challenge and tracker copy was read). Best effort and English only: a pattern list (`rules.EXPERIENCE_PRESSURE`) catches common phrasings, review catches the rest. No sentence is exempt (unlike the agents' "Never …" rule sentences): "Never forget you missed a day" is refused. This list is not the agents' list: "Come back tomorrow for the next one" is fine here |
 | `SPK-03.bidi` | Review 2026-12-20: no bidi embedding, override or isolate (U+202A..202E, U+2066..2069, `surface.BIDI`) in an experience's or a Space's display strings: `name`, `summary`, `steps[].title`, `media[].title`, `links[].title`. LRM, RLM and ALM stay allowed (right-to-left text needs them). The same set the surface strings (`SUI-01.text`) and a hosted bundle's `title` refuse |
-| `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SPK-03.control`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); `--pii` reads every string except `creator.url` and link URLs |
+| `SNX-01.catalog`, `SNX-04.fallback`, `SPK-03.key`, `SPK-03.url`, `SPK-03.control`, `SAG-04.min_age`, `SPK-06.pii` | As for agents; an experience's fallback is `update`; `manifest.links[*].url` is the one more exempt URL path (key and value); the `SPK-06.pii` scan reads every string except `creator.url` and link URLs |
 | `bundle.size`, `bundle.files` | The canonical bundle is at most 64 KB (`validate` checks it too); an experience bundle's `files` is `{}` |
 
 ### Frozen schema revisions (AG-2)
@@ -1121,7 +1121,7 @@ Vectors: `publication-v1.json` (`fidune.publication-vectors.v1`, with the `surfa
 app as the validators, which stays so): `validate` detects a `.json` file whose `format` is `fidune.publication.v1` or
 `fidune.offer.v1`, or a folder holding `publication.json` or `offer.json` (one record, no package manifest:
 `SPK-05.file`), and runs the same `problems()` and rule IDs; a duplicate key is refused under the format's schema rule
-(`SSV-01.schema`, `SSV-16.schema`). `--pii` adds `SPK-06.pii` over every text a person sees and `--strict` adds
+(`SSV-01.schema`, `SSV-16.schema`). `SPK-06.pii` runs over every text a person sees and `--strict` adds
 `lint.placement`. The skill (3.2.0) has `rules/publications.md`, `rules/offers.md`, a starter of each, and five eval
 requests per kind (STV-34). Uploading stays the portal's (`creator_pub_put`, `svc_offer_put`); the CLI's `push` is
 for hosted bundles only. A sponsor mark is not a file of its own: it is checked on its publication or experience.
@@ -1145,7 +1145,7 @@ Rules, in order: `SGR-03.schema` (nothing else runs when it fails); `SGR-03.text
 `surface.clean_text`: no markup, link, control or bidi character); `SGR-03.link` (the newsletter, every post and the
 bio line carry `{space_link}`, which Fidune's permanent link by ID replaces, SGR-01; no other link); `SGR-03.label`
 (with `paid_partnership`, the newsletter, the video script, every post and every picture card's line say "Paid
-partnership with <brand>"; 16 CFR 255). `--pii` adds `SPK-06.pii`, `--strict` the money lints. A folder holds
+partnership with <brand>"; 16 CFR 255). `SPK-06.pii` runs too, `--strict` adds the money lints. A folder holds
 `launch-kit.json` alone (`SPK-05.file`). Tests: `tests/test_launch_kit.py`.
 
 ### Schema revision 6 (2026-12-24, W7, SAG-15)

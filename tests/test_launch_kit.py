@@ -98,12 +98,13 @@ class LaunchKitRules(unittest.TestCase):
         self.assertTrue(out.startswith("OK  launch kit  space=com.example  posts=3  cards=3  faq=5  paid=-"), out)
         self.assertIn("Fidune never posts it (SGR-03). Nothing was sent.", out)
 
-    def test_personal_data_is_refused_with_pii(self):
+    def test_personal_data_is_refused_by_default(self):
         d = kit(faq=KIT["faq"][:4] + [{"q": "How do I reach you?", "a": "Call me on 415-555-0134."}])
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "launch-kit.json"
             f.write_text(json.dumps(d), encoding="utf-8")
-            self.assertEqual(validate(str(f))[0], 0)
+            code, out = validate(str(f))  # 001-agents AC14: the scan runs with no option
+            self.assertEqual((code, RULE.findall(out)), (1, ["SPK-06.pii"]), out)
             code, out = validate("--pii", str(f))
         self.assertEqual((code, RULE.findall(out)), (1, ["SPK-06.pii"]), out)
 

@@ -10,13 +10,13 @@
     python -m fidune_agents export agents/companion --user me --out ./my-export --format markdown
     python -m fidune_agents creator-inbox agents/fitness-coach      # what the creator would see
     python -m fidune_agents creator-reply agents/fitness-coach case-1a2b3c4d "Use the bench instead."
-    python -m fidune_agents validate --pii agents/companion          # + SPK-06 personal-data scan (staff, before submit)
+    python -m fidune_agents validate --names names.txt agents/companion   # + staff's real-names list (SPK-06; the scan runs anyway)
     python -m fidune_agents bundle agents/companion --out mira.bundle.json   # fidune.bundle.v1 + its sha256
     python -m fidune_agents parity --out | --check                  # Rust parity fixtures (tests/parity/; clone)
     python -m fidune_agents vectors --out | --check                 # Space conformance vectors (spec/vectors/; clone)
     python -m fidune_agents catalogue --out | --check               # spec/catalogue.json (component schemas; clone)
     python -m fidune_agents validate examples/space/quiz-ranked      # experiences and Spaces too (fidune.experience.v1)
-    python -m fidune_agents validate --strict --pii examples/space/beelabs/publications/beelabs-weekly-52.json
+    python -m fidune_agents validate --strict examples/space/beelabs/publications/beelabs-weekly-52.json
                                                                     # Space records too: fidune.publication.v1, fidune.offer.v1
     python -m fidune_agents media "https://youtu.be/aqz-KE-bpKQ"      # pasted URL -> {provider, kind, id}
     python -m fidune_agents play examples/space/calculator --moves moves.json [--today 2026-12-16]
@@ -167,7 +167,7 @@ def _validate_one(path: str, args, label: bool) -> int:
     if (Path(path) / "hosted.json").is_file():
         return _validate_hosted(path, label, getattr(args, "rules", 1))
     try:
-        pkg = pkgmod.load(path, pii=args.pii, today=_day(args.today))
+        pkg = pkgmod.load(path, pii=True, today=_day(args.today))  # 001-agents AC14: the SPK-06 scan by default
     except pkgmod.PackageError as e:
         print(f"INVALID  {path}" if label else "INVALID")
         for err in e.errors:
@@ -226,7 +226,7 @@ def _validate_userspace(path: str, file: Path, args, label: bool) -> int:
         doc, errors = None, [f"[userspace.format] {userspace.FILE}: {getattr(e, 'errors', [e])[0]}"]
     if not errors:
         errors = userspace.problems(doc)
-    if not errors and getattr(args, "pii", False):
+    if not errors:  # SPK-06 by default (001-agents AC14)
         from . import rules
         for where, text in userspace.texts(doc):
             if rules.pii_hits(text, rules.DENIED_NAMES):
@@ -307,8 +307,8 @@ def _record_texts(doc: dict, fmt: str) -> list[tuple[str, str]]:
 
 
 def _validate_record(path: str, record, args, label: bool) -> int:
-    """`validate` on a publication or an offer: its format's problems(); with --pii the personal-data scan of every
-    text a person sees (SPK-06.pii); with --strict the placement lint (lint.placement, SLS-08). Duplicate keys are
+    """`validate` on a publication or an offer: its format's problems(); the personal-data scan of every text a
+    person sees (SPK-06.pii, by default: 001-agents AC14); with --strict the placement lint (lint.placement, SLS-08). Duplicate keys are
     refused under the format's schema rule, as the plane's strict parser does."""
     from . import experience, launch_kit, lint, offer, publication, rules
     file, fmt = record
@@ -331,7 +331,7 @@ def _validate_record(path: str, record, args, label: bool) -> int:
         if doc is not None and not any(e.startswith((f"[{schema_rule}]", "[SSV-01.size]")) for e in errors):
             notices: list[str] = []
             for where, text in _record_texts(doc, fmt):
-                if args.pii and rules.pii_hits(text, rules.DENIED_NAMES):
+                if rules.pii_hits(text, rules.DENIED_NAMES):
                     errors.append(f"[SPK-06.pii] {where}: looks like personal data (email, phone, address or a real "
                                   "name)")
                 if getattr(args, "strict", False):
@@ -1031,8 +1031,12 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
                        "(publications, offers) on this computer, with the server's rule IDs; uploads nothing")
     s.add_argument("package", nargs="+", help="one or more packages, or Space records: a .json file whose format is "
                    "fidune.publication.v1 or fidune.offer.v1, or a folder holding publication.json or offer.json")
-    s.add_argument("--pii", action="store_true", help="also refuse personal data (SPK-06)")
-    s.add_argument("--names", help="file of real names to refuse, one per line (with --pii)")
+    # 001-agents AC14: the SPK-06 personal-data scan runs by default, so no option is needed to get the server's
+    # verdict. --pii is kept so old scripts and CI lines still run; it changes nothing.
+    s.add_argument("--pii", action="store_true", help="accepted and ignored: the personal-data scan (SPK-06) always "
+                   "runs")
+    s.add_argument("--names", help="staff: file of real names to refuse, one per line (SPK-06; only the server holds "
+                   "the real list)")
     s.add_argument("--strict", action="store_true", help="also run the money lints (lint.py: affiliate links, paid "
                    "placement, prizes in rankings); not part of load, so parity is unchanged")
     s.add_argument("--today", help="YYYY-MM-DD for SPC-04.dataset (as_of not after today); default: today")
