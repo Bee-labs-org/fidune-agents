@@ -36,7 +36,7 @@ DOCS_BASE = f"https://github.com/Bee-labs-org/fidune-agents/blob/{SKILL_TAG}/"
 HOSTED_DOC, FORMAT_DOC, PUSH_DOC = "spec/hosted.md", "spec/FORMAT.md", "spec/push.md"
 #: Rule families explained in spec/hosted.md (bundle files, the player's sandbox, houses); exact ids first.
 RULE_DOCS = {"SBA-10.experience": PUSH_DOC}
-HOSTED_FAMILIES = ("SPC-08.", "SPC-09.", "SPC-24.", "SPC-27.")
+HOSTED_FAMILIES = ("SPC-08.", "SPC-09.", "SPC-24.", "SPC-27.", "SPC-58.", "SPC-60.")  # B159: engines, SVG
 #: Families documented for both: hosted.md for a bundle, FORMAT.md for a template experience.
 SHARED_FAMILIES = ("SPC-10.", "SPC-11.", "SPC-12.", "SBA-10.")
 RULE = re.compile(r"\[([A-Z]{3}-[0-9]+\.[a-z0-9_]+)\]")
