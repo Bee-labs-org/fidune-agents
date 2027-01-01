@@ -4,7 +4,7 @@ The kit's views are Fidune's own SwiftUI code in the iPhone app. A package never
 names components in `ui.components` and fills them with its program and exercise library. This file
 is the reference for the two pieces of data that cross the wire:
 
-  kit_session(pkg, enrollment, progress, today, session_id=None) -> dict | None
+  kit_session(pkg, enrollment, progress, today, session_id=None, program=None) -> dict | None
       Today's session as the session player shows it (`fidune.kit-session.v1`): one step per
       exercise with the creator's name and cues, sets, reps, rest and the swaps the creator allows,
       plus the set logger's and rest timer's settings. Code, never a model call (STD-19).
@@ -48,13 +48,20 @@ def components(pkg) -> dict:
     return pkg.manifest.get("ui", {}).get("components", {})
 
 
-def kit_session(pkg, enrollment: dict, progress: list[dict], today: date, session_id: str | None = None) -> dict | None:
-    """The session the player shows: the named one, else this week's first not yet done, else the first."""
+def kit_session(pkg, enrollment: dict, progress: list[dict], today: date, session_id: str | None = None,
+                program: dict | None = None) -> dict | None:
+    """The session the player shows: the named one, else this week's first not yet done, else the first.
+
+    SCR-02 (founder 2027-01-01): `program` is the version of the player's program the person still follows while a
+    newer one waits for their next week (the runtime's `program_held`, the device's too); None reads the package's
+    own, as before. A program of another id is not the player's and changes nothing. The caller passes it screened
+    for safety, as it serves it (SLS-13).
+    """
     comps = components(pkg)
     player = comps.get("session_player")
     if player is None:
         raise ValueError("this package names no session_player")
-    prog = pkg.programs[player["program"]]
+    prog = program if program is not None and program.get("id") == player["program"] else pkg.programs[player["program"]]
     plan = programs.today_plan(enrollment, prog, progress, today)
     sessions = plan["sessions"]
     if not sessions:

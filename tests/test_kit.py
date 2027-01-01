@@ -68,6 +68,32 @@ class KitTest(unittest.TestCase):
             self.session(sid="w9-z")
         self.assertIsNone(self.session(today=date(2026, 12, 1)))
 
+    def held(self):
+        """SCR-02: the version the person still follows while 1.0.0 waits for their next week (week 1 holds one
+        session, and its squat step is gone)."""
+        h = copy.deepcopy(self.prog)
+        h["version"] = "0.9.0"
+        w1 = h["weeks"][0]
+        w1["sessions"] = [copy.deepcopy(s) for s in w1["sessions"] if s["id"] == "w1-b"]
+        w1["sessions"][0]["title"] = "Held full body B"
+        return h
+
+    def test_the_player_serves_the_version_the_person_follows(self):
+        held = self.held()
+        enr = program.enroll(held, START)
+        s = kit.kit_session(self.pkg, enr, [], START, program=held)
+        self.assertEqual((s["session"], s["version"], s["title"]), ("w1-b", "0.9.0", "Held full body B"))
+        self.assertEqual([x["exercise"] for x in s["steps"]],
+                         [x["exercise"] for x in held["weeks"][0]["sessions"][0]["exercises"]])
+        # No program: the package's own version, as before.
+        self.assertEqual(kit.kit_session(self.pkg, enr, [], START)["session"], "w1-a")
+        self.assertEqual(kit.kit_session(self.pkg, enr, [], START, program=None), kit.kit_session(self.pkg, enr, [], START))
+
+    def test_a_program_of_another_id_changes_nothing(self):
+        other = self.held()
+        other["id"] = "another-program"
+        self.assertEqual(kit.kit_session(self.pkg, self.enr, [], START, program=other), self.session())
+
     def test_a_package_without_a_session_player_has_no_kit_session(self):
         pkg = copy.deepcopy(self.pkg)
         pkg.manifest["ui"].pop("components")
