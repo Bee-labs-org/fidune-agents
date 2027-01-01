@@ -6,7 +6,7 @@
   "name": "Reaction tap",
   "summary": "Tap the circle as soon as it turns green, five rounds. Faster taps score higher, ranked just for fun.",
   "creator": {
-    "name": "Fidune"
+    "name": "Studio examples"
   },
   "license": {
     "code": "Apache-2.0",

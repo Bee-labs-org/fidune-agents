@@ -61,8 +61,10 @@ class Examples(unittest.TestCase):
         for name in [*TEMPLATES, *W2_TEMPLATES, "beelabs-space"]:
             pkg = package.load(SPACE / name, pii=True)
             self.assertIsInstance(pkg, Experience)
-            self.assertEqual(pkg.manifest["creator"], {"name": "Fidune"} if name != "beelabs-space"
-                             else {"name": "Fidune", "url": "https://fidune.ai"})
+            # SRA-07: "Fidune" is a reserved "by" name outside ai.fidune.*, so the examples are
+            # by "Studio examples" (the "From Fidune" label comes from the records, SDS-26).
+            self.assertEqual(pkg.manifest["creator"], {"name": "Studio examples"} if name != "beelabs-space"
+                             else {"name": "Studio examples", "url": "https://fidune.ai"})
             self.assertEqual(pkg.manifest["license"]["content"], "CC-BY-4.0")
             self.assertLessEqual(len(make_bundle(pkg)), MAX_BYTES)
             if name in TEMPLATES or name in W2_TEMPLATES:

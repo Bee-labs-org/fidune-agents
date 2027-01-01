@@ -5,7 +5,7 @@
   "version": "1.0.1",
   "name": "Weekly active minutes",
   "summary": "Twelve weeks of active minutes from a small synthetic sample, as a dated chart.",
-  "creator": {"name": "Fidune"},
+  "creator": {"name": "Studio examples"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0", "notes": "Synthetic example data made up by Fidune; not a study."},
   "audience": {"min_age": 18},
   "accent": "teal",

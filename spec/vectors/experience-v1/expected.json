@@ -291,91 +291,91 @@
  "today": "2026-12-16",
  "valid": {
   "beelabs-space.bundle.json": {
-   "digest": "98ffd800b073f2a6fcc9ecd4cc6c8fd56919d249081fe3e964cf3a83ee079d22",
+   "digest": "3bfd7cfa89ae8477a23ca90a934562d6526fd8c890f930d1006c2c77d1c33ed1",
    "id": "beelabs",
    "kind": "space",
    "template": null,
    "version": "1.0.1"
   },
   "calculator.bundle.json": {
-   "digest": "6cd6e0a1e01f572291f4001827cce4bd641dfa34f51a3375068cf8a345a8b5e2",
+   "digest": "d618b3b4dc400b9238216c4c351ce05925d2966cdbe159cf295c00c446ff0dcd",
    "id": "beelabs.fuel-cost",
    "kind": "experience",
    "template": "calculator",
    "version": "1.0.1"
   },
   "daily-challenge.bundle.json": {
-   "digest": "f21a3891c37c424e94d38cad0bad12edfc5ee42753c9096bac85278a0ccedeee",
+   "digest": "aeb5b795f61e54c781f04f59c9f45925a899113f5c84f33ca3178be9e1943c42",
    "id": "beelabs.daily-walk",
    "kind": "experience",
    "template": "daily_challenge",
    "version": "1.0.1"
   },
   "lesson.bundle.json": {
-   "digest": "2d0f7d46032fe205fe2a22f7fe62997ed84cf48dac0636331a6801042cd38f5c",
+   "digest": "c7b44e7f4bfe7eaf09ffdc344861dc68e4c6501a9139a19ec2221291e6d8ad23",
    "id": "beelabs.sleep-basics",
    "kind": "experience",
    "template": "lesson",
    "version": "1.0.1"
   },
   "media-collection.bundle.json": {
-   "digest": "01ed650fc4b8085e463e51fe0aeca58f07a8e59d0b2dc24449c175763aa06fd3",
+   "digest": "71ac5a268696eec91822b4da06efb2c93f302246a7fad27b62470abe6ad1b757",
    "id": "beelabs.stretch-media",
    "kind": "experience",
    "template": "media_collection",
    "version": "1.0.1"
   },
   "planner.bundle.json": {
-   "digest": "992e2229c840884cc115bd096aa5c7fa84a251de333700dea17c4852c8ade23e",
+   "digest": "4849c2f1f5f7b70867ea0bcdabfaa15fd8f283d5767fa61b1aec65e85d474a8e",
    "id": "beelabs.week-planner",
    "kind": "experience",
    "template": "planner",
    "version": "1.0.1"
   },
   "poll.bundle.json": {
-   "digest": "a76a5090065c5183279ea580fe90d357e490af55f3957f2d8c856a8bf6385ff3",
+   "digest": "f63c4f603bb4a00dc914ee44c3673d317dfc4109add554e2cb7092509d1c77cf",
    "id": "beelabs.walk-time-poll",
    "kind": "experience",
    "template": "poll",
    "version": "1.0.1"
   },
   "quiz-ranked.bundle.json": {
-   "digest": "c6b72016922eb3ec9451b539494172158897ffe29783e14e2cb0a18b3566d41d",
+   "digest": "721b50caa2e0eaadff681fdbb67938a33da560396d7e243bb75626fe164f0d7a",
    "id": "beelabs.quick-quiz",
    "kind": "experience",
    "template": "quiz",
    "version": "1.0.1"
   },
   "reaction-game.bundle.json": {
-   "digest": "a79eb3cfb0440c37b1ecfc09db588c59ed70f72ce8b7939e765c04bb0cbcd383",
+   "digest": "867a65ef8eae2a108e4aca537e4b6adc3da67d7921384456dabe26e0e0ab3406",
    "id": "beelabs.reaction-tap",
    "kind": "experience",
    "template": "browser_game",
    "version": "1.0.1"
   },
   "research-chart.bundle.json": {
-   "digest": "3bf09882cb4c2cc714dcce8151634f8113b2acecb7c9c60188318c357783c3a7",
+   "digest": "e144ad7e6b25f3d8493d3fca931c67f15460082a44a3178c7d9148c35750c1ef",
    "id": "beelabs.active-minutes",
    "kind": "experience",
    "template": "chart",
    "version": "1.0.1"
   },
   "routine.bundle.json": {
-   "digest": "4cefbb4a7586b98cee4203b8083015d2aaf629d8771156398f554e32adcd24bb",
+   "digest": "70ac62549f36c92606d0d164bc57560c19dd2a996934509b5b705b4d94063498",
    "id": "beelabs.morning-stretch",
    "kind": "experience",
    "template": "routine",
    "version": "1.0.1"
   },
   "tracker.bundle.json": {
-   "digest": "ecf9914809e524657e6194fd84d9a83b9d0fe1861dc71b62bf603b0a773a8079",
+   "digest": "227663327aa2a8fb308dc39fe488bb37a37c75275d67b62aa61583acc2653981",
    "id": "beelabs.sleep-log",
    "kind": "experience",
    "template": "tracker",
    "version": "1.0.1"
   },
   "workbook.bundle.json": {
-   "digest": "80fdf8c677bdefe6745da2929b6633b392061cc99679f006ad66e379617bfcba",
+   "digest": "647c4526fbb2d9cd2165be319a20b2d7846f9e2e457ba31da6bae8adf3dbc7a3",
    "id": "beelabs.goal-workbook",
    "kind": "experience",
    "template": "workbook",

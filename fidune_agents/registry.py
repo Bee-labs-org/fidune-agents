@@ -157,6 +157,7 @@ SPK-12.material           agent,edit-ops            error   crate,cloud
 SPK-12.unused             lint                      notice  -
 SPK-14.required           submit                    error   -
 SPK-14.safety             submit                    error   -
+SRA-07.reserved_name      agent,experience          error   crate
 SRT-17.repeat             runtime                   error   runtime,swift
 SRT-19.caps               agent                     error   crate
 SRT-19.gate               review-gates              error   cloud

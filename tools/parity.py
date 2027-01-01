@@ -316,6 +316,16 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     mut("sui08-chart-source", diet, lambda d: comps(d).update(chart={"version": 1, "series": ["sessions_per_week"]}))
     mut("sui08-stat-tile-source", diet, lambda d: comps(d).update(stat_tile={"version": 1, "stats": ["sessions_total"]}))
     mut("snx04-version-button", "example.intake-coach", lambda d: comps(d)["button"].update(version=2))
+    # SRA-07 (099-ip AC06/AC14): a reserved "by" name or agent name (the server's submit check gives the same),
+    # read through folding (look-alike letters, spaced letters, full-width); an id under ai.fidune is exempt, no other.
+    intake = "example.intake-coach"
+    mut("sra07-reserved-by", intake, lambda d: d["manifest"]["creator"].update(name="Fidune Fitness"))
+    mut("sra07-support-words", intake, lambda d: d["manifest"].update(name="Customer Care"))
+    mut("sra07-support-desk", intake, lambda d: d["manifest"].update(name="Tech Support Line"))
+    mut("sra07-official", intake, lambda d: d["manifest"].update(name="The Official Walking Coach"))
+    mut("sra07-look-alike", intake, lambda d: d["manifest"].update(name="F\u0456d\u00fane Coach"))
+    mut("sra07-spaced-letters", intake, lambda d: d["manifest"]["creator"].update(name="\uff26 \u0131 D U N E"))
+    mut("sra07-not-fidune-id", fit, lambda d: d["manifest"].update(id="ai.fidunefit.coach"))
     # Schema revision 3 (W4-04, plan 20261219-2126 phase 17): one refusal per new rule on a real reference bundle.
     rev5 = lambda d, **c: (d["manifest"].update(min_catalogue=5), comps(d).update(c))  # noqa: E731
     mut("snx16-slot-picker-no-booking", fit, lambda d: rev5(d, slot_picker={"version": 1}))

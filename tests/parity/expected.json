@@ -71,7 +71,7 @@
    "size": 6223
   },
   "example.intake-coach": {
-   "digest": "68663b8e1a0af5cb627df8626ea47cfe4121f59839f2adb7157eaee5e2fc6cae",
+   "digest": "b7a6db299bf9641584dad2e507d0d4791cc7b312286b81c47608877497d41fb8",
    "profile": "core",
    "rules": [],
    "scenarios": 44,
@@ -78790,6 +78790,27 @@
   ],
   "spk05-outside": [
    "SPK-05.file"
+  ],
+  "sra07-look-alike": [
+   "SRA-07.reserved_name"
+  ],
+  "sra07-not-fidune-id": [
+   "SRA-07.reserved_name"
+  ],
+  "sra07-official": [
+   "SRA-07.reserved_name"
+  ],
+  "sra07-reserved-by": [
+   "SRA-07.reserved_name"
+  ],
+  "sra07-spaced-letters": [
+   "SRA-07.reserved_name"
+  ],
+  "sra07-support-desk": [
+   "SRA-07.reserved_name"
+  ],
+  "sra07-support-words": [
+   "SRA-07.reserved_name"
   ],
   "srt19-job-creator-case": [
    "SRT-19.caps"

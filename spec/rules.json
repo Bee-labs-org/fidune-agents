@@ -1,4 +1,4 @@
-{"count": 250, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
+{"count": 251, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
 {"id": "EDIT-01.allow", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.path", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.pointer", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
@@ -120,6 +120,7 @@
 {"id": "SPK-12.unused", "kinds": ["lint"], "ports": [], "severity": "notice", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "SPK-14.required", "kinds": ["submit"], "ports": [], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "SPK-14.safety", "kinds": ["submit"], "ports": [], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
+{"id": "SRA-07.reserved_name", "kinds": ["agent", "experience"], "ports": ["crate"], "severity": "error", "vectors": ["tests/parity/expected.json"]},
 {"id": "SRT-17.repeat", "kinds": ["runtime"], "ports": ["runtime", "swift"], "severity": "error", "vectors": ["spec/vectors/rules-v1.json"]},
 {"id": "SRT-19.caps", "kinds": ["agent"], "ports": ["crate"], "severity": "error", "vectors": ["spec/vectors/schema-rev3-v1.json", "tests/parity/expected.json"]},
 {"id": "SRT-19.gate", "kinds": ["review-gates"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/review-gates-v1.json"]},

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from . import expr, media, rules
+from . import expr, media, names, rules
 from .schema import validate as schema_validate
 
 FORMAT = "fidune.experience.v1"
@@ -1185,6 +1185,7 @@ def build_experience(manifest: dict, root: Path | None = None, pii: bool = False
     _sponsor_checks(manifest, errors)
     rules.declarative(manifest, "manifest", errors, links=True)
     _text_checks(manifest, errors, pii)
+    names.check(manifest, errors, agent=False)  # SRA-07 (099-ip AC14): the "by" name, as the server's submit check
     try:
         data = canonical_bundle(manifest)
     except ValueError as e:  # NaN, an infinity or a lone surrogate: the rules above name it, or this does

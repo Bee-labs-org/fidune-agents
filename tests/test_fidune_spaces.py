@@ -102,7 +102,8 @@ class Rename(unittest.TestCase):
         space = load("beelabs-space").manifest
         self.assertEqual(space["id"], "beelabs")
         self.assertEqual(space["name"], "Fidune")
-        self.assertEqual(space["creator"], {"name": "Fidune", "url": "https://fidune.ai"})
+        # SRA-07: a reserved "by" name is refused outside ai.fidune.*; the Space keeps its name.
+        self.assertEqual(space["creator"], {"name": "Studio examples", "url": "https://fidune.ai"})
         self.assertTrue(space["summary"].startswith("Fidune's reference Space: "))
         self.assertEqual(space["license"]["notes"], "Synthetic example content written by Fidune.")
         self.assertEqual(space["experiences"], ["beelabs.daily-walk", "beelabs.fuel-cost", "beelabs.quick-quiz",
@@ -113,7 +114,7 @@ class Rename(unittest.TestCase):
             m = load(d).manifest
             self.assertTrue(m["id"] == "beelabs" or m["id"].startswith("beelabs."), d)
             self.assertEqual(m["version"], "1.0.1", d)
-            self.assertEqual(m["creator"]["name"], "Fidune", d)
+            self.assertEqual(m["creator"]["name"], "Studio examples", d)  # SRA-07
 
     def test_no_beelabs_name_left_in_visible_text(self):
         pilot = [p for p in (SPACE / "beelabs").rglob("*.json")]
@@ -133,7 +134,7 @@ class NewSpaces(unittest.TestCase):
             m = load(d).manifest
             self.assertEqual(m["kind"], "space")
             self.assertEqual(m["name"], want["name"])
-            self.assertEqual(m["creator"], {"name": "Fidune", "url": "https://fidune.ai"})
+            self.assertEqual(m["creator"], {"name": "Studio examples", "url": "https://fidune.ai"})  # SRA-07
             self.assertEqual(m["license"], {"code": "Apache-2.0", "content": "CC-BY-4.0",
                                             "notes": "Synthetic example content written by Fidune."})
             self.assertEqual(m["audience"], {"min_age": 18})
@@ -157,7 +158,7 @@ class NewSpaces(unittest.TestCase):
                 pkg = load(folder)
                 self.assertEqual(pkg.id, pid)
                 self.assertIn(pkg.template, allowed, folder)
-                self.assertEqual(pkg.manifest["creator"], {"name": "Fidune"})
+                self.assertEqual(pkg.manifest["creator"], {"name": "Studio examples"})  # SRA-07
                 self.assertEqual(pkg.manifest["audience"], {"min_age": 18})
                 self.assertEqual(pkg.manifest["license"]["content"], "CC-BY-4.0")
                 self.assertEqual(pkg.manifest["version"], "1.0.0")
