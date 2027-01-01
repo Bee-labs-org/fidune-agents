@@ -299,6 +299,10 @@ def _invalid(bundles: dict[str, bytes]) -> dict[str, bytes]:
     comps = lambda d: d["manifest"]["ui"]["components"]  # noqa: E731
     mut("snx01-unknown-component", fit, lambda d: comps(d).update(video_player={"version": 1}))
     mut("snx01-markup", fit, lambda d: comps(d)["set_logger"].update(weight_step="<b>2</b>"))
+    # 141-ip AC02: markup in the data files the components draw is SPK-03.markup, in both text views.
+    mut("spk03-markup-program", fit, lambda d: d["files"].update({"programs/everyday-strength.json": d["files"]["programs/everyday-strength.json"].replace('"title": "Full body A"', '"title": "<script>alert(1)</script>"', 1)}))
+    mut("spk03-markup-entity", diet, lambda d: d["files"].update({"content/recipes.json": d["files"]["content/recipes.json"].replace('"Chickpea and spinach curry"', '"Chickpea &amp; spinach"', 1)}))
+    mut("spk03-markup-hidden", fit, lambda d: d["files"].update({"content/exercises.json": d["files"]["content/exercises.json"].replace('"March in place"', '"<\\u200bdiv>March in place"', 1)}))
     mut("snx01-catalog", fit, lambda d: d["manifest"]["ui"].pop("catalog"))
     mut("snx04-fallback", fit, lambda d: d["manifest"]["ui"].pop("fallback"))
     mut("snx04-version", fit, lambda d: comps(d)["session_player"].update(version=2))

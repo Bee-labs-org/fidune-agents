@@ -1,4 +1,4 @@
-{"count": 248, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
+{"count": 249, "format": "fidune.rules.v1", "ports": ["crate", "runtime", "cloud", "swift", "portal"], "spec": "fidune_agents/registry.py", "rules": [
 {"id": "EDIT-01.allow", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.path", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
 {"id": "EDIT-01.pointer", "kinds": ["edit-ops"], "ports": ["cloud"], "severity": "error", "vectors": ["spec/vectors/edit-ops-v1.json"]},
@@ -109,6 +109,7 @@
 {"id": "SPK-03.bidi", "kinds": ["experience"], "ports": ["cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json"]},
 {"id": "SPK-03.control", "kinds": ["text"], "ports": ["crate", "cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json", "spec/vectors/schema-rev2-v1.json", "spec/vectors/schema-rev3-v1.json", "spec/vectors/schema-rev4-v1.json"]},
 {"id": "SPK-03.key", "kinds": ["text"], "ports": ["crate", "cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json", "tests/parity/expected.json"]},
+{"id": "SPK-03.markup", "kinds": ["agent"], "ports": ["crate"], "severity": "error", "vectors": ["tests/parity/expected.json"]},
 {"id": "SPK-03.url", "kinds": ["text"], "ports": ["crate", "cloud", "swift"], "severity": "error", "vectors": ["spec/vectors/experience-v1/expected.json", "spec/vectors/schema-rev3-v1.json", "tests/parity/expected.json"]},
 {"id": "SPK-04.caps", "kinds": ["agent"], "ports": ["crate"], "severity": "error", "vectors": ["spec/vectors/schema-rev3-v1.json", "tests/parity/expected.json"]},
 {"id": "SPK-05.file", "kinds": ["agent"], "ports": ["crate"], "severity": "error", "vectors": ["tests/parity/expected.json"]},

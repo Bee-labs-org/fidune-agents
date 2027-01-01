@@ -146,6 +146,7 @@ SPK-02.update             agent                     error   crate
 SPK-03.bidi               experience                error   cloud,swift
 SPK-03.control            text                      error   crate,cloud,swift
 SPK-03.key                text                      error   crate,cloud,swift
+SPK-03.markup             agent                     error   crate
 SPK-03.url                text                      error   crate,cloud,swift
 SPK-04.caps               agent                     error   crate
 SPK-05.file               agent                     error   crate

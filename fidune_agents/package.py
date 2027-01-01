@@ -676,6 +676,7 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
             return None
         rules.no_floats(data, rel, errors)
         rules.declarative(data, rel, errors)
+        rules.markup(data, rel, errors)  # 141-ip AC02: the data the native components draw
         if pii:
             rules.pii(data, rel, errors)
         return data

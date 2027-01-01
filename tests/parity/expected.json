@@ -78746,6 +78746,15 @@
   "spk03-key-src": [
    "SPK-03.key"
   ],
+  "spk03-markup-entity": [
+   "SPK-03.markup"
+  ],
+  "spk03-markup-hidden": [
+   "SPK-03.markup"
+  ],
+  "spk03-markup-program": [
+   "SPK-03.markup"
+  ],
   "spk03-url": [
    "SPK-03.url"
   ],
