@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.goal-workbook",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Set one small goal",
   "summary": "Three short pages to write down one small goal, why it matters to you and a first step. Your answers stay on your device; save them to pick up later.",
   "creator": {"name": "Studio examples"},

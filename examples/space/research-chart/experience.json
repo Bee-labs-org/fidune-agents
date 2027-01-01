@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.active-minutes",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Weekly active minutes",
   "summary": "Twelve weeks of active minutes from a small synthetic sample, as a dated chart.",
   "creator": {"name": "Studio examples"},

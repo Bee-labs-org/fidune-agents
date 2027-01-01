@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "space",
   "id": "fidune-kitchen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Fidune Kitchen",
   "summary": "Fidune's kitchen Space: a week meal planner, a pantry cost calculator, a cooking quiz and a weeknight dinner poll, with the meal prep and kitchen coaches.",
   "creator": {"name": "Studio examples", "url": "https://fidune.ai"},

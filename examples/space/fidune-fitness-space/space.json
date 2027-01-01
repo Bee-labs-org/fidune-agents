@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "space",
   "id": "fidune-fitness",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Fidune Fitness",
   "summary": "Fidune's fitness Space: a short strength routine, a strength log, a daily mobility check-in and a quick quiz, with the strength, Pilates and running coaches.",
   "creator": {"name": "Studio examples", "url": "https://fidune.ai"},

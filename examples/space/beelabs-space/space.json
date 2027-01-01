@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "space",
   "id": "beelabs",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Fidune",
   "summary": "Fidune's reference Space: a daily walk, a fuel calculator, a quick quiz, a sleep log and a dated chart.",
   "creator": {"name": "Studio examples", "url": "https://fidune.ai"},

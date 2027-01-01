@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.walk-time-poll",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "When do you like to walk?",
   "summary": "One question, four answers. Results show once at least ten people have answered, so no answer can be traced to a person.",
   "creator": {"name": "Studio examples"},

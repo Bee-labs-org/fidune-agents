@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.fuel-cost",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Trip fuel cost",
   "summary": "How much fuel a car trip needs and what it costs, from the distance, the car's fuel use and the price.",
   "creator": {"name": "Studio examples"},

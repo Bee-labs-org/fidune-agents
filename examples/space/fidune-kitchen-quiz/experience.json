@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-kitchen.cooking-quiz",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Five kitchen questions",
   "summary": "Five quick questions about cooking words and kitchen measures. Each right answer is 20 points, ranked just for fun.",
   "creator": {"name": "Studio examples"},

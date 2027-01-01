@@ -109,11 +109,11 @@ class Rename(unittest.TestCase):
         self.assertEqual(space["experiences"], ["beelabs.daily-walk", "beelabs.fuel-cost", "beelabs.quick-quiz",
                                                 "beelabs.sleep-log", "beelabs.active-minutes"])
 
-    def test_each_renamed_package_is_a_patch_bump(self):  # 1.0.0 was the version before the rename
+    def test_each_renamed_package_is_a_patch_bump(self):  # 1.0.0 before the BeeLabs rename, 1.0.1 before SRA-07's
         for d in REFERENCE:
             m = load(d).manifest
             self.assertTrue(m["id"] == "beelabs" or m["id"].startswith("beelabs."), d)
-            self.assertEqual(m["version"], "1.0.1", d)
+            self.assertEqual(m["version"], "1.0.2", d)  # the "by" name changed (SRA-07)
             self.assertEqual(m["creator"]["name"], "Studio examples", d)  # SRA-07
 
     def test_no_beelabs_name_left_in_visible_text(self):
@@ -138,7 +138,7 @@ class NewSpaces(unittest.TestCase):
             self.assertEqual(m["license"], {"code": "Apache-2.0", "content": "CC-BY-4.0",
                                             "notes": "Synthetic example content written by Fidune."})
             self.assertEqual(m["audience"], {"min_age": 18})
-            self.assertEqual(m["version"], "1.0.0")
+            self.assertEqual(m["version"], "1.0.1")  # the "by" name changed (SRA-07)
             self.assertEqual(m["experiences"], list(want["experiences"].values()))
             self.assertTrue(3 <= len(m["experiences"]) <= 5)
             self.assertTrue(set(m["pinned"]) <= set(m["experiences"]))
@@ -161,7 +161,7 @@ class NewSpaces(unittest.TestCase):
                 self.assertEqual(pkg.manifest["creator"], {"name": "Studio examples"})  # SRA-07
                 self.assertEqual(pkg.manifest["audience"], {"min_age": 18})
                 self.assertEqual(pkg.manifest["license"]["content"], "CC-BY-4.0")
-                self.assertEqual(pkg.manifest["version"], "1.0.0")
+                self.assertEqual(pkg.manifest["version"], "1.0.1")  # the "by" name changed (SRA-07)
 
     def test_ids_are_new(self):  # no clash with any other package in this repo
         seen = {}

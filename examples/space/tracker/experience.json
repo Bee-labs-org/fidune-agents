@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.sleep-log",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Sleep log",
   "summary": "Log how many hours you slept, see the nights on a chart and count them towards a goal you set. Kept on your device only.",
   "creator": {"name": "Studio examples"},

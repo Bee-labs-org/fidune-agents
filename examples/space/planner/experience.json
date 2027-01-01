@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.week-planner",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Week planner",
   "summary": "Write down what you plan for each day of the week and see it as a list by date. Kept on your device only; save it if you want it back after a reinstall.",
   "creator": {"name": "Studio examples"},

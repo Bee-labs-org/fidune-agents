@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-fitness.mobility-daily",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Five-minute mobility",
   "summary": "Five minutes of gentle mobility once a day: circles for the neck, shoulders, hips and ankles. Check in when you are done; a day off is fine.",
   "creator": {"name": "Studio examples"},

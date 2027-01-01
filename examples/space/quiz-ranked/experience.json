@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.quick-quiz",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Five quick questions",
   "summary": "Five general-knowledge questions. Each right answer is 20 points, ranked just for fun.",
   "creator": {"name": "Studio examples"},

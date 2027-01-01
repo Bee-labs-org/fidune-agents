@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-kitchen.pantry-cost",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Pantry cost per serving",
   "summary": "How many servings a pantry pack gives and what one serving costs, from the pack size, the pack price and the amount you use per serving.",
   "creator": {"name": "Studio examples"},

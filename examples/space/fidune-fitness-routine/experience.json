@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-fitness.strength-routine",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Four-minute strength routine",
   "summary": "Three easy strength moves in order, each with a short timer. Go at your own pace and stop any move that hurts. Your last day is kept on your device only.",
   "creator": {"name": "Studio examples"},

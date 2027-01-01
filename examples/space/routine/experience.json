@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.morning-stretch",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Three-minute morning stretch",
   "summary": "Three gentle stretches in order, each with a short timer. Stop any stretch that hurts. Your last day is kept on your device only.",
   "creator": {"name": "Studio examples"},

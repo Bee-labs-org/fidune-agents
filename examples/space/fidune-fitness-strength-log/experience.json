@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-fitness.strength-log",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Strength log",
   "summary": "Log the minutes of each strength session, see them on a chart and count sessions towards a goal you set. Kept on your device only.",
   "creator": {"name": "Studio examples"},

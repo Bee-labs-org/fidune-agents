@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-kitchen.weeknight-poll",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "What do you cook on a weeknight?",
   "summary": "One question, four answers. Results show once at least ten people have answered, so no answer can be traced to a person.",
   "creator": {"name": "Studio examples"},

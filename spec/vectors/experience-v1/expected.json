@@ -291,95 +291,95 @@
  "today": "2026-12-16",
  "valid": {
   "beelabs-space.bundle.json": {
-   "digest": "3bfd7cfa89ae8477a23ca90a934562d6526fd8c890f930d1006c2c77d1c33ed1",
+   "digest": "a254a818a196f644fad2418baffd603a98e2c7016b8d86ace3f7722163113f19",
    "id": "beelabs",
    "kind": "space",
    "template": null,
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "calculator.bundle.json": {
-   "digest": "d618b3b4dc400b9238216c4c351ce05925d2966cdbe159cf295c00c446ff0dcd",
+   "digest": "63589aaf9c1e5f403d55fe361f98841bb510c2a05a5100d4864020a6ed207511",
    "id": "beelabs.fuel-cost",
    "kind": "experience",
    "template": "calculator",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "daily-challenge.bundle.json": {
-   "digest": "aeb5b795f61e54c781f04f59c9f45925a899113f5c84f33ca3178be9e1943c42",
+   "digest": "e4a5abd3d09143a6dccae9120e8a68544f8e093f957cc65f2f2d170bdb55e107",
    "id": "beelabs.daily-walk",
    "kind": "experience",
    "template": "daily_challenge",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "lesson.bundle.json": {
-   "digest": "c7b44e7f4bfe7eaf09ffdc344861dc68e4c6501a9139a19ec2221291e6d8ad23",
+   "digest": "d988af9d1bc6df024c0e92d037b993f502ecc4eaa435e61f5f465c84b99aaafb",
    "id": "beelabs.sleep-basics",
    "kind": "experience",
    "template": "lesson",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "media-collection.bundle.json": {
-   "digest": "71ac5a268696eec91822b4da06efb2c93f302246a7fad27b62470abe6ad1b757",
+   "digest": "29137bb177dc9557919896bd039ba2b8fd2ed7c7a7685973d8abed4c5fdf331f",
    "id": "beelabs.stretch-media",
    "kind": "experience",
    "template": "media_collection",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "planner.bundle.json": {
-   "digest": "4849c2f1f5f7b70867ea0bcdabfaa15fd8f283d5767fa61b1aec65e85d474a8e",
+   "digest": "a84ac435c36582583bd2dbdbc435e7c01870d9d6fc0a6012f01926a2b7e02c58",
    "id": "beelabs.week-planner",
    "kind": "experience",
    "template": "planner",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "poll.bundle.json": {
-   "digest": "f63c4f603bb4a00dc914ee44c3673d317dfc4109add554e2cb7092509d1c77cf",
+   "digest": "675c1ea6fd5c6ed1d57064fbc205c27cf3188fc754ec33d587f8627433b682b8",
    "id": "beelabs.walk-time-poll",
    "kind": "experience",
    "template": "poll",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "quiz-ranked.bundle.json": {
-   "digest": "721b50caa2e0eaadff681fdbb67938a33da560396d7e243bb75626fe164f0d7a",
+   "digest": "844c5e0f98d2d2272e44f0bfed87cf4f94385f6f05a319e23b747daf5a9d016f",
    "id": "beelabs.quick-quiz",
    "kind": "experience",
    "template": "quiz",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "reaction-game.bundle.json": {
-   "digest": "867a65ef8eae2a108e4aca537e4b6adc3da67d7921384456dabe26e0e0ab3406",
+   "digest": "17322cc364343e5fbdb3151039957f460c8f5857c4a021ea3569df9676507784",
    "id": "beelabs.reaction-tap",
    "kind": "experience",
    "template": "browser_game",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "research-chart.bundle.json": {
-   "digest": "e144ad7e6b25f3d8493d3fca931c67f15460082a44a3178c7d9148c35750c1ef",
+   "digest": "022e33be05b767f4125dd2ebc5af8a94b337f443bc3b9cc888f4e1b0c4b76d32",
    "id": "beelabs.active-minutes",
    "kind": "experience",
    "template": "chart",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "routine.bundle.json": {
-   "digest": "70ac62549f36c92606d0d164bc57560c19dd2a996934509b5b705b4d94063498",
+   "digest": "69cbc0c049b112421459f9d87af23f2f991946ccc0049960db8d539689cca861",
    "id": "beelabs.morning-stretch",
    "kind": "experience",
    "template": "routine",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "tracker.bundle.json": {
-   "digest": "227663327aa2a8fb308dc39fe488bb37a37c75275d67b62aa61583acc2653981",
+   "digest": "09fc9e3298dd9a278d58d1b83e24f6fc8d445df384ac914d0c5a7dbcafa0adae",
    "id": "beelabs.sleep-log",
    "kind": "experience",
    "template": "tracker",
-   "version": "1.0.1"
+   "version": "1.0.2"
   },
   "workbook.bundle.json": {
-   "digest": "647c4526fbb2d9cd2165be319a20b2d7846f9e2e457ba31da6bae8adf3dbc7a3",
+   "digest": "11fdd34cfd87d593b895374d84c36475078c23f624c9f7d9b2a197b44c420a4b",
    "id": "beelabs.goal-workbook",
    "kind": "experience",
    "template": "workbook",
-   "version": "1.0.1"
+   "version": "1.0.2"
   }
  }
 }

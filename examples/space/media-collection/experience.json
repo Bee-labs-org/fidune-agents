@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.stretch-media",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Stretching to watch",
   "summary": "A short, ordered collection: one video to watch and one picture to keep in mind. Each opens only when you tap it.",
   "creator": {"name": "Studio examples"},

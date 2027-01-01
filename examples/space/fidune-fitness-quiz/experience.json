@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "fidune-fitness.quick-quiz",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Five fitness questions",
   "summary": "Five quick questions about running, sport and training words. Each right answer is 20 points, ranked just for fun.",
   "creator": {"name": "Studio examples"},

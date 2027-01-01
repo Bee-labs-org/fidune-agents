@@ -2,7 +2,7 @@
   "format": "fidune.experience.v1",
   "kind": "experience",
   "id": "beelabs.daily-walk",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Ten-minute walk",
   "summary": "A short walk once a day, at any pace. Check in when you are done; a day off is fine.",
   "creator": {"name": "Studio examples"},
