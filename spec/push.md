@@ -108,8 +108,8 @@ uploaded in step 4. `validate`, `preview` and `bundle --hosted` stay as separate
    set (plus `place.js` for a Fidune house template) must pass: else exit 1 with the problems, no file sent. Under
    rule set 2 the digest expected is the release manifest's with `rules: 2`, which the plane signs into it
    (space-wire v1.118 §10.14). Signed in during the push (a terminal), the CLI asks again and, when the answer
-   differs, checks again before step 2. The bytes uploaded are the bytes checked. (`list_space` `rules` is asked of
-   the cloud's builder-wire; until a plane sends it, every plane reads as 1, which is today's `HostedRules` default.)
+   differs, checks again before step 2. The bytes uploaded are the bytes checked. (`list_space` `rules` is builder-wire
+   v1.7; a plane from before it sends none and reads as 1, which is also the `HostedRules` default.)
 2. `tools/call upload_draft {files: declare, note?}`: `declare` is every file, `hosted.json` included, as
    `{path, sha, bytes}`, sorted by path bytewise. The answer names the `draft` and the paths the server `need`s
    (files it already holds by sha are not sent again).
