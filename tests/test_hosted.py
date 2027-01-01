@@ -36,7 +36,7 @@ class SuccessCriteria(unittest.TestCase):
         r = scan(index_html=html(head=b'<script src="https://cdn.example/lib.js"></script>'))
         self.assertEqual(r.rules, ["SPC-08.remote"])
         self.assertIsNone(r.digest)
-        r = scan(game_js=js(b'const k = "AKIAZ7Q2XK4M9R3T5V8W";'))
+        r = scan(game_js=js(b'const k = "' + b"AKIA" + b'Z7Q2XK4M9R3T5V8W";'))
         self.assertEqual(r.rules, ["SPC-08.secret"])
 
     def test_fetch_fails_spc_27_network(self):

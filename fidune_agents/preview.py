@@ -20,11 +20,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
 
-from . import hosted
+from . import hosted, paths
 
 PLAYER_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
               "media-src 'self' blob:; font-src 'self'; connect-src 'none'; frame-ancestors <host>; "
               "form-action 'none'; base-uri 'none'")
+# hosted-v2 (SPC-56): the player's CSP once the player allows `connect-src 'self' blob: data:` (a game reads
+# its own level, model and data files; every other address stays closed). `preview --rules 2` serves this one.
+PLAYER_CSP_V2 = PLAYER_CSP.replace("connect-src 'none'", "connect-src 'self' blob: data:")
+#: The vendored engines: a clone's fidune_agents/engines/<name>-<version>/files/<sha256> (named by hash, so no folder
+#: name git leaves out, such as build/ or dist/). An installed kit has only their hashes, fidune_agents/engines.json, so
+#: its preview serves no named engine and the game shows what fails.
+_CLONE = paths.in_clone()
+ENGINES_ROOT = Path(__file__).resolve().parent / "engines" if _CLONE is not None else None
 HOST_CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-src <frame>; "
             "base-uri 'none'; form-action 'none'")
 DEVICES = ("se", "pro-max")
@@ -45,8 +53,44 @@ def _safe(v, limit: int) -> str:
     return "".join(c if " " <= c <= "~" else "?" for c in str(v))[:limit]
 
 
-def player_csp(host_origin: str) -> str:
-    return PLAYER_CSP.replace("<host>", host_origin)
+def player_csp(host_origin: str, rules: int = 1) -> str:
+    return (PLAYER_CSP_V2 if rules == 2 else PLAYER_CSP).replace("<host>", host_origin)
+
+
+def engine_files(manifest: dict) -> dict[str, tuple[bytes, str]]:
+    """hosted-v2: the files of the engines the release names, at the paths the player serves them (from ENGINES_ROOT,
+    each checked against engines.json; a missing or changed file is left out, so the game shows what fails)."""
+    out: dict[str, tuple[bytes, str]] = {}
+    if ENGINES_ROOT is None:
+        return out
+    for eid in manifest.get("engines", ()):
+        e = hosted.ENGINE_IDS.get(eid)
+        if e is None:
+            continue
+        for f in e["files"]:
+            src = ENGINES_ROOT / f"{e['name']}-{e['version']}" / "files" / f["sha256"]
+            try:
+                b = src.read_bytes()
+            except OSError:
+                continue
+            if hashlib.sha256(b).hexdigest() == f["sha256"]:
+                out[hosted.engine_path(e, f["path"])] = (b, "text/javascript")
+    return out
+
+
+PROBE = "__probe.js"
+
+
+def with_probe(html: bytes, host_origin: str) -> bytes:
+    """The entry with preview_probe.js first in its <head> (preview --try only)."""
+    tag = f'<script src="{PROBE}" data-host="{host_origin}"></script>'.encode()
+    low = html.lower()
+    i = low.find(b"<head")
+    if i >= 0:
+        j = html.find(b">", i)
+        if j >= 0:
+            return html[:j + 1] + tag + html[j + 1:]
+    return tag + html
 
 
 def csp_rule(report: dict) -> str:
@@ -73,8 +117,11 @@ class Preview:
 
     def __init__(self, bundle: str | Path, port: int = 8787, frame_port: int | None = None, device: str = "se",
                  experience: str | Path | None = None, space: str | Path | None = None, anyway: bool = False,
-                 out: Callable[[str], None] = print, today: str | None = None):
+                 out: Callable[[str], None] = print, today: str | None = None, rules: int = 1, probe: bool = False):
         self.out = out
+        self.rules = rules
+        self.probe = probe
+        self.hints: list[str] = []
         self.template: dict | None = None  # a template experience's manifest (experience_preview.py), else None
         self.today = today
         if is_template_experience(bundle):
@@ -93,14 +140,17 @@ class Preview:
             self.files = {xp.SCRIPT: (xp.script(), "text/javascript")}
         else:
             raw = hosted.read_dir(bundle)  # read once: the bytes served are the bytes scanned (review L3)
-            result = hosted.scan(raw)
+            result = hosted.scan(raw, rules=rules)
             self.problems = result.problems
+            self.hints = result.hints
             if result.manifest is None or (result.problems and not anyway):
                 raise PreviewRefused(result.problems)
             m = result.manifest
             for note in hosted.frame_notes(raw):
                 out(f"note  {note}")
             self.files = {f["path"]: (raw[f["path"]], f["type"]) for f in m["files"]}
+            if rules == 2:
+                self.files.update(engine_files(m))
             self.manifest = m
             self.digest = result.digest or hashlib.sha256(hosted.canonical(m)).hexdigest()
             cfg = {"profile": m["profile"], "kind": m["kind"], "entry": m["entry"], "device": device,
@@ -111,6 +161,9 @@ class Preview:
             entry = package.load(experience).manifest
             for p in hosted.entry_problems(entry, m, self.digest):
                 out(f"note  {p}")
+            if rules == 2:
+                for h in hosted.entry_hints(entry, result.calls):
+                    out(f"hint  {h}")
             cfg["services"] = list(entry.get("services", []))
             options = entry.get("content", {}).get("options")
             cfg["options"] = len(options) if isinstance(options, list) else 0
@@ -129,7 +182,13 @@ class Preview:
         if self.template is not None:  # the frame's page names the host origin it answers, so it is built now
             from . import experience_preview as xp
             self.files[xp.PAGE] = (xp.page(self.host_origin, cfg["services"]), "text/html")
-        self.csp = player_csp(self.host_origin) + f"; report-uri {self.host_origin}/__csp"
+        self.csp = player_csp(self.host_origin, rules) + f"; report-uri {self.host_origin}/__csp"
+        if probe and self.template is None:
+            entry = self.manifest["entry"]
+            data, ctype = self.files[entry]
+            self.files[entry] = (with_probe(data, self.host_origin), ctype)
+            self.files[PROBE] = ((HERE / "preview_probe.js").read_bytes(), "text/javascript")
+            cfg["probe"] = True
         self.threads: list[threading.Thread] = []
 
     # ---------------------------------------------------------------- frame origin: the bundle's files only
@@ -255,7 +314,9 @@ class Preview:
                             if ev.get("type") == "ignored":
                                 preview.out(f"note  a move or rule was ignored: {_safe(ev.get('reason'), 20)}")
                     return self._send(200, json.dumps(answer).encode("utf-8"), "application/json")
-                if self.path == "/__log" and isinstance(body, dict):
+                if self.path == "/__log" and isinstance(body, dict) and "probe" in body:
+                    preview.out(f"TRY  {_safe(body.get('probe'), 20)}  {_safe(body.get('text'), 200)}")
+                elif self.path == "/__log" and isinstance(body, dict):
                     preview.out(f"REFUSED  {_safe(body.get('op'), 40)}  {_safe(body.get('err'), 20)}  "
                                 f"{_safe(body.get('rule') or '', 30)}")
                 elif self.path == "/__csp":
@@ -320,7 +381,7 @@ SDK_V1_SHA256 = "6a8bd8d1ce396c4d2aaafdaa3af2109d712c191c0b2e1c63e5d84235689909e
 
 
 def check(bundle: str | Path, experience: str | Path | None = None,
-          space: str | Path | None = None) -> tuple[hosted.Result, list[str], list[str]]:
+          space: str | Path | None = None, rules: int = 1) -> tuple[hosted.Result, list[str], list[str]]:
     """What `preview` checks before it serves, without serving (`preview --check`, the skill's check.sh): the hosted
     scan, a Fidune house template's place.js, the experience entry against this release (SPC-08.release) and, with a
     Space, that the entry and every placed item are in its experiences. Returns (scan result, problems, notes)."""
@@ -331,7 +392,7 @@ def check(bundle: str | Path, experience: str | Path | None = None,
         return r, list(r.problems), ["a template experience: preview draws it with the reference player and the mock host; "
                              "the device's look differs"]
     files = hosted.read_dir(bundle)
-    r = hosted.scan(files)
+    r = hosted.scan(files, rules=rules)
     problems = list(r.problems)
     notes: list[str] = hosted.frame_notes(files)
 
@@ -367,6 +428,8 @@ def check(bundle: str | Path, experience: str | Path | None = None,
             if m is not None and digest is not None:
                 for line in hosted.entry_problems(entry, m, digest):
                     add(line)
+            if m is not None and rules == 2:
+                r.hints.extend(h for h in hosted.entry_hints(entry, r.calls) if h not in r.hints)
     if space is not None:
         try:
             sm = package.load(space).manifest
@@ -386,7 +449,8 @@ def check(bundle: str | Path, experience: str | Path | None = None,
 
 
 def run_check(args) -> int:
-    r, problems, notes = check(args.bundle, experience=args.experience, space=args.space)
+    r, problems, notes = check(args.bundle, experience=args.experience, space=args.space,
+                               rules=getattr(args, "rules", 1))
     m = r.manifest
     if m:
         print(f"PREVIEW CHECK  {m['kind']} '{m['title']}'  profile={m['profile']}  files={len(m['files'])}  "
@@ -397,8 +461,84 @@ def run_check(args) -> int:
         print("  - " + line)
     for line in notes:
         print("  note " + line)
+    for line in r.hints:
+        print("  hint " + line)
     print("PREVIEW CHECK FAILED" if problems else "PREVIEW CHECK OK (nothing served, nothing sent)")
     return 1 if problems else 0
+
+
+# ---------------------------------------------------------------- preview --try (SPC-57)
+
+BROWSER_NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
+BROWSER_PATHS = ("/opt/google/chrome/chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                 "/Applications/Chromium.app/Contents/MacOS/Chromium")
+
+
+def find_browser() -> str | None:
+    """Chrome or Chromium for --try: FIDUNE_TEST_BROWSER, then the usual names and places."""
+    import os
+    import shutil
+    env = os.environ.get("FIDUNE_TEST_BROWSER")
+    if env:
+        return env if Path(env).is_file() else shutil.which(env)
+    for name in BROWSER_NAMES:
+        found = shutil.which(name)
+        if found:
+            return found
+    return next((p for p in BROWSER_PATHS if Path(p).is_file()), None)
+
+
+def trial(bundle: str | Path, browser: str, experience: str | Path | None = None, space: str | Path | None = None,
+          rules: int = 1, seconds: int = 5) -> tuple[Preview, list[str]]:
+    """Opens the bundle in a headless browser under the preview's player CSP and mock host for `seconds` (virtual
+    time), with preview_probe.js first. Returns the preview and what it printed: TRY (an error, a dead button),
+    REFUSED (an SDK call the phone refuses), BLOCKED (a CSP violation). Raises PreviewRefused like preview."""
+    import subprocess
+    import tempfile
+    lines: list[str] = []
+    lock = threading.Lock()
+
+    def out(line: str) -> None:
+        with lock:
+            lines.append(line)
+    p = Preview(bundle, port=0, frame_port=0, experience=experience, space=space, out=out, rules=rules, probe=True)
+    p.start()
+    try:
+        with tempfile.TemporaryDirectory(prefix="fidune-try-") as profile:
+            subprocess.run([browser, "--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-gpu",
+                            "--disable-extensions", "--disable-background-networking", "--disable-sync",
+                            "--disable-component-update", f"--user-data-dir={profile}",
+                            f"--virtual-time-budget={seconds * 1000}", "--dump-dom", p.host_origin + "/"],
+                           capture_output=True, timeout=seconds + 90, check=False)
+    finally:
+        p.stop()
+    with lock:
+        return p, list(lines)
+
+
+def run_try(args) -> int:
+    browser = find_browser()
+    if browser is None:
+        print("preview --try needs Chrome or Chromium (or FIDUNE_TEST_BROWSER=<path>); nothing was run")
+        return 2
+    try:
+        p, lines = trial(args.bundle, browser, experience=args.experience, space=args.space,
+                         rules=getattr(args, "rules", 1), seconds=getattr(args, "seconds", 5) or 5)
+    except PreviewRefused as e:
+        print("Not tried: the bundle fails its checks.")
+        for line in e.problems or ["[SPC-08.manifest] hosted.json is unusable"]:
+            print("  - " + line)
+        return 1
+    m = p.manifest
+    print(f"TRY  {m['kind']} '{m['title']}' in a desktop engine under the player's rules (rules v{p.rules})")
+    found = [x for x in lines if x.startswith(("TRY ", "REFUSED ", "BLOCKED "))]
+    for line in lines:
+        print("  " + line)
+    for h in p.hints:
+        print("  hint " + h)
+    print(f"TRY FOUND {len(found)} thing(s) that will not work on the phone" if found else
+          "TRY OK: no error, no dead button, no refused call while it ran (a phone may still differ)")
+    return 1 if found else 0
 
 
 class PreviewRefused(Exception):
@@ -411,7 +551,7 @@ def run(args) -> int:
     try:
         p = Preview(args.bundle, port=args.port, frame_port=args.frame_port, device=args.device,
                     experience=args.experience, space=args.space, anyway=args.anyway,
-                    today=getattr(args, "today", None))
+                    today=getattr(args, "today", None), rules=getattr(args, "rules", 1))
     except PreviewRefused as e:
         print("Not served: the bundle fails its checks (preview --anyway serves it to see the CSP at work).")
         for line in e.problems or ["[SPC-08.manifest] hosted.json is unusable"]:

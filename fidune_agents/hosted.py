@@ -58,6 +58,51 @@ TYPES = {**TEXT_TYPES, **BINARY_TYPES}
 REFUSED_AT_BASIC = {"svg": "SVG can carry script", "svgz": "SVG can carry script",
                     "wasm": "WebAssembly is opaque code (SPC-31)"}
 
+# hosted-v2 (SPC-60): 3D models, more sounds, SVG pictures; bigger games. .svgz and .wasm stay refused
+# (Unity and Godot wait for one real game each on the oldest iPhone, STV-60).
+TEXT_TYPES_V2 = {**TEXT_TYPES, "svg": "image/svg+xml"}
+BINARY_TYPES_V2 = {**BINARY_TYPES, "glb": "model/gltf-binary", "wav": "audio/wav", "ogg": "audio/ogg"}
+TYPES_V2 = {**TEXT_TYPES_V2, **BINARY_TYPES_V2}
+REFUSED_AT_BASIC_V2 = {"svgz": "compressed SVG cannot be read", "wasm": "WebAssembly (Unity, Godot) waits for STV-60"}
+MAX_TOTAL_V2 = 30 * MIB
+MAX_FILE_V2 = 15 * MIB
+MAX_FILES_V2 = 1000
+#: What the entry loads before the game starts (the entry, its scripts, styles and pictures, static imports).
+MAX_START_V2 = 15 * MIB
+
+# hosted-v2 known engines (SPC-58): fidune_agents/engines.json, the vendored files' hashes.
+_ENGINE_DOC = json.loads((Path(__file__).resolve().parent / "engines.json").read_text("utf-8"))
+ENGINES: list[dict] = _ENGINE_DOC["engines"]
+#: sha256 -> (engine, file) of every known engine file.
+ENGINE_FILES: dict[str, tuple[dict, dict]] = {f["sha256"]: (e, f) for e in ENGINES for f in e["files"]}
+#: "name@version" -> engine.
+ENGINE_IDS: dict[str, dict] = {f"{e['name']}@{e['version']}": e for e in ENGINES}
+#: Where the player serves a named engine: _engines/<name>-<version>/<file path>. A bundle leaves it out.
+ENGINE_DIR = "_engines/"
+_ENGINE_ID = re.compile(r"[a-z][a-z0-9.-]{0,30}@[0-9][0-9A-Za-z.-]{0,20}")
+MAX_ENGINES = 4
+
+
+def engine_id(e: dict) -> str:
+    return f"{e['name']}@{e['version']}"
+
+
+def engine_path(e: dict, rel: str) -> str:
+    return f"{ENGINE_DIR}{e['name']}-{e['version']}/{rel}"
+
+
+def bare_engine(spec: str) -> tuple[dict, str] | None:
+    """The engine and file a bare module specifier names through the player's import map ("three",
+    "three/addons/loaders/GLTFLoader.js"), or None."""
+    for e in ENGINES:
+        for key, target in e["imports"].items():
+            if spec == key and not key.endswith("/"):
+                return e, target
+            if key.endswith("/") and spec.startswith(key) and len(spec) > len(key):
+                return e, target + spec[len(key):]
+    return None
+
+
 KIND_TEMPLATE = {"game": "browser_game", "tool": "browser_tool", "house": "house"}
 # The SDK methods a frame can call (spec/space-sdk.md); a house may call only these two (and listen with on/off).
 SDK_METHODS = ("ready", "start", "finish", "best", "board", "save", "load", "join", "checkin", "vote", "share",
@@ -73,6 +118,8 @@ class Result:
     manifest: dict | None              # the release manifest (with `files`), or None when hosted.json is unusable
     digest: str | None                 # sha256 hex of canonical(manifest), only when problems == []
     problems: list[str] = field(default_factory=list)  # "[RULE] path: message", in check order, no duplicates
+    hints: list[str] = field(default_factory=list)  # hosted-v2: "[RULE] path: message" that passes (never blocks)
+    calls: list[str] = field(default_factory=list)  # hosted-v2: the SDK methods live code calls (entry_hints)
 
     @property
     def rules(self) -> list[str]:
@@ -152,7 +199,7 @@ def _json_number(text: str) -> Any:
     return int(f) if f.is_integer() and abs(f) <= 2 ** 53 else f
 
 
-def _read_manifest(raw: bytes, problems: list[str]) -> dict | None:
+def _read_manifest(raw: bytes, problems: list[str], v2: bool = False) -> dict | None:
     def bad(msg: str) -> None:
         problems.append(f"[SPC-08.manifest] {MANIFEST}: {msg}")
     if len(raw) > MAX_MANIFEST:
@@ -194,11 +241,25 @@ def _read_manifest(raw: bytes, problems: list[str]) -> dict | None:
     if "files" in m:
         bad("'files' is computed by the checker from the bundle; leave it out")
         return None
-    errors = schema_validate(m, _load_schema())
+    engines = None
+    if v2 and "engines" in m:
+        # hosted-v2 (SPC-58): `engines` names engines the player provides, each "name@version" of engines.json.
+        engines = m["engines"]
+        if (not isinstance(engines, list) or not 1 <= len(engines) <= MAX_ENGINES
+                or not all(isinstance(x, str) and _ENGINE_ID.fullmatch(x) for x in engines)
+                or len(set(engines)) != len(engines)):
+            bad(f"'engines' is a list of 1 to {MAX_ENGINES} different 'name@version' strings")
+            return None
+    errors = schema_validate({k: v for k, v in m.items() if k != "engines"} if engines is not None else m,
+                             _load_schema())
     for e in errors:
         bad(e)
     if errors:
         return None
+    for x in engines or ():
+        if x not in ENGINE_IDS:
+            problems.append(f"[SPC-58.engine] {MANIFEST}: '{x}' is not a known engine "
+                            f"({', '.join(sorted(ENGINE_IDS))})")
     if m["level"] != "basic":
         problems.append(f"[SBA-10.level] {MANIFEST}: level '{m['level']}' is not open; upload at level 'basic' (D-24)")
     # Schema revision 3 (review 2026-12-20): bidi embeddings, overrides and isolates are refused in every string Fidune
@@ -256,6 +317,12 @@ def _signature_ok(ext: str, b: bytes) -> bool:
         return b.startswith(b"ID3") or (len(b) >= 2 and b[0] == 0xFF and (b[1] & 0xE0) == 0xE0)
     if ext == "m4a":
         return len(b) >= 8 and b[4:8] == b"ftyp"
+    if ext == "glb":  # glTF 2.0 binary: magic, version 2
+        return len(b) >= 12 and b[:4] == b"glTF" and b[4:8] == b"\x02\x00\x00\x00"
+    if ext == "wav":
+        return len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WAVE"
+    if ext == "ogg":
+        return b.startswith(b"OggS")
     # text: strict UTF-8 (a byte-order mark is fine), no NUL
     if b"\x00" in b:
         return False
@@ -509,6 +576,287 @@ def _js_view(t: str, where: str, house: bool, strings: bool) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------- hosted-v2: danger, not words
+
+#: Rule sets: 1 = hosted-v1 (spec/vectors/hosted-v1.json), 2 = hosted-v2 (spec/vectors/hosted-v2.json).
+RULE_SETS = (1, 2)
+#: v2: still refused in live code: there is no server to reach, and the player removes them (STD-96, SPC-57).
+NETWORK_NO_SERVER = NETWORK[2:]
+#: After one of these, a `/` starts a regular expression literal; after a value (a name, a number, `)`, `]`, `}`,
+#: a string) it divides. Keywords after which an expression starts count as punctuation.
+_REGEX_AFTER = "(,=:[!&|?{};~+-*%<>^"
+_REGEX_KEYWORDS = ("return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof",
+                   "yield", "await")
+_ID_CHAR = re.compile(f"[{ID}\x80-\xff\\\\]")
+
+
+def js_reading(t: str) -> tuple[str, dict[int, tuple[str, bool]]]:
+    """One linear reading of JS text (v2). Returns the **code view** and the **literals**.
+    The code view: `t` with every comment and the text of every string and template replaced by spaces (line breaks
+    stay, so positions are those of `t`); quotes, backticks, `${ … }` code and regular expression literals stay.
+    The literals: opening quote or backtick position -> (raw text up to the closing quote, the line end or the first
+    `${`, whether a `${` follows). A `/` is a regular expression after punctuation or an expression keyword, else a
+    division; a regular expression's text is kept as code (a word in it counts), it only stops a quote inside it from
+    opening a string. A string ends at its quote or the line end; a comment `/*` with no end runs to the end."""
+    n = len(t)
+    code = list(t)
+    lits: dict[int, tuple[str, bool]] = {}
+    stack: list[int] = []  # brace depth at each open `${`
+    depth = 0
+    prev = ""  # "" (start), a punctuation character, an expression keyword, or "a" (a value)
+
+    def blank(a: int, b: int) -> None:
+        for k in range(a, b):
+            if t[k] not in "\r\n":
+                code[k] = " "
+
+    def template(j: int, start: int) -> int:
+        """Template text from j; returns the index after the closing backtick, or after `${` (code follows)."""
+        k = j
+        while k < n:
+            c = t[k]
+            if c == "\\":
+                k += 2
+                continue
+            if c == "`":
+                blank(j, k)
+                if start >= 0:
+                    lits[start] = (t[j:k], False)
+                return k + 1
+            if c == "$" and k + 1 < n and t[k + 1] == "{":
+                blank(j, k)
+                if start >= 0:
+                    lits[start] = (t[j:k], True)
+                stack.append(depth)
+                return k + 2
+            k += 1
+        blank(j, n)
+        if start >= 0:
+            lits[start] = (t[j:n], False)
+        return n
+
+    i = 0
+    while i < n:
+        c = t[i]
+        if c == "/" and i + 1 < n and t[i + 1] == "/":
+            e = _JS_LINE_END.search(t, i + 2)
+            end = e.start() if e else n
+            blank(i, end)
+            i = end
+            continue
+        if c == "/" and i + 1 < n and t[i + 1] == "*":
+            k = t.find("*/", i + 2)
+            end = n if k < 0 else k + 2
+            blank(i, end)
+            i = end
+            continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and t[j] != c and t[j] not in "\r\n":
+                j += 2 if t[j] == "\\" else 1
+            j = min(j, n)
+            blank(i + 1, j)
+            lits[i] = (t[i + 1:j], False)
+            i = j + 1 if j < n and t[j] == c else j
+            prev = "a"
+            continue
+        if c == "`":
+            i = template(i + 1, i)
+            prev = "{" if t[i - 1] == "{" else "a"  # after `${` an expression starts
+            continue
+        if c == "/" and (prev == "" or prev in _REGEX_AFTER or prev in _REGEX_KEYWORDS):
+            j, in_class = i + 1, False
+            while j < n and t[j] not in "\r\n":
+                d = t[j]
+                if d == "\\":
+                    j += 2
+                    continue
+                if in_class:
+                    in_class = d != "]"
+                elif d == "[":
+                    in_class = True
+                elif d == "/":
+                    j += 1
+                    while j < n and (t[j].isascii() and t[j].isalpha()):
+                        j += 1
+                    break
+                j += 1
+            i = min(j, n)
+            prev = "a"
+            continue
+        if _ID_CHAR.match(c):
+            j = i + 1
+            while j < n and _ID_CHAR.match(t[j]):
+                j += 1
+            word = t[i:j]
+            prev = word if word in _REGEX_KEYWORDS else "a"
+            i = j
+            continue
+        if c in " \t\r\n\f\v":
+            i += 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if stack and depth == stack[-1]:
+                stack.pop()
+                i = template(i + 1, -1)
+                prev = "{" if t[i - 1] == "{" else "a"
+                continue
+            depth -= 1
+        prev = "a" if c in ")]}" else c
+        i += 1
+    return "".join(code), lits
+
+
+# A load call whose first argument is a string or template: fetch("…"), x.open("GET", "…").
+_FETCH_AT = re.compile(f"(?<![{ID}])fetch{WS}*\\({WS}*([\"'`])")
+# (In the code view a string's text is spaces: `"GET"` reads as `"   "`.)
+_OPEN_AT = re.compile(f"\\.{WS}*open{WS}*\\({WS}*[\"'`][^\"'`\r\n]*[\"'`]{WS}*,{WS}*([\"'`])")
+_IMPORT_FROM_AT = re.compile(f"(?<![{ID}.])(?:from|import){WS}*([\"'`])")
+_IMPORT_CALL_AT = re.compile(f"(?<![{ID}.])import{WS}*(?:(`)|\\({WS}*([\"'`])?)")
+_WORKER_AT = re.compile(f"(?<![{ID}])(?:Shared)?Worker{WS}*(?:(`)|\\({WS}*(?:new{WS}+URL{WS}*\\({WS}*)?([\"'`])?)")
+_ABS = re.compile(f"{WS}*(?:(?:https?|wss?|ftp):|[/\\\\]{{2}}[A-Za-z0-9])", re.I | re.A)
+#: A web address anywhere in a text (a hint).
+_ADDRESS = re.compile("(?:https?|wss?|ftp)://", re.I | re.A)
+_LIT_SCHEME = re.compile(f"{WS}*(data|blob|javascript|vbscript|file|about|fidune-exp|fidune):", re.I | re.A)
+_LIT_DATA_MEDIA = re.compile(f"{WS}*data:(?:image/(?:png|jpeg|gif|webp|svg\\+xml)|audio/(?:mp4|mpeg|wav|ogg)|"
+                             "font/woff2|model/gltf-binary)[;,]", re.I | re.A)
+_LIT_URL_OK = re.compile(r"http://www\.w3\.org/(?:1999/xhtml|2000/svg|1998/Math/MathML|1999/xlink|"
+                         r"XML/1998/namespace|2000/xmlns/)$")
+TEXT_HINT = "in a comment or a text (a hint: it passes)"
+
+
+def _lit_at(lits: dict, m: re.Match, group: int) -> tuple[str, bool] | None:
+    """The literal whose opening quote is group `group` of m (None: no literal there)."""
+    return lits.get(m.start(group)) if m.group(group) is not None else None
+
+
+def js_check_v2(t: str, where: str, house: bool) -> tuple[list[str], list[str]]:
+    """hosted-v2 JS rules: problems (refused) and hints (never block), one line per rule each."""
+    code, lits = js_reading(t)
+    code_u = js_unescape(code)  # \u0065val in a name is eval
+    text_u = js_unescape(t)
+    out: list[str] = []
+    hints: list[str] = []
+
+    def add(lst: list[str], line: str) -> None:
+        if not any(o.split("]")[0] == line.split("]")[0] for o in lst):
+            lst.append(line)
+    # What cannot work on the phone, in live code; the same words elsewhere are a hint.
+    for rule, pats, what in (("SPC-27.network", NETWORK_NO_SERVER, "needs a server (a game has none; the SDK is the "
+                              "only way out)"),
+                             ("SPC-27.eval", EVAL, "code made from text or bytes (the player runs only bundle files)"),
+                             ("SPC-08.worker", SERVICE_WORKER, "no service workers or imported scripts")):
+        m = _first(pats, code_u)
+        if m:
+            add(out, f"[{rule}] {where}: '{m.group(0)}': {what}")
+    # Storage works while the game is open; fetch and XMLHttpRequest read the game's own files.
+    m = _first(STORAGE, code_u)
+    if m:
+        add(hints, f"[SPC-27.storage] {where}: '{m.group(0)}': kept only while the game is open, until the player "
+                   "keeps it (SPC-59); Fidune.save keeps progress now")
+    for rule, pats in (("SPC-27.network", NETWORK), ("SPC-27.eval", EVAL), ("SPC-27.storage", STORAGE),
+                       ("SPC-08.worker", SERVICE_WORKER)):
+        if any(o.startswith(f"[{rule}]") for o in out + hints):
+            continue
+        m = _first(pats, text_u)
+        if m and not _first(pats, code_u):
+            add(hints, f"[{rule}] {where}: '{m.group(0)}' {TEXT_HINT}")
+    # Loads: from another address is refused.
+    remote = None
+    typed = None
+    for pat in (_FETCH_AT, _OPEN_AT):
+        for m in pat.finditer(code):
+            lit = _lit_at(lits, m, 1)
+            if lit and _ABS.match(js_unescape(lit[0])):
+                remote = remote or f"loads '{js_unescape(lit[0])[:60]}'"
+    for m in _IMPORT_FROM_AT.finditer(code):
+        lit = _lit_at(lits, m, 1)
+        if lit is None:
+            continue
+        s = js_unescape(lit[0])
+        if lit[1] or url_kind(s) in ("remote", "data", "script"):
+            remote = remote or f"imports '{s[:60]}'"
+        elif typed is None and _module_specifier(s) and script_url_problem(s):
+            typed = f"imports '{s[:60]}'"
+    for m in _IMPORT_CALL_AT.finditer(code):
+        lit = _lit_at(lits, m, 1) or _lit_at(lits, m, 2)
+        if lit is None or lit[1] or url_kind(js_unescape(lit[0])) != "relative":
+            remote = remote or "a dynamic import of a computed or remote URL"
+            continue
+        s = js_unescape(lit[0])
+        if typed is None and _module_specifier(s) and script_url_problem(s):
+            typed = f"imports '{s[:60]}'"
+    for m in _WORKER_AT.finditer(code):
+        lit = None if m.group(1) is not None else _lit_at(lits, m, 2)
+        if lit is None or lit[1] or url_kind(js_unescape(lit[0])) != "relative":
+            add(out, f"[SPC-08.worker] {where}: a worker from a computed, data or remote URL (name a bundle file)")
+            break
+        s = js_unescape(lit[0])
+        if typed is None and script_url_problem(s):
+            typed = f"a worker from '{s[:60]}'"
+    if remote:
+        add(out, f"[SPC-08.remote] {where}: {remote} (every file comes from the bundle)")
+    # Texts: an address or a scheme in a string is a hint; only javascript: / vbscript: is code inline.
+    for _pos, (raw, _subst) in sorted(lits.items()):
+        s = js_unescape(raw)
+        if (_ABS.match(s) or _ADDRESS.search(s)) and not _LIT_URL_OK.match(s):
+            add(hints, f"[SPC-08.remote] {where}: an address in a text (a hint: a load from it would fail)")
+            continue
+        sm = _LIT_SCHEME.match(s)
+        if not sm or (sm.group(1).lower() == "data" and _LIT_DATA_MEDIA.match(s)):
+            continue
+        scheme = sm.group(1).lower()
+        if scheme in ("javascript", "vbscript"):
+            add(out, f"[SPC-09.inline] {where}: a {scheme}: URL in a string (code inline; the player runs none)")
+        elif scheme in ("data", "blob"):
+            add(hints, f"[SPC-09.inline] {where}: a {scheme}: URL in a text (a hint: as a script it would not run)")
+        else:
+            add(hints, f"[SPC-08.remote] {where}: a {scheme}: URL in a text (a hint: it leads out of the game)")
+    if typed:
+        add(out, f"[SPC-09.type] {where}: {typed}: a script is a .js or .mjs file")
+    if house:
+        for view in (text_u, js_blank_comments(text_u)):
+            for line in _sdk_problems(view, where):
+                add(out, line)
+    # A rule that refuses this file gives no hint on it as well.
+    refused = {o.split("]")[0] for o in out}
+    return out, [h for h in hints if h.split("]")[0] not in refused]
+
+
+#: The service an SDK call needs (the host refuses it otherwise: preview_mock.js NEEDS, spec/space-sdk.md).
+SERVICE_NEEDS = {"start": "attempts", "finish": "attempts", "best": "attempts", "board": "rankings", "save": "progress",
+                 "load": "progress", "join": "checkin", "checkin": "checkin", "vote": "vote", "share": "share",
+                 "challenge": "attempts"}
+_OP_METHOD = dict(zip(SDK_OPS, SDK_METHODS))
+
+
+def sdk_calls(t: str) -> set[str]:
+    """hosted-v2: the SDK methods JS text calls in live code (`Fidune.save(…)`) or sends as a raw message (`op:
+    "save"`, comments left out)."""
+    code, _ = js_reading(t)
+    out = {m.group(1) for m in SDK_CALL.finditer(js_unescape(code)) if m.group(1) in SDK_METHODS}
+    out |= {_OP_METHOD[m.group(1)] for m in SDK_OP.finditer(js_blank_comments(js_unescape(t)))
+            if m.group(1) in _OP_METHOD}
+    return out
+
+
+def entry_hints(entry: dict, calls: list[str]) -> list[str]:
+    """hosted-v2 (SPC-57): SDK calls of the release (`Result.calls`) that need a service the experience entry does
+    not declare: the phone refuses them, so the feature is dead. Hints, one per service."""
+    declared = entry.get("services") or []
+    out = []
+    for need in sorted({SERVICE_NEEDS[c] for c in calls if c in SERVICE_NEEDS}):
+        if need in declared:
+            continue
+        which = " and ".join(f"Fidune.{c}" for c in SDK_METHODS if c in calls and SERVICE_NEEDS.get(c) == need)
+        out.append(f"[SPC-10.services] experience.json: the game calls {which}, which need"
+                   f"{'s' if ' and ' not in which else ''} the '{need}' service the entry does not declare "
+                   "(refused on the phone)")
+    return out
+
+
 def _sdk_problems(t: str, where: str) -> list[str]:
     for m in SDK_CALL.finditer(t):
         if m.group(1) in SDK_METHODS and m.group(1) not in HOUSE_METHODS:
@@ -735,8 +1083,16 @@ def _link_type(a: dict) -> tuple | None:
     return None
 
 
-def html_problems(t: str, where: str, house: bool) -> list[str]:
+def html_problems(t: str, where: str, house: bool, hints: list[str] | None = None) -> list[str]:
+    """The HTML rules. With `hints` (a list to fill), hosted-v2: script words are read by js_check_v2 and the whole
+    file's words are hints."""
     out: list[str] = []
+    v2 = hints is not None
+    hint_list: list[str] = hints if hints is not None else []
+
+    def hint(line: str) -> None:
+        if not any(o.split("]")[0] == line.split("]")[0] for o in hint_list):
+            hint_list.append(line)
 
     def add(line: str) -> None:  # one line per rule per file
         if not any(o.split("]")[0] == line.split("]")[0] for o in out):
@@ -795,8 +1151,15 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
                 and script_runs(a.get("type", "")):
             add(f"[SPC-09.inline] {where}: an inline <script> (the player's CSP runs only bundle .js files)")
         if name == "script" and raw is not None:
-            for line in js_problems(raw, where, house):
-                add(line)
+            if v2:
+                probs, hs = js_check_v2(raw, where, house)
+                for line in probs:
+                    add(line)
+                for line in hs:
+                    hint(line)
+            else:
+                for line in js_problems(raw, where, house):
+                    add(line)
         if name == "style" and raw is not None:
             for line in css_problems(raw, where):
                 add(line)
@@ -807,6 +1170,19 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
                 add(f"[SPC-24.secure_input] {where}: a house asks for no credentials (autocomplete)")
             if name == "form" and "action" in a:
                 add(f"[SPC-24.secure_input] {where}: a house posts no form (<form action>)")
+    if v2:
+        # hosted-v2: the player runs no code in an HTML file, so a script word anywhere in it is a hint.
+        text_u = js_unescape(t)
+        for rule, pats in (("SPC-27.network", NETWORK), ("SPC-27.eval", EVAL), ("SPC-27.storage", STORAGE),
+                           ("SPC-08.worker", SERVICE_WORKER)):
+            m = _first(pats, text_u)
+            if m and not any(o.startswith(f"[{rule}]") for o in out):
+                hint(f"[{rule}] {where}: '{m.group(0)}' {TEXT_HINT}")
+        if house:
+            for view in (text_u, js_blank_comments(text_u)):
+                for line in _sdk_problems(view, where):
+                    add(line)
+        return out
     # The script rules also read the whole file, so markup a browser parses differently from this tokeniser (an
     # escaped script, a broken comment) cannot hide a call. Prose that says "fetch" is refused too (spec/hosted.md).
     for line in js_problems(t, where, house):
@@ -814,6 +1190,132 @@ def html_problems(t: str, where: str, house: bool) -> list[str]:
         if rule in ("[SPC-27.network", "[SPC-27.eval", "[SPC-27.storage", "[SPC-08.worker", "[SPC-24.sdk"):
             add(line)
     return out
+
+
+# ---------------------------------------------------------------- hosted-v2 SVG pictures and the start (SPC-60)
+
+_SVG_NEVER = re.compile(r"<\s*(?:script|foreignobject|iframe|embed|object|frame|frameset|base|link|meta)(?![a-z0-9_-])|"
+                        r"<!\s*(?:doctype|entity)|<\?\s*xml-stylesheet|javascript:|vbscript:|data:text/|@import", re.I | re.A)
+_SVG_ON = re.compile(f"(?<![A-Za-z0-9_:.-])on[A-Za-z]+{WS}*=", re.A)
+_SVG_HREF = re.compile(f"(?<![A-Za-z0-9_-])(?:xlink:)?href{WS}*={WS}*(?:\"([^\"]*)\"|'([^']*)'|([^ \t\r\n\f>]*))", re.I | re.A)
+_SVG_URL = re.compile(f"(?<![A-Za-z0-9_-])url{WS}*\\({WS}*[\"']?([^\"')]*)", re.I | re.A)
+_PICTURE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+
+
+def svg_problems(t: str, where: str) -> list[str]:
+    """SPC-60.svg: an SVG file is a picture. No code (script, handlers, foreign HTML, frames, javascript:), no XML
+    entities or style sheets, and every reference is in the file (`#id`) or one of the bundle's raster pictures."""
+    def bad(what: str) -> list[str]:
+        return [f"[SPC-60.svg] {where}: {what} (an SVG is a picture: no code, nothing from outside)"]
+    tu = html_unescape(t)
+    m = _SVG_NEVER.search(tu)
+    if m:
+        return bad(f"'{m.group(0).strip()[:30]}'")
+    m = _SVG_ON.search(tu)
+    if m:
+        return bad(f"an event handler '{m.group(0)[:30]}'")
+    for m in _SVG_HREF.finditer(tu):
+        v = next((g for g in m.groups() if g is not None), "")
+        if v.startswith("#"):
+            continue
+        if url_kind(v) != "relative" or not _url_path(v).lower().endswith(_PICTURE_EXT):
+            return bad(f"a reference to '{v[:60]}'")
+    for m in _SVG_URL.finditer(tu):
+        if not m.group(1).strip(" \t\r\n\f").startswith("#"):
+            return bad(f"url({m.group(1)[:60]})")
+    return []
+
+
+def _resolve(base: str, u: str) -> str | None:
+    """A relative URL of file `base`, as a bundle path (None: leaves the bundle or is not relative)."""
+    if url_kind(u) != "relative":
+        return None
+    v = _url_path(u)
+    if not v:
+        return None
+    parts = [] if v.startswith("/") else base.split("/")[:-1]
+    for seg in v.split("/"):
+        if seg in ("", "."):
+            continue
+        if seg == "..":
+            if not parts:
+                return None
+            parts.pop()
+        else:
+            parts.append(seg)
+    return "/".join(parts)
+
+
+_START_TAGS = {("script", "src"), ("link", "href"), ("img", "src"), ("audio", "src"), ("video", "src"),
+               ("video", "poster"), ("source", "src"), ("input", "src")}
+
+
+def static_refs(p: str, t: str) -> list[tuple[str, str]]:
+    """What file `p` (text `t`, Latin-1) loads by itself: ("url", a URL) from HTML tags (script, stylesheet,
+    picture, sound), CSS url() and @import; from JS static imports ("url", ./x or /x) or ("bare", "three")."""
+    refs: list[tuple[str, str]] = []
+    ext = extension(p)
+    if ext == "html":
+        for name, attrs, _raw in tags(t):
+            for k, v in attrs:
+                if (name, k) in _START_TAGS:
+                    refs.append(("url", html_unescape(v)))
+    elif ext in ("js", "mjs"):
+        code, lits = js_reading(t)
+        for m in _IMPORT_FROM_AT.finditer(code):
+            lit = _lit_at(lits, m, 1)
+            if lit and not lit[1]:
+                spec = js_unescape(lit[0])
+                if _module_specifier(spec):
+                    refs.append(("url", spec))
+                elif url_kind(spec) == "relative":
+                    refs.append(("bare", spec))
+    elif ext == "css":
+        c = css_strip_comments(css_unescape(t))
+        for pat in (CSS_URL, CSS_IMPORT):
+            for m in pat.finditer(c):
+                found: str | None = next((g for g in m.groups() if g is not None), None)
+                if found is not None:
+                    refs.append(("url", found.strip(" \t\r\n\f")))
+    return refs
+
+
+def _engine_of(kind: str, p: str, spec: str, named: dict) -> dict | None:
+    """The named engine a reference reaches (a bare specifier through the import map, or a path under _engines/)."""
+    if kind == "bare":
+        hit = bare_engine(spec)
+        return hit[0] if hit and engine_id(hit[0]) in named else None
+    q = _resolve(p, spec)
+    if q is None or not q.lower().startswith(ENGINE_DIR):
+        return None
+    for e in named.values():
+        if any(q == engine_path(e, f["path"]) for f in e["files"]):
+            return e
+    return None
+
+
+def start_bytes(data: dict[str, bytes], entry: str, named: dict | None = None) -> int:
+    """Bytes loaded before the game starts: the entry HTML, what its tags load, static imports of those
+    scripts and url() / @import of those styles, transitively. A named engine reached counts all its files' bytes
+    (engines.json). A file counts once."""
+    named = named or {}
+    seen: set[str] = set()
+    engines: set[str] = set()
+    todo = [entry]
+    while todo:
+        p = todo.pop()
+        if p in seen or p not in data:
+            continue
+        seen.add(p)
+        for kind, spec in static_refs(p, data[p].decode("latin-1")):
+            e = _engine_of(kind, p, spec, named)
+            if e is not None:
+                engines.add(engine_id(e))
+                continue
+            q = _resolve(p, spec) if kind == "url" else None
+            if q and q not in seen:
+                todo.append(q)
+    return sum(len(data[p]) for p in seen) + sum(f["bytes"] for i in engines for f in ENGINE_IDS[i]["files"])
 
 
 # ---------------------------------------------------------------- the scan
@@ -853,8 +1355,18 @@ def _files_in(source: str | Path | dict, problems: list[str]) -> dict:
     return files
 
 
-def scan(source: str | Path | dict) -> Result:
+def scan(source: str | Path | dict, rules: int = 1) -> Result:
+    """`rules`: 1 = hosted-v1, 2 = hosted-v2 (spec/hosted.md). The server's rule set chooses."""
+    if rules not in RULE_SETS:
+        raise ValueError(f"rules must be one of {RULE_SETS}")
+    v2 = rules == 2
+    types = TYPES_V2 if v2 else TYPES
+    text_types = TEXT_TYPES_V2 if v2 else TEXT_TYPES
+    refused = REFUSED_AT_BASIC_V2 if v2 else REFUSED_AT_BASIC
+    max_files, max_file = (MAX_FILES_V2, MAX_FILE_V2) if v2 else (MAX_FILES, MAX_FILE)
     problems: list[str] = []
+    hints: list[str] = []
+    calls: set[str] = set()
     files = _files_in(source, problems)
 
     def add(line: str) -> None:
@@ -867,7 +1379,7 @@ def scan(source: str | Path | dict) -> Result:
         add(f"[SPC-08.manifest] {MANIFEST}: missing (a bundle names its kind, entry, profile and age there)")
         m = None
     else:
-        m = _read_manifest(raw_manifest, problems)
+        m = _read_manifest(raw_manifest, problems, v2)
     house = bool(m) and m["kind"] == "house"
     # paths, links, types
     folded: dict[str, str] = {MANIFEST: MANIFEST}
@@ -884,11 +1396,14 @@ def scan(source: str | Path | dict) -> Result:
             add(f"[SPC-08.path] {p}: the same name as {folded[key]} on a case-insensitive file system")
         folded.setdefault(key, p)
         ext = extension(p)
-        if ext.lower() in REFUSED_AT_BASIC:
-            add(f"[SPC-08.type] {p}: .{ext} is refused at Basic ({REFUSED_AT_BASIC[ext.lower()]})")
-        elif ext not in TYPES:
+        if v2 and key.startswith(ENGINE_DIR):
+            add(f"[SPC-58.engine] {p}: {ENGINE_DIR} is where the player puts the engines named in {MANIFEST}; "
+                "leave it out")
+        if ext.lower() in refused:
+            add(f"[SPC-08.type] {p}: .{ext} is refused at Basic ({refused[ext.lower()]})")
+        elif ext not in types:
             add(f"[SPC-08.type] {p}: .{ext or '(none)'} is not an allowed type "
-                f"({' '.join(sorted(TYPES))}; lowercase extensions)")
+                f"({' '.join(sorted(types))}; lowercase extensions)")
     # Review L1: a path that is also a folder of another path ("a" and "a/b.js") cannot be stored on any file system.
     for p in sorted(files, key=lambda s: s.encode("utf-8", "surrogatepass")):
         if files[p] is None or path_problem(p):
@@ -902,17 +1417,17 @@ def scan(source: str | Path | dict) -> Result:
     # sizes, before any content scan (bounded work)
     data = {p: b for p, b in files.items() if isinstance(b, bytes)}
     total = sum(len(b) for b in data.values())
-    cap = MAX_TOTAL_HOUSE if house else MAX_TOTAL
+    cap = MAX_TOTAL_HOUSE if house else MAX_TOTAL_V2 if v2 else MAX_TOTAL
     sized = True
-    if len(files) > MAX_FILES:
-        add(f"[SPC-08.size] {len(files)} files; at most {MAX_FILES} (besides {MANIFEST})")
+    if len(files) > max_files:
+        add(f"[SPC-08.size] {len(files)} files; at most {max_files} (besides {MANIFEST})")
         sized = False
     if total > cap:
         add(f"[SPC-08.size] {total} bytes in all; at most {cap} ({'house' if house else 'game or tool'})")
         sized = False
     for p in sorted(data, key=lambda s: s.encode("utf-8", "surrogatepass")):
-        if len(data[p]) > MAX_FILE:
-            add(f"[SPC-08.size] {p}: {len(data[p])} bytes; one file is at most {MAX_FILE}")
+        if len(data[p]) > max_file:
+            add(f"[SPC-08.size] {p}: {len(data[p])} bytes; one file is at most {max_file}")
             sized = False
     if m:
         entry = m["entry"]
@@ -930,27 +1445,66 @@ def scan(source: str | Path | dict) -> Result:
             if hit:
                 add(f"[SPC-08.secret] {p}: looks like a secret ({hit}); never ship keys in a bundle")
             ext = extension(p)
-            if ext not in TYPES:
+            if ext not in types:
                 continue
             if not _signature_ok(ext, b):
-                what = "valid UTF-8 text without NUL" if ext in TEXT_TYPES else f"a .{ext} file (its first bytes)"
+                what = "valid UTF-8 text without NUL" if ext in text_types else f"a .{ext} file (its first bytes)"
                 add(f"[SPC-08.signature] {p}: the content is not {what}")
                 continue
-            if ext == "html":
-                for line in html_problems(t, p, house):
+            known = ENGINE_FILES.get(hashlib.sha256(b).hexdigest()) if v2 and ext in ("js", "mjs") else None
+            if v2 and not known and ext in ("js", "mjs"):
+                calls |= sdk_calls(t)
+            if known:
+                e, f = known
+                hints.append(f"[SPC-58.engine] {p}: {e['name']} {e['version']} {f['path']}, a known engine "
+                             "(not searched)")
+            elif ext == "html":
+                for line in html_problems(t, p, house, hints if v2 else None):
                     add(line)
+            elif ext in ("js", "mjs") and v2:
+                probs, hs = js_check_v2(t, p, house)
+                for line in probs:
+                    add(line)
+                for line in hs:
+                    if line not in hints:
+                        hints.append(line)
             elif ext in ("js", "mjs"):
                 for line in js_problems(t, p, house):
                     add(line)
             elif ext == "css":
                 for line in css_problems(t, p):
                     add(line)
+            elif ext == "svg":
+                for line in svg_problems(t, p):
+                    add(line)
+        named = {i: ENGINE_IDS[i] for i in (m or {}).get("engines", ()) if i in ENGINE_IDS} if v2 else {}
+        if v2:
+            for p in sorted(data, key=lambda s: s.encode("utf-8", "surrogatepass")):
+                if extension(p) not in ("html", "js", "mjs", "css"):
+                    continue
+                hinted = False
+                for kind, spec in static_refs(p, data[p].decode("latin-1")):
+                    if kind == "bare":
+                        bare = bare_engine(spec)
+                        if bare and engine_id(bare[0]) not in named and not hinted:
+                            hinted = True
+                            hints.append(f"[SPC-58.engine] {p}: imports '{spec[:60]}': name '{engine_id(bare[0])}' "
+                                         f"in {MANIFEST} engines so the player maps it")
+                        continue
+                    q = _resolve(p, spec)
+                    if q and q.lower().startswith(ENGINE_DIR) and _engine_of(kind, p, spec, named) is None:
+                        add(f"[SPC-58.engine] {p}: '{spec[:60]}' is not a file of an engine named in {MANIFEST}")
+        if v2 and m and m["entry"] in data:
+            start = start_bytes(data, m["entry"], named)
+            if start > MAX_START_V2:
+                add(f"[SPC-08.size] {m['entry']}: {start} bytes before it starts; at most {MAX_START_V2} (the entry, "
+                    "what it loads and imports; load the rest later with fetch)")
     manifest = None
     if m is not None:
         # Only files of an allowed type are listed (any other is already SPC-08.type, and never served).
-        listed = [{"path": p, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b), "type": TYPES[extension(p)]}
+        listed = [{"path": p, "sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b), "type": types[extension(p)]}
                   for p, b in sorted(data.items(), key=lambda kv: kv[0].encode("utf-8", "surrogatepass"))
-                  if extension(p) in TYPES]
+                  if extension(p) in types]
         manifest = {**m, "files": listed}
     digest = digest_of(manifest) if manifest is not None and not problems else None
     out: list[str] = []
@@ -958,7 +1512,8 @@ def scan(source: str | Path | dict) -> Result:
         line = printable(line)
         if line not in out:
             out.append(line)
-    return Result(manifest=manifest, digest=digest, problems=out)
+    return Result(manifest=manifest, digest=digest, problems=out, hints=[printable(h) for h in hints],
+                  calls=sorted(calls))
 
 
 # ---------------------------------------------------------------- an experience draft (SBA-10, builder-wire v1.5)

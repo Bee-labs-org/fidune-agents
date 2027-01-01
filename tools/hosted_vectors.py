@@ -525,6 +525,157 @@ def entries() -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- hosted-v2 (spec/hosted.md "hosted-v2")
+
+GLB = b"glTF" + (2).to_bytes(4, "little") + (20).to_bytes(4, "little") + b"\x00" * 8
+WAV = b"RIFF" + (36).to_bytes(4, "little") + b"WAVEfmt " + b"\x00" * 24
+OGG = b"OggS\x00\x02" + b"\x00" * 20
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="4" fill="#f00"/></svg>\n'
+def _engine_bytes(rel: str) -> bytes:
+    """A vendored engine file by its package path ("three-0.170.0/build/three.module.min.js"). The clone keeps it as
+    fidune_agents/engines/<name>-<version>/files/<sha256> (engines.json), so no folder git leaves out holds it."""
+    from fidune_agents import paths
+    root = paths.need_clone("vectors")
+    folder, path = rel.split("/", 1)
+    e = next(e for e in hosted.ENGINES if f"{e['name']}-{e['version']}" == folder)
+    f = next(f for f in e["files"] if f["path"] == path)
+    return (root / "fidune_agents" / "engines" / folder / "files" / f["sha256"]).read_bytes()
+
+
+def big_png(size: int) -> Rep:
+    """A PNG-signed file of `size` bytes (a multiple of 64) as a 64-byte chunk repeated: small in the vector file."""
+    assert size % 64 == 0
+    return Rep(PNG + b"\x00" * (64 - len(PNG)), size // 64)
+
+
+def man_engines(*ids: str) -> bytes:
+    return man().replace(b'"sdk": "1"', b'"sdk": "1",\n  "engines": ' + json.dumps(list(ids)).encode())
+
+
+def _scene(base: str) -> bytes:
+    return (f'import * as THREE from "./{base}build/three.module.min.js";\n'
+            f'import {{ mergeVertices }} from "./{base}examples/jsm/utils/BufferGeometryUtils.js";\n'
+            'fetch("models/room.glb").then(r => r.arrayBuffer());\nconst scene = new THREE.Scene();\n').encode()
+
+
+def cases_v2() -> list[tuple[str, dict, list[str], list[str]]]:
+    """(name, files, problems, hints): hosted-v2 cases, every list written by hand."""
+    bgu = _engine_bytes("three-0.170.0/examples/jsm/utils/BufferGeometryUtils.js")
+    scene_html = html(head=b'<script type="module" src="scene.js"></script>')
+    return [
+        # words are hints
+        ("v2-word-in-a-comment", files(game_js=js(b"// we never fetch, eval or use localStorage")), [],
+         ["SPC-27.eval", "SPC-27.network", "SPC-27.storage"]),
+        ("v2-word-in-a-text", files(game_js=js(b'say.title = "No WebSocket, no serviceWorker";')), [],
+         ["SPC-08.worker", "SPC-27.network"]),
+        ("v2-prose-in-html", files(index_html=html(body=b"<p>It does not fetch anything.</p>")), [], ["SPC-27.network"]),
+        ("v2-storage-in-code", files(game_js=js(b'localStorage.setItem("best", "3");')), [], ["SPC-27.storage"]),
+        ("v2-address-in-a-text", files(game_js=js(b'say.title = "see https://example.com/credits";')), [],
+         ["SPC-08.remote"]),
+        ("v2-data-in-a-text", files(game_js=js(b'if (u.slice(0, 5) === "data:") {}')), [], ["SPC-09.inline"]),
+        # own files
+        ("v2-fetch-own-file", files(game_js=js(b'fetch("levels/1.json"); fetch(`./lv${n}.json`); fetch(u);')), [], []),
+        ("v2-xhr-own-file", files(game_js=js(b'x.open("GET", "models/cat.glb");')), [], []),
+        # still refused
+        ("v2-fetch-remote", files(game_js=js(b'fetch("https://api.example/score");')), ["SPC-08.remote"], []),
+        ("v2-xhr-remote", files(game_js=js(b'x.open("POST", "//x.example/a");')), ["SPC-08.remote"], []),
+        ("v2-import-remote", files(game_js=js(b'import t from "https://cdn.example/t.js";')), ["SPC-08.remote"], []),
+        ("v2-websocket", files(game_js=js(b"const s = new WebSocket(u);")), ["SPC-27.network"], []),
+        ("v2-eval", files(game_js=js(b"eval(s);")), ["SPC-27.eval"], []),
+        ("v2-wasm", files(game_js=js(b"WebAssembly.instantiate(b);")), ["SPC-27.eval"], []),
+        ("v2-service-worker", files(game_js=js(b'navigator.serviceWorker.register("sw.js");')), ["SPC-08.worker"], []),
+        ("v2-javascript-url", files(game_js=js(b'a.href = "javascript:go()";')), ["SPC-09.inline"], []),
+        ("v2-inline-handler", files(index_html=html(body=b'<button onclick="go()">Go</button>')), ["SPC-09.inline"], []),
+        ("v2-remote-script-tag", files(index_html=html(head=b'<script src="https://cdn.example/a.js"></script>')),
+         ["SPC-08.remote"], []),
+        ("v2-secret-in-a-comment", files(game_js=js(b'// "' + AWS + b'"')), ["SPC-08.secret"], []),
+        # the reading
+        ("v2-quote-in-a-regex", files(game_js=js(b"const q = /'/g; new WebSocket(u);")), ["SPC-27.network"], []),
+        ("v2-comment-sign-in-a-string", files(game_js=js(b'const s = "/*"; eval(s); // */')), ["SPC-27.eval"], []),
+        ("v2-code-in-a-template", files(game_js=js(b"t = `a ${ {k: `b ${eval(s)}`}.k } c`;")), ["SPC-27.eval"], []),
+        ("v2-unclosed-string", files(game_js=js(b'const s = "open\nnew WebSocket(u);')), ["SPC-27.network"], []),
+        # files and limits
+        ("v2-new-types", add({"models/cat.glb": GLB, "snd/purr.wav": WAV, "snd/song.ogg": OGG, "img/logo.svg": SVG}), [], []),
+        ("v2-disguised-glb", add({"models/cat.glb": PNG}), ["SPC-08.signature"], []),
+        ("v2-wasm-file", add({"a.wasm": b"\x00asm\x01\x00\x00\x00"}), ["SPC-08.type"], []),
+        ("v2-svg-script", add({"img/bad.svg": b"<svg><script>go()</script></svg>"}), ["SPC-60.svg"], []),
+        ("v2-svg-outside", add({"img/bad.svg": b'<svg><image href="https://x.example/a.png"/></svg>'}), ["SPC-60.svg"], []),
+        ("v2-svg-handler", add({"img/bad.svg": b'<svg onload="go()"/>'}), ["SPC-60.svg"], []),
+        ("v2-svg-entity", add({"img/bad.svg": b'<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>'}), ["SPC-60.svg"], []),
+        ("v2-300-files-20-mb", add({f"art/{i:03}.png": big_png(68 * 1024) for i in range(300)}), [], []),
+        ("v2-1001-files", add({f"a/{i}.png": PNG for i in range(1001)}), ["SPC-08.size"], []),
+        ("v2-one-file-of-15-mib", add({"a.png": big_png(15 * MIB)}), [], []),
+        ("v2-one-file-over-15-mib", add({"a.png": big_png(15 * MIB + 64)}), ["SPC-08.size"], []),
+        ("v2-32-mib", add({f"a/{i}.png": big_png(8 * MIB) for i in range(4)}), ["SPC-08.size"], []),
+        ("v2-before-it-starts", add({"img/a.png": big_png(8 * MIB), "img/b.png": big_png(8 * MIB)},
+                                    base=files(index_html=html(body=b'<img src="img/a.png" alt=""><img src="img/b.png" alt="">'))),
+         ["SPC-08.size"], []),
+        # engines
+        ("v2-known-engine-uploaded", add({"lib/utils.js": bgu}), [], ["SPC-58.engine"]),
+        ("v2-named-engine", add({"scene.js": _scene("_engines/three-0.170.0/")},
+                                base=files(hosted_json=man_engines("three@0.170.0"), index_html=scene_html)), [], []),
+        ("v2-unknown-engine", files(hosted_json=man_engines("three@0.171.0")), ["SPC-58.engine"], []),
+        ("v2-engine-path-not-named", add({"scene.js": _scene("_engines/three-0.170.0/")},
+                                         base=files(index_html=scene_html)), ["SPC-58.engine"], []),
+        ("v2-file-under-engines", add({"_engines/three-0.170.0/build/three.module.min.js": b"// mine\n"},
+                                      base=files(hosted_json=man_engines("three@0.170.0"))), ["SPC-58.engine"], []),
+        ("v2-bare-engine-import", files(game_js=js(b'import * as THREE from "three";')), [], ["SPC-58.engine"]),
+        ("v2-engines-not-a-list", files(hosted_json=man_engines().replace(b"[]", b'"three"')), ["SPC-08.manifest"], []),
+    ]
+
+
+ENTRY_HINTS: list[tuple[str, dict, list[str], list[str]]] = [
+    ("entry-saves-without-progress", {"services": ["attempts"]}, ["ready", "save", "load", "start"], ["SPC-10.services"]),
+    ("entry-saves-with-progress", {"services": ["progress", "attempts"]}, ["save", "load", "start"], []),
+    ("entry-opens-only", {}, ["ready", "openAgent"], []),
+    ("entry-board-without-rankings", {"services": ["attempts"]}, ["finish", "board"], ["SPC-10.services"]),
+]
+
+
+def _rule_ids(lines: list[str]) -> list[str]:
+    return sorted({x[1:x.index("]")] for x in lines})
+
+
+def cases_v2_doc() -> list[dict]:
+    out, names = [], set()
+    for name, fs, want, want_hints in cases_v2():
+        if name in names:
+            raise AssertionError(f"duplicate hosted-v2 vector {name}")
+        names.add(name)
+        plain = {p: (v.bytes() if isinstance(v, Rep) else v) for p, v in fs.items()}
+        r = hosted.scan(plain, rules=2)
+        if r.rules != sorted(want) or _rule_ids(r.hints) != sorted(want_hints):
+            raise AssertionError(f"hosted-v2 vector {name}: want {sorted(want)} / hints {sorted(want_hints)}, "
+                                 f"hosted.py gave {r.problems} / {r.hints}")
+        expect: dict[str, Any] = {"problems": sorted(want), "hints": sorted(want_hints), "calls": r.calls}
+        if not want:
+            expect.update(digest=r.digest, manifest=r.manifest)
+        out.append({"name": name, "files": {p: _b64(v) for p, v in fs.items()}, "expect": expect})
+    return out
+
+
+def entry_hints_doc() -> list[dict]:
+    out = []
+    for name, entry, calls, want in ENTRY_HINTS:
+        got = _rule_ids(hosted.entry_hints(entry, calls))
+        if got != sorted(want):
+            raise AssertionError(f"hosted-v2 entry vector {name}: want {want}, got {got}")
+        out.append({"name": name, "entry": entry, "calls": calls, "expect": sorted(want)})
+    return out
+
+
+def doc_v2() -> dict:
+    """spec/vectors/hosted-v2.json: `scan(files, rules=2)` (a server on rule set 2 replays it)."""
+    return {"format": FORMAT, "spec": "spec/hosted.md", "version": "hosted-v2", "rules": 2,
+            "limits": {"total_bytes": hosted.MAX_TOTAL_V2, "total_bytes_house": hosted.MAX_TOTAL_HOUSE,
+                       "file_bytes": hosted.MAX_FILE_V2, "files": hosted.MAX_FILES_V2, "start_bytes": hosted.MAX_START_V2,
+                       "manifest_bytes": hosted.MAX_MANIFEST, "path_chars": hosted.MAX_PATH,
+                       "path_segments": hosted.MAX_DEPTH},
+            "types": hosted.TYPES_V2,
+            "engines": "fidune_agents/engines.json",
+            "cases": cases_v2_doc(), "entry_hints": entry_hints_doc()}
+
+
 def doc() -> dict:
     return {"format": FORMAT, "spec": "spec/hosted.md", "version": hosted.SPEC_VERSION,
             "limits": {"total_bytes": hosted.MAX_TOTAL, "total_bytes_house": hosted.MAX_TOTAL_HOUSE,
