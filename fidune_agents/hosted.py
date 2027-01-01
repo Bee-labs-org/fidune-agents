@@ -119,6 +119,7 @@ class Result:
     digest: str | None                 # sha256 hex of canonical(manifest), only when problems == []
     problems: list[str] = field(default_factory=list)  # "[RULE] path: message", in check order, no duplicates
     hints: list[str] = field(default_factory=list)  # hosted-v2: "[RULE] path: message" that passes (never blocks)
+    calls: list[str] = field(default_factory=list)  # hosted-v2: the SDK methods live code calls (entry_hints)
 
     @property
     def rules(self) -> list[str]:
@@ -821,6 +822,38 @@ def js_check_v2(t: str, where: str, house: bool) -> tuple[list[str], list[str]]:
     return out, hints
 
 
+#: The service an SDK call needs (the host refuses it otherwise: preview_mock.js NEEDS, spec/space-sdk.md).
+SERVICE_NEEDS = {"start": "attempts", "finish": "attempts", "best": "attempts", "board": "rankings", "save": "progress",
+                 "load": "progress", "join": "checkin", "checkin": "checkin", "vote": "vote", "share": "share",
+                 "challenge": "attempts"}
+_OP_METHOD = dict(zip(SDK_OPS, SDK_METHODS))
+
+
+def sdk_calls(t: str) -> set[str]:
+    """hosted-v2: the SDK methods JS text calls in live code (`Fidune.save(…)`) or sends as a raw message (`op:
+    "save"`, comments left out)."""
+    code, _ = js_reading(t)
+    out = {m.group(1) for m in SDK_CALL.finditer(js_unescape(code)) if m.group(1) in SDK_METHODS}
+    out |= {_OP_METHOD[m.group(1)] for m in SDK_OP.finditer(js_blank_comments(js_unescape(t)))
+            if m.group(1) in _OP_METHOD}
+    return out
+
+
+def entry_hints(entry: dict, calls: list[str]) -> list[str]:
+    """hosted-v2 (SPC-57): SDK calls of the release (`Result.calls`) that need a service the experience entry does
+    not declare: the phone refuses them, so the feature is dead. Hints, one per service."""
+    declared = entry.get("services") or []
+    out = []
+    for need in sorted({SERVICE_NEEDS[c] for c in calls if c in SERVICE_NEEDS}):
+        if need in declared:
+            continue
+        which = " and ".join(f"Fidune.{c}" for c in SDK_METHODS if c in calls and SERVICE_NEEDS.get(c) == need)
+        out.append(f"[SPC-10.services] experience.json: the game calls {which}, which need"
+                   f"{'s' if ' and ' not in which else ''} the '{need}' service the entry does not declare "
+                   "(refused on the phone)")
+    return out
+
+
 def _sdk_problems(t: str, where: str) -> list[str]:
     for m in SDK_CALL.finditer(t):
         if m.group(1) in SDK_METHODS and m.group(1) not in HOUSE_METHODS:
@@ -1329,6 +1362,7 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
     max_files, max_file = (MAX_FILES_V2, MAX_FILE_V2) if v2 else (MAX_FILES, MAX_FILE)
     problems: list[str] = []
     hints: list[str] = []
+    calls: set[str] = set()
     files = _files_in(source, problems)
 
     def add(line: str) -> None:
@@ -1414,6 +1448,8 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
                 add(f"[SPC-08.signature] {p}: the content is not {what}")
                 continue
             known = ENGINE_FILES.get(hashlib.sha256(b).hexdigest()) if v2 and ext in ("js", "mjs") else None
+            if v2 and not known and ext in ("js", "mjs"):
+                calls |= sdk_calls(t)
             if known:
                 e, f = known
                 hints.append(f"[SPC-58.engine] {p}: {e['name']} {e['version']} {f['path']}, a known engine "
@@ -1472,7 +1508,8 @@ def scan(source: str | Path | dict, rules: int = 1) -> Result:
         line = printable(line)
         if line not in out:
             out.append(line)
-    return Result(manifest=manifest, digest=digest, problems=out, hints=[printable(h) for h in hints])
+    return Result(manifest=manifest, digest=digest, problems=out, hints=[printable(h) for h in hints],
+                  calls=sorted(calls))
 
 
 # ---------------------------------------------------------------- an experience draft (SBA-10, builder-wire v1.5)

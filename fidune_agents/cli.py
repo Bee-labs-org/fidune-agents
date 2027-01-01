@@ -165,7 +165,7 @@ def _validate_one(path: str, args, label: bool) -> int:
     if record is not None:
         return _validate_record(path, record, args, label)
     if (Path(path) / "hosted.json").is_file():
-        return _validate_hosted(path, label)
+        return _validate_hosted(path, label, getattr(args, "rules", 1))
     try:
         pkg = pkgmod.load(path, pii=args.pii, today=_day(args.today))
     except pkgmod.PackageError as e:
@@ -243,21 +243,26 @@ def _validate_userspace(path: str, file: Path, args, label: bool) -> int:
     return 0
 
 
-def _validate_hosted(path: str, label: bool) -> int:
-    """A folder with hosted.json: the fidune.hosted.v1 checks (spec/hosted.md), the same rule ids as the server."""
+def _validate_hosted(path: str, label: bool, rules: int = 1) -> int:
+    """A folder with hosted.json: the fidune.hosted.v1 checks (spec/hosted.md), the same rule ids as the server.
+    `rules` 2: hosted-v2 (B159), whose hints pass."""
     from . import hosted
     raw = hosted.read_dir(path)
-    r = hosted.scan(raw)
+    r = hosted.scan(raw, rules=rules)
     if r.problems:
         print(f"INVALID  {path}" if label else "INVALID")
         for p in r.problems:
             print("  - " + p)
+        for h in r.hints:
+            print("  hint " + h)
         return 1
     m = r.manifest
     print(f"OK  hosted {m['kind']}  profile={m['profile']}  level={m['level']}  age={m['age']}  "
           f"files={len(m['files'])}  bytes={sum(f['bytes'] for f in m['files'])}  digest={r.digest}")
     for note in hosted.frame_notes(raw):
         print("  note " + note)
+    for h in r.hints:
+        print("  hint " + h)
     return 0
 
 
@@ -457,7 +462,7 @@ def cmd_bundle(args) -> int:
     if args.hosted:
         from . import hosted
         raw = hosted.read_dir(args.package)
-        r = hosted.scan(raw)
+        r = hosted.scan(raw, rules=getattr(args, "rules", 1))
         if r.problems:
             for p in r.problems:
                 print("  - " + p, file=sys.stderr)
@@ -925,6 +930,8 @@ def cmd_preview(args) -> int:
     from . import preview
     if args.check:
         return preview.run_check(args)
+    if getattr(args, "try_", False):
+        return preview.run_try(args)
     return preview.run(args)
 
 
@@ -1029,6 +1036,7 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
     s.add_argument("--strict", action="store_true", help="also run the money lints (lint.py: affiliate links, paid "
                    "placement, prizes in rankings); not part of load, so parity is unchanged")
     s.add_argument("--today", help="YYYY-MM-DD for SPC-04.dataset (as_of not after today); default: today")
+    s.add_argument("--rules", type=int, choices=[1, 2], default=1, help="hosted bundle rules: 1 = hosted-v1 (today's server), 2 = hosted-v2 (B159: danger, not words; spec/hosted.md)")
     s.set_defaults(fn=cmd_validate)
     s = sub.add_parser("media", help="a pasted URL as a media item {provider, kind, id}")
     s.add_argument("url")
@@ -1050,6 +1058,7 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
     s = sub.add_parser("bundle"); s.add_argument("package"); s.add_argument("--out")
     s.add_argument("--hosted", action="store_true", help="a hosted bundle folder (spec/hosted.md): print the release "
                    "manifest (or write it to --out) and its digest")
+    s.add_argument("--rules", type=int, choices=[1, 2], default=1, help="hosted bundle rules: 1 = hosted-v1 (today's server), 2 = hosted-v2 (B159: danger, not words; spec/hosted.md)")
     s.set_defaults(fn=cmd_bundle)
     s = sub.add_parser("parity", help="tests/parity/, the Rust parity fixtures (in the clone)"); g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--out", action="store_true"); g.add_argument("--check", action="store_true")
@@ -1129,6 +1138,11 @@ def main(argv=None, *, remote_builder=None, ask=None, interactive=None) -> int:
                    "default: today")
     s.add_argument("--check", action="store_true", help="run the preview's checks (bundle, house placement, the entry "
                    "and the Space) and exit: no server, no network (the skill's check.sh)")
+    s.add_argument("--try", dest="try_", action="store_true", help="open the game in headless Chrome under the "
+                   "player's rules for --seconds and say what will not work: an error at the start, a button nothing "
+                   "listens to, an SDK call the phone refuses, a blocked load (SPC-57; 127.0.0.1 only)")
+    s.add_argument("--seconds", type=int, default=5, help="how long --try plays (virtual time)")
+    s.add_argument("--rules", type=int, choices=[1, 2], default=1, help="hosted bundle rules: 1 = hosted-v1 (today's server), 2 = hosted-v2 (B159: danger, not words; spec/hosted.md)")
     s.set_defaults(fn=cmd_preview)
     envs = ["dev", "alpha", "local"]
     s = sub.add_parser("login", help="connect to one of your Spaces: a code you approve on your device (drafts only)")

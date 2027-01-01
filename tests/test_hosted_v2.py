@@ -334,5 +334,23 @@ class KnownEngines(unittest.TestCase):
         self.assertEqual(r.rules, ["SPC-08.size"], "14.5 MiB + the engine\'s 0.8 MiB")
 
 
+
+class DeclaredServices(unittest.TestCase):
+    """SPC-57: "a service that the game calls and did not declare" (kit trial 2026-12-31: the cafe game could not save)."""
+
+    def test_the_calls_in_live_code(self):
+        r = v2(game_js=js(b'Fidune.ready(); Fidune . save({best}); // Fidune.vote(1)\n'
+                          b'parent.postMessage({op: "open_agent", id: "a.b"}, "*"); const s = "Fidune.board()";'))
+        self.assertEqual(r.calls, ["openAgent", "ready", "save"])
+        self.assertEqual(hosted.scan(dict(BASE)).calls, [], "v1 lists none")
+
+    def test_an_undeclared_service_is_a_hint(self):
+        self.assertEqual(hosted.entry_hints({"services": ["attempts"]}, ["ready", "save", "load", "start"]),
+                         ["[SPC-10.services] experience.json: the game calls Fidune.save and Fidune.load, which need the "
+                          "'progress' service the entry does not declare (refused on the phone)"])
+        self.assertEqual(hosted.entry_hints({"services": ["progress", "attempts"]}, ["save", "load", "start"]), [])
+        self.assertEqual(hosted.entry_hints({}, ["ready", "openAgent"]), [])
+
+
 if __name__ == "__main__":
     unittest.main()
