@@ -28,10 +28,11 @@ PLAYER_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-i
 # hosted-v2 (B159, SPC-56): the player's CSP once the app lane gives it `connect-src 'self' blob: data:` (a game reads
 # its own level, model and data files; every other address stays closed). `preview --rules 2` serves this one.
 PLAYER_CSP_V2 = PLAYER_CSP.replace("connect-src 'none'", "connect-src 'self' blob: data:")
-#: The vendored engines: a clone's engines/ (an installed kit has only their hashes, fidune_agents/engines.json, so
-#: its preview serves no named engine and the game shows what fails).
+#: The vendored engines: a clone's fidune_agents/engines/<name>-<version>/files/<sha256> (named by hash, so no folder
+#: name git leaves out, such as build/ or dist/). An installed kit has only their hashes, fidune_agents/engines.json, so
+#: its preview serves no named engine and the game shows what fails.
 _CLONE = paths.in_clone()
-ENGINES_ROOT = _CLONE / "engines" if _CLONE is not None else None
+ENGINES_ROOT = Path(__file__).resolve().parent / "engines" if _CLONE is not None else None
 HOST_CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-src <frame>; "
             "base-uri 'none'; form-action 'none'")
 DEVICES = ("se", "pro-max")
@@ -67,7 +68,7 @@ def engine_files(manifest: dict) -> dict[str, tuple[bytes, str]]:
         if e is None:
             continue
         for f in e["files"]:
-            src = ENGINES_ROOT / f"{e['name']}-{e['version']}" / f["path"]
+            src = ENGINES_ROOT / f"{e['name']}-{e['version']}" / "files" / f["sha256"]
             try:
                 b = src.read_bytes()
             except OSError:

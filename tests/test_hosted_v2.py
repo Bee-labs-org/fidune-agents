@@ -8,7 +8,7 @@ address, hidden keys, broken or disguised files, service workers, what cannot wo
 import unittest
 
 from fidune_agents import hosted
-from tools.hosted_vectors import BASE, html, js
+from tools.hosted_vectors import BASE, _engine_bytes, html, js
 
 
 def v2(**over) -> hosted.Result:
@@ -236,12 +236,12 @@ class SvgPictures(unittest.TestCase):
 
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
-ENGINES = ROOT / "engines"
-THREE = ENGINES / "three-0.170.0"
+ENGINES = ROOT / "fidune_agents" / "engines"
 
 
 def engine(rel: str) -> bytes:
-    return (ENGINES / rel).read_bytes()
+    """An engine file by its package path ("three-0.170.0/build/three.module.min.js"): stored as files/<sha256>."""
+    return _engine_bytes(rel)
 
 
 def house_3d(named: bool) -> dict:
@@ -258,7 +258,7 @@ def house_3d(named: bool) -> dict:
     if not named:
         for rel in ("build/three.module.min.js", "examples/jsm/loaders/GLTFLoader.js",
                     "examples/jsm/utils/BufferGeometryUtils.js"):
-            f["lib/three/" + rel] = (THREE / rel).read_bytes()
+            f["lib/three/" + rel] = engine("three-0.170.0/" + rel)
     return f
 
 
@@ -272,8 +272,10 @@ class KnownEngines(unittest.TestCase):
         for e in hosted.ENGINES:
             d = ENGINES / f"{e['name']}-{e['version']}"
             self.assertTrue(any((d / n).exists() for n in ("LICENSE", "LICENSE.md")), e["name"])
+            # Exactly the registry's files, each named by its sha256 (no folder git leaves out holds one).
+            self.assertEqual(sorted(p.name for p in (d / "files").iterdir()), sorted(f["sha256"] for f in e["files"]))
             for f in e["files"]:
-                b = (d / f["path"]).read_bytes()
+                b = (d / "files" / f["sha256"]).read_bytes()
                 self.assertEqual((hashlib.sha256(b).hexdigest(), len(b)), (f["sha256"], f["bytes"]), f["path"])
 
     def test_an_uploaded_engine_is_known_and_not_searched(self):
@@ -300,6 +302,37 @@ class KnownEngines(unittest.TestCase):
         self.assertGreater(size(up), 800 * 1024)
         self.assertLess(size(named), 10 * 1024, "the phone keeps the engine, the game does not carry it")
         self.assertEqual(named.manifest["engines"], ["three@0.170.0"])
+
+    def test_the_preview_serves_a_named_engine_from_the_vendored_copy(self):
+        # Through `preview --rules 2` (Preview): the named engine's files at the paths the player serves, byte for
+        # byte from fidune_agents/engines/<name>-<version>/files/<sha256>; an engine the game does not name is not.
+        import tempfile
+        import urllib.error
+        import urllib.request
+        from pathlib import Path
+
+        from fidune_agents import preview
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel, b in house_3d(True).items():
+                (Path(tmp) / rel).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp) / rel).write_bytes(b)
+            p = preview.Preview(tmp, port=0, rules=2, out=lambda _: None)
+            p.start()
+            try:
+                def get(path: str):
+                    try:
+                        with urllib.request.urlopen(p.frame_origin + "/" + path, timeout=5) as r:
+                            return r.status, r.headers["Content-Type"], r.read()
+                    except urllib.error.HTTPError as e:
+                        with e:
+                            return e.code, None, b""
+                for rel in ("build/three.module.min.js", "examples/jsm/loaders/GLTFLoader.js",
+                            "examples/jsm/utils/BufferGeometryUtils.js"):
+                    self.assertEqual(get("_engines/three-0.170.0/" + rel),
+                                     (200, "text/javascript; charset=utf-8", engine("three-0.170.0/" + rel)), rel)
+                self.assertEqual(get("_engines/phaser-3.88.2/dist/phaser.min.js")[0], 404)
+            finally:
+                p.stop()
 
     def test_a_named_engine_must_be_known_and_its_paths_real(self):
         m = lambda e: BASE["hosted.json"].replace(b'"sdk": "1"', b'"sdk": "1",\n  "engines": ' + e)

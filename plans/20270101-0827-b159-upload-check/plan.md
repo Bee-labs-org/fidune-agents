@@ -42,7 +42,7 @@ only writes down what the player needs (§ App lane).
 - **D6: SPC-56.** In v2, `fetch` and `XMLHttpRequest` of a relative or computed URL pass, because the game reads its own files. This needs the player's `connect-src 'self' blob: data:` (§ App lane).
 - **D7: SPC-58, known engines.** The registry is `fidune_agents/engines.json`: name, version, file, sha256, bytes, licence.
   - First set: Three.js r170 (`three.module.min.js`, `examples/jsm/loaders/GLTFLoader.js`, `examples/jsm/utils/BufferGeometryUtils.js`), Phaser 3.88.2 (`phaser.min.js`) and PixiJS 8.6.6 (`pixi.min.mjs`).
-  - The files are vendored once under `engines/<name>-<version>/`, with their MIT licences. The phone's one copy comes from here.
+  - The files are vendored once under `fidune_agents/engines/<name>-<version>/`, with their MIT licences, each file as `files/<sha256>` (no `build/` or `dist/` folder, which git leaves out). The phone's one copy comes from here.
   - **A known file uploaded with a game** is not searched: hint `[SPC-58.engine]`.
   - **A game names its engines** in `hosted.json` `engines: ["three@0.170.0", …]`. It imports them from `_engines/<name>-<version>/<file>`, and the check treats those paths as present. It does not upload them.
   - **Unknown versions.** An unknown engine or version refuses with `SPC-58.engine`. A modified engine file is plain code and is read like any other file.

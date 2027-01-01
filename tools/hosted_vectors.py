@@ -532,9 +532,14 @@ WAV = b"RIFF" + (36).to_bytes(4, "little") + b"WAVEfmt " + b"\x00" * 24
 OGG = b"OggS\x00\x02" + b"\x00" * 20
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="4" fill="#f00"/></svg>\n'
 def _engine_bytes(rel: str) -> bytes:
+    """A vendored engine file by its package path ("three-0.170.0/build/three.module.min.js"). The clone keeps it as
+    fidune_agents/engines/<name>-<version>/files/<sha256> (engines.json), so no folder git leaves out holds it."""
     from fidune_agents import paths
     root = paths.need_clone("vectors")
-    return (root / "engines" / rel).read_bytes()
+    folder, path = rel.split("/", 1)
+    e = next(e for e in hosted.ENGINES if f"{e['name']}-{e['version']}" == folder)
+    f = next(f for f in e["files"] if f["path"] == path)
+    return (root / "fidune_agents" / "engines" / folder / "files" / f["sha256"]).read_bytes()
 
 
 def big_png(size: int) -> Rep:

@@ -1,6 +1,6 @@
 {
   "format": "fidune.engines.v1",
-  "note": "B159 SPC-58: engines Fidune checked once (plan 20270101-0827 D7). Files are the npm package's, byte for byte (checked against jsdelivr and unpkg, 2027-01-01), vendored under engines/<name>-<version>/ with their licences. A game names one in hosted.json `engines` and imports it from _engines/<name>-<version>/<path> (or by its bare name, through the player's import map); an uploaded copy is known by its sha256 and not searched.",
+  "note": "B159 SPC-58: engines Fidune checked once (plan 20270101-0827 D7). Files are the npm package's, byte for byte (checked against jsdelivr and unpkg, 2027-01-01), vendored under fidune_agents/engines/<name>-<version>/ with their licences, each file as files/<sha256> (so no folder name git leaves out, such as build/ or dist/). A game names one in hosted.json `engines` and imports it from _engines/<name>-<version>/<path> (or by its bare name, through the player's import map); an uploaded copy is known by its sha256 and not searched.",
   "engines": [
     {
       "name": "three",

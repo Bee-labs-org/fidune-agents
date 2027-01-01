@@ -249,7 +249,9 @@ version, licence, source, import map entries, and its files (path, sha256, bytes
 
 - **The set, checked once:** Three.js 0.170.0, Phaser 3.88.2 and PixiJS 8.6.6, all from npm. The files match byte for
   byte on jsdelivr and unpkg (2027-01-01).
-- **Vendored:** [`engines/`](../engines), with the MIT licences. This is the one copy the player serves.
+- **Vendored:** [`fidune_agents/engines/`](../fidune_agents/engines), with the MIT licences. Each file is
+  `<name>-<version>/files/<sha256>`, named by its hash so that no folder git leaves out (`build/`, `dist/`) holds it.
+  This is the one copy the player serves.
 - **Naming engines:** `engines` in `hosted.json` lists 1–4 different `name@version` strings. v1 refuses the field.
 - **Loading a named engine:** the game imports it from `_engines/<name>-<version>/<path>`. It may instead use the
   bare name (`three`, `three/addons/…`) through the player's import map. The game does not carry the engine, and the
