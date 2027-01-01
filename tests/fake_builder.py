@@ -80,6 +80,7 @@ class Builder:
         self.rate_limited = False
         self.digest_mode = "hosted"            # "stub": the pre-merge memory port's digest (a different definition)
         self.rules = 1                         # the plane's HostedRules: 2 checks hosted-v2 and marks the release
+        self.says_rules = True                 # list_space answers `rules` (False: an older plane that does not)
         self.extra_problem: dict | None = None
         self.need_everything = False           # ignore what the store held before a draft began (a fresh owner)
         self.before_tool = None                # (name, args) -> None, run before a tool (a discard racing a call)
@@ -278,8 +279,9 @@ class Builder:
         if name == "list_space":
             ds = [{"draft": d["draft"], "state": d["state"], "digest": d["digest"], "way": d["way"],
                    "updated_at": 1797411603000} for d in self.drafts.values() if d["state"] != "discarded"]
+            said = {"rules": self.rules} if self.says_rules else {}
             return {"id": self.space["id"], "name": self.unicode_name or self.space["name"],
-                    "experiences": list(self.experiences), "drafts": ds}, False
+                    "experiences": list(self.experiences), "drafts": ds, **said}, False
         if name == "upload_draft":
             out = self.upload(grant, a, parts)
             return out, "err" in out
