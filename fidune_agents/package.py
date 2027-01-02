@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import media, rules
+from . import media, names, rules
 from .card import CardError, card_to_manifest
 from .schema import validate
 
@@ -649,6 +649,7 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
     _semantic_checks(manifest, errors)
     rules.declarative(manifest, "manifest", errors)
     rules.pressure(manifest, errors)
+    names.check(manifest, errors, agent=True)  # SRA-07 (099-ip AC14): the agent's name and its "by" name
     if pii:
         rules.pii(manifest, "manifest", errors)
 
@@ -676,6 +677,7 @@ def build(manifest: dict, reader, root: Path | None = None, pii: bool = False) -
             return None
         rules.no_floats(data, rel, errors)
         rules.declarative(data, rel, errors)
+        rules.markup(data, rel, errors)  # 141-ip AC02: the data the native components draw
         if pii:
             rules.pii(data, rel, errors)
         return data

@@ -52,6 +52,10 @@ Writes:
                               report.guards; formatFor; report_v2_vectors.py; W6-02 phase 24)
   spec/vectors/hosted-v1.json fidune.hosted-vectors.v1: uploaded bundle files -> rule IDs, release digest and manifest
                               (hosted_vectors.py, spec/hosted.md; the cloud's hosted-check.ts twin replays it)
+  spec/vectors/hosted-v2.json the same format for hosted-v2 (scan(files, rules=2)): rule IDs, hint rule IDs,
+                              SDK calls, digest and manifest; entry_hints cases (a server on rule set 2 replays it)
+  spec/vectors/hosted-link-v1.json the hosted-v1 format and rules: cases added after hosted-v1.json was frozen
+                              (SPC-24.link, a house opens no outside link; `extends` names hosted-v1.json)
   spec/vectors/hosted-network-v1.json fidune.hosted-network-vectors.v1: the same shape, game.js reaching the network
                               in ways a scan may miss, and what stops each (CR-5, hosted_network_vectors.py)
   spec/vectors/space-sdk-v1.json fidune.space-sdk-vectors.v1: frame -> host messages -> ok | ignored | {err}
@@ -609,6 +613,8 @@ def build() -> dict[str, bytes]:
     files["csv-import-v1.json"] = _dump(tv.csv_doc(), ascii_only=True)
     from . import hosted_vectors
     files["hosted-v1.json"] = _dump(hosted_vectors.doc(), ascii_only=True)
+    files["hosted-v2.json"] = _dump(hosted_vectors.doc_v2(), ascii_only=True)
+    files["hosted-link-v1.json"] = _dump(hosted_vectors.doc_links(), ascii_only=True)
     from . import hosted_network_vectors
     files["hosted-network-v1.json"] = _dump(hosted_network_vectors.doc(), ascii_only=True)
     from . import sdk_vectors

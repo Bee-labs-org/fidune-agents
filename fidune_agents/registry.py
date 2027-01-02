@@ -123,12 +123,15 @@ SPC-13.media              experience                error   cloud,swift
 SPC-14.links              experience                error   cloud,swift
 SPC-15.today              experience                error   cloud,swift
 SPC-24.house              experience                error   cloud,swift
+SPC-24.link               hosted                    error   cloud
 SPC-24.place              hosted                    error   cloud
 SPC-24.sdk                hosted                    error   cloud
 SPC-24.secure_input       hosted                    error   cloud
 SPC-27.eval               hosted                    error   cloud
 SPC-27.network            hosted                    error   cloud
 SPC-27.storage            hosted                    error   cloud
+SPC-58.engine             hosted                    error   cloud
+SPC-60.svg                hosted                    error   cloud
 SPK-02.card               agent                     error   crate
 SPK-02.confirm_each       submit                    error   cloud
 SPK-02.instructions       agent                     error   crate
@@ -144,6 +147,7 @@ SPK-02.update             agent                     error   crate
 SPK-03.bidi               experience                error   cloud,swift
 SPK-03.control            text                      error   crate,cloud,swift
 SPK-03.key                text                      error   crate,cloud,swift
+SPK-03.markup             agent                     error   crate
 SPK-03.url                text                      error   crate,cloud,swift
 SPK-04.caps               agent                     error   crate
 SPK-05.file               agent                     error   crate
@@ -153,6 +157,7 @@ SPK-12.material           agent,edit-ops            error   crate,cloud
 SPK-12.unused             lint                      notice  -
 SPK-14.required           submit                    error   -
 SPK-14.safety             submit                    error   -
+SRA-07.reserved_name      agent,experience          error   crate,cloud
 SRT-17.repeat             runtime                   error   runtime,swift
 SRT-19.caps               agent                     error   crate
 SRT-19.gate               review-gates              error   cloud

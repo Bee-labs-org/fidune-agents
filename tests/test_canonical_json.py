@@ -53,7 +53,9 @@ REFERENCE_DIGESTS = {
     "agents/meal-prep-coach": ("73280f5cac8c0d39", "c0a08834beb51d488fcc04ff9d56d1d7aa8ff47ba422fbecefacb5a2cd304bee"),
     "agents/pilates-coach": ("b8ab306d0e1fa5ab", "9f7870ce443289b44df9c43ece9554b7188f338246ff06298fbd235d30dc87a2"),
     "agents/running-coach": ("9d6ba25f80ad76ce", "a297ba8f2191cf15ce94972e1a7c5dea575563235b0bc69d6243f8c3ada71b09"),
-    "examples/intake-coach": ("89c86281b790a938", "68663b8e1a0af5cb627df8626ea47cfe4121f59839f2adb7157eaee5e2fc6cae"),
+    # SRA-07: creator.name "Fidune examples" -> "Studio examples" (reserved outside ai.fidune.*);
+    # the content changed, not the writers (at 060330c it was 89c86281b790a938 / 68663b8e...).
+    "examples/intake-coach": ("da287810b7f040d3", "b7a6db299bf9641584dad2e507d0d4791cc7b312286b81c47608877497d41fb8"),
     "examples/one-file-agent.json": ("02f6dc1ee8c699ba", "be2f1378d64c52efd1e83f55bd61dfabb35032115046e1d9b0ea59fa9f48b541"),
     "examples/study-buddy.md": ("892bf8bf229bec5a", "ea3c31619ab6eb240a55ab288c243319de3ac8030208f209b3ce8a221dd74081"),
 }

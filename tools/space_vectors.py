@@ -296,6 +296,15 @@ INVALID: list[tuple[str, str, Any, list[str]]] = [
     ("spc-24-house-not-indexed", "beelabs-space", _space_house, ["SPC-24.house"]),
     ("sag-06-pressure-browser-game", "reaction-game", _set(["summary"], "You missed yesterday's round: tap now."),
      ["SAG-06.pressure"]),
+    # SRA-07.reserved_name (099-ip AC06): an experience's or Space's "by" name may not pass for Fidune's own; the
+    # crate and the plane replay these. ASCII only: the plane's creator alphabet refuses look-alike letters first;
+    # tests/parity sra07-* have those for the crate.
+    ("sra-07-by-fidune", "calculator", _set(["creator", "name"], "Fidune"), ["SRA-07.reserved_name"]),
+    ("sra-07-by-support-words", "tracker", _set(["creator", "name"], "Customer Care"), ["SRA-07.reserved_name"]),
+    ("sra-07-by-lone-care", "poll", _set(["creator", "name"], "Care"), ["SRA-07.reserved_name"]),
+    ("sra-07-by-official", "quiz-ranked", _set(["creator", "name"], "Official Recipes"), ["SRA-07.reserved_name"]),
+    ("sra-07-by-spaced-letters", "lesson", _set(["creator", "name"], "F I D U N E"), ["SRA-07.reserved_name"]),
+    ("sra-07-space-by-fidune", "beelabs-space", _set(["creator", "name"], "Fidune Team"), ["SRA-07.reserved_name"]),
     # SPK-06.pii: only with the personal-data scan on (`validate --pii`, staff, before submit).
     ("spk-06-pii-email", "calculator", _set(["content", "note"], "Questions? Write to jane.doe@example.org."),
      ["SPK-06.pii"]),

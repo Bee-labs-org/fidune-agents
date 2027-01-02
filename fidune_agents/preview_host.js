@@ -58,6 +58,11 @@
   window.addEventListener("message", function (e) {
     if (e.source !== frame.contentWindow || e.origin !== cfg.frameOrigin) return;  // only the bundle's frame
     var msg = e.data;
+    if (cfg.probe && msg && msg.fidune_probe && typeof msg.fidune_probe.kind === "string") {
+      // preview --try (SPC-57): what the probe in the frame found, printed by the preview server.
+      return log("try " + msg.fidune_probe.kind + " " + msg.fidune_probe.text,
+                 { probe: msg.fidune_probe.kind, text: String(msg.fidune_probe.text).slice(0, 200) });
+    }
     if (cfg.kind === "experience" && msg && msg.fidune_preview === "play" && typeof msg.seq === "number") {
       return play(msg);  // a template experience: the preview server plays the attempt (experience_preview.py)
     }

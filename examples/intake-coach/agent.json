@@ -6,7 +6,7 @@
   "summary": "An example Core agent for catalogue revision 2: an intake form on first open, a two-week walking and strength plan, choice chips and buttons, and a chart and stat tiles built from recorded sessions.",
   "profile": "core",
   "category": "fitness",
-  "creator": {"name": "Fidune examples", "replies_by": "none"},
+  "creator": {"name": "Studio examples", "replies_by": "none"},
   "license": {"code": "Apache-2.0", "content": "CC-BY-4.0",
               "notes": "Example plan written for this repository; not reviewed by a certified trainer."},
   "audience": {"min_age": 18, "content_rating": "general"},

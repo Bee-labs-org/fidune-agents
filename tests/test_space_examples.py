@@ -45,7 +45,9 @@ RULES = {"SPK-02.schema", "SPC-04.kind", "SPC-04.dataset", "SPC-05.expr", "SPC-0
          # W4 hosted entries
          "SBA-10.level", "SPC-10.scoring", "SPC-11.profile", "SPC-24.house",
          # security review 2026-12-20
-         "SPK-03.bidi"}
+         "SPK-03.bidi",
+         # the "by" name, replayed by the crate and the plane
+         "SRA-07.reserved_name"}
 
 
 def load(name: str) -> Experience:
@@ -61,8 +63,10 @@ class Examples(unittest.TestCase):
         for name in [*TEMPLATES, *W2_TEMPLATES, "beelabs-space"]:
             pkg = package.load(SPACE / name, pii=True)
             self.assertIsInstance(pkg, Experience)
-            self.assertEqual(pkg.manifest["creator"], {"name": "Fidune"} if name != "beelabs-space"
-                             else {"name": "Fidune", "url": "https://fidune.ai"})
+            # SRA-07: "Fidune" is a reserved "by" name outside ai.fidune.*, so the examples are
+            # by "Studio examples" (the "From Fidune" label comes from the records, SDS-26).
+            self.assertEqual(pkg.manifest["creator"], {"name": "Studio examples"} if name != "beelabs-space"
+                             else {"name": "Studio examples", "url": "https://fidune.ai"})
             self.assertEqual(pkg.manifest["license"]["content"], "CC-BY-4.0")
             self.assertLessEqual(len(make_bundle(pkg)), MAX_BYTES)
             if name in TEMPLATES or name in W2_TEMPLATES:

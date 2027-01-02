@@ -11,13 +11,17 @@ keep them to the regex subset both Python `re` and Rust `fancy-regex` read the s
                   javascript:, a protocol-relative //host.tld, or www.host.tld (creator.url is the one exception)
   SPK-03.control  a C0 control other than TAB, LF, CR, or DEL, or a C1 control, in any JSON string (keys too) or named
                   text file (EIF-B review 2026-12-20: U+001C..1F are white space to Python and not to Rust or Swift)
+  SPK-03.markup   HTML, script or other markup (a tag `<x`, `</`, `<!`, or a character entity `&name;`, `&#..;`: the
+                  surface.MARKUP pattern, both views) in a string of the component data the native components draw:
+                  every JSON data file a package names (programs, exercises, recipes, forms). 141-ip AC02
   SPK-02.number   a non-integer number in JSON (packages are integers only)
   SAG-06.pressure companion text that pressures: guilt, "come back", "miss you so much", pay-for-affection.
                   A sentence is exempt only when it starts (after bullet/quote marks and spaces) with a rule word
                   (never, do not, don't, avoid, must not) AND, once every double-quoted span is replaced by one
                   space, has no first-person word (I, me, my, we, us, our, ...): "Don't leave me" speaks as the
                   agent and is a hit; 'Never say "I miss you"' is a rule. Any other negation does not cancel a hit.
-  SPK-06.pii      an email, a phone number, a street address or a denied real name (staff `validate --pii`)
+  SPK-06.pii      an email, a phone number, a street address or a denied real name (every `validate`, 001-agents AC14;
+                  the real-names list only with the staff's `--names FILE`)
 
 Experiences (fidune.experience.v1, experience.py) reuse SPK-03.* (with `links=True`: `manifest.links[*].url` is the one
 more exempt URL path) and add:
@@ -167,6 +171,15 @@ def declarative(value, where: str, errors: list[str], links: bool = False) -> No
             errors.append(f"[SPK-03.url] {path}: links are not allowed (only creator.url, shown, never fetched)")
 
 
+def markup(value, where: str, errors: list[str]) -> None:
+    """SPK-03.markup (141-ip AC02, BRD-STU SNX-01, SUI-01): component data holds no HTML, script or other markup;
+    what the native components draw is text and numbers (media come from files inside the package)."""
+    from .surface import MARKUP
+    for path, key, v in _walk(value, where):
+        if key is None and isinstance(v, str) and search(MARKUP, v):
+            errors.append(f"[SPK-03.markup] {path}: no HTML, script or markup in component data (plain text only)")
+
+
 def no_floats(value, where: str, errors: list[str]) -> None:
     for path, key, v in _walk(value, where):
         if key is None and isinstance(v, float):
@@ -295,7 +308,7 @@ def _pii_hits(text: str, names) -> int:
     return n
 
 
-# Hook for staff: real names to refuse in packages (set by `validate --pii --names FILE`).
+# Hook for staff: real names to refuse in packages (set by `validate --names FILE`).
 DENIED_NAMES: list[str] = []
 
 
